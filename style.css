@@ -27,3 +27,4 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #jump{right:7%;height:78px;width:78px}
 @media(max-width:640px){main{background:linear-gradient(0deg,#06111def,#06111d33);padding:6vh 7vw}h1{font-size:17vw}}
 @media(max-height:520px){header{display:none}main{padding:4vh 5vw;gap:8px}h1{font-size:48px;margin:4px 0 12px}button{padding:10px}p{margin-bottom:8px}h2{font-size:18px}}
+#settings{padding:18px;background:#091520de;border-radius:8px}#settings label{margin:9px 0}#settings p{font-size:14px;margin:12px 0}#settings select{max-width:52%}

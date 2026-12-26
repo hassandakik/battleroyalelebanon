@@ -12,7 +12,13 @@ export function controls(canvas,active,sensitivity){
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump=true}
   })
   addEventListener('keyup',e=>keys.delete(e.code))
+  let freshLock=false
   addEventListener('mousemove',e=>{
+    // Ignore the synthetic cursor warp produced on pointer-lock entry.
+    if(freshLock&&document.pointerLockElement===canvas){
+      freshLock=false
+      if(Math.hypot(e.movementX,e.movementY)>80)return
+    }
     if(active()&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
   })
   canvas.onpointerdown=e=>{
@@ -42,6 +48,7 @@ export function controls(canvas,active,sensitivity){
   stick.onlostpointercapture=()=>{x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
+    prepareLock(){freshLock=true},
     clear(reset=false){
       keys.clear();jump=false;lookId=null;stick.onlostpointercapture()
       if(reset)yaw=pitch=0

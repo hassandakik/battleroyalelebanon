@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three/webgpu'
+import {actor,chase} from '../src/actor.js'
+import {climate} from '../src/climate.js'
+import {aggregate,exposure} from '../src/surfaces.js'
+import {bc4} from '../src/compress.js'
+test('roof occlusion follows obstacles and fades into open areas',()=>{
+ const tex=exposure([[0,1,0,2,2,2]],128)
+ const sample=x=>tex.image.data[64*128+x]
+ assert.ok(sample(64)<sample(69)&&sample(69)<sample(80))
+ assert.equal(sample(80),255)
+})
+test('tile maps are deterministic with mips and bounded allocation',()=>{
+ const a=aggregate(),b=aggregate(16)
+ assert.deepEqual(b.bump.image.data,aggregate(16).bump.image.data)
+ const bytes=a.packed.image.data.length+a.bump.image.data.length+exposure([]).image.data.length
+ assert.ok(bytes*4/3<4.5*1024**2)
+ assert.ok(a.bump.generateMipmaps&&a.packed.generateMipmaps)
+})
+test('BC4 complete mip chain, index values and resource sizes',()=>{
+ const flat=new Uint8Array(16).fill(70)
+ const chain=bc4(flat,4)
+ assert.deepEqual(chain.map(m=>m.width),[4,2,1])
+ for(const {data} of chain)assert.deepEqual([...data],[70,70,0,0,0,0,0,0])
+ const ramp=bc4(Uint8Array.from({length:16},(_,i)=>i*17),4)[0].data
+ assert.equal(ramp[0],255);assert.equal(ramp[1],0)
+ assert.equal(ramp[2]&7,1);assert.equal(ramp[7]>>5,0)
+ assert.equal(bc4(new Uint8Array(1024**2),1024).reduce((sum,m)=>sum+m.data.length,0),699064)
+})
+test('hour cycle wraps and precipitation eases in and out',()=>{
+ const tick=climate()
+ assert.equal(tick(0,'Night','Clear').day,0)
+ assert.equal(tick(10,'Cycle','Clear').hour,0)
+ assert.equal(tick(120,'Cycle','Clear').noon,1)
+ const wet=tick(.2,'Dawn','Rain')
+ assert.ok(wet.rain>0&&wet.rain<1)
+ const fog=tick(8,'Sunset','Fog')
+ assert.ok(fog.rain<.01&&fog.mist>.98&&fog.direction.z<0)
+})
+test('changing weather automatically transitions through rain and fog',()=>{
+ const tick=climate()
+ assert.ok(tick(31,'Cycle','Changing').rain>.9)
+ assert.ok(tick(30,'Cycle','Changing').mist>.9)
+ assert.ok(tick(30,'Cycle','Changing').mist<.01)
+})
+test('opposed steps blend into jump, then return to idle',()=>{
+ const {pose,model}=actor()
+ const bone=name=>model.skeleton.getBoneByName(name).rotation.x
+ pose(.12,6,false)
+ assert.ok(bone('thigh1')>.5&&bone('thigh-1')<-.5)
+ pose(.3,0,true)
+ assert.ok(bone('knee1')<-.8)
+ pose(1,0,false)
+ assert.ok(Math.abs(bone('thigh1'))<.01)
+ assert.ok(model.geometry.attributes.skinWeight.count===model.geometry.attributes.position.count)
+})
+test('camera shortens at obstacles, hides model if trapped',()=>{
+ const camera=new T.PerspectiveCamera()
+ assert.ok(chase([[0,0,2,4,4,.3]])(camera))
+ assert.ok(camera.position.z<2)
+ camera.position.set(0,0,0)
+ assert.equal(chase([[0,0,.6,4,4,.2]])(camera),false)
+})
+test('outfit swaps preserve weights and restore the original palette',()=>{
+ const {model,outfit}=actor()
+ const {color,skinWeight}=model.geometry.attributes
+ const initial=color.array.slice(),weights=skinWeight.array.slice()
+ for(const option of ['Dune','Coast']){
+   outfit(option);assert.ok(color.array.some((v,i)=>initial[i]!==v))
+ }
+ outfit('Cedar')
+ assert.deepEqual(initial,color.array);assert.deepEqual(weights,skinWeight.array)
+})
+test('first cursor warp before pointerlockchange is ignored, deliberate motion remains',async t=>{
+ const {controls}=await import('../src/input.js')
+ const canvas={},events={},camera=new T.PerspectiveCamera()
+ const documentStub={pointerLockElement:canvas,querySelector:()=>({style:{},firstElementChild:{style:{}}})}
+ globalThis.document=documentStub
+ globalThis.addEventListener=(key,fn)=>events[key]=fn
+ t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
+ const input=controls(canvas,()=>true,()=>5)
+ input.prepareLock()
+ events.mousemove({movementX:-220,movementY:-391})
+ input.orient(camera)
+ assert.equal(Math.abs(camera.rotation.x),0)
+ events.mousemove({movementX:6,movementY:4})
+ input.orient(camera)
+ assert.ok(camera.rotation.x<0&&camera.rotation.y<0)
+})
+test('shore meets the moving sea and quality switching reuses geometry',async()=>{
+ const {city}=await import('../src/world.js')
+ const {environment}=await import('../src/lighting.js')
+ const {scene,roof}=city()
+ const tick=environment(scene,roof)
+ const camera=new T.PerspectiveCamera()
+ tick(0,camera,'High','Sunset','Clear',true)
+ const ocean=scene.children.find(obj=>obj.geometry?.type==='PlaneGeometry')
+ const land=scene.children.find(obj=>obj.geometry?.type==='ExtrudeGeometry')
+ const sun=scene.children.find(obj=>obj.isDirectionalLight)
+ const waves=ocean.geometry
+ assert.ok(ocean.material.positionNode&&ocean.material.colorNode)
+ assert.ok(sun.shadow.autoUpdate&&sun.castShadow)
+ assert.equal(roof.mat.aoMapIntensity,1)
+ land.geometry.computeBoundingBox()
+ assert.ok(land.geometry.boundingBox.min.y<-10&&land.geometry.boundingBox.max.y>-8)
+ tick(1,camera,'Low','Noon','Rain',false)
+ assert.equal(ocean.geometry.attributes.position.count,4)
+ assert.equal(sun.shadow.autoUpdate,false)
+ assert.equal(roof.mat.aoMapIntensity,0)
+ assert.ok(roof.mat.roughness<1)
+ tick(1,camera,'Medium','Sunset','Clear',true)
+ assert.equal(ocean.geometry,waves)
+ assert.equal(sun.shadow.autoUpdate,true)
+})

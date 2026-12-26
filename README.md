@@ -14,3 +14,15 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 ## Development
 
 Keep scene construction in src/world.js, fixed-step movement in physics.js, input in input.js, graphics policy in quality.js and app lifecycle in main.js. One world unit is one metre. Add tests with changes. Document evidence, limitations and next work in ROADMAP.md. Only ship original or properly licensed content and preserve notices. Keep all services free and avoid metered overages. Defer hosted CI until final validation. Never force push or overwrite parallel changes.
+
+## Training visuals (phases 6–10)
+
+Start with **High**, **Sunset**, **Clear** and **Third person**. Walk toward the striped beacon and look down from the front parapet to see the harbour. In Settings, try Noon with Rain, or Night with Fog. Cycle advances one game day in four simulation minutes. Changing weather steps through clear, rain, fog and clearing at 30-second intervals with eased transitions. Pause stops the clock. The still menu uses a preview of the chosen lighting.
+
+High and Medium use a 1024² directional shadow map, an analytic sky, moving wave geometry and angle-dependent sky reflections. Low skips shadow updates and uses a simplified sea. The ambient occlusion toggle controls baked contact shading on the training roof. It does not require a full-screen post-processing pass. The scene, garments and animation are original procedural content. No external assets are requested. The tower and harbour are fictional scenery until the geographic phases.
+
+The 1024² concrete tile packs albedo and roughness into RG8. A height map supplies fine surface relief. BC4-capable WebGPU devices use compressed mipmaps for height. Other devices use R8. The 512² roof exposure map uses an independent UV set. Approximate tile + exposure texture payload with mips is 3.67 MiB with BC4 or 4.33 MiB with R8, excluding driver alignment, geometry, framebuffers and shadows.
+
+The character has one articulated skeleton, three outfit palettes (Cedar, Coast and Dune), a helmet, pack, belt, boots, gloves and pads. Movement and airborne state drive the pose. The follow camera shortens near walls and switches to a close first-person view when obstructed. More movement mechanics belong to phase 17.
+
+Run `npm run visual` and `GPU=1 npm run visual` with the same CHROME and URL variables as the smoke tests. Each captures four scenes to the temporary directory and reports eight frame intervals per scene after warm-up. For a fair comparison use a single renderer at a time on the same machine. Software rendering checks correctness only. Physical device qualification remains open.

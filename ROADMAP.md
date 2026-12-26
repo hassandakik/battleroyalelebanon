@@ -12,11 +12,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Visuals
 
-- [ ] 06 Lighting, shadow maps and ambient occlusion. Compare quality tiers on the course with timings and screenshots.
-- [ ] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
-- [ ] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
-- [ ] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
-- [ ] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
+- [x] 06 Lighting, shadow maps and ambient occlusion. Compare quality tiers on the course with timings and screenshots.
+- [x] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
+- [x] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
+- [x] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
+- [x] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
 
 ## Lebanese world
 
@@ -54,6 +54,25 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 
 ## Evidence and next work
 
-Foundation uses local Node tests and a Chromium software renderer. Device emulation does not establish real hardware FPS or Safari compatibility. Keep physical benchmarks open for phase 29. Phase 6 should introduce shadow casting and receiving on the rooftop, ambient occlusion with an off switch, and comparative frame measurements.
+Foundation uses local Node tests and a Chromium software renderer. Device emulation does not establish real hardware FPS or Safari compatibility. Keep physical benchmarks open for phase 29.
 
 Verified on 2026-12-26: five Node tests passed, Vite production build passed, and both standalone Chromium smoke runs passed (WebGPU desktop and WebGL 2 touch emulation). Exercised loading, graphics choice across reload, training, pause, restart and exit.
+
+### Visuals acceptance • 2026-12-26
+
+- 06 • Direct and hemispheric lighting, 1024² shadow map with casting props and player, roof contact AO with an independent switch. Low disables shadow updates. Screen comparison harness in tests/visual.js.
+- 07 • Original procedural PBR roof, packed albedo/roughness, mipmapped bump relief, optional BC4, metal props and wet response. Measured typed-array payload including calculated mip overhead is under 4.5 MiB for these maps. No network texture requests.
+- 08 • Moving waves, Fresnel sky and solar reflection, horizon haze, harbour retaining wall and beacon. Low substitutes a flat moving surface. Reflection is sky-based and excludes nearby buildings. Shore height bounds tested.
+- 09 • Four lighting presets, continuous cycle, rain, fog and automatic transitions. Tested time wrap, easing, rain response and night visibility.
+- 10 • Original stylized operator, 16 bones, three clothing palettes, gait from movement, airborne and breathing blends, follow camera with collision fallback. Tests cover clothing restoration, skin weights, pose changes, camera obstruction and the cursor warp on lock.
+- Local checks • 15 tests, production build, offline packaging and Chromium smoke tests on WebGPU desktop and WebGL 2 touch emulation. Hosted CI deferred. No physical hardware FPS claim. No external art or paid services.
+- Next • Phase 11. Establish coordinates, elevation source and license, terrain tiles, sampling tests against known heights and a runnable terrain preview. Keep this training scene accessible.
+
+Local software rasterizer observations (800 × 480, ms/frame over eight intervals, other test processes overlapped). Both renderers completed all four scenes without reported errors. These are slow, noisy virtual-machine measurements, not a hardware benchmark. Low did not consistently improve software throughput. Recheck on real devices in phase 29.
+
+| Scene | WebGPU | WebGL 2 |
+|---|---:|---:|
+| High, sunset, clear | 558.3 | 897.9 |
+| Medium, noon, rain | 445.8 | 822.9 |
+| Low, night, fog | 472.9 | 362.5 |
+| Low, sunset, clear | 745.8 | 718.7 |

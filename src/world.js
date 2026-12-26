@@ -1,6 +1,8 @@
+import {harbor} from './harbor.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
+import {finishRoof} from './surfaces.js'
 export function city(){
   const scene=new T.Scene(), solids=[],parts=[]
   let seed=961
@@ -18,6 +20,7 @@ export function city(){
   const stone=0xc8aa91,ink=0x334352,paint=0xff7034
   // Roof surface, parapets and route markers
   box(0,-.5,0,36,1,44,0x947f78,true)
+  const deck=parts.pop()
   for(let i=-16;i<=16;i+=4)box(i,.002,0,.024,.004,44,ink)
   for(let i=-20;i<=20;i+=4)box(0,.002,i,36,.004,.024,ink)
   for(const s of [-1,1]){
@@ -40,15 +43,23 @@ export function city(){
     for(let i=0;i<6;i++)box(s*13,2+i*.15,9.1,3,.06,.15,ink)
   }
   // Coastal skyline, distant ridges and lit apartment balconies
-  box(0,-19,0,700,.4,700,0x397587)
+  const roof=finishRoof(deck,solids)
+  const floor=new T.Mesh(deck,roof.mat)
+  floor.receiveShadow=true
+  const props=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.61}))
+  props.castShadow=props.receiveShadow=true
+  scene.add(floor,props)
+  parts.splice(0).forEach(g=>g.dispose())
+  box(0,-10,0,36,18,44,ink)
+  harbor(scene)
   for(let i=0;i<48;i++){
     const a=i*.131
-    if(Math.cos(a)>.6)continue
+    if(Math.cos(a)>.6||Math.cos(a)<-.62)continue
     shape(new T.ConeGeometry(58,42+rand()*64,7),210*Math.sin(a),-12,210*Math.cos(a),0x505978)
   }
   for(let i=0;i<170;i++){
     const a=i*2.4,r=38+rand()*115,x=Math.sin(a)*r,z=Math.cos(a)*r
-    if(z<-30&&x>2&&x<60)continue
+    if(z<-18&&x>-15&&x<-z*1.06)continue
     const top=rand()**3*39-7,w=6+rand()*5
     box(x,(top-20)/2,z,w,top+20,8,[0xab8074,0xd4ae8e,0x576176,0x82747b][i%4])
     box(x,top+.24,z,w+.5,.48,8.5,ink)
@@ -63,17 +74,5 @@ export function city(){
   const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshLambertMaterial({vertexColors:true}))
   scene.add(mesh)
   parts.forEach(g=>g.dispose())
-  scene.fog=new T.FogExp2(0xe69b83,.009)
-  scene.add(new T.HemisphereLight(0xffeddf,0x9084ac,1.6))
-  const sun=new T.DirectionalLight(0xffce92,2.5)
-  sun.position.set(38,23,-80);scene.add(sun)
-  const sky=document.createElement('canvas');sky.width=2048;sky.height=1024
-  const ctx=sky.getContext('2d'),gradient=ctx.createLinearGradient(0,220,0,560)
-  ;['#182d50','#45688e','#cc8591','#ffc581','#f39862'].forEach((c,i)=>gradient.addColorStop(i/4,c))
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,2048,1024)
-  ctx.shadowColor='#ff9a35';ctx.shadowBlur=48;ctx.fillStyle='#fff4bc'
-  ctx.beginPath();ctx.arc(1410,463,22,0,Math.PI*2);ctx.fill()
-  const texture=new T.CanvasTexture(sky);texture.colorSpace=T.SRGBColorSpace
-  scene.add(new T.Mesh(new T.SphereGeometry(500,64,32),new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false})))
-  return {scene,solids}
+  return {scene,solids,roof}
 }

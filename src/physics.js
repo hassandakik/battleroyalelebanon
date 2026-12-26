@@ -16,6 +16,7 @@ export function simulation(boxes){
   world.step()
   return {
     position:()=>body.translation(),
+    grounded:()=>ground,
     reset(){body.setTranslation(spawn,true);vertical=0;ground=false;world.step()},
     tick(x,z,jump){
       vertical=(jump&&ground?7:vertical)-20*step
