@@ -11,16 +11,20 @@ export function environment(scene,roof){
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024,1024)
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
+  const distant=scene.getObjectByName('Far balconies')
+  const warm=new T.Color(0xffe9d6),white=new T.Color(0xfffaf3)
+  const moon=new T.Color(0x8db6ff),moonDirection=new T.Vector3(.21,.4,-1).normalize()
   scene.fog=new T.FogExp2()
   return (dt,camera,tier,period,weather,occlude)=>{
     const s=advance(dt,period,weather)
     const {day,noon,rain:wet,mist,direction}=s
     sky(s,camera,tier);rain(camera,s,tier)
-    fill.color.set(0x849bd2).lerp(new T.Color(0xffe9d6),day)
+    if(distant)distant.visible=tier!=='Low'&&mist<.85
+    fill.color.set(0x849bd2).lerp(warm,day)
     fill.intensity=.54+day*1.09
-    sun.color.set(0xffbc76).lerp(new T.Color(0xfffaf3),noon)
-    sun.intensity=day*(2.9+noon)* (1-.7*wet-.84*mist)
-    sun.position.copy(direction).multiplyScalar(70)
+    sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
+    sun.intensity=(day*(2.9+noon)+.48*(1-day))* (1-.7*wet-.84*mist)
+    sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
     sun.shadow.autoUpdate=tier!=="Low"
     sun.shadow.intensity=tier==='Low'?0:.84
     roof.mat.aoMapIntensity=occlude?1:0

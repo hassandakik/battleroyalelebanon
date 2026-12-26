@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="build" content="__BUILD__">
 <title>Lebanon • Battle Royale</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
 </head><body>
@@ -12,6 +13,9 @@
 <h2>Beirut rooftops <span lang="ar">بيروت</span></h2>
 <p>Solo training &nbsp; / &nbsp; Movement course</p>
 <button id="start" class="primary" disabled>Loading engine…</button>
+<button id="fallback" hidden>Try WebGL 2</button>
+<p id="summary" hidden></p>
+<button id="export" hidden>Save performance report</button>
 <button id="open">Settings &amp; controls</button>
 <button id="reset" hidden>Restart course</button>
 <button id="exit" hidden>Return to menu</button>
@@ -29,6 +33,7 @@
 <label>Performance display<input id="stats" type="checkbox"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>
+<button id="defaults">Restore defaults</button>
 <button id="back" class="primary">Done</button>
 </section>
 <footer id="info" role="status">Preparing rooftop…</footer>

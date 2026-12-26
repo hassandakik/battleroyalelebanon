@@ -48,11 +48,15 @@ test('opposed steps blend into jump, then return to idle',()=>{
  const {pose,model}=actor()
  const bone=name=>model.skeleton.getBoneByName(name).rotation.x
  pose(.12,6,false)
- assert.ok(bone('thigh1')>.5&&bone('thigh-1')<-.5)
+ // Test planted foot positions, since the knee solve distributes flexion.
+ const foot=s=>model.skeleton.getBoneByName('boot'+s).getWorldPosition(new T.Vector3())
+ assert.ok(foot(1).z<-.24&&foot(-1).z>.24)
+ assert.ok(Math.abs(foot(1).y-.093)<.004&&Math.abs(foot(-1).y-.093)<.004)
  pose(.3,0,true)
  assert.ok(bone('knee1')<-.8)
  pose(1,0,false)
- assert.ok(Math.abs(bone('thigh1'))<.01)
+ assert.ok(Math.abs(foot(1).z)<.001&&Math.abs(foot(-1).z)<.001)
+ assert.ok(Math.abs(foot(1).y-.093)<.001&&Math.abs(foot(-1).y-.093)<.001)
  assert.ok(model.geometry.attributes.skinWeight.count===model.geometry.attributes.position.count)
 })
 test('camera shortens at obstacles, hides model if trapped',()=>{

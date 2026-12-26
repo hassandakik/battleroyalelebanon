@@ -1,0 +1,46 @@
+{
+  "01": {
+    "state": "verified",
+    "build": "fcfd0e16eec46d75",
+    "evidence": "evidence/foundation.md",
+    "checks": [
+      "Clean rebuild passed",
+      "Bundle checks passed",
+      "Dependency checks passed"
+    ]
+  },
+  "02": {
+    "state": "implemented"
+  },
+  "03": {
+    "state": "verified",
+    "build": "fcfd0e16eec46d75",
+    "evidence": "evidence/movement.md",
+    "checks": [
+      "Rate replay passed",
+      "Contact tests passed",
+      "Soak passed"
+    ]
+  },
+  "04": {
+    "state": "implemented"
+  },
+  "05": {
+    "state": "implemented"
+  },
+  "06": {
+    "state": "prototype"
+  },
+  "07": {
+    "state": "prototype"
+  },
+  "08": {
+    "state": "prototype"
+  },
+  "09": {
+    "state": "prototype"
+  },
+  "10": {
+    "state": "prototype"
+  }
+}

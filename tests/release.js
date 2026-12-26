@@ -1,0 +1,28 @@
+import {readFileSync,readdirSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+const read=path=>readFileSync(path,'utf8')
+const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'))
+for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDependencies})){
+  assert.match(version,/^\d+\.\d+\.\d+$/)
+  assert.equal(lock.packages['node_modules/'+name].version,version)
+}
+for(const [name,entry] of Object.entries(lock.packages)){
+  if(!name)continue
+  assert.ok(entry.integrity&&entry.resolved.startsWith('https://registry.npmjs.org/'),name)
+}
+const html=read('dist/Lebanon-Training.html')
+const build=html.match(/name="build" content="([0-9a-f]{16})"/)?.[1]
+assert.ok(build)
+assert.ok(read('dist/index.html').includes(build))
+assert.ok(!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(html))
+assert.ok(html.includes('Apache License')&&html.includes('The MIT License'))
+assert.ok(Buffer.byteLength(html)<3.5*1024**2)
+assert.ok(gzipSync(html).length<1.2*1024**2)
+const hash=createHash('sha256')
+for(const file of ['index.html','style.css','package-lock.json','preview.js','vite.config.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+  hash.update(file).update(readFileSync(file))
+}
+assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
+console.log({build,bytes:Buffer.byteLength(html),gzip:gzipSync(html).length})

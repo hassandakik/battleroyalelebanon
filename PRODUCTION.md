@@ -1,0 +1,34 @@
+# Production acceptance
+
+Only a verified phase may be checked in ROADMAP.md. The original ten checks represented prototypes. Keep phases 1–10 first. Do useful independent work if a remaining test requires a device that is unavailable. Hosted CI stays deferred to the final gate. Use free resources only.
+
+## Local verification
+
+Use Node 24, npm ci, then npm run check:local. This executes unit tests, creates the site and standalone build, validates lockfile integrity metadata, embedded notices and asset references, checks the source fingerprint and enforces bundle limits. Run npm run soak. With CHROME set to the local Chromium executable, run npm run qualify. Set URL to the built HTML file URL or a loopback static server. Run npm run smoke and npm run visual with GPU=0 and GPU=1. Inspect rendered results and errors. The latter test is a short diagnostic and is unsuitable as a performance qualification.
+
+Use npm run readiness to cross-check the register. The command npm run readiness -- --release must fail until all 30 are verified. These consistency checks cannot certify a device test or visual review. Attach a reproducible report with phase, build, checks, outcomes and limitations to each verified entry. Reopen on relevant regressions. Do not copy forward old evidence for changed behavior.
+
+## Working acceptance criteria
+
+These are engineering targets. Keep device names, operating system and browser versions with each report. Review supported hardware scope with the owner before release.
+
+| Phase | Acceptance before checking the phase |
+|---|---|
+| 01 | Pinned dependencies with integrity metadata, documented module ownership and repeatable local builds. Two independent installs/builds yield identical offline bytes. Embedded notices, no external assets, HTML below 3.5 MiB and gzip below 1.2 MiB. |
+| 02 | WebGPU and WebGL 2 visible scenes, unsupported startup and device loss recovery. Repeat resize, tab suspension and restore 20 times without a black scene or duplicate render loop on real desktop and mobile. |
+| 03 | Deterministic replay, jump buffering, ledge timing, slope and stair contact, corner and ceiling collision, reset and fall recovery. Replay the route at 30, 60 and 120 Hz. No escapes, tunneling or persistent penetration. |
+| 04 | Achieve frame budgets below on real hardware. Confirm automatic recovery, manual presets, no recurring resize or shader stalls and bounded memory over a 20-minute session. |
+| 05 | Verify keyboard, focus order, touch, simultaneous move/look/jump, pointer denial and lock, persistence and reset, safe areas, pause/resume, portrait and landscape on the device matrix. No hidden or unreachable controls. |
+| 06 | Compare shadow and AO on/off under all time presets. Inspect contact, leaks, grazing-angle acne, night visibility, temporal stability and frame budget. |
+| 07 | Record measured GPU allocations on target hardware and visually compare compressed and fallback maps. Verify tiling, detail at distance, wet response, licensing and texture budget. |
+| 08 | Review shoreline from each accessible edge, reflection alignment, horizon, animation and low preset. No gaps, floating geometry or unstable highlights. |
+| 09 | Observe complete transitions on each renderer, including pause and restore, with no jumps in lighting or weather, rain through cover, loss of visibility or accumulating resources. |
+| 10 | Review a finished human character, clothing and animation in close-up and in motion. Check sprint, strafe, reverse, takeoff, landing, slope contact, camera occlusion and all outfits. Replace remaining placeholder geometry and check clipping and skating. |
+
+For phases 11–30, keep all original roadmap scope. Before implementing each phase, document measurable checks, affected devices or server conditions, and functional, visual, performance or security expectations as applicable. Require evidence before counting it. Final release also needs free CI, permission to publish and verified rollback.
+
+## Device protocol
+
+Test Safari on iPhone, Chrome on a lower-end Android and desktop Chromium on a GPU-backed machine. Include WebGL fallback. Run three uninterrupted 120-second sessions per target after warm-up, using an identical path in clear conditions, rain and fog. Pause and save each performance report before restarting. Capture a separate sustained run for thermal and memory behavior. Label results with device, OS, browser, build, preset and viewport. The JSON contains the last 18,000 intervals from the current uninterrupted segment and the final effective graphics settings. It excludes paused time. Measure sustained memory separately with developer tools.
+
+Target at least 30 FPS with p95 at most 40 ms on lower-end mobile and 60 FPS class (at least 58 FPS, p95 at most 20 ms) on capable hardware. Investigate any repeated frames over 100 ms. Inspect images beside timing data. Software rendering does not satisfy these thresholds.

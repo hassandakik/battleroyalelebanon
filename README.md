@@ -26,3 +26,9 @@ The 1024² concrete tile packs albedo and roughness into RG8. A height map suppl
 The character has one articulated skeleton, three outfit palettes (Cedar, Coast and Dune), a helmet, pack, belt, boots, gloves and pads. Movement and airborne state drive the pose. The follow camera shortens near walls and switches to a close first-person view when obstructed. More movement mechanics belong to phase 17.
 
 Run `npm run visual` and `GPU=1 npm run visual` with the same CHROME and URL variables as the smoke tests. Each captures four scenes to the temporary directory and reports eight frame intervals per scene after warm-up. For a fair comparison use a single renderer at a time on the same machine. Software rendering checks correctness only. Physical device qualification remains open.
+
+## Production work
+
+Start with [PRODUCTION.md](PRODUCTION.md) and [ROADMAP.md](ROADMAP.md). The training build is under development. Pause during play to save a local frame-time report. It includes the build fingerprint and statistics for the current uninterrupted segment. Nothing is transmitted.
+
+The Vite config identifies builds. The performance module handles sampling and hardware budgets. Preferences and recovery isolate browser-specific behavior. Gait supplies the leg solve. Sky, coast, climate and lighting handle scene effects. Tests include offline packaging, repeatable physics replay, forced context loss and renderer smoke tests.

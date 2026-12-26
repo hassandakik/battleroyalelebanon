@@ -2,21 +2,31 @@
 
 A check requires working implementation and reproducible verification. Keep future milestones open until tested. Record physical-device and network results separately from simulation. No hosted CI before the final gate.
 
+## Current status
+
+Production requirements and device protocol are in PRODUCTION.md. Phases 01 and 03 passed scoped repository and movement checks. Phase 02 and phases 04–10 remain open. Earlier captures below describe the prototype. Their timings do not establish production performance.
+
+Current build fcfd0e16eec46d75 includes bounded course movement, animated feet, world-relative rain, cloud and moon lighting, shoreline foam, adaptive detail and frame-time export. The movement soak completed two identical 72,000-tick passes. A previous run exposed the rooftop escape and led to the new railing and course boundary.
+
+Next work prioritizes renderer lifecycle recovery, multi-touch handling, target hardware validation and replacing the stylized operator with a finished character. Record new evidence before advancing.
+
+On this build npm run qualify verified malformed preferences, narrow and wide viewport layout, defaults, pointer lock rejection, local report export and a forced WebGL context loss recovery screen. A short software-rendered capture measured 4.58 FPS over seven intervals. It establishes neither a steady-state rate nor device readiness. The earlier four-scene sweep on build cd46deab73b5eba2 preceded the rail and physics changes. Repeat visual comparisons for release.
+
 ## Foundation
 
 - [x] 01 Repository, pinned dependencies, isolated modules, local scripts and contribution rules.
-- [x] 02 Three.js WebGPU scene, WebGL 2 fallback, perspective camera, resize and device-loss handling.
+- [ ] 02 Three.js WebGPU scene, WebGL 2 fallback, perspective camera, resize and device-loss handling.
 - [x] 03 Rapier fixed-step capsule, gravity, grounded jump, solid roof, barriers, sprint and reset.
-- [x] 04 Touch and hardware detection, three quality budgets, adaptive resolution, overrides and FPS readout.
-- [x] 05 Loading, solo menu, desktop and touch HUD, persistent preferences, pause, resume, restart and exit.
+- [ ] 04 Touch and hardware detection, three quality budgets, adaptive resolution, overrides and FPS readout.
+- [ ] 05 Loading, solo menu, desktop and touch HUD, persistent preferences, pause, resume, restart and exit.
 
 ## Visuals
 
-- [x] 06 Lighting, shadow maps and ambient occlusion. Compare quality tiers on the course with timings and screenshots.
-- [x] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
-- [x] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
-- [x] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
-- [x] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
+- [ ] 06 Lighting, shadow maps and ambient occlusion. Compare quality tiers on the course with timings and screenshots.
+- [ ] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
+- [ ] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
+- [ ] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
+- [ ] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
 
 ## Lebanese world
 
@@ -58,7 +68,7 @@ Foundation uses local Node tests and a Chromium software renderer. Device emulat
 
 Verified on 2026-12-26: five Node tests passed, Vite production build passed, and both standalone Chromium smoke runs passed (WebGPU desktop and WebGL 2 touch emulation). Exercised loading, graphics choice across reload, training, pause, restart and exit.
 
-### Visuals acceptance • 2026-12-26
+### Historical prototype checks • 2026-12-26
 
 - 06 • Direct and hemispheric lighting, 1024² shadow map with casting props and player, roof contact AO with an independent switch. Low disables shadow updates. Screen comparison harness in tests/visual.js.
 - 07 • Original procedural PBR roof, packed albedo/roughness, mipmapped bump relief, optional BC4, metal props and wet response. Measured typed-array payload including calculated mip overhead is under 4.5 MiB for these maps. No network texture requests.
@@ -66,7 +76,7 @@ Verified on 2026-12-26: five Node tests passed, Vite production build passed, an
 - 09 • Four lighting presets, continuous cycle, rain, fog and automatic transitions. Tested time wrap, easing, rain response and night visibility.
 - 10 • Original stylized operator, 16 bones, three clothing palettes, gait from movement, airborne and breathing blends, follow camera with collision fallback. Tests cover clothing restoration, skin weights, pose changes, camera obstruction and the cursor warp on lock.
 - Local checks • 15 tests, production build, offline packaging and Chromium smoke tests on WebGPU desktop and WebGL 2 touch emulation. Hosted CI deferred. No physical hardware FPS claim. No external art or paid services.
-- Next • Phase 11. Establish coordinates, elevation source and license, terrain tiles, sampling tests against known heights and a runnable terrain preview. Keep this training scene accessible.
+
 
 Local software rasterizer observations (800 × 480, ms/frame over eight intervals, other test processes overlapped). Both renderers completed all four scenes without reported errors. These are slow, noisy virtual-machine measurements, not a hardware benchmark. Low did not consistently improve software throughput. Recheck on real devices in phase 29.
 

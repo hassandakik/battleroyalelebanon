@@ -7,7 +7,7 @@ export function controls(canvas,active,sensitivity){
     pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*k))
   }
   addEventListener('keydown',e=>{
-    if(!active())return
+    if(!active()||e.target?.closest?.('button:focus-visible'))return
     keys.add(e.code)
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump=true}
   })
@@ -37,6 +37,7 @@ export function controls(canvas,active,sensitivity){
     const b=stick.getBoundingClientRect()
     x=e.clientX-b.x-60;z=e.clientY-b.y-60
     const norm=Math.max(40,Math.hypot(x,z))
+    if(Math.hypot(x,z)<5)x=z=0
     x/=norm;z/=norm
     knob.style.transform='translate('+x*38+'px,'+z*38+'px)'
   }
@@ -45,6 +46,8 @@ export function controls(canvas,active,sensitivity){
     moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
   }
   stick.onpointermove=drag
+  stick.onpointercancel=()=>stick.onlostpointercapture()
+  canvas.onpointercancel=()=>{lookId=null}
   stick.onlostpointercapture=()=>{x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
@@ -56,7 +59,7 @@ export function controls(canvas,active,sensitivity){
     orient(camera){camera.rotation.set(pitch,yaw,0,'YXZ')},
     update(sim){
       const a=x+keys.has('KeyD')-keys.has('KeyA'),b=z+keys.has('KeyS')-keys.has('KeyW')
-      const speed=(keys.has('ShiftLeft')||Math.hypot(x,z)>.94?8:4.5)/Math.max(1,Math.hypot(a,b))
+      const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(x,z)>.94?8:4.5)/Math.max(1,Math.hypot(a,b))
       const c=Math.cos(yaw),s=Math.sin(yaw)
       sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
       jump=false

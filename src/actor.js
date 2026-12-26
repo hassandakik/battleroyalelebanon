@@ -1,3 +1,4 @@
+import {legTarget} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -40,6 +41,16 @@ export function actor(){
   piece(spine,0,.235,.195,.315,.35,.16,khaki,true)
   piece(spine,0,.18,.28,.27,.14,.07,vest,true)
   piece(spine,0,.327,.282,.23,.033,.017,trim,true)
+  // Shoulder straps, webbing, side pouches and articulated ear protection.
+  for(const s of [-1,1]){
+    piece(spine,s*.132,.27,.275,.026,.315,.033,boots,true)
+    piece(spine,s*.13,.426,.065,.047,.048,.298,khaki,true)
+    piece(spine,s*.176,.205,.17,.062,.165,.109,fabric,true)
+    piece(hips,s*.18,.008,.033,.09,.154,.14,vest,true)
+    piece(head,s*.117,0,.008,.077,.125,.114,vest)
+    piece(head,s*.145,0,.008,.032,.086,.071,khaki)
+  }
+  for(let i=0;i<3;i++)piece(spine,0,.14+.04*i,.322,.245,.012,.013,fabric,true)
   piece(neck,0,0,0,.165,.18,.16,boots)
   piece(head,0,0,0,.225,.29,.24,boots)
   piece(head,0,.06,0,.281,.22,.302,fabric)
@@ -85,30 +96,41 @@ export function actor(){
     selected=name
     colors.needsUpdate=true
   }
-  let stride=0,pace=0,air=0,clock=0
+  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,wasAir=false
   function pose(dt,speed,jumping,forward=1,side=0){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     pace+=(Math.min(speed/6,1)-pace)*blend
+    if(wasAir&&!jumping)landing=Math.min(.09,.1*air)
+    wasAir=jumping
+    landing*=Math.exp(-dt*11)
+    lean+=(side*pace-lean)*blend
+    spine.rotation.z=-lean*.14
     air+=(Number(jumping)-air)*blend
     stride+=Math.min(14,speed*2.2)*dt*(forward<-.1?-1:1)
     const walk=pace*(1-air)
-    hips.position.y=.9+.035*Math.abs(Math.sin(stride))*walk-.06*air
+    hips.position.y=.897-.07*Math.sin(stride)**2*walk-.06*air-landing
     spine.rotation.x=-.045-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
     head.rotation.y=-spine.rotation.y
     for(const {s,leg,knee,arm,elbow,foot} of limbs){
       const phase=s*Math.sin(stride)
       leg.rotation.z=side*phase*walk*.43
-      leg.rotation.x=.78*phase*walk*Math.abs(forward)+air*(s===1?.95:.25)
-      knee.rotation.x=-.04-1.06*Math.max(0,-s*Math.cos(stride))*walk-air*.96
-      foot.rotation.x=-.4*(knee.rotation.x+leg.rotation.x)
+      const target=legTarget(stride+(s<0?Math.PI:0),hips.position.y,pace,Math.abs(forward))
+      leg.rotation.x=T.MathUtils.lerp(target.hip,s===1?.95:.25,air)
+      knee.rotation.x=T.MathUtils.lerp(target.knee,-.96,air)
+      foot.rotation.x=T.MathUtils.lerp(target.ankle,-.08,air)
       arm.rotation.x=-.62*phase*walk-.16*pace+.18*air
       arm.rotation.z=s*(.11+.38*air)
       elbow.rotation.x=.29+.78*pace+.4*air
     }
   }
-  return {rig,pose,model,outfit}
+  function reset(){
+    stride=pace=air=clock=lean=landing=0
+    wasAir=false
+    pose(0,0,false)
+  }
+  return {rig,pose,model,outfit,reset}
 }
 
 export function chase(solids){
