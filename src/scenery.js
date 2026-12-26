@@ -1,13 +1,13 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function scenery(scene){
+export function scenery(scene,grain=48,shared=null){
  const chunks=new Map(),solids=[],doors=[]
  function add(g,x,y,z,color){
    const c=new T.Color(color),n=g.attributes.position.count,colors=new Float32Array(n*3)
    for(let i=0;i<n;i++)c.toArray(colors,i*3)
    g.setAttribute('color',new T.BufferAttribute(colors,3))
-   const cell=Math.floor((x+24)/48)+','+Math.floor((z+24)/48)
+   const cell=Math.floor((x+grain/2)/grain)+','+Math.floor((z+grain/2)/grain)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(g.translate(x,y,z))
  }
@@ -40,7 +40,7 @@ export function scenery(scene){
      mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh)
      door.mesh=mesh
    }
-   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
+   const mat=shared||new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
    for(const parts of chunks.values()){
      const mesh=new T.Mesh(mergeGeometries(parts),mat)
      let start=0

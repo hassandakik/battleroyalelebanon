@@ -5,13 +5,14 @@ import {actor} from './actor.js'
 import {canopy} from './arena.js'
 import {rifle} from './models.js'
 import {field} from './field.js'
-import {drop,glide} from './drill.js'
+import {approach,drop,glide} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
 const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
- grid??=field(level.site.ground,level.solids.filter(b=>Math.abs(b[0])<(level.half||216)+24&&Math.abs(b[2])<(level.half||216)+24),level.site.base,{half:level.half||216,home:level.home!==false})
+ const reach=(level.half||216)+24
+ grid??=field(level.site.ground,(level.arena?.()||level.solids).filter(b=>Math.abs(b[0])<reach&&Math.abs(b[2])<reach),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
  return grid
 }
 export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
@@ -27,7 +28,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function place(){
    if(link)return
    // Start high over the edge of the first circle, facing its center.
-   const angle=match.random()*Math.PI*2,r=130*(level.scale||1),x=r*Math.sin(angle),z=r*Math.cos(angle)
+   const {angle,x,z}=approach(level,match.random()*Math.PI*2)
    input.face(angle)
    sim.teleport({x,y:grid.ground(x,z)+drop.height,z})
  }
@@ -40,7 +41,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    cars.scatter(parking(site,grid,random,level.vehicles||6))
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,home:level.home!==false,...cfg,vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
      const s=combat.state,hp=s.hp
      if(by)s.hurt(n)
      else{s.hp=Math.max(0,s.hp-n);if(!s.hp)s.eliminated=true}
@@ -104,7 +105,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  })
  supplies()
  function fall(c){
-   if(!glide(sim,grid.ground,limit,c,flags))return
+   if(!glide(sim,grid.ground,limit,level.inside,c,flags))return
    falling=false;notify('Find supplies · stay inside the ring')
  }
  function announce(){

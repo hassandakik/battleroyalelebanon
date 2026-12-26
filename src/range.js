@@ -188,5 +188,8 @@ export function range(scene,sim,district,notify){
       if(!state.aim)gun.root.rotateY(.1)
     }
   }
-  return {mark(){hit=7},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
+  function shift(dx,dz){
+    for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
+  }
+  return {shift,mark(){hit=7},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }

@@ -23,11 +23,12 @@ export function simulation(boxes,bounds=null,level={}){
   if(!level.streaming)for(const {vertices,indices} of level.tiles||[]){
     world.createCollider(R.ColliderDesc.trimesh(vertices,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES))
   }
-  const doors=(level.doors||[]).map(d=>{
+  const entrance=d=>{
     const [x,y,z,w,h,depth]=d.shape
     const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y,z))
     return {d,collider}
-  })
+  }
+  const doors=(level.doors||[]).map(entrance)
   const spawn={x:0,y:1,z:8}
   const body=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,1,8))
   const capsule=world.createCollider(R.ColliderDesc.capsule(.55,.32),body)
@@ -76,7 +77,7 @@ export function simulation(boxes,bounds=null,level={}){
     stream(wanted,p){
       let changed=false
       for(const t of wanted)if(!terrain.has(t)){
-        terrain.set(t,world.createCollider(R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)));changed=true
+        terrain.set(t,world.createCollider(R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(t.ox||0,t.oy||0,t.oz||0)));changed=true
       }
       for(const [t,c] of terrain)if(!wanted.has(t)){world.removeCollider(c,true);terrain.delete(t);changed=true}
       for(const b of boxes){
@@ -84,8 +85,16 @@ export function simulation(boxes,bounds=null,level={}){
         if(near&&!active.has(b)){active.set(b,solid(b));changed=true}
         if(!near&&active.has(b)){world.removeCollider(active.get(b),true);active.delete(b);changed=true}
       }
+      for(const [b,c] of active)if(b.gone){world.removeCollider(c,true);active.delete(b);changed=true}
       if(changed)world.step()
     },
+    // Move the whole world so the player stays near the numeric origin.
+    shift(dx,dz){
+      const moved=v=>({x:v.x-dx,y:v.y,z:v.z-dz})
+      world.forEachCollider(c=>{if(c!==capsule&&c.handle!==capsule.handle)c.setTranslation(moved(c.translation()))})
+      const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);world.step()
+    },
+    addDoors(list){for(const d of list)doors.push(entrance(d))},
     counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
     vehicle(w,h,d){
       const c=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2))
@@ -158,7 +167,7 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
+    reset(){level.recenter?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()

@@ -1,10 +1,12 @@
 import {Worker} from 'node:worker_threads'
 import {places} from '../src/geo.js'
 import {check} from '../src/orders.js'
+// 0 to 26 are single districts. 100 to 111 start from a town on the connected south.
+export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=100&&area<112)
 // Same interface as districtGame, run in a separate thread.
 export function districts(limit=6){
  let running=0
- return {areas:places.length,start(cfg){
+ return {known,count:area=>area>=100?40:20,start(cfg){
    if(running>=limit)throw Error('All district servers are busy')
    running++
    const worker=new Worker(new URL('./district-worker.js',import.meta.url),{workerData:cfg})

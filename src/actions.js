@@ -26,9 +26,10 @@ export function actions(level,sim,input,camera,active,touch){
    $('playUI').append(arrow)
    return arrow
  })
- const stream=level.streaming?streamer(level,sim):null
+ let cars=null
+ const stream=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
  stream?.(sim.position())
- const cars=level.site?fleet(level,sim,notify):null
+ cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
  let fight=null
  const enabled=()=>active()&&!combat.state.eliminated
@@ -139,14 +140,14 @@ export function actions(level,sim,input,camera,active,touch){
  $('trigger').onlostpointercapture=endPointer
  function clear(){release();setPack(false,false)}
  function reset(){
-   clear();fight?.close();fight=null
+   clear();fight?.close();fight=null;level.fixed=false
    combat.reset();cars?.reset();notice=0
    $('message').textContent=''
    stream?.(sim.position())
  }
  // Call after sim.reset(). A later reset() returns to free exploration.
  function begin(cfg){
-   reset()
+   reset();level.fixed=true
    fight=theatre(level,sim,combat,cars,input,camera,notify,cfg)
    stream?.(sim.position())
  }

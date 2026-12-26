@@ -16,6 +16,12 @@ Nabatieh, Jezzine, Marjayoun, Khiam, Bint Jbeil, Tibnine, Naqoura, Hasbaya, Qana
 
 Run `python3 tools/fetch-roads.py /path/to/inputs` then `python3 tools/south.py /path/to/inputs` with pyarrow and N33E035.hgt.gz from the table below. The first saves every road in Lebanon, 389,069 segments. The second leaves the first 17 districts unchanged and appends the towns. It rebuilds Sidon as a control. All of its road points and heights match the original extract. Town positions and names come from Overture divisions, then move up to 1.2 km to the densest streets.
 
+### Connected South Lebanon
+
+public/south.bin holds the connected map. Roads come from the same Overture release, without tunnels, clipped to Lebanon's land outline from Overture divisions (OpenStreetMap, ODbL 1.0). Strokes are simplified to within 1.6 m for main roads and 2.6 m for smaller ones, then rounded to a metre. OSM way IDs are not retained in this file. Heights average the elevation tile below around each point of a 96 m grid. Coordinates are metres east and south of 33.61° N, 35.085° E at a fixed scale for 33.35° N. **Save map data** on that map exports everything as JSON.
+
+Run `python3 tools/fetch-border.py /path/to/inputs`, then `python3 tools/region.py /path/to/inputs` with pyarrow, pillow, the roads from tools/fetch-roads.py and N33E035.hgt.gz.
+
 ## Elevation
 
 [Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) via AWS Open Data. SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. See [Tilezen credits and data terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Download Skadi HGT gzip files under https://s3.amazonaws.com/elevation-tiles-prod/skadi/ using the first three characters for the folder. Original compressed SHA-256 values follow.

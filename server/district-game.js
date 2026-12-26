@@ -1,7 +1,9 @@
 // Runs one online district match. The hub calls step() twenty times a second.
 import {prepare} from '../src/stream.js'
 import {district} from '../src/district.js'
-import {places} from '../src/geo.js'
+import {gunzipSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
+import {connected,country,decode} from '../src/region.js'
 import {ready,simulation} from '../src/physics.js'
 import {field} from '../src/field.js'
 import {royale} from '../src/royale.js'
@@ -9,7 +11,7 @@ import {crewed} from '../src/fleet.js'
 import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
-import {drop} from '../src/drill.js'
+import {approach,drop} from '../src/drill.js'
 import {snapshot} from '../src/duty.js'
 await ready
 // District building draws a few textures. The server needs only the shapes.
@@ -18,12 +20,13 @@ if(!globalThis.document){
  globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
 }
 const cache=new Map()
-export const areas=places.length
+let map
+const south=()=>map??=decode(gunzipSync(readFileSync(new URL('../public/south.bin',import.meta.url))))
 export function terrain(area){
  let entry=cache.get(area)
  if(!entry){
-   const level=prepare(district(area),area)
-   const grid=field(level.site.ground,level.solids.filter(b=>Math.abs(b[0])<240&&Math.abs(b[2])<240),level.site.base)
+   const level=area>=connected?country(south(),area-connected).server():prepare(district(area),area),reach=(level.half||216)+24
+   const grid=field(level.site.ground,level.solids.filter(b=>Math.abs(b[0])<reach&&Math.abs(b[2])<reach),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
    // Drawing resources are never used here.
    level.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});level.scene=null
    entry={level:{...level,half:grid.half},grid}
@@ -36,15 +39,15 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
  const {level:base,grid}=terrain(area)
  const level={...base,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
- const vehicles=parking(level.site,grid,random,6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
+ const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
  const people=new Map()
- const match=royale({field:grid,count,size,skill,seed,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,size,skill,seed,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by)=>people.get(q.id).hurt(n,by)})
  const turn=random()*Math.PI*2
  for(const p of match.state.players)if(!p.bot){
    // Squads start side by side. Rival squads are spread around the first circle.
    const a=turn+p.team*Math.PI*2/Math.ceil(ids.length/size),mates=ids.filter(id=>match.get(id).team===p.team).indexOf(p.id)
-   const x=130*Math.sin(a)+mates*4,z=130*Math.cos(a)
+   const at=approach(level,a),x=at.x+mates*4,z=at.z
    people.set(p.id,soldier({level,sim:simulation(level.solids,level.bounds,level),match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
  }
  return {

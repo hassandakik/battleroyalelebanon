@@ -1,14 +1,13 @@
 import {login,profileUI} from './identity.js'
 import {voice} from './voice.js'
 import {unpack} from './wire.js'
-import {places} from './geo.js'
+import {placeOf} from './region.js'
+import {address} from './atlas.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 function redirect(area,session){
  sessionStorage.setItem('brl.room.1',JSON.stringify(session))
- const url=new URL(location.href)
- if(area<0)url.searchParams.delete('area');else url.searchParams.set('area',area)
- location.assign(url)
+ location.assign(address(area))
 }
 // mission carries district matches: {area,outgoing,receive,move}.
 export function rooms(settings,command,receive,disconnected,signal,mission=null){
@@ -102,7 +101,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-   show('roomCode',(r.mode==='District'?places[r.area].name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   show('roomCode',(r.mode==='District'?placeOf(r.area).name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
    const duel=r.game||r.duty
    over=duel?duel.winner:r.loading?null:undefined
    $('party').hidden=r.public||r.host!==id||!!duel||roster.length>r.size||r.mode==='FFA'

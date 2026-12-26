@@ -1,5 +1,6 @@
 import {schedule} from './scheduling.js'
 import {createServer} from 'node:http'
+import {gzipSync} from 'node:zlib'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
@@ -11,7 +12,9 @@ import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
 export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6}={}){
  const ledger=accounts(file),game=hub(ledger,districts(matches)),cache=new WeakMap()
- const html=readFileSync(new URL('../dist/Lebanon-Training.html',import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
+ const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
+ const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
+ pages['/']=pages['/Lebanon-Training.html']
  const site=origin&&new URL(origin)
  if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
  if(!site&&bind!=='127.0.0.1')throw Error('Set BRL_ORIGIN before accepting outside connections')
@@ -24,7 +27,12 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    const own=site&&host===site.host
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
-   if(req.method==='GET'&&req.url.split('?')[0]==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
+   const path=req.url.split('?')[0]
+   if(req.method==='GET'&&Object.hasOwn(pages,path)){
+     const packed=/\bgzip\b/.test(req.headers['accept-encoding']||'')
+     res.setHeader('Vary','Accept-Encoding')
+     return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8',...(packed?{'Content-Encoding':'gzip'}:{})}).end(packed?pages[path].packed:pages[path].text)
+   }
    if(req.method!=='POST'||req.url!=='/match'||req.headers['content-type']!=='application/json')return res.writeHead(404).end()
    res.setHeader('Content-Type','application/json')
    try{

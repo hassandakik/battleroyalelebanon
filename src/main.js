@@ -5,7 +5,8 @@ import {journal} from './practice.js'
 import {actions} from './actions.js'
 import {prepare} from './stream.js'
 import {district} from './district.js'
-import {area,atlas,navigation,label} from './atlas.js'
+import {area,atlas,navigation,label,provide} from './atlas.js'
+import {connected,country,fetchRegion} from './region.js'
 import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
 import {budget,samples} from './performance.js'
@@ -221,7 +222,7 @@ function menu(pause=true,complete=false){
   $('battle').hidden=pause||area>=0
   $('royale').hidden=$('royaleOptions').hidden=pause||area<0
   $('reset').textContent=pause&&game.fighting()?'Restart battle':'Restart course'
-  $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('course').hidden=pause||area<0
+  $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('south').hidden=pause||area>=connected;$('course').hidden=pause||area<0
   cancelAnimationFrame(loop)
   fieldAudio.pause()
   playing=false;paused=pause
@@ -271,7 +272,13 @@ async function boot(){
   loader='course'
   await ready
   $('start').textContent='Building skyline…'
-  const level=area<0?city():prepare(district(area),area);scene=level.scene
+  let level
+  if(area>=connected){
+    $('start').textContent='Unpacking South Lebanon…'
+    const data=await fetchRegion();provide(data);level=country(data,area-connected)
+    $('royale').textContent='Big battle · 40 players →'
+  }else level=area<0?city():prepare(district(area),area)
+  scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args))
   sim=simulation(level.solids,level.bounds,level)
   if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())

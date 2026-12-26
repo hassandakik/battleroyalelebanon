@@ -2,7 +2,8 @@ import {atmosphere} from './sky.js'
 import * as T from 'three/webgpu'
 import {uniform,positionLocal,positionWorld,cameraPosition,vec3,mix,float,sin,cos,reflect,normalize,dot,pow} from 'three/tsl'
 
-export function coast(scene,base){
+export function coast(scene,base,travels=false){
+  const drift=uniform(new T.Vector2())
   const time=uniform(0),sun=uniform(new T.Vector3()),zenith=uniform(new T.Color()),horizon=uniform(new T.Color())
   const light=uniform(new T.Color()),storm=uniform(0),glare=uniform(1)
   const daylight=uniform(1)
@@ -23,8 +24,9 @@ export function coast(scene,base){
   const sea=new T.MeshBasicNodeMaterial({fog:false})
   const t=time
   const p=positionLocal
-  const a=p.x.mul(.42).add(p.z.mul(.22)).add(t.mul(1.3))
-  const b=p.z.mul(.72).sub(p.x.mul(.15)).sub(t.mul(1.6))
+  const px=p.x.add(drift.x),pz=p.z.add(drift.y)
+  const a=px.mul(.42).add(pz.mul(.22)).add(t.mul(1.3))
+  const b=pz.mul(.72).sub(px.mul(.15)).sub(t.mul(1.6))
   const swell=storm.mul(.22).add(.16)
   sea.positionNode=p.add(vec3(0,sin(a).add(sin(b).mul(.55)).mul(swell),0))
   const view=normalize(positionWorld.sub(cameraPosition))
@@ -89,6 +91,7 @@ export function coast(scene,base){
     const low=tier==='Low'
     water.geometry=low?simple:plane;water.material=low?cheap:sea
     haze.value=scene.fog.density
+    if(travels){water.position.x=drift.value.x=Math.round(camera.position.x/64)*64;water.position.z=drift.value.y=Math.round(camera.position.z/64)*64}
     water.position.y=(base===undefined?-9:-base-.65)+(low?.12*Math.sin(seconds):0)
   }
 }

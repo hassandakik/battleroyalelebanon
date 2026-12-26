@@ -126,9 +126,10 @@ export function prepare(level,area){
 export function windowAt(tiles,p){
   return tiles.filter(t=>Math.abs(t.x-p.x)<=305&&Math.abs(t.z-p.z)<=305)
 }
-export function streamer(level,sim){
+// Draws the parts of one level near a point and returns its physics tiles.
+export function showcase(scene,level,children=scene.children.slice()){
   const active=new Set(),props=[]
-  for(const obj of level.scene.children.slice()){
+  for(const obj of children){
     if(!obj.userData.chunk)continue
     const g=obj.geometry
     g.computeBoundingSphere()
@@ -139,13 +140,10 @@ export function streamer(level,sim){
     low.setAttribute('color',g.attributes.color)
     // Retain perimeter walls, structural masses and canopies.
     low.setIndex(obj.userData.chunk)
-    level.scene.remove(obj)
+    scene.remove(obj)
     props.push({obj,center,g,low,live:null})
   }
-  let lastX=Infinity,lastZ=Infinity
-  return p=>{
-    if(Math.hypot(lastX-p.x,lastZ-p.z)<9)return active.size
-    lastX=p.x;lastZ=p.z
+  function update(p){
     const wanted=new Set(windowAt(level.tiles,p))
     for(const t of wanted)if(!active.has(t)){
       const g=new T.BufferGeometry()
@@ -153,11 +151,13 @@ export function streamer(level,sim){
       g.setAttribute('uv',new T.BufferAttribute(t.uv,2))
       g.setIndex(new T.BufferAttribute(t.indices,1));g.computeVertexNormals()
       t.mesh=new T.Mesh(g,t.material);t.mesh.receiveShadow=true
-      level.scene.add(t.mesh);active.add(t)
+      t.mesh.position.set(t.ox||0,t.oy||0,t.oz||0)
+      scene.add(t.mesh);active.add(t)
     }
-    sim.stream(wanted,p)
     for(const t of active)if(!wanted.has(t)){
-      level.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;active.delete(t)
+      scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;active.delete(t)
+      // Free the texture of a district left behind. It uploads again on return.
+      if(!active.size)t.material.map?.dispose()
     }
     for(const part of props){
       const {obj,center,g,low,live}=part
@@ -165,7 +165,7 @@ export function streamer(level,sim){
       const source=d>295?null:d>140?low:g
       if(source===part.source)continue
       // A disposed GPU buffer cannot be reused across LOD or residency changes.
-      if(live){level.scene.remove(live);live.geometry.dispose();part.live=null}
+      if(live){scene.remove(live);live.geometry.dispose();part.live=null}
       part.source=source
       if(source){
         const geometry=new T.BufferGeometry()
@@ -177,9 +177,26 @@ export function streamer(level,sim){
         part.live.castShadow=obj.castShadow
         part.live.receiveShadow=obj.receiveShadow
         part.live.userData=obj.userData
-        level.scene.add(part.live)
+        scene.add(part.live)
       }
     }
-    return active.size
+    return wanted
+  }
+  update.shift=(dx,dz)=>{
+    for(const t of active){t.mesh.position.x-=dx;t.mesh.position.z-=dz}
+    for(const part of props)for(const p of [part.center,part.obj.position,part.live?.position])if(p){p.x-=dx;p.z-=dz}
+    for(const o of children)if(!o.userData.chunk){o.position.x-=dx;o.position.z-=dz}
+  }
+  return update
+}
+export function streamer(level,sim){
+  const show=showcase(level.scene,level)
+  let lastX=Infinity,lastZ=Infinity,count=0
+  return p=>{
+    if(Math.hypot(lastX-p.x,lastZ-p.z)<9)return count
+    lastX=p.x;lastZ=p.z
+    const wanted=show(p)
+    sim.stream(wanted,p)
+    return count=wanted.size
   }
 }

@@ -3,7 +3,7 @@ import {match} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
-// district supplies the online district matches: {areas,start}.
+// district supplies the online district matches: {known,start}.
 export function hub(accounts,district=null){
  const rooms=new Map(),sessions=new Map(),reports=[]
  let tick=0,serial=0,arrivals=0
@@ -29,7 +29,7 @@ export function hub(accounts,district=null){
  function start(r){
    const people=[...r.members.values()]
    const ids=people.map(p=>p.id)
-   const count=r.mode==='District'?20:Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
+   const count=r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
    const teams=people.map((p,i)=>r.mode==='TDM'?i%2:Math.floor(i/r.size))
    if(r.mode==='TDM'){
      // Keep invited parties together when assigning the two teams.
@@ -94,7 +94,7 @@ export function hub(accounts,district=null){
        join(p,room);p.party=!!data.party
      }else{
        const {mode,size,cap}=data,live=mode==='District',area=live?data.area:undefined,skill=live?data.skill??1:undefined
-       check(['Royale','FFA','TDM'].includes(mode)||live&&district&&size<=4&&cap<=16&&Number.isInteger(area)&&area>=0&&area<district.areas&&[0,1,2].includes(skill))
+       check(['Royale','FFA','TDM'].includes(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue'

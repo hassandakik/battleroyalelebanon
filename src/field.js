@@ -2,7 +2,7 @@
 // boxes as the player. Bots use it for routes and for bot-to-bot sight lines.
 import {covers} from './indoors.js'
 const sideways=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
-export function field(ground,boxes,base=100,{half=216,size=3,home=true}={}){
+export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=null}={}){
  const span=2*half/size,count=span*span
  const shell=home?boxes.filter(b=>covers({x:b[0],z:b[2]})):[]
  const blocked=new Uint8Array(count),tops=new Float32Array(count).fill(-Infinity),heights=new Float32Array(count)
@@ -15,7 +15,8 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true}={}){
  for(let k=0;k<count;k++){
    const {x,z}=center(k),y=heights[k]=ground(x,z)
    // Sea and slopes steeper than the player can climb.
-   if(y+base<.4||Math.hypot(ground(x+1,z)-ground(x-1,z),ground(x,z+1)-ground(x,z-1))>1.6)blocked[k]=1
+   if(inside&&!inside(x,z))blocked[k]=1
+   else if(y+base<.4||Math.hypot(ground(x+1,z)-ground(x-1,z),ground(x,z+1)-ground(x,z-1))>1.6)blocked[k]=1
    // The furnished building has stairs and doors that bots do not use.
    if(home&&Math.abs(x)<7.6&&z>-10.5&&z<6)blocked[k]=1
  }

@@ -1,7 +1,8 @@
 // Online rooms on a district page. The lobby markup is shared with the arena.
 import {rooms} from './rooms.js'
 import {link} from './link.js'
-import {places} from './geo.js'
+import {placeOf,connected} from './region.js'
+import {address} from './atlas.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'||['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'
 export function deploy(area,{begin,playing,stop,notify}){
@@ -15,7 +16,7 @@ export function deploy(area,{begin,playing,stop,notify}){
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()
  }
- const title='District rooms · '+places[area].name
+ const title='District rooms · '+(area<connected?'':'South Lebanon · ')+placeOf(area).name
  const settings=()=>({mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,skill:$('skill').selectedIndex})
  const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{ping={...m,until:performance.now()+6000};notify(m.from+' marked a spot')},{
    outgoing:()=>live?.outgoing(),
@@ -28,7 +29,7 @@ export function deploy(area,{begin,playing,stop,notify}){
    // An invite can point at another town. Keep the session across the page load.
    move(to,session){
      sessionStorage.setItem(saved,JSON.stringify(session))
-     const url=new URL(location.href);url.searchParams.set('area',to);location.assign(url)
+     location.assign(address(to))
    },area
  })
  $('online').onclick=()=>panel(title)

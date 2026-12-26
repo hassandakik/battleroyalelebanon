@@ -123,12 +123,14 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 The main game is a full battle royale on the Lebanese map, starting with the original 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
 
 - [x] L1 Offline solo match in each district with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
-- [ ] L2 District squads, spectating, saved results, bots that use vehicles and buildings, and tuning from play on real devices.
-- [ ] L3 Online district matches with server-owned movement, terrain, hits, loot and vehicles. The current room server only knows the flat rooftop arena.
-- [ ] L4 South Lebanon. Twelve separate districts are playable: Sidon, Tyre, Nabatieh, Jezzine, Marjayoun, Khiam, Bint Jbeil, Tibnine, Naqoura, Hasbaya, Qana and Sarafand. Next, connect them into a larger map and add local landmarks.
-- [ ] L5 All of Lebanon. The road data for the whole country is available through tools/fetch-roads.py. Requires map data loaded on demand. The single offline file has a 3.5 MiB limit and cannot hold the country.
+- [x] L2 District squads of up to four, squad markers, spectating, saved results, and bots that drive, ride along and search the furnished building.
+- [x] L3 Online district matches with server-owned movement, terrain, hits, loot, vehicles and ring, in rooms of up to 16 people. Local server by default, configurable for hosting. No public service exists.
+- [x] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
+- [ ] L5 All of Lebanon. tools/fetch-roads.py saves the roads of the whole country and src/region.js streams any area of this kind. The data must then load on demand, because one file for the country would be too large.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
+
+L2–L4 were checked on 2026-12-26 with Node 22.24 in the same environment. tests/online.test.js runs a browser model against the real server match at 200 ms delay, with packet loss, a three-second outage, forged commands and two people fighting. tests/region.test.js travels from Sidon to Tyre, checks every town edge and finishes a match around all twelve towns. tests/district-online.js joined two browser contexts by invite across towns, on a district and on the connected map. No physical device, real network or independent security test was done. Next: play on real phones and over the internet, tune, then collect the evidence for phases 28 and 29.
 
 ## Evidence and next work
 

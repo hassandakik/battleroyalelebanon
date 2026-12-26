@@ -10,20 +10,21 @@ const browser=await chromium.launch({...(process.env.CHROME?{executablePath:proc
 ]})
 try{
  for(const area of areas){
+   const south=+area>=100,total=south?40:20,crowd=total+' alive[^]*Free fall'
    const phone=process.env.PHONE==='1'
    const page=await browser.newPage(phone?{viewport:{width:390,height:760},hasTouch:true}:{viewport:{width:900,height:540}})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.stack))
    page.on('console',m=>{if(m.type()==='error'||/validation error/i.test(m.text()))errors.push(m.text())})
    await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',fieldVolume:'5'})))
-   await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+'?area='+area)
+   await page.goto(pathToFileURL(south?'dist/Lebanon-South.html':'dist/Lebanon-Training.html').href+'?area='+area)
    await page.waitForSelector('#royale:enabled',{timeout:90000})
    const shot=name=>page.screenshot({path:(process.env.OUT||tmpdir())+'/district-'+area+(gpu?'-gpu-':'-')+(phone?'phone-':'')+name+'.jpg'})
    const status=()=>page.textContent('#matchStatus')
    await shot('menu')
    if(process.env.SQUAD)await page.selectOption('#royaleSquad',process.env.SQUAD)
    await page.click('#royale')
-   await page.waitForFunction(()=>/20 alive[\s\S]*Free fall/.test(document.querySelector('#matchStatus').textContent))
+   await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),crowd)
    await shot('fall')
    await page.waitForFunction(()=>/Parachute/.test(document.querySelector('#matchStatus').textContent),null,{timeout:120000})
    await shot('chute')
@@ -37,7 +38,7 @@ try{
    await page.waitForSelector('#reset:visible')
    assert.equal(await page.textContent('#reset'),'Restart battle')
    await page.click('#reset')
-   await page.waitForFunction(()=>/20 alive[\s\S]*Free fall/.test(document.querySelector('#matchStatus').textContent))
+   await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),crowd)
    if(process.env.FULL==='1'){
      await page.waitForSelector('#summary:visible',{timeout:1500000})
      console.log(await page.textContent('#summary'))
@@ -45,7 +46,7 @@ try{
      await shot('result')
      assert.match(await page.textContent('#districtRecord'),/1 played/)
      await page.click('#royale')
-     await page.waitForFunction(()=>/20 alive/.test(document.querySelector('#matchStatus').textContent))
+     await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),total+' alive')
    }
    await page.keyboard.press('Escape');await page.click('#exit')
    assert.ok(await page.isVisible('#royale'))

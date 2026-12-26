@@ -11,7 +11,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(!shared){v.model=motorModel(v);level.scene.add(v.model.root)}
    return v
  }
- const parked=(shared||kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2))).map(adopt),spare=[]
+ const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%3],p.x,p.y,p.z,p.yaw)):kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
  const home=parked.map(v=>v.spawn)
  let cars=parked,current=null,mine=-1
  function sync(v){
@@ -110,6 +110,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  }
  return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,
    identify(id='You',friend=()=>false){me=id;ally=friend},
+   shift(dx,dz){for(const v of [...parked,...spare]){v.x-=dx;v.z-=dz;v.spawn.x-=dx;v.spawn.z-=dz;v.model?.draw()}},
    // Move the solid shapes and models of vehicles that others are driving.
    refresh(){for(const v of cars)if(v!==current)sync(v)},
    // The room server has the last word on who sits where.

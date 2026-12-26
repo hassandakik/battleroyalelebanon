@@ -2,17 +2,23 @@
 // the same functions on the same commands, so both reach the same position.
 import {windowAt} from './stream.js'
 export const drop={height:165,open:45}
+// Start over land inside the match area, facing the first circle's center.
+export function approach(level,angle){
+ const r=130*Math.min(3,level.scale||1)
+ for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
+ return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
+}
 export function walk(sim,{a,b,run,yaw,jump}){
  const speed=(run?8:4.5)/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
  sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
 }
 // flags.chute stays open once pulled. Returns true on touchdown.
-export function glide(sim,ground,limit,{a,b,yaw,jump},flags){
+export function glide(sim,ground,limit,inside,{a,b,yaw,jump},flags){
  const p=sim.position(),chute=flags.chute
  const speed=(chute?9:15)/60/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
  const bound=v=>Math.max(-limit,Math.min(limit,v))
  const next={x:bound(p.x+(a*c+b*s)*speed),y:p.y-(chute?7:25)/60,z:bound(p.z+(b*c-a*s)*speed)}
- if(!sim.free({...next,y:p.y})){next.x=p.x;next.z=p.z}
+ if(inside&&!inside(next.x,next.z)||!sim.free({...next,y:p.y})){next.x=p.x;next.z=p.z}
  const reach=sim.ray({x:next.x,y:p.y,z:next.z},{x:0,y:-1,z:0},400)
  const floor=Number.isFinite(reach)?p.y-reach:ground(next.x,next.z)
  if(jump||p.y-floor<drop.open)flags.chute=true

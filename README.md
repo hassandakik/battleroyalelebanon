@@ -1,6 +1,6 @@
 # Battle Royale Lebanon
 
-An original browser game in development. Play solo rooftop training or choose from 27 Lebanese districts, 12 of them in the south. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. A local room server supports multiple browser sessions on one computer.
+An original browser game in development. Play solo rooftop training or choose from 27 Lebanese districts, 12 of them in the south. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. South Lebanon is also one connected map at real size, from Sidon to Naqoura and Hasbaya. District and big-map battles support squads, bots that drive and online rooms. The room server runs on one computer by default.
 
 ## Run locally
 
@@ -13,15 +13,41 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 
 ## District battle
 
-Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last one standing wins. Matches take up to five minutes and work offline. Pick the bot skill before starting.
+Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last squad standing wins. Matches take up to five minutes and work offline. Pick the squad size and bot skill before starting.
 
 - Steer the drop with the movement keys or stick. Space or Jump opens the parachute early.
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
+- Squads hold up to four. Bot squad mates land with you, follow you and take free seats when you stop a vehicle beside them. Mint markers show them through walls and on the map. After elimination you watch a living squad mate until the squad is out.
+- Bots drive to distant destinations and search the furnished building, including the apartment and roof.
 - Stay inside the blue ring. The white circle on the map is the next one. Ring damage ignores armor and grows with each stage. The last ring closes completely.
+- Finished matches add to the level and record in this browser: matches, wins, best eliminations and best place. Leaving a match early saves nothing. Resetting the practice record also resets this one.
 - All combat, inventory and vehicle controls match district exploration. Turn up **Training and district sound** to hear where shots come from.
-- Matches are solo against bots. There are no squads, online players or saved statistics in districts yet. Bots do not enter the furnished building or drive.
 
-src/field.js builds the walkable grid, src/royale.js owns the 20 Hz rules and bots and src/theatre.js connects them to physics, drawing and the HUD. Run `node --test tests/royale.test.js` for the rules and `node tests/district-battle.js` for the packaged game. AREA takes a comma-separated list of district numbers, PHONE=1 uses a touch layout and FULL=1 waits for a result.
+## Connected South Lebanon
+
+Choose **South Lebanon · one connected map** on the home screen, or a connected start town in the district list. The offline build keeps this map in its own file, `dist/Lebanon-South.html`. Keep it beside `Lebanon-Training.html` so the menus can switch between them.
+
+- The map covers South Lebanon at real size with 59,387 road pieces, relief, houses and trees. The twelve southern districts sit at their true positions. Two vehicles wait in every town and three at the start. Travel stops at the national border.
+- The map shows 1 km around you. The line beside it names the nearest town with its distance and direction.
+- **Big battle** drops 40 players into the 2 km around the start town, with 24 vehicles and about 240 supply cases. Matches take up to nine minutes. The white dot on the edge of the map points to the next circle.
+- Buildings outside the district centers are fictional and cannot be entered. Loading a town on arrival can cause a short pause.
+
+## Online district matches
+
+Run the [room server](#local-room-server). On any district or connected map page choose **Play online**, then create a room and share its code, or use Find match. Everyone needs the code only. An invite to another town loads that town.
+
+- Rooms hold up to 16 people. Bots fill the match to 20, or 40 on the connected map. If someone leaves, a bot takes their place.
+- Escape opens the room while the match continues. Return to battle goes back. Turn on Squad pings, then press P or tap Ping to mark your position for your squad.
+- The server runs each match in its own thread. It replays the commands from every browser in the same physics and decides positions, terrain contact, hits, loot, vehicles and the ring. Browsers predict their own movement and correct differences. Shots are checked against positions from up to half a second earlier to allow for delay. Opponents farther than 240 m are not sent to browsers.
+- Results between signed-in profiles on opposing squads count towards the server standings, as in the arena.
+
+To host for other computers, put the server behind an https proxy that you control and set `BRL_ORIGIN=https://your.address`. `BRL_BIND` sets the listening address, `PORT` the port, `BRL_DATA` the database folder and `BRL_MATCHES` the number of simultaneous district matches, six by default. Without BRL_ORIGIN the server only accepts this computer. Nothing here publishes the game. Complete the security review in phase 28 before opening it to the public.
+
+### Code and checks
+
+src/field.js builds the walkable grid, src/royale.js owns the 20 Hz rules and bots, src/indoors.js the building routes and src/theatre.js connects them to physics, drawing and the HUD. src/drill.js holds movement shared by browser and server, src/soldier.js a person on the server, src/link.js prediction and src/duty.js the snapshots. src/region.js builds the connected map from public/south.bin.
+
+Run `node --test tests/royale.test.js tests/online.test.js tests/region.test.js` for the rules, networking and map. After `npm run preview:offline`, `node tests/district-battle.js` plays the packaged game and `node tests/district-online.js` joins two browsers in one match. AREA takes a comma-separated list, with 0–26 for districts and 100–111 for start towns on the connected map. AREAS=100,9 sets the host's and guest's pages. SQUAD sets the squad size, PHONE=1 uses a touch layout and FULL=1 waits for a result.
 
 ## Rooftop battle
 
@@ -35,13 +61,13 @@ Open **Rooftop battle** from the training menu. Select Royale, team deathmatch o
 
 ### Practice and sound
 
-- Finish a bot match for 20 XP, 10 per kill and 40 for a win. Every 200 XP earns a level. Practice history shows the last five results. Change mode to see its totals and expand history to reset all three. The record stays in this browser. If IndexedDB fails the session continues without persistent saves.
+- Finish a bot match for 20 XP, 10 per kill and 40 for a win. Every 200 XP earns a level. Practice history shows the last five results. Change mode to see its totals and expand history to reset all modes, including district battles. The record stays in this browser. If IndexedDB fails the session continues without persistent saves.
 - Match effects start muted. Adjust the slider before play or in the pause menu. Choose Lebanese cues for original Arabic captions. Voice uses an installed, local ar-LB voice only, with captions if unavailable. The separate Callout volume slider can mute spoken cues while keeping captions. Neither option requests microphone access. Voice chat has its own permission.
 - The overhead camera uses a lighter articulated model and automatic resolution adjustment when quality is Auto. The aim guide and shot traces use the same cover intersections.
 
 ## Local room server
 
-Build with `npm run preview:offline`, then run `npm run rooms` using Node 24. Open http://127.0.0.1:8080/ in separate browser tabs. The server binds to loopback only. The standalone file supports offline bots. Use the room server for multiplayer.
+Build with `npm run preview:offline`, then run `npm run rooms` using Node 24. Open http://127.0.0.1:8080/ in separate browser tabs. The server binds to loopback only. The standalone file supports offline bots. Use the room server for multiplayer, both on the rooftop and in districts.
 
 To play as a guest, leave the account menu closed. To keep server statistics, expand **Guest · unranked** and select **Use device profile** on the loopback server. Use the same browser profile and origin next time. A local non-exportable Web Crypto key authenticates your generated Cedar number. Other people using your browser profile can use it too. Clearing site data loses access. **Switch to guest** ends the authenticated session in the lobby. Profiles are scoped to this server. There is no email, cloud sync or recovery service.
 
@@ -75,7 +101,7 @@ Settings includes a separate **Training and district sound** slider, initially m
 - Switch camera with V. C toggles crouch. Face a low barrier at arm’s length and press Q to vault. On touch, View is in the bag.
 - F collects supplies. B opens the bag and releases the mouse. Use 1–5 or select an item to drop it. Tab cycles through available actions. B, Escape or Done returns to gameplay. The world keeps running while the bag is open. G equips armor and H uses first aid. Z toggles the optic after pickup. The grip works automatically.
 - Fire with J, locked left mouse or Fire. R reloads. After a hit the drone ring contracts during the last half second before return fire. An amber chevron points toward a charging drone with a clear shot. Turn toward the chevron or get behind cover. A red arc with a white notch marks a hit for 0.7 seconds. Training sound pans the warning and the impact toward the attacker. Red tracers stop at cover. Restart after elimination.
-- In a district, walk backward from the start toward the parked vehicles. T enters or exits. N changes seats while stopped. Drive with WASD or the touch stick, brake with Space or Brake and recover with X when stopped. Only the driver controls the vehicle. There are no network passengers yet.
+- In a district, walk backward from the start toward the parked vehicles. T enters or exits. N changes seats while stopped. Drive with WASD or the touch stick, brake with Space or Brake and recover with X when stopped. Only the driver controls the vehicle. In online matches squad mates can ride along.
 - From Downtown drive forward out of the parking area, turn onto the orange dashed lane heading west and follow it into Hamra. The lane is fictional. Choose the other 25 districts from the menu.
 - Run `npm run play` after `npm run preview:offline` for browser controls and `npm run stream` for three return trips on a local inspection server. Repeat with `GPU=1`. See [gameplay evidence](evidence/gameplay.md).
 

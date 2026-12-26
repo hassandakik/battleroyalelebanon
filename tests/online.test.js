@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {districtGame,terrain,areas} from '../server/district-game.js'
-import {districts} from '../server/district-host.js'
+import {districtGame,terrain} from '../server/district-game.js'
+import {districts,known} from '../server/district-host.js'
 import {hub} from '../server/hub.js'
 import {simulation} from '../src/physics.js'
 import {walk,glide,residency} from '../src/drill.js'
@@ -9,7 +9,7 @@ import {fleet,crewed} from '../src/fleet.js'
 import {loadout} from '../src/loadout.js'
 import {link,load} from '../src/link.js'
 import {valid} from '../src/orders.js'
-const district={areas,start:districtGame}
+const district={known,count:a=>a>=100?40:20,start:districtGame}
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // A browser without drawing: the same prediction and correction as actions.js.
 function browser(area,id,first){
@@ -37,7 +37,7 @@ function browser(area,id,first){
        else combat.state.action(k)
      }
      const m={a:0,b:0,run:false,jump:false,yaw:0,...c}
-     if(fight.falling)fight.falling=!glide(sim,level.site.ground,level.half-4,m,fight.flags)
+     if(fight.falling)fight.falling=!glide(sim,level.site.ground,level.half-4,level.inside,m,fight.flags)
      else if(cars.current)cars.tick(-m.b,m.a,false,combat.state)
      else walk(sim,m)
      stream(sim.position());combat.state.tick()
@@ -183,6 +183,17 @@ test('hub runs district rooms: validation, squads, rematch, leaving and expiry',
  assert.notEqual(room.game.state.winner,null)
  const again=act(0,'start');assert.equal(again.duty.t,0);assert.notEqual(again.round,round)
  act(0,'leave');act(2,'leave');assert.equal(h.rooms.size,0)
+})
+test('prediction also matches on the connected south, where terrain tiles are offset',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:102,seed:8,count:40}),c=browser(102,'P1',game.report('P1')),step=wire(game,'P1',c)
+ let landed=0
+ for(let i=0;i<900;i++)step((b,n)=>{
+   if(b.fight.falling)return b.tick({b:-1,yaw:.7})
+   landed||=n;b.tick({b:-1,run:true,yaw:(n-landed)/300,jump:n%120===0})
+ })
+ assert.ok(landed>0);assert.ok(c.errors.filter(e=>e>.05).length<=3,c.errors.filter(e=>e>.05).length)
+ assert.equal(game.state.players.length,40);assert.equal(game.state.vehicles.length,24)
+ c.close();game.close()
 })
 test('threaded matches report, accept orders, credit results and free their slot',async()=>{
  const host=districts(1),game=host.start({ids:['P1','P2'],teams:[0,1],size:1,area:22,seed:6,skill:1,count:20})

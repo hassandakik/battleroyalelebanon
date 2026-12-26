@@ -46,7 +46,7 @@ export function soldier({level,sim,match,id,vehicles,start}){
    if(state.eliminated||match.state.winner!==null)return
    for(const k of c.k||[])act(k)
    const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
-   if(falling)falling=!glide(sim,ground,level.half-4,move,flags)
+   if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
    else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8),state)
    else walk(sim,move)
    stream(sim.position())
