@@ -245,3 +245,57 @@ test('return tracer stops at cover and stays fixed until expiry',t=>{
    assert.equal(line.visible,false)
  }
 })
+
+test('sentry batches pack live targets, preserve the hit sphere and ignore camera-only turns',t=>{
+ const scene=new T.Scene(),combat=range(scene,build(t),false,()=>{})
+ const camera=new T.PerspectiveCamera(),matrix=new T.Matrix4()
+ const body=scene.getObjectByName('Sentry housings'),signals=scene.getObjectByName('Sentry signals')
+ const draw=enabled=>combat.render(camera,null,enabled)
+ draw(true)
+ assert.equal(body.count,3)
+ assert.ok(body.castShadow&&body.receiveShadow)
+ const [a,b,c]=combat.targets
+ const initial=a.root.quaternion.clone()
+ camera.rotation.y=Math.PI
+ draw(true)
+ assert.ok(initial.equals(a.root.quaternion))
+ assert.equal(a.sphere.radius,.73)
+ b.hp=0;draw(true)
+ for(const mesh of [body,signals]){
+   assert.equal(mesh.count,2)
+   mesh.getMatrixAt(1,matrix)
+   assert.ok(c.root.position.distanceTo(new T.Vector3().setFromMatrixPosition(matrix))<1e-5)
+ }
+ draw(false)
+ assert.ok(!body.visible&&!signals.visible)
+ combat.reset();draw(true)
+ assert.equal(body.count,3);assert.equal(signals.count,3)
+})
+
+test('warning respects cover and range, hit bearing follows yaw, and expires after 42 ticks',t=>{
+ for(const covered of [false,true]){
+   const sim=build(t,...covered?[[1.5,1,8,.2,3,3]]:[])
+   const combat=range(new T.Scene(),sim,false,()=>{})
+   const camera=new T.PerspectiveCamera(),a=combat.targets[0]
+   const render=()=>combat.render(camera,null,true)
+   a.timer=30
+   a.root.position.set(33,1.5,8);render()
+   assert.equal(a.warning,false)
+   a.root.position.set(6,1.5,8);render()
+   assert.equal(a.warning,!covered)
+   if(!covered)assert.ok(Math.abs(a.angle-Math.PI/2)<1e-4)
+   a.timer=1
+   combat.tick(camera,false,false);render()
+   assert.equal(a.warning,false)
+   assert.equal(a.wound,covered?0:42)
+   if(!covered){
+     sim.teleport({x:-3,y:1,z:-2})
+     camera.rotation.y=Math.PI;render()
+     assert.ok(Math.abs(Math.sin(a.angle)+1)<1e-5)
+   }
+   for(let i=0;i<42;i++)combat.tick(camera,false,false)
+   assert.equal(a.wound,0)
+   combat.reset();render()
+   assert.ok(!a.warning&&!a.wound)
+ }
+})

@@ -97,7 +97,7 @@ try{
  assert.equal(field.mute,0)
  const charge=await pages[0].evaluate(async()=>{
    const {effects}=await import('/effects.js')
-   async function listen(yaw,paused=false){
+   async function listen(yaw,paused=false,kind='warning'){
      let ctx,warnings=0
      window.AudioContext=class extends OfflineAudioContext{
        constructor(){super(2,24000,48000);ctx=this}
@@ -108,18 +108,24 @@ try{
        }
      }
      const mixer=effects({value:'100'},{}),camera={position:{x:0,z:0},rotation:{y:yaw}}
-     const target={root:{position:{x:6,z:0}},timer:31,hp:66}
+     const target={timer:31,hp:66,distance:6,angle:Math.PI/2+yaw,warning:kind==='warning'}
      const combat={state:{shots:0,hp:100,reload:0},targets:[target]}
      mixer.start(-1)
      for(;target.timer>0;target.timer--)mixer.explore(1/60,0,true,combat,null,0,camera)
+     if(kind==='impact'){
+       combat.state.hp-=16;target.wound=42
+       mixer.explore(1/60,0,true,combat,null,0,camera)
+     }
      if(paused)mixer.pause()
      const b=await ctx.startRendering()
      return {warnings,rms:[0,1].map(i=>Math.sqrt(b.getChannelData(i).reduce((n,x)=>n+x*x,0)/b.length))}
    }
-   return [await listen(0),await listen(Math.PI),await listen(0,true)]
+   return [await listen(0),await listen(Math.PI),await listen(0,true),
+     await listen(0,false,'covered'),await listen(0,false,'impact'),await listen(Math.PI,false,'impact')]
  })
  console.log('Drone warning',charge)
- assert.ok(charge.every(x=>x.warnings===1))
+ assert.deepEqual(charge.map(x=>x.warnings),[1,1,1,0,0,0])
+ assert.ok(charge[4].rms[1]>3*charge[4].rms[0]&&charge[5].rms[0]>3*charge[5].rms[1])
  assert.ok(charge[0].rms[1]>3*charge[0].rms[0]&&charge[1].rms[0]>3*charge[1].rms[1])
  assert.deepEqual(charge[2].rms,[0,0])
  const speech=await pages[0].evaluate(async()=>{

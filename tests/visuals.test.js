@@ -152,3 +152,29 @@ test('the shadow camera uses the backend clip space before its first light pass'
    assert.ok(Math.abs(project(camera.far)-1)<1e-6)
  }
 })
+
+test('district shadows track the camera in light-space texels without sliding over fixed geometry',async()=>{
+ const {environment}=await import('../src/lighting.js')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ const tick=environment(scene,{district:true,solids:[],mat:{},wet:{}})
+ const sun=scene.children.find(o=>o.isDirectionalLight)
+ const point=new T.Vector3(2,1,-6)
+ for(const period of ['Dawn','Noon','Sunset','Night']){
+   let prev,peak=0,fraction=0
+   for(let i=0;i<=200;i++){
+     camera.position.set(i*.01,1.6+i*.003,-i*.007)
+     tick(0,camera,'High',period,'Clear',true)
+     sun.updateMatrixWorld();sun.target.updateMatrixWorld()
+     sun.shadow.updateMatrices(sun)
+     const p=point.clone().project(sun.shadow.camera).multiplyScalar(512)
+     if(prev)for(const delta of [p.x-prev.x,p.y-prev.y]){
+       peak=Math.max(peak,Math.abs(delta))
+       fraction=Math.max(fraction,Math.abs(delta-Math.round(delta)))
+     }
+     prev=p
+   }
+   console.log('Shadow texels',period,{peak,fraction})
+   assert.ok(peak>.99&&peak<1.001&&fraction<1e-5)
+   assert.ok(camera.position.distanceTo(sun.target.position)<.06)
+ }
+})

@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
+import {sentries} from './sentries.js'
 import {rifle,supply} from './models.js'
 export function nearest(origin,dir,targets,wall){
   const ray=new T.Ray(origin,dir)
@@ -17,15 +18,12 @@ export function range(scene,sim,district,notify){
   const gun=rifle(),targets=[],crates=[]
   scene.add(gun.root)
   const start=district?[[10,1.66,0],[-11,1.66,3],[0,1.8,20]]:[[.3,1.66,-5],[-5,1.65,-7],[6,1.76,-2]]
-  const targetGeo=new T.SphereGeometry(.71,18,12),ring=new T.TorusGeometry(.76,.046,6,24)
   for(const xyz of start){
-    const root=new T.Group(),body=new T.Mesh(targetGeo,new T.MeshStandardMaterial({color:0x24384a,roughness:.37}))
-    const halo=new T.Mesh(ring,new T.MeshBasicMaterial({color:0xff8746}))
-    const eye=new T.Mesh(new T.SphereGeometry(.29,12,8),halo.material)
-    eye.position.z=.56
-    root.position.set(...xyz);root.add(body,halo,eye);scene.add(root)
+    const root=new T.Object3D(),halo=new T.Object3D()
+    root.position.set(...xyz);root.add(halo)
     targets.push({root,halo,hp:100,sphere:new T.Sphere(root.position,.73),timer:0})
   }
+  const drawSentries=sentries(scene,targets)
   // One short-lived batch for all incoming shots. Freeze the impact
   // point on the firing tick so a moving player cannot pull it past cover.
   const paths=new T.BufferGeometry()
@@ -48,7 +46,7 @@ export function range(scene,sim,district,notify){
     foe=null
     for(const c of crates)scene.remove(c.object)
     crates.length=0;state=loadout();flash=hit=score=0
-    for(const t of targets){t.hp=100;t.timer=0;t.trace=0;t.root.visible=true}
+    for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
     add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
     add(-3,0,4.5,{ammo:96,med:2,plate:2})
     beam.visible=incoming.visible=false
@@ -63,7 +61,7 @@ export function range(scene,sim,district,notify){
   function engage(target){
     foe=target
     for(const c of crates.slice(0,2))remove(c)
-    for(const t of targets){t.timer=t.trace=0;t.hp=100}
+    for(const t of targets){t.timer=t.trace=t.wound=0;t.warning=false;t.hp=100}
   }
   function nearby(){
     const p=sim.position()
@@ -110,6 +108,21 @@ export function range(scene,sim,district,notify){
     traceGeo.attributes.position.setXYZ(1,end.x,end.y,end.z)
     traceGeo.attributes.position.needsUpdate=true;flash=3
   }
+  // Use the same capsule sight line for the warning and the actual shot.
+  // Keep the impact bearing fixed in the world while the player turns.
+  const aim=new T.Vector3()
+  function sight(t,p){
+    aim.copy(p).sub(t.root.position)
+    const distance=aim.length()
+    if(distance>=32)return false
+    const stop=distance?sim.ray(t.root.position,aim.normalize(),distance):Infinity
+    if(stop<distance){
+      aim.multiplyScalar(stop).add(t.root.position)
+      return false
+    }
+    aim.copy(p)
+    return true
+  }
   function tick(camera,firing,driving){
     state.tick()
     if(hit)hit--
@@ -118,16 +131,21 @@ export function range(scene,sim,district,notify){
     if(firing&&!driving&&!sim.vaulting())shot(camera)
     if(!foe)for(const t of targets){
       if(t.trace)t.trace--
+      if(t.wound)t.wound--
       if(!t.timer||--t.timer)continue
       if(!t.hp){t.root.visible=true;t.hp=100;continue}
-      const aim=new T.Vector3().copy(sim.position()).sub(t.root.position),dist=aim.length()
-      if(!driving&&dist<32){
-        const stop=sim.ray(t.root.position,aim.normalize(),dist)
-        t.end=aim.multiplyScalar(Math.min(dist,stop)).add(t.root.position)
+      const p=sim.position(),source=t.root.position
+      if(!driving&&source.distanceToSquared(p)<32*32){
+        const exposed=sight(t,p)
+        t.end??=new T.Vector3()
+        t.end.copy(aim)
         t.trace=8
-        if(stop>=dist){
-          const hp=state.hp
-          state.hurt(16);notify('Return fire · −'+(hp-state.hp)+' HP')
+        if(exposed){
+          t.wound=42
+          t.heading=Math.atan2(source.x-p.x,p.z-source.z)
+          const hp=state.hp,armor=state.armor
+          state.hurt(16)
+          notify('Return fire · −'+(hp-state.hp)+' HP'+(armor>state.armor?' · −'+(armor-state.armor)+' ARM':''))
         }
       }
       t.timer=100
@@ -143,14 +161,17 @@ export function range(scene,sim,district,notify){
     }
     paths.setDrawRange(0,n);incoming.visible=n>0
     if(n)points.needsUpdate=true
+    const player=sim.position()
     for(const t of targets){
-      t.root.visible=enabled&&t.hp>0&&!foe
-      t.root.quaternion.copy(camera.quaternion)
-      // The contracting warning ring gives a non-colour cue for cover.
-      const charging=t.hp>0&&t.timer>0&&t.timer<=30
-      t.halo.scale.setScalar(charging?1+.45*t.timer/30:1)
-      t.halo.material.color.set(charging?0xff3f38:t.timer?0xffcb52:0xff9146)
+      t.warning=enabled&&t.hp>0&&t.timer>0&&t.timer<=30&&sight(t,player)
+      if(t.warning||t.wound){
+        const source=t.root.position
+        const heading=t.wound?t.heading:Math.atan2(source.x-player.x,player.z-source.z)
+        t.angle=heading+camera.rotation.y
+        t.distance=Math.hypot(source.x-player.x,source.z-player.z)
+      }
     }
+    drawSentries(enabled&&!foe,player)
     for(const c of crates)c.object.visible=enabled&&(!foe||c.object.position.distanceToSquared(camera.position)<130**2)
     gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
     gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
