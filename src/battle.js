@@ -7,7 +7,7 @@ import {match} from './round.js'
 import {rooms} from './rooms.js'
 const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
-export function battle(scene,camera,render,restore,touch){
+export function battle(scene,camera,render,restore,touch,fail){
  const view=arena(scene,camera),record=practice()
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior
  const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
@@ -50,6 +50,9 @@ export function battle(scene,camera,render,restore,touch){
  function pause(){if(raf)panel(session?'Paused':'Room · match continues')}
  const radar=mapPainter($('zoneMap'))
  function draw(now){
+   try{frame(now)}catch(error){fail(error)}
+ }
+ function frame(now){
    const dt=Math.max(0,Math.min(.25,(now-previous)/1000))
    previous=now
    if(session){
@@ -164,5 +167,11 @@ export function battle(scene,camera,render,restore,touch){
  })
  canvas.addEventListener('pointerdown',e=>{if(raf&&e.button===0)held=tap=true})
  addEventListener('pointerup',e=>{if(e.pointerType==='mouse')held=false})
- return {active:()=>!!raf}
+ function shutdown(){
+   cancelAnimationFrame(raf);raf=0
+   net?.shutdown()
+   audio.pause();coach.clear();clear()
+   $('combatHUD').hidden=$('lobby').hidden=true
+ }
+ return {active:()=>!!raf,shutdown}
 }

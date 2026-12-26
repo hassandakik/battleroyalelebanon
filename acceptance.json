@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "d174495b6c90a0e7",
+    "build": "c3d8bcee59f9b9ae",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "d174495b6c90a0e7",
+    "build": "c3d8bcee59f9b9ae",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -163,9 +163,14 @@
     ]
   },
   "23": {
-    "state": "implemented",
-    "build": "416ab087fb1383a2",
-    "evidence": "evidence/room-audio.md"
+    "state": "verified",
+    "build": "363e8b1ad81a134c",
+    "evidence": "evidence/local-rooms.md",
+    "checks": [
+      "Timing checks passed",
+      "Authority and recovery checks passed",
+      "Seven two-context matches passed"
+    ]
   },
   "24": {
     "state": "verified",

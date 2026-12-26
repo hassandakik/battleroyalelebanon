@@ -17,6 +17,7 @@ Open **Rooftop battle** from the training menu. Select Royale, team deathmatch o
 
 - Move with WASD or the left pad. Use Space or Chute for early deployment. The parachute opens automatically near the roof. White marks you, mint marks allies and orange marks opponents.
 - Hold J or Fire for automatic aim at a visible enemy. Aim with the mouse and click for manual fire. R reloads. Empty magazines reload automatically. These short matches use a separate loadout with unlimited reserve magazines.
+- On the minimap the white arrow shows your heading. Teal diamonds mark teammates, orange dots mark opponents and a yellow pulse marks a squad ping. Red shading shows danger. A dashed line points back into the safe zone.
 - Stay inside the blue circle. The last squad wins Royale. Eliminated players spectate until the result. Deathmatch and free for all use respawns and finish at 12 points or two minutes. Ties are possible.
 - Escape pauses offline play. In a local room, Pause opens the roster while the server continues. Training gear, the district selector and vehicles are separate from the rooftop arena.
 

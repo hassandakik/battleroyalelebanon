@@ -211,6 +211,8 @@ function fail(error){
   if(failed)return
   fieldAudio.pause()
   failed=true
+  battles?.shutdown()
+  $('battle').hidden=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
   $('checks').hidden=$('device').hidden=$('atlas').hidden=$('explore').hidden=true
@@ -240,8 +242,9 @@ async function boot(){
   if(area<0&&backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
   renderer.onDeviceLost=e=>{
     console.warn(e.message)
+    if(failed)return
+    fail(e)
     if(backend==="WebGPU"&&location.hash!=="#webgl"){location.hash="webgl";location.reload()}
-    else fail(e)
   }
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
@@ -270,7 +273,7 @@ async function boot(){
       const weather=light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
       renderer.render(scene,camera)
       return weather
-    },()=>{windowStart=0;configure()},touch)
+    },()=>{windowStart=0;configure()},touch,fail)
     $('battle').disabled=false
   }
   started=true;configure()

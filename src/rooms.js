@@ -6,7 +6,7 @@ const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 export function rooms(settings,command,receive,disconnected,signal){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
- let signed=false,connectionEpoch=0
+ let signed=false,connectionEpoch=0,closed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
@@ -23,6 +23,7 @@ export function rooms(settings,command,receive,disconnected,signal){
    return result
  }
  function send(op,data={}){
+   if(closed)return
    if(pending.length<40)pending.push({op,...data})
    pump()
  }
@@ -71,12 +72,12 @@ export function rooms(settings,command,receive,disconnected,signal){
  addEventListener('offline',interrupted)
  addEventListener('online',()=>{if(code)pump()})
  async function pump(){
-   if(busy||!pending.length&&!code)return
+   if(closed||busy||!pending.length&&!code)return
    busy=true
    const epoch=connectionEpoch
    const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
    try{
-     if(!key){const hello=await post({op:'hello'});key=hello.key;id=hello.id}
+     if(!key){const hello=await post({op:'hello'});if(closed)return;key=hello.key;id=hello.id}
      const request=data=>post({...data,key})
      if(item.op==='identify'||item.op==='guest'){
        const data=item.op==='identify'?await login(request):await request(item)
@@ -85,6 +86,7 @@ export function rooms(settings,command,receive,disconnected,signal){
        return
      }
      const r=await request(item)
+     if(closed)return
      if(item.op!=='poll')show('roomError','')
      if(!r.code){
        if(code){
@@ -103,6 +105,7 @@ export function rooms(settings,command,receive,disconnected,signal){
      $('continue').hidden=r.game?.winner!==null
      if(r.roster)draw(r)
      await mic.update(id,roster,r.messages)
+     if(closed)return
      for(const m of r.messages){
        if(m.type==='text'&&prefs().text){
          const line=document.createElement('div')
@@ -123,6 +126,7 @@ export function rooms(settings,command,receive,disconnected,signal){
      }
      if(epoch===connectionEpoch)last=performance.now()
    }catch(error){
+     if(closed)return
      if(!$('roomError').dataset.offline)show('roomError',error.message)
      if(code&&performance.now()-last>3000)interrupted()
      if(error.message==='Profile suspended'||error.message==='Session expired'||code&&performance.now()-last>30000){
@@ -130,7 +134,7 @@ export function rooms(settings,command,receive,disconnected,signal){
      }
    }finally{busy=false;if(pending.length)pump()}
  }
- setInterval(pump,100)
+ const timer=setInterval(pump,100)
  $('signIn').onclick=()=>send('identify')
  $('signOut').onclick=()=>send('guest')
  $('private').onclick=()=>send('create',settings())
@@ -159,5 +163,13 @@ export function rooms(settings,command,receive,disconnected,signal){
  }
  addEventListener('pagehide',silence)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
- return {connected:()=>!!code,live:()=>round?.winner===null}
+ function shutdown(){
+   if(closed)return
+   closed=true
+   clearInterval(timer)
+   const leave=code&&key
+   reset()
+   if(leave)post({op:'leave',key}).catch(()=>{})
+ }
+ return {shutdown,connected:()=>!!code,live:()=>round?.winner===null}
 }
