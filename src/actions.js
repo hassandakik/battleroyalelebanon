@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
-export function actions(level,sim,input,camera,active,touch){
+export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,notice=0,touchId=null
  const fire=new Set(),brakes=new Set()
  function release(){
@@ -26,8 +26,9 @@ export function actions(level,sim,input,camera,active,touch){
    $('playUI').append(arrow)
    return arrow
  })
- let cars=null
- const stream=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
+ let cars=null,drawn
+ const viewer=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
+ const stream=viewer&&(p=>viewer(p,drawn=quality()))
  stream?.(sim.position())
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
@@ -187,6 +188,8 @@ export function actions(level,sim,input,camera,active,touch){
      if(notice&&!--notice)write($('message'),'')
    },
    draw(show,third,dt=0,avatar=null){
+     // Quality can change while paused, when no tick runs.
+     if(stream&&drawn!==quality()){const mate=fight?.spectate();stream(mate?mate.view||mate:sim.position())}
      fight?.draw(dt,show,avatar)
      const v=driving(),s=combat.state
      const fov=show&&s.aim&&!v?35:70

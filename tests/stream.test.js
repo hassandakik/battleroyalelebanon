@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {scenery,tree} from '../src/scenery.js'
 import {district} from '../src/district.js'
 import {routeData,prepare,streamer,windowAt} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
@@ -164,4 +165,40 @@ test('rain follows the route below sea reference and stops at remote roofs',()=>
    if(x)for(let i=0;i<geo.drawRange.count;i++)assert.ok(geo.attributes.position.getY(i)>=-23.5)
    else assert.equal(geo.drawRange.count,2400)
  }
+})
+
+test('stationary tier changes trim distant buffers without losing palm crowns',()=>{
+ const scene=new Scene(),kit=scenery(scene)
+ tree(kit,120,0,0,false)
+ kit.box(120,2,0,1,1,1,0xff0000,false,1)
+ kit.finish()
+ const full=scene.children[0].geometry
+ const update=streamer({scene,tiles:[]},{stream(){}})
+ const at=(x,tier)=>{
+   update({x,z:0},tier)
+   assert.equal(scene.children.length,1)
+   return scene.children[0].geometry
+ }
+ const low=at(0,'Low')
+ assert.equal(low.index.count/3,12+7*8)
+ assert.ok(Math.max(...low.index.array)<low.attributes.position.count)
+ for(const [key,a] of Object.entries(low.attributes)){
+   assert.equal(a.count,low.attributes.position.count)
+   assert.equal(a.array.buffer,full.attributes[key].array.buffer)
+   assert.ok(a.count<full.attributes[key].count)
+ }
+ assert.equal(Math.max(...low.attributes.glow.array),0)
+ let disposed=0
+ low.addEventListener('dispose',()=>disposed++)
+ assert.equal(at(1,'Low'),low)
+ const high=at(0,'High')
+ assert.equal(disposed,1)
+ assert.equal(high.index.count,full.index.count)
+ assert.equal(Math.max(...high.attributes.glow.array),1)
+ const restored=at(0,'Low')
+ assert.notEqual(restored,low)
+ assert.deepEqual(restored.index.array,low.index.array)
+ assert.equal(at(60,'Low').index.count,full.index.count)
+ update({x:-190,z:0},'Low')
+ assert.equal(scene.children.length,0)
 })

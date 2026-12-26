@@ -1,9 +1,10 @@
 // South Lebanon as one continuous map at true scale. The twelve southern
 // districts sit at their real positions with countryside streamed in between.
 import * as T from 'three/webgpu'
+import {uniform} from 'three/tsl'
 import {places,plan,distance,widths} from './geo.js'
 import {district} from './district.js'
-import {scenery,tree} from './scenery.js'
+import {scenery,paintwork,tree} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
 export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
@@ -83,7 +84,7 @@ const indices=(()=>{
 const whole=new Uint32Array(indices.flat())
 const quiet=()=>{const solids=[];return {solids,box(x,y,z,w,h,d,c,solid){if(solid)solids.push([x,y,z,w,h,d])},cone(){},add(){}}}
 export function country(data,start){
- const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z}
+ const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
  const {spots}=data
  const lift=(x,z)=>data.height(x,z)-base
  const within=(x,z,m)=>spots.some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
@@ -113,7 +114,7 @@ export function country(data,start){
      if(high)kit.add(new T.ConeGeometry(1,2.6,4).rotateY(Math.PI/4).scale(w*.78,1,7.7),x,y+h+1.4,z,0x984534)
      else kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,0x374959)
      for(let f=0;f<floors;f++)for(const s of [-1,1]){
-       kit.box(x,y+1.55+f*3.25,z+s*5.02,w*.8,1.45,.09,0x374959)
+       kit.box(x,y+1.55+f*3.25,z+s*5.02,w*.8,1.45,.09,0x374959,false,(Math.floor(b*97)+f*2+(s>0))%3?0:.2)
        if(f)kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)
      }
    }
@@ -154,7 +155,7 @@ export function country(data,start){
      return [...list].map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
    }}
  function town(t){
-   const level=prepare(district(t.id),-1)
+   const level=prepare(district(t.id,dusk),-1)
    const dx=t.x-origin.x,dy=t.site.base-base,dz=t.z-origin.z
    for(const b of level.solids){b[0]+=dx;b[1]+=dy;b[2]+=dz}
    for(const d of level.doors){d.shape[0]+=dx;d.shape[1]+=dy;d.shape[2]+=dz}
@@ -193,7 +194,7 @@ export function country(data,start){
    return limit
  }
  level.limit=level.guard()
- level.roof={solids:level.solids,wet:{value:0},district:true,base,travels:true}
+ level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true}
  // Two vehicles wait in every town, three at the start.
  level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
  site.nearest=p=>{
@@ -210,8 +211,8 @@ export function country(data,start){
    return level
  }
  level.viewer=(sim,moved=()=>{})=>{
-   const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
-   let turn=0,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
+   const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
+   let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
    mats.add(first.roof.mat)
    function paint(i,j){
@@ -242,7 +243,7 @@ export function country(data,start){
      return slot
    }
    function open(i,j){
-     const tile=plate(i,j),slot=paint(i,j),root=new T.Group(),kit=scenery(root,128,shared)
+     const tile=plate(i,j),slot=paint(i,j),root=new T.Group(),kit=scenery(root,dusk,128,shared)
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
@@ -278,7 +279,7 @@ export function country(data,start){
    // Return to the starting town before a match or a restart.
    level.recenter=()=>{if(origin.x!==home.x||origin.z!==home.z)shift(home.x-origin.x,home.z-origin.z)}
    level.travels=true
-   return p=>{
+   return (p,tier)=>{
      if(Math.hypot(p.x,p.z)>6000&&!level.fixed){
        const dx=256*Math.round(p.x/256),dz=256*Math.round(p.z/256)
        shift(dx,dz);p={x:p.x-dx,y:p.y,z:p.z-dz}
@@ -297,7 +298,7 @@ export function country(data,start){
          for(const o of objects)level.scene.add(o)
          built.set(t,{level:l,show:showcase(level.scene,l,objects)});mats.add(l.roof.mat);level.doors.push(...l.doors);sim.addDoors(l.doors);changed=true
        }
-     }else if(!queue.length)return chunks.size
+     }else if(!queue.length&&last===tier)return chunks.size
      // Nearby ground must exist now. Distant squares arrive one at a time.
      while(queue.length&&(queue.at(-1)[0]<330||++turn%4===0)){
        const near=queue.at(-1)[0]<330,[,i,j]=queue.pop();open(i,j);changed=true
@@ -306,8 +307,8 @@ export function country(data,start){
      if(changed)walls()
      const tiles=new Set()
      for(const c of chunks.values())if(c.tile.indices.length&&Math.abs(c.tile.x-p.x)<=305&&Math.abs(c.tile.z-p.z)<=305)tiles.add(c.tile)
-     for(const t of built.values())for(const tile of t.show(p))tiles.add(tile)
-     sim.stream(tiles,p)
+     for(const t of built.values())for(const tile of t.show(p,tier))tiles.add(tile)
+     last=tier;sim.stream(tiles,p)
      return chunks.size
    }
  }

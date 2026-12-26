@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {uv,vec2,vec3} from 'three/tsl'
 const size=512
 export function tiles(ground){
   const parts=[]
@@ -71,11 +72,17 @@ export function mapCanvas(site,n=1536,atlas=false){
   }
   return canvas
 }
-export function land(scene,site,geometry){
+export function land(scene,site,geometry,dusk){
   const map=new T.CanvasTexture(mapCanvas(site))
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
-  const mat=new T.MeshStandardMaterial({map,roughness:.96})
+  const mat=new T.MeshStandardNodeMaterial({map,roughness:.96})
+  // Local map coordinates keep the two storefront pools aligned even
+  // when a district is translated to the opposite end of the route.
+  const local=uv().sub(.5).mul(vec2(size,-size))
+  const offset=vec2(local.x.abs().sub(5.65),local.y.sub(7))
+  const falloff=offset.dot(offset).div(21).oneMinus().clamp()
+  mat.emissiveNode=vec3(.29,.14,.036).mul(falloff.mul(falloff)).mul(dusk)
   for(const entry of geometry){
     const {vertices,indices,uv}=entry
     const mesh=new T.BufferGeometry()

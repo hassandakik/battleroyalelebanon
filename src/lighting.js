@@ -15,6 +15,9 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   Object.assign(sun.shadow.camera,{left:-30,right:30,bottom:-30,top:30,near:.5,far:145})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024,1024)
+  // Initialize the shadow target once even when starting on Low. Otherwise
+  // later shader bindings can retain a disposed depth texture on promotion.
+  sun.shadow.needsUpdate=true
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
@@ -36,6 +39,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     // Cool diffuse skylight keeps foreground silhouettes readable when
     // the moon is obscured. Preserve the same midday illumination.
     fill.intensity=1.02+day*.61+.32*(1-day)*mist
+    if(roof.dusk)roof.dusk.value=1-day
     if(roof.night){
       roof.night.value=1-day
       roof.lamps.material.color.setScalar(.4+1.5*(1-day))
