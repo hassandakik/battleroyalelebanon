@@ -68,9 +68,26 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #actions>div{display:flex;gap:4px}
 #hud #actions button,#hud #pack button{position:static;padding:7px 10px;font-size:13px;min-height:42px;text-align:center}
 #hud:has(#actions:not([hidden])) #vitals{bottom:calc(2% + 57px)}
-#pack{pointer-events:auto;position:absolute;z-index:5;left:50%;top:48%;transform:translate(-50%,-50%);padding:16px;max-height:86%;overflow:auto;width:min(310px,92%);background:#081726f5;border:1px solid #d8d9d35e;border-radius:12px}
-#pack strong{color:#ffbd84;font:700 13px monospace}
-#hud #slots button{display:block;width:100%}
+#pack{pointer-events:auto;touch-action:pan-y;position:fixed;inset:0;margin:auto;padding:14px;max-height:96%;overflow:auto;width:min(340px,94%);color:white;background:#0a1929fa;border:1px solid #d8d9d35e;border-radius:12px}
+#pack::backdrop{background:#030b146b}
+.packBar{display:flex;align-items:center;justify-content:space-between}
+#pack strong{color:#ffbd84;font:700 14px monospace;letter-spacing:2px}
+#packHealth{font:700 13px monospace;margin-top:4px}
+.packLabel{font-size:13px;margin:12px 0 6px;color:#bbccda}
+#slots,.packUse{display:grid;gap:4px}
+.packUse{margin-top:10px;grid-template-columns:repeat(3,1fr)}
+.packUse:has(#ride[hidden]){grid-template-columns:repeat(2,1fr)}
+#hud #pack button{margin:0;min-height:44px}
+#hud #pack button:focus-visible{outline:2px solid #ffe3bb;outline-offset:-3px}
+#hud #slots button{text-align:left;white-space:pre;font:700 14px monospace}
+#hud #slots button:enabled:after{content:"−";float:right;color:#ffbd84}
+#hud #pack button:disabled{cursor:default;opacity:.65}
+@media(max-height:470px) and (min-width:510px){
+ #pack{width:min(540px,96%);padding:10px}
+ #slots{grid-template-columns:repeat(2,1fr)}
+ .packUse,.packUse:has(#ride[hidden]){grid-template-columns:repeat(5,1fr);margin-top:6px}
+ .packLabel{margin:6px 0}
+}
 @media(max-width:620px){
  #hud:has(#actions:not([hidden])) #vitals{bottom:auto;top:15%;font-size:10px;padding:3px 8px}
  #hud #actions button{padding:6px 8px}

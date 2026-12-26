@@ -1,6 +1,6 @@
 # Phase 03 · Training movement
 
-2026-12-26 · Node 24.24.0 · build 041de089e83b2916
+2026-12-26 · Node 24.24.0 · build 114a4ccff8e750d7
 
 - Rate replay passed. tests/motion.test.js runs the same player update function used in the frame loop with 30, 60 and 120 Hz intervals. The 600 simulation positions match exactly in all three traces. A long pause is bounded to nine catch-up steps.
 - Contact tests passed. A 15-degree slope and four 15 cm steps were traversed. Tests cover an overhead obstruction, a sprint into a corner, wall clearance, short jump grace, input queued during initial descent, jump and landing, reset, and a fall outside an unbounded test world.

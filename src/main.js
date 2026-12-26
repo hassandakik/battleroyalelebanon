@@ -217,7 +217,7 @@ function fail(error){
   $('home').hidden=false;$('settings').hidden=true
   $('checks').hidden=$('device').hidden=$('atlas').hidden=$('explore').hidden=true
   $('open').hidden=$('export').hidden=$('summary').hidden=true
-  playing=false;cancelAnimationFrame(loop)
+  playing=false;game?.clear();cancelAnimationFrame(loop)
   $('panel').hidden=false;$('hud').hidden=true
   $('reset').hidden=$('exit').hidden=true
   $('start').disabled=false;$('start').textContent='Reload'
@@ -231,7 +231,7 @@ async function boot(){
   const level=area<0?city():prepare(district(area),area);scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args))
   sim=simulation(level.solids,level.bounds,level)
-  if(level.site)navigate=navigation(level.site,sim,()=>playing&&!game?.driving()&&!game?.combat.state.eliminated)
+  if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated)
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
@@ -249,7 +249,7 @@ async function boot(){
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,()=>playing,()=>+$('speed').value)
+  input=controls(renderer.domElement,()=>playing&&$('pack').hidden,()=>+$('speed').value)
   game=actions(level,sim,input,camera,()=>playing&&!test,touch)
   $('battle').hidden=area>=0
   if(area<0){
@@ -287,7 +287,7 @@ async function boot(){
   $('reset').onclick=()=>{input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
   $('pause').onclick=()=>menu()
-  addEventListener('keydown',e=>{if(e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
-  document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement)menu()})
+  addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
+  document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})
 }
 boot().catch(fail)

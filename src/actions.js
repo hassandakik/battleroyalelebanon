@@ -1,3 +1,4 @@
+import {lockMouse} from './recovery.js'
 import {names} from './loadout.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
@@ -20,10 +21,36 @@ export function actions(level,sim,input,camera,active,touch){
  const cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
  const enabled=()=>active()&&!combat.state.eliminated
+ const pack=$('pack'),done=$('packDone'),canvas=$('view').querySelector('canvas')
+ let restoreLock=false,unlockPending=false
+ function setPack(open,resume=true){
+   if(pack.open===open)return
+   release();input.clear()
+   if(open){
+     restoreLock=document.pointerLockElement===canvas
+     pack.hidden=false;pack.showModal()
+     if(restoreLock){
+       unlockPending=true
+       document.exitPointerLock()
+     }
+   }else{
+     pack.close();pack.hidden=true
+     if(restoreLock&&resume){input.prepareLock();lockMouse(canvas)}
+     restoreLock=false
+   }
+ }
+ // Pointer lock changes are queued, even when B is pressed twice quickly.
+ function inventoryUnlock(){
+   const pending=unlockPending
+   unlockPending=false
+   return pending||pack.open
+ }
+ pack.oncancel=e=>{e.preventDefault();setPack(false)}
  const act=key=>{
    if(!enabled())return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride'].includes(key))return
    if(key==='ride'&&cars){
-     release();$('pack').hidden=true
+     release();setPack(false)
      if(driving())cars.exit()
      else {cars.enter();if(driving())input.face(driving().yaw)}
      return
@@ -35,22 +62,38 @@ export function actions(level,sim,input,camera,active,touch){
      view.value=view.value==='First person'?'Third person':'First person'
      view.dispatchEvent(new Event('change'))
    }
-   if(key==='pack'){release();$('pack').hidden=!$('pack').hidden}
+   if(key==='pack')return setPack(!pack.open)
    if(key==='take')combat.pickup()
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
    if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
    combat.state.action(key)
  }
  for(const b of document.querySelectorAll('[data-do]')){
-   b.onclick=()=>{b.blur();act(b.dataset.do)}
+   b.onclick=()=>{if(!pack.contains(b))b.blur();act(b.dataset.do)}
  }
  const slots=[]
+ const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')
+ function available(button,usable){
+   if(button.disabled===!usable)return
+   if(!usable&&document.activeElement===button)done.focus()
+   button.disabled=!usable
+ }
  for(const [item,name] of Object.entries(names)){
    const b=document.createElement('button')
-   b.onclick=()=>{b.blur();if(enabled()&&!driving())combat.drop(item)}
+   b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
    $('slots').append(b);slots.push({b,name,item})
  }
  addEventListener('keydown',e=>{
+   if(pack.open&&e.code==='Escape'){
+     e.preventDefault();setPack(false);return
+   }
+   if(pack.open&&e.key==='Tab'){
+     const buttons=[...pack.querySelectorAll('button:enabled:not([hidden])')]
+     const index=buttons.indexOf(document.activeElement)
+     e.preventDefault()
+     buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+     return
+   }
    if(!enabled()||e.repeat)return
    if(keys[e.code])act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){tap=true;fire.add('key')}
@@ -58,7 +101,6 @@ export function actions(level,sim,input,camera,active,touch){
    if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
  })
  addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Space')brakes.delete('key')})
- const canvas=$('view').querySelector('canvas')
  canvas.addEventListener('pointerdown',e=>{
    if(!enabled()||e.pointerType!=='mouse')return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
@@ -81,14 +123,14 @@ export function actions(level,sim,input,camera,active,touch){
    else {fire.add('trigger');tap=true}
  }
  $('trigger').onlostpointercapture=endPointer
- function clear(){release();$('pack').hidden=true}
+ function clear(){release();setPack(false,false)}
  function reset(){
    clear();combat.reset();cars?.reset();notice=0
    $('message').textContent=''
    stream?.(sim.position())
  }
  return {
-   combat,cars,clear,reset,driving,
+   combat,cars,clear,reset,driving,inventoryUnlock,
    tick(lastStep=true){
      const v=driving()
      if(combat.state.eliminated)return
@@ -132,7 +174,14 @@ export function actions(level,sim,input,camera,active,touch){
      const near=!v&&combat.nearby()
      if(!notice)write($('message'),near?'F · Collect supplies':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
-       slots.forEach(({b,name,item},i)=>{b.disabled=!s.bag[item];write(b,(i+1)+'   '+name+' × '+s.bag[item]+'  −')})
+       slots.forEach(({b,name,item},i)=>{
+         available(b,s.bag[item])
+         write(b,(i+1)+'   '+name+' × '+s.bag[item])
+       })
+       available(heal,!s.heal&&!s.reload&&s.hp<100&&s.bag.med)
+       available(plate,!s.heal&&!s.reload&&s.armor<=50&&s.bag.plate)
+       available($('bagZoom'),s.bag.optic)
+       write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor)
      }
    }
  }

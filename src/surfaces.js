@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth} from 'three/tsl'
+import {texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -18,12 +18,17 @@ export function aggregate(n=1024){
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const noise=new Float32Array(n*n)
   for(let size=4;size<=n;size*=2){
-    const grid=Float32Array.from({length:size*size},random)
-    const at=(x,y)=>grid[(y%size)*size+x%size]
-    for(let i=0;i<noise.length;i++){
-      const u=i%n*size/n,v=Math.floor(i/n)*size/n
-      const x=Math.floor(u),y=Math.floor(v),a=u-x,b=v-y
-      noise[i]+=((at(x,y)*(1-a)+at(x+1,y)*a)*(1-b)+(at(x,y+1)*(1-a)+at(x+1,y+1)*a)*b-.5)
+    const grid=new Float32Array(size*size)
+    for(let i=0;i<grid.length;i++)grid[i]=random()
+    for(let row=0;row<n;row++){
+      const v=row*size/n,y=Math.floor(v),b=v-y
+      const top=y*size,bottom=y+1===size?0:top+size
+      for(let col=0;col<n;col++){
+        const u=col*size/n,x=Math.floor(u),a=u-x,right=x+1===size?0:x+1
+        const upper=grid[top+x]*(1-a)+grid[top+right]*a
+        const lower=grid[bottom+x]*(1-a)+grid[bottom+right]*a
+        noise[row*n+col]+=upper*(1-b)+lower*b-.5
+      }
     }
   }
   for(let i=0;i<noise.length;i++){
@@ -95,11 +100,20 @@ export function finishRoof(geometry,solids){
   const mat=new T.MeshStandardNodeMaterial({bumpMap:bump,bumpScale:.025,roughnessMap:packed,aoMap:ao})
   const wet=uniform(0)
   const grain=texture(packed)
-  const puddles=grain.r.smoothstep(.35,.74).oneMinus().mul(wet)
-  mat.colorNode=deckColor(grain.r).mul(puddles.mul(.48).oneMinus())
+  // Sample the same aggregate across several slabs so water collects
+  // unevenly instead of repeating every four metres.
+  const basin=texture(packed,uv(1).mul(vec2(1.45,1.85)).add(vec2(.27,.63))).r
+  const pools=mix(grain.r,basin,.68).smoothstep(.57,.76).oneMinus()
+  const puddles=pools.mul(wet)
+  // Preserve fine grain on dry concrete under broader weathering stains.
+  const albedo=grain.r.mul(basin.mul(.86).add(.414))
+  mat.colorNode=deckColor(albedo).mul(puddles.mul(.48).oneMinus())
   mat.roughnessNode=grain.g.mul(puddles.mul(.85).oneMinus()).mul(wet.mul(.4).oneMinus()).max(.08)
   const guides=guideLight(),night=uniform(0)
   const spill=texture(guides,uv(1)).r.mul(night).mul(grain.r).mul(wet.mul(.4).add(1))
-  mat.emissiveNode=vec3(.37,.135,.024).mul(spill)
+  // A grazing sky sheen on shallow water, fading with daylight.
+  const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
+  const sheen=grazing.pow(3).mul(puddles).mul(night.mul(.94).oneMinus())
+  mat.emissiveNode=vec3(.37,.135,.024).mul(spill).add(vec3(.14,.22,.31).mul(sheen))
   return {mat,packed,bump,ao,wet,solids,guides,night}
 }

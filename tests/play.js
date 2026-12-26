@@ -49,7 +49,8 @@ try{
  await action('g','plate')
  await action('v','view')
  assert.equal(await page.inputValue('#viewMode'),'First person')
- await action('b','pack')
+ if(gpu)await page.keyboard.press('b')
+ else await page.tap('#packDone')
  await shot('first')
  if(gpu)await page.keyboard.press('z')
  else {

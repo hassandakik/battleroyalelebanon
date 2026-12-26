@@ -87,6 +87,31 @@ try{
  assert.ok(report.resources.length&&report.build)
  assert.deepEqual(errors,[])
  console.log(browser.version(),report.backend,'20 lifecycle passes, three touches, partial export',report.build)
+ await page.close()
+ if(gpu){
+   // A browser may expose WebGPU even when no adapter can be granted.
+   const fallback=await browser.newPage({viewport:{width:440,height:360}})
+   fallback.on('pageerror',e=>errors.push(e.message))
+   await fallback.addInitScript(()=>{
+     localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+     window.attempts=0
+     navigator.gpu.requestAdapter=async()=>{window.attempts++;return null}
+   })
+   await fallback.goto(url)
+   await fallback.waitForSelector('#start:enabled')
+   assert.equal(await fallback.evaluate(()=>window.attempts),1)
+   assert.match(await fallback.innerText('#info'),/WebGL 2/)
+   await fallback.click('#start')
+   await fallback.waitForSelector('#vitals')
+   assert.equal(await fallback.locator('#view canvas').count(),1)
+   const shot=await fallback.locator('#view canvas').screenshot({path:'/tmp/no-adapter.png'})
+   assert.ok(shot.length>6000)
+   await fallback.click('#pause')
+   assert.equal(await fallback.textContent('#start'),'Resume')
+   assert.deepEqual(errors,[])
+   await fallback.close()
+   console.log('Null WebGPU adapter fell back to one playable WebGL canvas')
+ }
  const unsupported=await browser.newPage()
  await unsupported.addInitScript(()=>{
    const context=HTMLCanvasElement.prototype.getContext

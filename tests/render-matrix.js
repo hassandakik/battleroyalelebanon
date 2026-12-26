@@ -121,8 +121,57 @@ try{
      console.log(period,restored.state)
    }
    const tile={eye:[2,1.25,1],target:[5,0,-4],period:'Noon'}
+   const overhead={eye:[0,16,-10],target:[0,0,-10.01],period:'Noon',tier:'Low'}
+   const clear=await capture('slabs',overhead)
+   const rain=await capture('pools',{...overhead,weather:'Rain'})
+   assert.ok(!clear.shot.equals(rain.shot))
+   // Two unobstructed patches, each paired with its neighbour one slab
+   // (4 m, projected to 65 px) to the right. Measure large-scale variation
+   // on dry concrete and wet ground separately.
+   async function pixels(...shots){
+     return page.evaluate(async images=>{
+       const canvas=document.createElement('canvas')
+       canvas.width=480;canvas.height=300
+       const ctx=canvas.getContext('2d',{willReadFrequently:true})
+       const frames=[]
+       for(const png of images){
+         const image=new Image()
+         image.src='data:image/png;base64,'+png
+         await image.decode()
+         ctx.drawImage(image,0,0)
+         frames.push(ctx.getImageData(0,0,480,300).data)
+       }
+       if(frames.length===2){
+         let sum=0,peak=0
+         for(let i=0;i<frames[0].length;i++){
+           if(i%4===3)continue
+           const diff=Math.abs(frames[0][i]-frames[1][i])
+           sum+=diff;peak=Math.max(peak,diff)
+         }
+         return {mean:sum/(480*300*3),peak}
+       }
+       const data=frames[0]
+       return [[54,190],[345,60]].map(([x,y])=>{
+         let sum=0
+         for(let j=y;j<y+49;j++)for(let i=x;i<x+50;i++){
+           const index=4*(480*j+i)+1
+           sum+=Math.abs(data[index]-data[index+65*4])
+         }
+         return sum/(49*50)
+       })
+     },shots.map(s=>s.shot.toString('base64')))
+   }
+   const dryDelta=await pixels(clear),wetDelta=await pixels(rain)
+   console.log({dryDelta,wetDelta})
+   assert.ok(dryDelta.every(v=>v>1.5)&&wetDelta.every(v=>v>3),'repeating slab pattern')
    const dry=await capture('tile',tile)
-   if(backend.bc){await page.evaluate(()=>window.enableBC());await capture('compressed',tile)}
+   if(backend.bc){
+     await page.evaluate(()=>window.enableBC())
+     const compressed=await capture('compressed',tile)
+     const error=await pixels(dry,compressed)
+     console.log('BC4 vs R8',error)
+     assert.ok(error.mean<1&&error.peak<32,'BC4 detail loss')
+   }
    const wet=await capture('wet',{...tile,weather:'Rain'})
    assert.ok(!dry.shot.equals(wet.shot))
    await capture('lane',{period:'Night',eye:[0,1.6,10],target:[0,.1,0],weather:'Fog',tier:'Low'})

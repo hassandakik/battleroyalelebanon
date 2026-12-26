@@ -133,9 +133,13 @@
 </div>
 <div id="wheelActions" hidden><button data-do="seat">Seat</button><button data-do="recover">Recover</button></div>
 </div>
-<div id="pack" hidden><strong>PACK · TAP TO DROP</strong><div id="slots"></div>
+<dialog id="pack" hidden aria-label="Field pack">
+<div class="packBar"><div><strong>FIELD PACK</strong><div id="packHealth"></div></div>
+<button class="primary" data-do="pack" id="packDone" autofocus>Done</button></div>
+<div class="packLabel">Select an item or press 1–5 to drop</div>
+<div id="slots"></div><div class="packUse">
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
-<button data-do="view">View</button><button data-do="ride" id="ride">Ride</button><button data-do="pack">Done</button></div>
+<button data-do="view">View</button><button data-do="ride" id="ride">Ride</button></div></dialog>
 </div>
 <div id="reticle">+</div><button id="pause" aria-label="Pause">Ⅱ</button>
 <output id="metrics" hidden></output>
