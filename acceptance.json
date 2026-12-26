@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "f2439adf0dedb9bb",
+    "build": "9dfc911ea3a4efff",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "f2439adf0dedb9bb",
+    "build": "9dfc911ea3a4efff",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -99,6 +99,51 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Regional review passed"
+    ]
+  },
+  "16": {
+    "state": "verified",
+    "build": "9dfc911ea3a4efff",
+    "evidence": "evidence/gameplay.md",
+    "checks": [
+      "Seam and driving checks passed",
+      "Renderer residency passed"
+    ]
+  },
+  "17": {
+    "state": "verified",
+    "build": "9dfc911ea3a4efff",
+    "evidence": "evidence/gameplay.md",
+    "checks": [
+      "Movement checks passed",
+      "Controls passed on both paths"
+    ]
+  },
+  "18": {
+    "state": "verified",
+    "build": "9dfc911ea3a4efff",
+    "evidence": "evidence/gameplay.md",
+    "checks": [
+      "Range checks passed",
+      "Controls passed on both paths"
+    ]
+  },
+  "19": {
+    "state": "verified",
+    "build": "9dfc911ea3a4efff",
+    "evidence": "evidence/gameplay.md",
+    "checks": [
+      "Inventory checks passed",
+      "Controls passed on both paths"
+    ]
+  },
+  "20": {
+    "state": "verified",
+    "build": "9dfc911ea3a4efff",
+    "evidence": "evidence/gameplay.md",
+    "checks": [
+      "Fleet checks passed",
+      "Controls passed on both paths"
     ]
   }
 }

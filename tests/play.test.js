@@ -1,0 +1,178 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three/webgpu'
+import {loadout,limits} from '../src/loadout.js'
+import {nearest,range} from '../src/range.js'
+import {simulation,ready} from '../src/physics.js'
+import {drive,overlaps,seat,exitPoint,types,vehicle,resetVehicle} from '../src/motor.js'
+import {fleet} from '../src/fleet.js'
+await ready
+const ground=[0,-.5,0,100,1,100]
+function build(t,...boxes){
+ const sim=simulation([ground,...boxes])
+ t.after(()=>sim.dispose())
+ for(let i=0;i<18;i++)sim.tick(0,0,false)
+ return sim
+}
+test('crouch fits low passage, preserves soles and prevents standing under ceiling',t=>{
+ const s=build(t,[0,1.55,5,3,.25,3])
+ const y=s.position().y
+ assert.ok(s.crouch(true))
+ assert.ok(Math.abs(s.position().y-y+.25)<.001)
+ for(let i=0;i<80;i++)s.tick(0,-8,true)
+ assert.ok(Math.abs(5-s.position().z)<.12)
+ assert.equal(s.crouch(false),false)
+ for(let i=0;i<80;i++)s.tick(0,-8,false)
+ assert.ok(s.crouch(false))
+ assert.ok(Math.abs(s.position().y-y)<.01)
+})
+test('vaults low cover, refuses ceilings, walls, empty space and invalid landing',t=>{
+ const barrier=[0,.42,6.9,4,.84,1]
+ const s=build(t,barrier)
+ assert.ok(s.vault(0))
+ assert.equal(s.vault(0),false)
+ for(let i=0;i<42;i++)s.tick(0,0,false)
+ assert.ok(s.grounded()&&s.position().z<6.08)
+ assert.equal(s.vault(0),false)
+ for(const b of [[[0,1,6.9,4,2,1]],[barrier,[0,2.48,7,4,.24,4]],[barrier,[0,2,5.7,4,4,1]]])
+   assert.equal(build(t,...b).vault(0),false)
+})
+test('nearest target, occlusion, return fire and restart',t=>{
+ const origin=new T.Vector3(),dir=new T.Vector3(0,0,-1)
+ const targets=[9,4].map(z=>({hp:10,sphere:new T.Sphere(new T.Vector3(0,0,-z),1)}))
+ assert.equal(nearest(origin,dir,targets,3),null)
+ assert.equal(nearest(origin,dir,targets,50).t,targets[1])
+ for(const covered of [false,true]){
+   const sim=build(t,...covered?[[0,1,3,4,2,.4]]:[])
+   const r=range(new T.Scene(),sim,false,()=>{})
+   const camera=new T.PerspectiveCamera()
+   camera.position.set(0,1.565,8)
+   r.tick(camera,true,false)
+   assert.equal(r.targets[0].hp,covered?100:66)
+   for(let i=0;i<76;i++)r.tick(camera,false,false)
+   assert.equal(r.state.hp,covered?100:84)
+   r.reset();assert.equal(r.state.hp,100);assert.equal(r.targets[0].hp,100)
+ }
+})
+test('10 Hz cadence, attachments reduce recoil, timed reload and healing interruption',()=>{
+ const s=loadout(),t=loadout()
+ t.take({grip:1},'grip',1)
+ assert.ok(s.fire()&&t.fire()&&s.kick>t.kick)
+ for(let i=1;i<=138;i++){
+   s.tick();assert.equal(s.fire(),i%6===0)
+ }
+ assert.equal(s.mag,0);assert.equal(s.shots,24)
+ s.action('reload')
+ for(let i=0;i<101;i++){s.tick();assert.ok(!s.fire())}
+ assert.equal(s.mag,0);s.tick();assert.equal(s.mag,24);assert.equal(s.bag.ammo,24)
+ assert.ok(s.kick<.0001)
+ s.hurt(60);s.action('heal');s.tick();s.hurt(5);assert.equal(s.heal,0);assert.equal(s.bag.med,1)
+ s.action('heal')
+ for(let i=0;i<90;i++)s.tick()
+ assert.equal(s.hp,80);assert.equal(s.bag.med,0)
+})
+test('inventory conservation, capacity and terminal damage',()=>{
+ const s=loadout()
+ for(const [item,max] of Object.entries(limits)){
+   const crate={[item]:max*2},sum=s.bag[item]+crate[item]
+   for(let i=0;i<600;i++){
+     if(i%3)s.take(crate,item,i%7)
+     else s.drop(crate,item,i%5)
+     assert.equal(s.bag[item]+crate[item],sum)
+     assert.ok(s.bag[item]<=max&&s.bag[item]>=0&&crate[item]>=0)
+   }
+   for(const n of [Infinity,NaN,-3,.5])assert.equal(s.take(crate,item,n),0)
+ }
+ s.action('plate');assert.equal(s.armor,50)
+ s.hurt(20);assert.equal(s.hp,93);assert.equal(s.armor,37)
+ s.hurt(500);assert.ok(s.eliminated)
+ assert.ok(!s.fire());assert.equal(s.drop({},'ammo',2),0)
+})
+for(const type of Object.keys(types))test(type+' seats, motion, braking, impact and recovery',()=>{
+ const v=vehicle(type,0,0,0,0)
+ const run=(a,b,c)=>drive(v,a,b,c,()=>0,q=>overlaps(q,[0,1,-34,20,2,.2]))
+ assert.ok(!seat(v,v.seats));assert.ok(seat(v,1))
+ run(1,0,false);assert.equal(v.speed,0)
+ assert.ok(seat(v,0))
+ let damage=0
+ for(let i=0;i<330;i++)damage+=run(1,0,false)
+ assert.ok(damage>0&&v.hp<100&&v.z>-34)
+ assert.equal(exitPoint(v,()=>null),null)
+ for(let i=0;i<80;i++)run(-1,.6,false)
+ assert.ok(v.speed<0&&v.yaw>0)
+ assert.ok(!seat(v,1))
+ for(let i=0;i<36;i++)run(0,0,true)
+ assert.equal(v.speed,0)
+ assert.ok(exitPoint(v,(x,z)=>({x,z})))
+ resetVehicle(v);assert.equal(v.seat,-1);assert.equal(v.z,0);assert.equal(v.hp,100)
+})
+test('fleet follows driver, safe exit and reset',t=>{
+ const sim=build(t),state=loadout()
+ const f=fleet({scene:new T.Scene(),solids:[ground]},sim,()=>{})
+ for(let i=0;i<48;i++)sim.tick(0,4.5,false)
+ f.enter();assert.equal(f.current.kind,'Car')
+ for(let i=0;i<60;i++)f.tick(1,0,false,state)
+ assert.ok(sim.position().z>17)
+ f.exit();assert.ok(f.current)
+ for(let i=0;i<50;i++)f.tick(0,0,true,state)
+ f.exit();assert.equal(f.current,null)
+ f.reset();assert.ok(f.cars.every(v=>v.z===14.2))
+})
+import {vehiclesOverlap} from '../src/motor.js'
+import {chase} from '../src/actor.js'
+test('rotated parked truck and bike preserve clearance on both axes',()=>{
+ const truck=vehicle('Truck',0,0,0,Math.PI/2)
+ const bike=vehicle('Bike',3,0,0,0)
+ assert.ok(vehiclesOverlap(truck,bike)&&vehiclesOverlap(bike,truck))
+ bike.x=0;bike.z=3
+ assert.ok(!vehiclesOverlap(bike,truck)&&!vehiclesOverlap(truck,bike))
+})
+test('a closed door blocks the follow camera without moving the eye',t=>{
+ const s=build(t,[0,1,8.7,3,2,.12])
+ const eye=new T.PerspectiveCamera()
+ eye.position.set(0,1.5,8)
+ assert.equal(chase([],s.ray)(eye),false)
+ assert.equal(eye.position.z,8)
+})
+test('range restores targets, recycles drops and cancels zoom on loss of optic',t=>{
+ const sim=build(t),r=range(new T.Scene(),sim,false,()=>{})
+ r.pickup();r.state.action('aim');assert.ok(r.state.aim)
+ r.drop('optic');assert.ok(!r.state.aim);r.pickup()
+ assert.equal(r.state.bag.optic,1)
+ const camera=new T.PerspectiveCamera()
+ camera.position.set(0,1.565,8)
+ for(let i=0;i<13;i++)r.tick(camera,true,false)
+ assert.equal(r.score,1);assert.equal(r.targets[0].hp,0)
+ for(let i=0;i<359;i++)r.tick(camera,false,false)
+ assert.equal(r.targets[0].hp,100);assert.equal(r.state.hp,100)
+})
+import {advance} from '../src/physics.js'
+test('a fresh trigger press cannot fire retroactively during nine catch-up steps',()=>{
+ const s=loadout()
+ const order=[]
+ advance(0,.15,last=>{
+   s.tick()
+   if(last)s.fire()
+   order.push(s.shots)
+ })
+ assert.deepEqual(order,[0,0,0,0,0,0,0,0,1])
+})
+test('enter every parked vehicle, check occupied recovery, recover and exit',t=>{
+ const sim=build(t),state=loadout()
+ const f=fleet({scene:new T.Scene(),solids:[ground]},sim,()=>{})
+ for(const v of f.cars){
+   f.reset()
+   sim.teleport({x:v.x,y:1,z:v.z-v.l/2-.8})
+   for(let j=0;j<20;j++)sim.tick(0,0,false)
+   f.enter();assert.equal(f.current,v)
+   for(let j=0;j<120;j++)f.tick(1,0,false,state)
+   for(let j=0;j<80;j++)f.tick(0,0,true,state)
+   assert.ok(v.z>v.spawn.z+4)
+   const other=f.cars.find(w=>w!==v)
+   other.x=v.spawn.x;other.z=v.spawn.z
+   f.recover();assert.notEqual(v.z,v.spawn.z)
+   resetVehicle(other);f.recover()
+   assert.equal(v.z,v.spawn.z);assert.equal(v.seat,0)
+   f.exit();assert.equal(f.current,null)
+ }
+})

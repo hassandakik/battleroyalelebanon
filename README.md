@@ -1,6 +1,6 @@
 # Battle Royale Lebanon
 
-An original browser game in development. Play solo rooftop training or choose from 17 separate Lebanese districts. Continuous streaming, combat and multiplayer are future milestones.
+An original browser game in development. Play solo rooftop training or choose from 17 Lebanese districts. Downtown and Hamra share a continuous practice route. Multiplayer and full battle royale matches remain in development.
 
 ## Run locally
 
@@ -10,6 +10,15 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 - Touch uses a left pad and right drag. Full deflection sprints. Tap Jump or the pause icon. Change input mode, sensitivity, resolution preset or FPS display in Settings.
 - `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds a standalone HTML file with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
+
+## Offline gameplay
+
+- Switch camera with V. C toggles crouch. Face a low barrier at arm’s length and press Q to vault. On touch, View is in the bag.
+- F collects supplies. B opens the bag. Use 1–5 or tap an item to drop it. G equips armor and H uses first aid. Z toggles the optic after pickup. The grip works automatically.
+- Fire with J, locked left mouse or Fire. R reloads. Orange drones turn red and return fire after a hit. Take cover or finish the target. Restart after elimination.
+- In a district, walk backward from the start toward the parked vehicles. T enters or exits. N changes seats while stopped. Drive with WASD or the touch stick, brake with Space or Brake and recover with X when stopped. Only the driver controls the vehicle. There are no network passengers yet.
+- From Downtown drive forward out of the parking area, turn onto the orange dashed lane heading west and follow it into Hamra. The lane is fictional. Choose the other 15 districts from the menu.
+- Run `npm run play` after `npm run preview:offline` for browser controls and `npm run stream` for three return trips on a local inspection server. Repeat with `GPU=1`. See [gameplay evidence](evidence/gameplay.md).
 
 ## Development
 

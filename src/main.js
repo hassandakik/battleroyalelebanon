@@ -1,3 +1,5 @@
+import {actions} from './actions.js'
+import {prepare} from './stream.js'
 import {district} from './district.js'
 import {area,atlas,navigation,label} from './atlas.js'
 import {deviceTest,route} from './device-test.js'
@@ -16,7 +18,7 @@ import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
-let navigate
+let navigate,game
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
 preferences(configure)
@@ -78,19 +80,28 @@ function render(dt=0,speed=0){
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
-    camera.position.set(p.x,p.y+.68,p.z)
+    camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else input.orient(camera)
+    if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
     navigate?.(p,camera.rotation.y)
-    avatar.rig.position.set(p.x,support?.height??p.y-.885,p.z)
+    avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.y=camera.rotation.y
-    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance())
-    avatar.rig.visible=(!!test||$('viewMode').value==='Third person')&&follow(camera)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
+    avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera)
+    if(game.driving()?.kind==='Bike'){
+      const bike=game.driving()
+      avatar.rig.visible=true
+      avatar.rig.position.set(bike.x,bike.y+.28,bike.z)
+      avatar.rig.rotation.y=bike.yaw
+      avatar.pose(0,0,false,1,0,null,0,true,null,true)
+    }
   }else{
     if(area>=0){camera.position.set(9,5.4,16);camera.lookAt(-3,3,0)}
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
+  game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null)
   light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
   renderer.render(scene,camera)
 }
@@ -98,8 +109,8 @@ let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
 function frame(now){
   try{draw(now)}catch(error){fail(error)}
 }
-function tick(){
-  if(!test){input.update(sim);return}
+function tick(lastStep){
+  if(!test){game.tick(lastStep);return}
   scripted=route(runTick++)
   if(scripted.restart){sim.reset();avatar.reset()}
   sim.tick(0,scripted.z,scripted.jump)
@@ -130,6 +141,7 @@ function draw(now){
       side=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d
     }
   }
+  if(!test&&game.combat.state.eliminated){menu();return}
   render(dt,previousSpeed);frames++
   if(now-since>=1500){
     const fps=Math.round(frames*1000/(now-since))
@@ -164,8 +176,8 @@ function menu(pause=true,complete=false){
   cancelAnimationFrame(loop)
   playing=false;paused=pause
   if(document.pointerLockElement)document.exitPointerLock()
-  input.clear(!pause)
-  if(!pause){sim.reset();previousSpeed=0;avatar.reset()}
+  game.clear();input.clear(!pause)
+  if(!pause){sim.reset();previousSpeed=0;avatar.reset();game.reset()}
   $('panel').hidden=false;$('hud').hidden=true
   $('reset').hidden=$('exit').hidden=!pause
   const stats=capture.report()
@@ -182,7 +194,9 @@ function menu(pause=true,complete=false){
     $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
   }
   $('start').focus()
-  $('start').textContent=pause?'Resume':label
+  const dead=game.combat.state.eliminated
+  $('start').disabled=dead
+  $('start').textContent=dead?'Eliminated · Restart below':pause?'Resume':label
   try{render()}catch(error){fail(error)}
 }
 function fail(error){
@@ -203,10 +217,10 @@ async function boot(){
   loader='course'
   await ready
   $('start').textContent='Building skyline…'
-  const level=area<0?city():district(area);scene=level.scene
-  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids);light=environment(scene,level.roof)
+  const level=area<0?city():prepare(district(area),area);scene=level.scene
+  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args));light=environment(scene,level.roof)
   sim=simulation(level.solids,level.bounds,level)
-  if(level.site)navigate=navigation(level.site,sim,()=>playing)
+  if(level.site)navigate=navigation(level.site,sim,()=>playing&&!game?.driving()&&!game?.combat.state.eliminated)
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
@@ -223,6 +237,7 @@ async function boot(){
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>playing,()=>+$('speed').value)
+  game=actions(level,sim,input,camera,()=>playing&&!test,touch)
   started=true;configure()
   if(failed)return
   observeDisplay(()=>{if(playing)menu()},()=>{
@@ -231,7 +246,7 @@ async function boot(){
   $('device').disabled=false;$('explore').disabled=false
   $('start').disabled=false;$('start').textContent=label
   $('start').onclick=enter
-  $('reset').onclick=()=>{input.clear(true);sim.reset();previousSpeed=0;capture.clear();avatar.reset();enter()}
+  $('reset').onclick=()=>{input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
   $('pause').onclick=()=>menu()
   addEventListener('keydown',e=>{if(e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})

@@ -1,0 +1,101 @@
+import * as T from 'three/webgpu'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+function builder(){
+  const parts=[]
+  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false){
+    const g=cylinder?new T.CylinderGeometry(h/2,h/2,w,16).rotateZ(Math.PI/2):new T.BoxGeometry(w,h,d)
+    const c=new T.Color(color),array=new Float32Array(g.attributes.position.count*3)
+    for(let i=0;i<array.length;i+=3)c.toArray(array,i)
+    g.setAttribute('color',new T.BufferAttribute(array,3))
+    parts.push(g.rotateX(tilt).translate(x,y,z))
+  }
+  function finish(){
+    const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.21,roughness:.62}))
+    mesh.castShadow=mesh.receiveShadow=true
+    parts.forEach(g=>g.dispose())
+    return mesh
+  }
+  return {part,finish}
+}
+const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
+export function motorModel(v){
+  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike'
+  const paint=bike?0xe4aa3c:truck?0x47746d:0xc5482d
+  const {part,finish}=builder(),wheels=[]
+  if(bike){
+    part(0,.61,0,.37,.36,1.2,steel)
+    part(0,.82,-.24,.53,.37,.57,paint,.18)
+    part(0,.91,.32,.46,.16,.82,rubber,-.12)
+    part(0,1.11,-.5,.74,.065,.1,steel)
+    part(0,.98,-.67,.27,.21,.1,ivory)
+    for(const s of [-1,1]){
+      part(.14*s,.69,-.59,.06,.77,.06,steel,.28)
+      part(.16*s,.46,.35,.08,.08,.94,rubber,.2)
+      part(.24*s,.52,.6,.09,.12,.57,steel,-.18)
+    }
+  }else{
+    const c=truck?-1.82:0
+    part(0,.46,0,w*.86,.28,l*.98,rubber)
+    part(0,.76,c,w,.57,truck?2:l*.95,paint)
+    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:2.17,glass)
+    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:2.22,paint)
+    if(truck){
+      part(0,1.66,1,w,2.16,3.75,0xdcc9a4)
+      for(let i=0;i<10;i++)part(0,1.66,-.77+i*.38,w+.03,2.1,.05,steel)
+      part(0,1.46,2.89,.08,1.8,.04,rubber)
+    }else{
+      part(0,1.2,-1.22,1.61,.12,.7,glass,-.75)
+      part(0,1.2,1.2,1.61,.12,.67,glass,.75)
+    }
+    for(const s of [-1,1]){
+      part(s*w*.43,1.23,c,.1,.55,.13,paint)
+      part(s*w*.36,.78,-l*.478,.33,.18,.1,ivory)
+      part(s*w*.36,.75,l*.478,.35,.15,.11,0xf93725)
+      part(s*w*.52,1.14,c-.7,.19,.14,.17,paint)
+      part(s*w*.5,.71,c,.035,.085,truck?1.94:3.55,ivory)
+    }
+    for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
+  }
+  const root=new T.Group()
+  root.add(finish())
+  for(const side of bike?[0]:[-1,1])for(const end of [-1,1]){
+    const tire=builder()
+    tire.part(0,0,0,bike?.18:.29,.71,.71,rubber,0,true)
+    tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
+    tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
+    const wheel=tire.finish()
+    wheel.position.set(side*w*.46,.355,end*l*(bike?.33:.324))
+    wheels.push(wheel);root.add(wheel)
+  }
+  return {root,draw(){
+    root.position.set(v.x,v.y,v.z);root.rotation.set(v.slope,v.yaw,v.bank,'YXZ')
+    for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
+  }}
+}
+export function rifle(){
+  const {part,finish}=builder()
+  part(0,0,0,.089,.115,.39,0x375760)
+  part(0,.056,-.07,.095,.026,.53,rubber)
+  part(0,-.085,-.12,.064,.16,.11,rubber,-.19)
+  part(0,.005,-.31,.076,.082,.25,steel)
+  part(0,.024,-.52,.04,.04,.28,rubber)
+  part(0,.015,-.67,.062,.06,.08,0xdc7333)
+  part(0,0,.27,.08,.1,.18,rubber)
+  for(let i=0;i<6;i++)part(0,0,-.205-.032*i,.082,.092,.014,rubber)
+  const root=finish()
+  const optic=new T.Mesh(new T.BoxGeometry(.062,.054,.14),new T.MeshStandardMaterial({color:0x111c26}))
+  optic.position.set(0,.092,.024);root.add(optic)
+  const grip=new T.Mesh(new T.BoxGeometry(.05,.135,.068),optic.material)
+  grip.position.set(0,-.1,-.29);root.add(grip)
+  return {root,optic,grip}
+}
+export function supply(){
+  const {part,finish}=builder()
+  part(0,.24,0,.86,.48,.64,0x2f5148)
+  part(0,.43,0,.91,.11,.69,0xffad37)
+  for(const s of [-1,1])part(s*.3,.25,0,.08,.5,.71,rubber)
+  part(0,.22,.33,.35,.19,.03,ivory)
+  part(0,.22,.35,.13,.05,.01,0xbc3e33)
+  part(0,.22,.35,.05,.13,.01,0xbc3e33)
+  return finish()
+}

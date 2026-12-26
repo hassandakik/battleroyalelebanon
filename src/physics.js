@@ -6,19 +6,21 @@ export function advance(accumulator,seconds,update){
   // tick to round-off when a display interval is exactly two steps.
   const total=accumulator+Math.max(0,Math.min(.15,seconds))
   const ticks=Math.floor((total+1e-10)/step)
-  for(let tick=0;tick<ticks;tick++)update()
+  for(let tick=0;tick<ticks;tick++)update(tick===ticks-1)
   return {ticks,remaining:Math.max(0,total-ticks*step)}
 }
 
 export function simulation(boxes,bounds=null,level={}){
   const world=new R.World({x:0,y:-20,z:0})
   world.timestep=step
-  for(const [x,y,z,w,h,d,pitch=0] of boxes){
+  const active=new Map(),terrain=new Map()
+  function solid([x,y,z,w,h,d,pitch=0]){
     const box=R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z)
     if(pitch)box.setRotation({x:Math.sin(pitch/2),y:0,z:0,w:Math.cos(pitch/2)})
-    world.createCollider(box)
+    return world.createCollider(box)
   }
-  for(const {vertices,indices} of level.tiles||[]){
+  if(!level.streaming)for(const b of boxes)solid(b)
+  if(!level.streaming)for(const {vertices,indices} of level.tiles||[]){
     world.createCollider(R.ColliderDesc.trimesh(vertices,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES))
   }
   const doors=(level.doors||[]).map(d=>{
@@ -35,7 +37,26 @@ export function simulation(boxes,bounds=null,level={}){
   controller.setMinSlopeSlideAngle(Math.PI/4)
   controller.enableSnapToGround(.14)
   controller.enableAutostep(.25,.18,false)
-  let vertical=0,ground=false
+  let vertical=0,ground=false,duck=false,path=[]
+  const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
+  const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
+  function ray(p,dir,range){
+    const hit=world.castRay(new R.Ray(p,dir),range,true,undefined,undefined,capsule)
+    return hit?.timeOfImpact??Infinity
+  }
+  function teleport(p){
+    body.setTranslation(p,true);body.setNextKinematicTranslation(p)
+    vertical=buffer=grace=0;ground=false;world.step()
+  }
+  function stance(next){
+    if(next===duck)return true
+    const p=body.translation()
+    p.y+=next?-.25:.25
+    if(!next&&!free(p))return false
+    capsule.setHalfHeight(next?.30:.55)
+    body.setTranslation(p,true);body.setNextKinematicTranslation(p);world.step()
+    duck=next;return true
+  }
   let buffer=0,grace=0
   function nearby(){
     const p=body.translation()
@@ -52,6 +73,57 @@ export function simulation(boxes,bounds=null,level={}){
   }
   world.step()
   return {
+    stream(wanted,p){
+      let changed=false
+      for(const t of wanted)if(!terrain.has(t)){
+        terrain.set(t,world.createCollider(R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)));changed=true
+      }
+      for(const [t,c] of terrain)if(!wanted.has(t)){world.removeCollider(c,true);terrain.delete(t);changed=true}
+      for(const b of boxes){
+        const near=Math.abs(p.x-b[0])<120+b[3]/2&&Math.abs(p.z-b[2])<120+b[5]/2
+        if(near&&!active.has(b)){active.set(b,solid(b));changed=true}
+        if(!near&&active.has(b)){world.removeCollider(active.get(b),true);active.delete(b);changed=true}
+      }
+      if(changed)world.step()
+    },
+    counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
+    vehicle(w,h,d){
+      const c=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2))
+      return (p,yaw,on)=>{
+        c.setEnabled(on)
+        if(on){c.setTranslation(p);c.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})}
+      }
+    },
+    ray,free,teleport,
+    crouched:()=>duck,vaulting:()=>path.length>0,
+    crouch(next){return !path.length&&stance(next)},
+    vault(yaw){
+      if(!ground||duck||path.length)return false
+      const p=body.translation(),dir={x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
+      const ahead=(dist,y)=>({x:p.x+dir.x*dist,y,z:p.z+dir.z*dist})
+      const floor=p.y-.885,near=ray(ahead(0,floor+.38),dir,1.1)
+      if(!Number.isFinite(near))return false
+      const down={x:0,y:-1,z:0}
+      const top=floor+1.55-ray(ahead(near+.08,floor+1.55),down,1.55)
+      if(top<floor+.35||top>floor+1.25)return false
+      let far=near
+      while(far<near+2.25&&ray(ahead(far+.08,floor+1.55),down,1.28)<1.28)far+=.1
+      if(far>=near+2.25)return false
+      const dest=far+.52,end=floor+1.6-ray(ahead(dest,floor+1.6),down,2.25)
+      if(!Number.isFinite(end)||Math.abs(end-floor)>.5)return false
+      const points=[]
+      for(let i=1;i<=36;i++){
+        const t=i/36,u=Math.min(1,t*4,(1-t)*4)
+        const q=ahead(dest*Math.max(0,Math.min(1,(t-.25)*2)),.885+(t<.5?floor:end)*(1-u)+(top+.14)*u)
+        if(!free(q))return false
+        if(level.limit||bounds){
+          const clamped=level.limit?level.limit({...q}):q
+          if(clamped.x!==q.x||clamped.z!==q.z||!level.limit&&(Math.abs(q.x)>bounds.x||Math.abs(q.z)>bounds.z))return false
+        }
+        points.push(q)
+      }
+      path=points;return true
+    },
     nearby:()=>nearby()?.d,
     interact(){
       const entry=nearby()
@@ -78,8 +150,14 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
+    reset(){path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
     tick(x,z,jump){
+      if(path.length){
+        const q=path.shift()
+        if(free(q)){teleport(q);return}
+        path=[]
+      }
+      if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
       // Retain a tap through landing and tolerate a single short ledge step.
       buffer=jump?.14:Math.max(0,buffer-step)
       grace=ground?.08:Math.max(0,grace-step)
@@ -95,7 +173,8 @@ export function simulation(boxes,bounds=null,level={}){
       // A jumping capsule may clear a railing from a nearby obstacle.
       // Keep the training course contained even on a glancing corner hit.
       const next={x:p.x+delta.x,y:p.y+delta.y,z:p.z+delta.z}
-      if(bounds){
+      if(level.limit)level.limit(next)
+      else if(bounds){
         next.x=Math.max(-bounds.x,Math.min(bounds.x,next.x))
         next.z=Math.max(-bounds.z,Math.min(bounds.z,next.z))
       }

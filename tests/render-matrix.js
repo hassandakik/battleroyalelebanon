@@ -16,7 +16,7 @@ try{
  page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile/i.test(m.text()))errors.push(m.text())})
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
- const area=Number(process.env.AREA??-1)
+ const area=process.argv.includes('--stream')?-2:Number(process.env.AREA??-1)
  const backend=await page.evaluate(async opts=>(await import('/tests/studio.js')).inspect(...opts),[gpu,area])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
@@ -25,7 +25,23 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(area>=0){
+ if(area===-2){
+   const ends=[]
+   for(let trip=0;trip<3;trip++){
+     for(let i=0;i<=36;i++){
+       const f=1-Math.abs(18-i)/18
+       const state=await page.evaluate(f=>window.visit(f),f)
+       assert.ok(state.count<=24&&state.count===state.tiles)
+       if(!trip&&i%6===0)await page.screenshot({path:out+'/stream'+i+'.png'})
+       if(i===36)ends.push(state)
+     }
+     console.log('Round trip',trip,ends.at(-1))
+   }
+   assert.deepEqual(ends[0],ends[1])
+   assert.ok(ends[0].geometries>ends[0].tiles)
+   assert.deepEqual(ends[1],ends[2])
+   assert.deepEqual(errors,[])
+ }else if(area>=0){
    const sights=await page.evaluate(()=>window.sights)
    for(const [i,[x,y,z]] of sights.entries()){
      const k=i?2.6:1

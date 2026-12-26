@@ -1,0 +1,64 @@
+export const types={
+  Car:{w:1.85,l:4,h:1.46,seats:4,top:29,power:8,turn:.56},
+  Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52},
+  Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44}
+}
+export function vehicle(kind,x,y,z,yaw=Math.PI){
+  const spawn={x,y,z,yaw}
+  return {kind,...types[kind],spawn,...spawn,hp:100,speed:0,steer:0,seat:-1,wheel:0,bank:0,slope:0}
+}
+export function resetVehicle(v){
+  Object.assign(v,v.spawn,{speed:0,steer:0,hp:100,seat:-1,wheel:0,bank:0,slope:0})
+}
+export function seat(v,n){
+  if(!v.hp||!Number.isInteger(n)||n<0||n>=v.seats||Math.abs(v.speed)>.3)return false
+  v.seat=n;return true
+}
+// Separation along the two world axes and the two body axes.
+export function overlaps(v,b){
+ const [x,y,z,w,h,d]=b
+ if(y+h/2<v.y+.19||y-h/2>v.y+v.h)return false
+ const c=Math.cos(v.yaw),s=Math.sin(v.yaw),a=Math.abs(c),f=Math.abs(s)
+ const dx=x-v.x,dz=z-v.z
+ return 2*Math.abs(dx)<w+a*v.w+f*v.l&&2*Math.abs(dz)<d+f*v.w+a*v.l&&
+   2*Math.abs(dx*c-dz*s)<v.w+a*w+f*d&&2*Math.abs(dx*s+dz*c)<v.l+f*w+a*d
+}
+export function vehiclesOverlap(v,w){
+  const dx=v.x-w.x,dz=v.z-w.z,c=Math.cos(w.yaw),s=Math.sin(w.yaw)
+  return overlaps({...v,x:dx*c-dz*s,z:dx*s+dz*c,yaw:v.yaw-w.yaw},
+    [0,w.y+w.h/2,0,w.w,w.h,w.l])
+}
+export function drive(v,throttle,turn,brake,ground,blocked){
+  const driver=v.seat===0&&v.hp>0
+  if(!driver){throttle=0;turn=0;brake=true}
+  const delta=1/60
+  v.steer+=(turn*v.turn-v.steer)*.16
+  const drag=brake?18:throttle?0:3.5
+  v.speed=Math.sign(v.speed)*Math.max(0,Math.abs(v.speed)-drag*delta)||0
+  if(!brake)v.speed=Math.min(v.top,Math.max(-8,v.speed+throttle*delta*(v.speed*throttle<0?14:v.power)))
+  const length=v.speed*delta
+  const yaw=v.yaw-length*Math.tan(v.steer)/(v.l*.72)/(1+Math.abs(v.speed)*.052)
+  const x=v.x-length*Math.sin(yaw),z=v.z-length*Math.cos(yaw)
+  const y=ground(x,z)
+  const next={...v,x,z,y,yaw}
+  if(!Number.isFinite(y)||Math.abs(y-v.y)>.18+Math.abs(length)*.64||blocked(next)){
+    const impact=Math.max(0,Math.round((Math.abs(v.speed)-4)*3))
+    v.speed=0;v.hp=Math.max(0,v.hp-impact);v.bank=0
+    return impact
+  }
+  if(Math.abs(length)>.02)v.slope+=(Math.atan((y-v.y)/length)-v.slope)*.22
+  Object.assign(v,{x,y,z,yaw})
+  v.bank=v.kind==='Bike'?-v.steer*Math.min(1,Math.abs(v.speed)/9):0
+  v.wheel+=length/.35
+  return 0
+}
+export function exitPoint(v,valid){
+  if(Math.abs(v.speed)>.6)return null
+  const c=Math.cos(v.yaw),s=Math.sin(v.yaw)
+  for(const side of [-1,1])for(const t of [0,.3,-.3]){
+    const u=side*(v.w/2+.7),a=t*v.l
+    const p=valid(v.x+c*u+s*a,v.z-s*u+c*a)
+    if(p)return p
+  }
+  return null
+}

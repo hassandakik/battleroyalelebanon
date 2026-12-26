@@ -51,6 +51,10 @@ export function controls(canvas,active,sensitivity){
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
+    axes(){return {a:x+keys.has('KeyD')-keys.has('KeyA'),b:z+keys.has('KeyS')-keys.has('KeyW')}},
+    yaw:()=>yaw,
+    face(angle){yaw=angle;pitch=-.19},
+    follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
     clear(reset=false){
       keys.clear();jump=false;lookId=null;stick.onlostpointercapture()

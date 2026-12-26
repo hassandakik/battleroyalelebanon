@@ -55,3 +55,35 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #hud #use{right:5%;top:43%;min-width:112px;text-align:center;background:#ff823f;color:#181412}
 #hud:has(#radar:not([hidden])) #metrics{top:18%;left:calc(5% + clamp(80px,16vmin,152px))}
 @media(max-height:480px){#hud #use{top:34%}#address{font-size:10px}}
+#vitals,#message{position:absolute;text-align:center;left:50%;transform:translateX(-50%);background:#101c28e8;white-space:nowrap;padding:6px 12px;border-radius:5px;font:700 13px monospace}
+#vitals{bottom:max(3%,env(safe-area-inset-bottom));border-bottom:3px solid #fb823c}
+#health{display:block;letter-spacing:.45px;color:#d9eddf;margin-top:3px}
+#rounds{font-size:16px;color:#ffcc97}
+#message{top:22%;color:#fff1c6}
+#message:empty{display:none}
+#reticle.hit{color:#ff762a;transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}
+#hud #trigger{bottom:calc(10% + 90px);right:max(6%,env(safe-area-inset-right));background:#ca4e1be0;color:white;width:74px;height:74px;padding:0;text-align:center;border-radius:50%;border:2px solid #ffe2c3}
+#hud #quickRide{top:34%;right:4%;background:#e67027}
+#actions{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#actions>div{display:flex;gap:4px}
+#hud #actions button,#hud #pack button{position:static;padding:7px 10px;font-size:13px;min-height:42px;text-align:center}
+#hud:has(#actions:not([hidden])) #vitals{bottom:calc(2% + 57px)}
+#pack{pointer-events:auto;position:absolute;z-index:5;left:50%;top:48%;transform:translate(-50%,-50%);padding:16px;max-height:86%;overflow:auto;width:min(310px,92%);background:#081726f5;border:1px solid #d8d9d35e;border-radius:12px}
+#pack strong{color:#ffbd84;font:700 13px monospace}
+#hud #slots button{display:block;width:100%}
+@media(max-width:620px){
+ #hud:has(#actions:not([hidden])) #vitals{bottom:auto;top:15%;font-size:10px;padding:3px 8px}
+ #hud #actions button{padding:6px 8px}
+ #hud #trigger{bottom:calc(15% + 86px);width:62px;height:62px}
+ #hud #jump,#stick{bottom:max(14%,75px)}
+ #message{top:26%;font-size:11px}
+ #hud #quickRide{right:3%;top:33%}
+ #hud #use{right:3%;top:43%}
+}
+@media(max-height:470px){
+ #hud #trigger{bottom:15%;right:calc(7% + 88px);width:59px;height:59px}
+ #hud:has(#actions:not([hidden])) #vitals{bottom:auto;top:15%;font-size:10px}
+ #message{top:30%}
+ #hud #quickRide{top:23%;padding:8px}
+ #hud #use{top:38%;padding:8px}
+}

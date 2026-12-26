@@ -11,7 +11,7 @@
 <section id="home">
 <div class="tag">BATTLE ROYALE</div><h1>LEBANON</h1>
 <h2><b id="destination">Beirut rooftops</b> <span id="arabic" lang="ar">بيروت</span></h2>
-<p id="hint">Solo training &nbsp; / &nbsp; Movement course</p>
+<p id="hint">Solo range · F to collect supplies · J or click to fire</p>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="fallback" hidden>Try WebGL 2</button>
 <p id="summary" hidden></p>
@@ -48,6 +48,9 @@
 <label>Performance display<input id="stats" type="checkbox"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>
+<p>V camera · C crouch · Q vault · F collect · B pack · 1–5 drop while open · E doors</p>
+<p>Click or hold J to fire · R reload · Z optic · G armor · H heal. Training drones return fire after a hit.</p>
+<p>Districts only · T ride or exit · W/S accelerate or reverse · A/D steer · Space brake · N seat · X recover at parking</p>
 <button id="defaults">Restore defaults</button>
 <button id="back" class="primary">Done</button>
 </section>
@@ -57,6 +60,23 @@
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up"></canvas>
 <output id="address" hidden></output>
 <button id="use" hidden>Open</button>
+<div id="playUI" hidden>
+<div id="vitals"><strong id="rounds"></strong><small id="health"></small></div>
+<div id="message" role="status"></div>
+<button id="quickRide" data-do="ride" hidden>Ride · T</button>
+<button id="trigger" aria-label="Fire or brake">Fire</button>
+<div id="actions">
+<div id="footActions">
+<button data-do="take">Loot</button><button data-do="reload">Reload</button>
+<button data-do="crouch">Duck</button><button data-do="vault">Vault</button>
+<button data-do="pack">Bag</button>
+</div>
+<div id="wheelActions" hidden><button data-do="seat">Seat</button><button data-do="recover">Recover</button></div>
+</div>
+<div id="pack" hidden><strong>PACK · TAP TO DROP</strong><div id="slots"></div>
+<button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim">Optic</button>
+<button data-do="view">View</button><button data-do="ride" id="ride">Ride</button><button data-do="pack">Done</button></div>
+</div>
 <div id="reticle">+</div><button id="pause" aria-label="Pause">Ⅱ</button>
 <output id="metrics" hidden></output>
 <div id="testStatus" hidden role="status"></div>

@@ -99,7 +99,7 @@ export function actor(solids=[]){
   outfit('Cedar')
   let facing=1,lateral=0
   let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1){
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -118,8 +118,8 @@ export function actor(solids=[]){
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
     const floating=jumping?air*T.MathUtils.smoothstep(clearance,0,.6):0
-    hips.position.y=.897-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
-    spine.rotation.x=-.045-.19*pace+.016*Math.sin(clock*3)
+    hips.position.y=.897-(crouch?.29:0)-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
+    spine.rotation.x=-.045-(crouch?.58:0)-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
     head.rotation.y=-spine.rotation.y
     const hipHeight=hips.position.y
@@ -143,6 +143,18 @@ export function actor(solids=[]){
       foot.rotation.order="XYZ"
       foot.rotation.z=-leg.rotation.z
       elbow.rotation.x=.29+.78*pace+.4*air
+      arm.rotation.y=0
+      if(pitch!==null){
+        arm.rotation.x=(s>0?.53:1.14)-spine.rotation.x+pitch
+        arm.rotation.y=s>0?.25:-.65
+        arm.rotation.z=0
+        elbow.rotation.x=s>0?1.72:.73
+      }
+      if(riding){
+        arm.rotation.set(1.76,0,0);elbow.rotation.x=.4
+        leg.rotation.set(1.18,0,s*.26);knee.rotation.x=-1.54
+        foot.rotation.set(.36,0,0)
+      }
     }
   }
   function reset(){
@@ -154,7 +166,7 @@ export function actor(solids=[]){
   return {rig,pose,model,outfit,reset}
 }
 
-export function chase(solids){
+export function chase(solids,cast=null){
   const boxes=solids.map(([x,y,z,w,h,d])=>new T.Box3().setFromCenterAndSize(
     new T.Vector3(x,y,z),new T.Vector3(w,h,d)).expandByScalar(.16))
   const ray=new T.Ray(),hit=new T.Vector3()
@@ -166,6 +178,7 @@ export function chase(solids){
       if(bounds.containsPoint(ray.origin))return false
       if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))
     }
+    if(cast)distance=Math.min(distance,cast(ray.origin,ray.direction,distance+.16)-.16)
     if(distance<1)return false
     camera.position.addScaledVector(ray.direction,distance)
     return true

@@ -4,11 +4,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Build f2439adf0dedb9bb passed 44 local tests, the 144,000-step soak, clean rebuild comparison, WebGL 2 and WebGPU smoke and district travel checks. The [district evidence](evidence/districts.md) covers 11–15 for 17 separate playable patches, one furnished building per district and an offline OSM road layer. [Geographic scope](GEOGRAPHY.md) describes data inputs, grade separation, disconnected road fragments and the limits of the terrain model. This is not a continuous playable country.
+Build 9dfc911ea3a4efff passed 64 local tests, the 144,000-step soak, a clean rebuild comparison, WebGL 2 and WebGPU smoke, gameplay controls and district travel. See [gameplay evidence](evidence/gameplay.md) and [geographic scope](GEOGRAPHY.md). Downtown and Hamra share a playable practice route. The other 15 selections remain separate.
 
-Scoped verification covers 01, 03, 08, 09, 10 and 11–15. The prior [training](evidence/training.md) and [operator](evidence/operator.md) records apply to the rooftop course. Phases 02, 04, 05, 06 and 07 remain open for real devices. See [production requirements](PRODUCTION.md). Earlier prototype notes below are historical.
+15 of 30 phases have scoped verification. The [training](evidence/training.md), [operator](evidence/operator.md) and [district](evidence/districts.md) reports apply to their recorded builds. [Production requirements](PRODUCTION.md) keep 02 and 04–07 open for physical testing. Earlier prototype notes below are historical.
 
-Next independent work is phase 16. Define streaming budgets, persistent tile identity, origin shifts, collider swaps and seam tests before implementing a continuous route. Use real source geometry for adjoining districts and track disconnected highway ramps before vehicle routing. Keep physical tests and hosted CI for the final gates.
+Next independent work is phase 21. Define offline match and squad acceptance checks, then build navigation and line-of-sight tests for routes, obstacles, doors and stairs. Keep physical testing and hosted CI for the final gates.
 
 ## Foundation
 
@@ -33,16 +33,16 @@ Next independent work is phase 16. Define streaming budgets, persistent tile ide
 - [x] 13 Procedural regional architecture with balconies and accessible rooftops.
 - [x] 14 Enterable apartments and shops with tested stairs, doors and collision.
 - [x] 15 Beirut landmarks, Arabic signs, street props and vegetation. Extend regional coverage.
-- [ ] 16 Stream terrain, props and LODs. Drive across tile boundaries with stable memory and no gaps.
+- [x] 16 Stream terrain, props and LODs. Drive across tile boundaries with stable memory and no gaps.
 
 Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, Bourj Hammoud, Jounieh, Byblos, Tripoli, Sidon, Tyre, Zahle, Baalbek, Bekaa, mountain regions and Beirut airport. Verify coverage against source data.
 
 ## Gameplay
 
-- [ ] 17 First and third person, crouch, vault and full locomotion with camera collision.
-- [ ] 18 Ranged gameplay, recoil, reloads and attachments with hit and timing tests.
-- [ ] 19 Loot, inventory, healing, armor and health. Test item conservation and elimination.
-- [ ] 20 Cars, motorcycles and trucks. Test driving, seats, impacts and recovery.
+- [x] 17 First and third person, crouch, vault and full locomotion with camera collision.
+- [x] 18 Ranged gameplay, recoil, reloads and attachments with hit and timing tests.
+- [x] 19 Loot, inventory, healing, armor and health. Test item conservation and elimination.
+- [x] 20 Cars, motorcycles and trucks. Test driving, seats, impacts and recovery.
 - [ ] 21 Navigating bots, configurable difficulty and squads. Verify complete offline matches.
 - [ ] 22 Drop, parachute, shrinking zones, eliminations and victory. Test complete rounds and rematches.
 

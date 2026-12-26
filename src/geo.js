@@ -72,5 +72,5 @@ export function plan(place){
     const t=Math.min(1,Math.max(0,(Math.hypot(x,z)-18)/45))
     return (height(x+origin.x,z+origin.z)-base)*t*t*(3-2*t)
   }
-  return {place,landmarks,clear,origin,base,ground,segments,graph}
+  return {place,landmarks,clear,origin,base,ground,segments,graph,link:place===places[0]?-1:place===places[1]?1:0}
 }

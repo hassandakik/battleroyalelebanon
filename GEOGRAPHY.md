@@ -25,4 +25,10 @@ Run `sh tools/prepare-roads.sh /path/to/inputs` in the repository with a fresh i
 
 Each patch stores 19 × 19 terrain samples at 32 m spacing, north to south, west to east. Geographic conversion uses local equirectangular offsets. Negative bathymetry along the coast is clamped to sea level. The sea reference checks that conversion. The independent [Qurnat as Sawda reference](https://mapcarta.com/12881882) is 3,088 m. The sample at 34.30128, 36.11513 is 3,080 m. The summit is a control outside the playable patches.
 
-Mesh generation smooths local height spikes, interpolates to a 4 m grid and levels the spawn lot, feathering the pad over 45 m. Each scene has 16 tiles covering 512 × 512 m. Walkable bounds are 444 × 444 m around the selected lot. The districts are not a continuous national model. The location picker loads one area at a time. Only the featured building in each district has a full playable interior. Other buildings are scenery with solid exterior colliders.
+Mesh generation smooths local height spikes, interpolates to a 4 m grid and levels the spawn lot, feathering the pad over 45 m. Each district has 16 tiles covering 512 × 512 m. Walkable bounds are 444 × 444 m around the selected lot. The districts are not a continuous national model. Downtown and Hamra are connected. The other selections load individually. Only the featured building in each district has a full playable interior. Other buildings are scenery with solid exterior colliders.
+
+## Beirut practice route
+
+Run `python3 tools/corridor.py /path/to/inputs` after preparing the same roads and heights. The ODbL download includes src/corridor.json with 222 road fragments and 53 × 17 elevation samples. Coordinates use the Downtown frame. The connector spans 13 × 4 cells with blended ends. Use the district of entry as the fixed origin for both ends of a trip. This bounds coordinates without recentering during travel.
+
+The orange practice lane, scenery and parking pads are original gameplay additions. The lane crosses real streets and ignores traffic rules. Roads are painted on the terrain. Grade separation, full national continuity and real driving directions are outside this model.

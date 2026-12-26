@@ -49,6 +49,20 @@ export function mapCanvas(site,n=1536,atlas=false){
     g.setLineDash(grade<0?[2,4]:pass===2?[3,4]:[])
     g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
   }
+  if(site.link){
+    g.save();g.translate(origin.x,origin.z)
+    if(!atlas){
+      g.setLineDash([])
+      for(const [width,color] of [[9,'#c7b79a'],[7.6,'#515359'],[6.9,'#e9ded0'],[6.6,'#41464a']]){
+        g.strokeStyle=color;g.lineWidth=width
+        g.beginPath();g.moveTo(0,17);g.lineTo(0,36);g.lineTo(site.link*256,36);g.stroke()
+      }
+    }
+    g.strokeStyle=atlas?'#ff762c':'#ff9c3a'
+    g.lineWidth=atlas?4:.45;g.setLineDash(atlas?[]:[3,2])
+    g.beginPath();g.moveTo(0,17);g.lineTo(0,36);g.lineTo(site.link*256,36);g.stroke()
+    g.restore()
+  }
   if(atlas){
     g.translate(origin.x,origin.z);g.setLineDash([])
     g.fillStyle='#ff662e';g.beginPath();g.arc(0,8,10,0,Math.PI*2);g.fill()
@@ -62,13 +76,14 @@ export function land(scene,site,geometry){
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
   const mat=new T.MeshStandardMaterial({map,roughness:.96})
-  for(const {vertices,indices,uv} of geometry){
+  for(const entry of geometry){
+    const {vertices,indices,uv}=entry
     const mesh=new T.BufferGeometry()
     mesh.setAttribute('position',new T.BufferAttribute(vertices,3))
     mesh.setAttribute('uv',new T.BufferAttribute(uv,2))
     mesh.setIndex(new T.BufferAttribute(indices,1));mesh.computeVertexNormals()
     const tile=new T.Mesh(mesh,mat)
-    tile.receiveShadow=true;scene.add(tile)
+    entry.mesh=tile;tile.receiveShadow=true;scene.add(tile)
   }
   return mat
 }

@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import {district} from '../src/district.js'
+import {prepare,streamer} from '../src/stream.js'
+import {ready,simulation} from '../src/physics.js'
 import {city} from '../src/world.js'
 import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
@@ -13,7 +15,21 @@ export async function inspect(gpu,area=-1){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const {scene,roof,solids,site}=area<0?city():district(area)
+ const level=area===-2?prepare(district(0),0):area<0?city():district(area)
+ const {scene,roof,solids,site}=level
+ let update
+ if(area===-2){
+   await ready
+   const sim=simulation(solids,level.bounds,level)
+   update=streamer(level,sim)
+   window.visit=f=>{
+     const [x,,z]=site.route.offset
+     const h=site.route.ground(x*f,z*f+36)
+     const count=update({x:x*f,z:z*f+36})
+     const data=window.inspectFrame({eye:[x*f,h+5,z*f+36],target:[x*f-18,h+2,z*f+36],period:'Noon',tier:'Low'})
+     return {...data,count,...sim.counts()}
+   }
+ }
  if(site)window.sights=site.landmarks.map(m=>{
    const x=m.x-site.origin.x,z=m.z-site.origin.z
    return [x,site.ground(x,z),z]

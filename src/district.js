@@ -23,9 +23,11 @@ export function district(index){
  let seed=963+index
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const lots=[]
+ const lane=(x,z)=>Math.abs(x)<14&&z>=8&&z<55||
+   site.link&&x*site.link>=-14&&Math.abs(z-36)<14
  for(let i=-11;i<=11;i++)for(let j=-11;j<=11;j++){
    const x=i*21+Math.floor(5*rnd()),z=j*21+Math.floor(5*rnd())
-   if(Math.hypot(x,z)<23)continue
+   if(lane(x,z)||Math.hypot(x,z)<23)continue
    const y=ground(x,z)
    if(y+site.base<.5||!clear(x+origin.x,z+origin.z,10))continue
    if(rnd()<(ridge?.51:.15)){
@@ -69,7 +71,7 @@ export function district(index){
    const margin=(width/2+1.72)/length
    const x=(a.x+b.x)/2-origin.x+(b.z-a.z)*margin
    const z=(a.z+b.z)/2-origin.z-(b.x-a.x)*margin
-   if(Math.hypot(x,z)<16||Math.hypot(x,z)>178||!clear(x+origin.x,z+origin.z,.55))continue
+   if(lane(x,z)||Math.hypot(x,z)<16||Math.hypot(x,z)>178||!clear(x+origin.x,z+origin.z,.55))continue
    if(furniture.some(([u,v])=>Math.hypot(x-u,z-v)<14)||lots.some(([u,v])=>Math.hypot(x-u,z-v)<9))continue
    furniture.push([x,z])
    const y=ground(x,z)

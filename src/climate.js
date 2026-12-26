@@ -20,19 +20,20 @@ export function climate(){
       noon:T.MathUtils.smoothstep(altitude,.1,.75)}
   }
 }
-// Heights in the rain volume are cached once at 25 cm resolution.
+// Heights in the rain volume are cached locally at 25 cm resolution.
 // Include roof overhangs so drops never continue under an awning.
-export function coverMap(solids){
-  const n=256,data=new Float32Array(n*n).fill(-10)
+export function coverMap(solids,cx=0,cz=0,base=-10){
+  const n=256,data=new Float32Array(n*n).fill(base)
   for(const [x,y,z,w,h,d] of solids){
-    const x0=Math.max(0,Math.floor((x-w/2+32)*4)),x1=Math.min(n,Math.ceil((x+w/2+32)*4))
-    const z0=Math.max(0,Math.floor((z-d/2+32)*4)),z1=Math.min(n,Math.ceil((z+d/2+32)*4))
+    const x0=Math.max(0,Math.floor((x-cx-w/2+32)*4)),x1=Math.min(n,Math.ceil((x-cx+w/2+32)*4))
+    const z0=Math.max(0,Math.floor((z-cz-d/2+32)*4)),z1=Math.min(n,Math.ceil((z-cz+d/2+32)*4))
+    if(x1<=x0||z1<=z0)continue
     for(let j=z0;j<z1;j++)for(let i=x0;i<x1;i++)data[j*n+i]=Math.max(data[j*n+i],y+h/2)
   }
-  return (x,z)=>Math.abs(x)>=32||Math.abs(z)>=32?-10:data[Math.floor((z+32)*4)*n+Math.floor((x+32)*4)]
+  return (x,z)=>Math.abs(x-cx)>=32||Math.abs(z-cz)>=32?base:data[Math.floor((z-cz+32)*4)*n+Math.floor((x-cx+32)*4)]
 }
-export function rainfall(scene,solids=[]){
-  const cover=coverMap(solids)
+export function rainfall(scene,solids=[],district=false){
+  let ox=0,oz=0,cover=coverMap(solids,0,0,district?-Infinity:-10)
   const points=new T.BufferAttribute(new Float32Array(1200*6),3)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',points)
@@ -45,6 +46,10 @@ export function rainfall(scene,solids=[]){
     if(!rain.visible)return
     // Follow the camera volume, but keep individual drops in world space.
     const {x:cx,y:cy,z:cz}=camera.position
+    if(district&&(Math.abs(cx-ox)>16||Math.abs(cz-oz)>16)){
+      ox=Math.round(cx);oz=Math.round(cz)
+      cover=coverMap(solids,ox,oz,-Infinity)
+    }
     const wrap=(v,n)=>v-n*Math.floor(v/n)
     rain.material.opacity=.42*state.rain
     const count={Low:240,Medium:640,High:1200}[tier]

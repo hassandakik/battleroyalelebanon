@@ -40,3 +40,11 @@ Target at least 30 FPS with p95 at most 40 ms on lower-end mobile and 60 FPS cla
 - 13. Generate regional variants, balconies, roof access, railings and roof props. Keep occupied lots clear of roads. Require a reachable roof in every district.
 - 14. Replay entry, shop, apartment and return via stairs, including closed and opened doors, interaction range, reset, camera collision, overhead and wall clearance. Check both keyboard and touch controls.
 - 15. Cover each named location from ROADMAP.md with a selectable district. Compare at least two Beirut landmark positions with OSM. Render Arabic signs, street furniture and vegetation. Inspect both renderer paths and return to training. Document procedural simplifications. Seamless connections belong to 16. Defer physical tests and hosted CI to the final phases.
+
+## Phases 16–20 · offline gates
+
+- 16. Keep district-local metre coordinates with a fixed origin per entry, unique cells and a common frame for a continuous Downtown–Hamra route. Use actual elevation and roads for the connector. Bound live terrain to 24 cells, change detail with distance, release inactive geometry and colliders and retain player and door state. Traverse seams with vehicles and on foot. Check edge elevations, reverse trips and resource counts after repeated travel. Target the existing 3.5 MiB raw and 1.2 MiB gzip limits. Keep other distant locations in the selector.
+- 17. Test stance clearance, crouch speed, blocked standing, successful and rejected vaults, first/third view, wall occlusion, fall and pause/reset. Retain the deterministic motion tests.
+- 18. Test line of sight and nearest hits with obstruction, recoil recovery, magazine capacity, fire intervals, reload timing, attachments, pause and restart. Use original training targets until the bot phase.
+- 19. Account for pickups, transfers, drops, ammunition, healing, armor absorption, elimination, reset and capacity. Check invalid and repeated actions and browser controls.
+- 20. Exercise car, motorcycle and truck entry, seat limits, driver controls, braking, reverse, impacts, blocked exits, damage and safe recovery. Check keyboard and touch controls in the built game. Physical testing remains deferred.

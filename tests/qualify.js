@@ -43,7 +43,7 @@ try{
   await page.click('#exit')
   await page.click('#start')
   await page.evaluate(()=>document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
-  await page.getByText('Reload',{exact:true}).waitFor({timeout:8000})
+  await page.locator('#start').filter({hasText:/^Reload$/}).waitFor({timeout:8000})
   assert.deepEqual(errors,[])
   console.log('WebGL context loss reached recovery screen')
 }finally{await browser.close()}

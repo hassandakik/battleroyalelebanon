@@ -1,0 +1,128 @@
+import * as T from 'three/webgpu'
+import {loadout,names} from './loadout.js'
+import {rifle,supply} from './models.js'
+export function nearest(origin,dir,targets,wall){
+  const ray=new T.Ray(origin,dir)
+  let result=null
+  for(const t of targets){
+    if(t.hp<=0)continue
+    const point=ray.intersectSphere(t.sphere,new T.Vector3())
+    if(!point)continue
+    const distance=point.distanceTo(origin)
+    if(distance<wall){result={t,point,distance};wall=distance}
+  }
+  return result
+}
+export function range(scene,sim,district,notify){
+  const gun=rifle(),targets=[],crates=[]
+  scene.add(gun.root)
+  const start=district?[[10,1.66,0],[-11,1.66,3],[0,1.8,20]]:[[.3,1.66,-5],[-5,1.65,-7],[6,1.76,-2]]
+  const targetGeo=new T.SphereGeometry(.71,18,12),ring=new T.TorusGeometry(.76,.046,6,24)
+  for(const xyz of start){
+    const root=new T.Group(),body=new T.Mesh(targetGeo,new T.MeshStandardMaterial({color:0x24384a,roughness:.37}))
+    const halo=new T.Mesh(ring,new T.MeshBasicMaterial({color:0xff8746}))
+    const eye=new T.Mesh(new T.SphereGeometry(.29,12,8),halo.material)
+    eye.position.z=.56
+    root.position.set(...xyz);root.add(body,halo,eye);scene.add(root)
+    targets.push({root,halo,hp:100,sphere:new T.Sphere(root.position,.73),timer:0})
+  }
+  const crateTemplate=supply()
+  const traceGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()])
+  const beam=new T.Line(traceGeo,new T.LineBasicMaterial({color:0xffbe69}))
+  beam.frustumCulled=false;scene.add(beam)
+  const add=(x,y,z,stock)=>{
+    const object=crateTemplate.clone()
+    object.position.set(x,y,z);scene.add(object)
+    const crate={object,stock}
+    crates.push(crate);return crate
+  }
+  let state,flash=0,hit=0,score=0
+  function reset(){
+    for(const c of crates)scene.remove(c.object)
+    crates.length=0;state=loadout();flash=hit=score=0
+    for(const t of targets){t.hp=100;t.timer=0;t.root.visible=true}
+    add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
+    add(-3,0,4.5,{ammo:96,med:2,plate:2})
+    beam.visible=false
+  }
+  reset()
+  function nearby(){
+    const p=sim.position()
+    return crates.find(c=>{
+      const d=c.object.position.clone().add(new T.Vector3(0,.33,0)).sub(p)
+      return d.length()<2.55&&d.length()<=sim.ray(p,d.clone().normalize(),2.55)+.01
+    })
+  }
+  function pickup(){
+    const c=nearby()
+    if(!c)return notify('Move closer to a supply case')
+    let count=0
+    for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
+    if(!Object.values(c.stock).some(Boolean)){scene.remove(c.object);crates.splice(crates.indexOf(c),1)}
+    notify(count?'Supplies collected':'Pack full')
+  }
+  function drop(item){
+    if(!state.bag[item]||state.eliminated||!sim.grounded())return
+    if(crates.length>=24&&!nearby())return notify('Use an existing supply case')
+    const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
+    if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
+  }
+  function shot(camera){
+    if(!state.mag){state.action('reload');return}
+    if(!state.fire())return
+    const dir=camera.getWorldDirection(new T.Vector3())
+    const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
+    muzzle.y+=sim.crouched()?.27:.52
+    const wall=Math.min(110,sim.ray(origin,dir,110))
+    const selected=nearest(origin,dir,targets,wall)
+    let end=selected?.point||origin.addScaledVector(dir,wall)
+    const aim=end.clone().sub(muzzle),distance=aim.length()
+    const cover=sim.ray(muzzle,aim.normalize(),distance)
+    if(cover<distance-.01)end=muzzle.clone().addScaledVector(aim,cover)
+    else if(selected){
+      const {t}=selected
+      t.hp=Math.max(0,t.hp-34);hit=7
+      if(!t.hp){score++;t.timer=360;t.root.visible=false;notify('Target down · '+score)}
+      else if(!t.timer)t.timer=75
+    }
+    traceGeo.attributes.position.setXYZ(0,muzzle.x,muzzle.y,muzzle.z)
+    traceGeo.attributes.position.setXYZ(1,end.x,end.y,end.z)
+    traceGeo.attributes.position.needsUpdate=true;flash=3
+  }
+  function tick(camera,firing,driving){
+    state.tick()
+    if(hit)hit--
+    if(flash)flash--
+    if(state.eliminated)return
+    if(firing&&!driving&&!sim.vaulting())shot(camera)
+    for(const t of targets){
+      if(!t.timer||--t.timer)continue
+      if(!t.hp){t.root.visible=true;t.hp=100;continue}
+      const aim=new T.Vector3().copy(sim.position()).sub(t.root.position),dist=aim.length()
+      if(!driving&&dist<32&&sim.ray(t.root.position,aim.normalize(),dist)>=dist){
+        state.hurt(16);notify('Return fire · −16')
+      }
+      t.timer=100
+    }
+  }
+  function render(camera,third,enabled){
+    beam.visible=flash>0&&enabled
+    for(const t of targets){
+      t.root.visible=enabled&&t.hp>0
+      t.root.quaternion.copy(camera.quaternion)
+      t.halo.material.color.set(t.timer?0xff3f38:0xff9146)
+    }
+    for(const c of crates)c.object.visible=enabled
+    gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
+    gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
+    const p=sim.position()
+    gun.root.quaternion.copy(camera.quaternion)
+    gun.root.position.set(third?.27:state.aim?.085:.2,third?-.29:state.aim?-.16:-.205,-.45+state.kick)
+      .applyQuaternion(camera.quaternion).add(third?new T.Vector3(p.x,p.y+(sim.crouched()?.39:.66),p.z):camera.position)
+    if(third){
+      third.getWorldPosition(gun.root.position)
+      gun.root.translateY(.056);gun.root.translateZ(-.055+state.kick)
+    }else gun.root.rotateY(.1)
+  }
+  return {get state(){return state},get hit(){return hit},get score(){return score},targets,crates,nearby,pickup,drop,tick,render,reset}
+}

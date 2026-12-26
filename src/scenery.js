@@ -43,6 +43,15 @@ export function scenery(scene){
    const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
    for(const parts of chunks.values()){
      const mesh=new T.Mesh(mergeGeometries(parts),mat)
+     let start=0
+     const far=[]
+     for(const g of parts){
+       g.computeBoundingBox()
+       const size=g.boundingBox.getSize(new T.Vector3())
+       if(size.y>2||size.x>3||size.z>3)for(const v of g.index.array)far.push(v+start)
+       start+=g.attributes.position.count
+     }
+     mesh.userData.chunk=far.length?far:Array.from(mesh.geometry.index.array)
      mesh.castShadow=mesh.receiveShadow=true
      scene.add(mesh)
      for(const part of parts)part.dispose()
