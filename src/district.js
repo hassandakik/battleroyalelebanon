@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles} from './land.js'
 import {building} from './building.js'
@@ -9,11 +10,11 @@ const palettes={
  coast:[0xffe6c6,0x286995],ridge:[0xbba287,0x873e2c],
  valley:[0xdcb47d,0x7a4934],port:[0xb2bab1,0x315978]
 }
-export function district(index){
+export function district(index,dusk=uniform(0)){
  const scene=new T.Scene(),site=plan(places[index])
  const {origin,place,clear,ground,landmarks}=site
- const tileset=tiles(ground),mat=land(scene,site,tileset)
- const kit=scenery(scene),{solids,doors,box,sign}=kit
+ const tileset=tiles(ground),mat=land(scene,site,tileset,dusk)
+ const kit=scenery(scene,dusk),{solids,doors,box,sign}=kit
  const palette=palettes[place.style],ridge=['ridge','valley'].includes(place.style)
  building(kit,palette)
  for(const m of landmarks){
@@ -52,10 +53,10 @@ export function district(index){
    for(let f=0;f<floors;f++){
      const cy=y+1.55+f*3.25,cz=z+side*5
      if(Math.hypot(x,z)>120){
-       box(x,cy,cz,width*.8,1.45,.09,glass);continue
+       box(x,cy,cz,width*.8,1.45,.09,glass,false,(x+z+f)%3===0?.17:0);continue
      }
      for(let k=-1;k<=1;k++){
-       box(x+k*3.2,cy,cz,2.01,1.96,.16,glass)
+       box(x+k*3.2,cy,cz,2.01,1.96,.16,glass,false,(x+2*z+f*7+k)%3===0?.26:0)
        box(x+k*3.2,cy,cz+.09*side,.12,1.96,.15,stone)
      }
      box(x,cy-1.43,cz+side*.59,width,.23,1.45,stone)
@@ -78,14 +79,14 @@ export function district(index){
    if(furniture.length%3!==0)tree(kit,x,y,z,ridge)
    else{
      box(x,y+2,z,.17,4.8,.17,0x21353f,true)
-     box(x,y+4.38,z,.76,.42,.76,0xffcb85)
+     box(x,y+4.38,z,.76,.42,.76,0xffcb85,false,1.7)
      box(x,y+4.65,z,.86,.12,.86,0x273841)
    }
  }
  for(const s of [-1,1]){
    tree(kit,s*7.6,0,5.6,ridge)
    box(s*5.65,1.98,7,.13,3.96,.13,0x27353e,true)
-   box(s*5.65,4,7,.55,.65,.55,0xffcf83)
+   box(s*5.65,4,7,.55,.65,.55,0xffcf83,false,1.9)
    box(s*5.65,4.37,7,.71,.1,.71,0x27353e)
    box(s*6.36,.36,10,2.5,.72,.7,0x844b34,true)
    box(s*6.36,.92,10.29,2.5,.55,.12,0xa4714c)
@@ -93,5 +94,5 @@ export function district(index){
  sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
  kit.finish()
  return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,
-   roof:{mat,solids,wet:{value:0},district:true,base:site.base}}
+   roof:{mat,dusk,solids,wet:{value:0},district:true,base:site.base}}
 }

@@ -27,7 +27,7 @@ export function building({box,sign,doors},palette){
  doors.push({shape:[.16,4.43,-7,.14,2.46,2.4],axis:'z'})
  for(const s of [-1,1]){
    wall(s*3.55,1.5,2.92,4.9,3,.16)
-   box(s*3.45,1.52,3.04,3.66,2.05,.09,0x314b53)
+   box(s*3.45,1.52,3.04,3.66,2.05,.09,0x314b53,false,.24)
    for(let k=-1;k<=1;k++)box(s*3.45+k*1.5,1.52,3.11,.065,2.1,.08,cream)
  }
  wall(0,2.77,2.92,2.2,.46,.16)
@@ -41,7 +41,7 @@ export function building({box,sign,doors},palette){
  for(const s of [-1,1])wall(-3+s*2.9,3.78,3.94,.09,1.16,2,iron)
  for(let i=0;i<3;i++){
    const x=.2+i*2.25
-   box(x,4.66,3.04,1.5,1.86,.12,iron)
+   box(x,4.66,3.04,1.5,1.86,.12,iron,false,i===1?0:.32)
    for(const s of [-1,1])box(x+s*.6,4.66,3.13,.35,1.89,.12,accent)
    box(x,3.68,3.11,1.88,.12,.42,cream)
  }
@@ -65,7 +65,7 @@ export function building({box,sign,doors},palette){
  for(let i=-4;i<=4;i++)box(i*1.26,2.92,-2.85,.13,.15,11.5,wood)
  for(const z of [-6,-2]){
    box(-1.25,2.8,z,1.76,.08,.35,iron)
-   box(-1.25,2.75,z,1.65,.04,.31,0xfff2b8)
+   box(-1.25,2.75,z,1.65,.04,.31,0xfff2b8,false,1.1)
  }
  for(let i=0;i<6;i++){
    const x=-4.98+i*.5

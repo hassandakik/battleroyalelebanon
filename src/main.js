@@ -234,6 +234,7 @@ async function boot(){
   if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated)
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
+  tier=initial
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
   renderer.shadowMap.enabled=true
   await renderer.init()
@@ -250,7 +251,7 @@ async function boot(){
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>playing&&$('pack').hidden,()=>+$('speed').value)
-  game=actions(level,sim,input,camera,()=>playing&&!test,touch)
+  game=actions(level,sim,input,camera,()=>playing&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){
     let windowStart=0,framesInWindow=0,lastBattleFrame=0

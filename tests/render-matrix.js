@@ -13,10 +13,10 @@ try{
  const page=await browser.newPage({viewport:{width:480,height:300}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile/i.test(m.text()))errors.push(m.text())})
+ page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile|destroyed texture|invalid_operation|deleted object/i.test(m.text()))errors.push(m.text())})
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
- const area=process.argv.includes('--stream')?-2:Number(process.env.AREA??-1)
+ const area=process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -26,7 +26,57 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(drones){
+ if(process.argv.includes('--streets')){
+   const mismatches=[],samples=[]
+   for(const [label,f,shop] of [['shop',0,true],['east',0,false],['link',.5,false],['west',1,false]]){
+     const shot=async(period,tier='Low',suffix='')=>{
+       const state=await page.evaluate(o=>window.street(o),{f,period,shop,tier})
+       assert.ok(state.count===state.tiles&&state.tiles<=24&&state.chunks>0)
+       const png=await page.screenshot({path:out+'/'+label+period+tier+suffix+'.png'})
+       return {state,png}
+     }
+     const low=await shot('Noon')
+     const night=await shot('Night')
+     const high=await shot('Noon','High')
+     const restored=await shot('Noon','Low','Restored')
+     await shot('Noon','High','Repeat')
+     const repeat=await shot('Noon','Low','Repeat')
+     assert.deepEqual(restored.state,repeat.state)
+     assert.ok(repeat.png.equals(restored.png))
+     samples.push([low.state,high.state,restored.state])
+     if(shop){
+       const [left,right,center,glass]=await page.evaluate(async png=>{
+         const image=new Image()
+         image.src='data:image/png;base64,'+png
+         await image.decode()
+         const canvas=document.createElement('canvas')
+         canvas.width=image.width;canvas.height=image.height
+         const ctx=canvas.getContext('2d')
+         ctx.drawImage(image,0,0)
+         return [[42,265],[445,265],[235,265],[152,182]].map(([x,y])=>{
+           const [r,,b]=ctx.getImageData(x,y,1,1).data
+           return r-b
+         })
+       },night.png.toString('base64'))
+       assert.ok(left>20&&right>20&&center<0&&glass>40,'warm pavement and glazing')
+     }
+     console.log(label,JSON.stringify(low.state),'high',JSON.stringify(high.state))
+     assert.ok(!low.png.equals(night.png))
+     if(!low.png.equals(restored.png))mismatches.push(label)
+   }
+   assert.deepEqual(mismatches,[],'tier restoration')
+   for(const [low,high,restored] of samples){
+     assert.ok(low.bytes<3500000&&low.faces<40000&&low.faces<=high.faces)
+     assert.ok(low.triangles>0&&low.drawCalls>0)
+     for(const frame of [low,restored]){
+       assert.ok(frame.bytes<=frame.expanded&&frame.expanded<3500000)
+     }
+     assert.equal(restored.expanded,low.expanded)
+     if(!gpu)assert.equal(restored.bytes,low.bytes)
+     assert.equal(restored.faces,low.faces)
+   }
+   assert.deepEqual(errors,[])
+ }else if(drones){
    const wide={eye:[0,1.56,8],target:[0,1.66,-5]}
    const front={eye:[.3,1.66,-2.9],target:[.3,1.66,-5]}
    const {state}=await capture('squad',wide)

@@ -22,10 +22,35 @@ export async function inspect(gpu,area=-1,antialias=true){
    await ready
    const sim=simulation(solids,level.bounds,level)
    update=streamer(level,sim)
+   window.street=async ({f,period,shop=false,tier='Low'})=>{
+     const [dx,,dz]=site.route.offset
+     const x=dx*f,z=dz*f+(shop?13:36),y=site.route.ground(x,z)
+     const count=update({x,z},tier)
+     const eye=[x,y+(shop?2:6),z]
+     const target=shop?[x,3,z-13]:[x+(f===1?24:-24),y+3,z-5]
+     const frame=window.inspectFrame({eye,target,tier,period})
+     const {drawCalls,triangles}=renderer.info.render
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+     let bytes=0,expanded=0,faces=0,chunks=0
+     for(const obj of scene.children)if(obj.userData.chunk){
+       chunks++
+       const g=obj.geometry
+       faces+=g.index.count/3
+       // WebGPU widens 16-bit indices lazily, as chunks enter the frustum.
+       bytes+=g.index.array.byteLength
+       expanded+=4*g.index.count
+       for(const a of Object.values(g.attributes)){
+         bytes+=a.array.byteLength
+         expanded+=a.array.byteLength
+       }
+     }
+     return {bytes,expanded,faces,chunks,drawCalls,triangles,count,tiles:sim.counts().tiles,textures:frame.textures}
+   }
    window.visit=f=>{
      const [x,,z]=site.route.offset
      const h=site.route.ground(x*f,z*f+36)
-     const count=update({x:x*f,z:z*f+36})
+     const count=update({x:x*f,z:z*f+36},'Low')
      const data=window.inspectFrame({eye:[x*f,h+5,z*f+36],target:[x*f-18,h+2,z*f+36],period:'Noon',tier:'Low'})
      return {...data,count,...sim.counts()}
    }

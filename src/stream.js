@@ -44,7 +44,7 @@ export function routeData(area){
 }
 function corridor(level,path){
   const {ox,oz,offset:[dx,dy,dz2],segments}=path
-  const west=district(level.area===1?0:1)
+  const west=district(level.area===1?0:1,level.roof.dusk)
   for(const mesh of [...west.scene.children]){
     mesh.position.add(new T.Vector3(dx,dy,dz2))
     level.scene.add(mesh)
@@ -91,7 +91,7 @@ function corridor(level,path){
     t.material=material
     level.tiles.push(t)
   }
-  const kit=scenery(level.scene)
+  const kit=scenery(level.scene,level.roof.dusk)
   for(let u=-272;u>256-width+10;u-=30)for(let v=-219;v<220;v+=32){
     if(Math.abs(v-36+(u+256)*dz/span)<15||segments.some(s=>distance(u,v,s)<s.width/2+10))continue
     const x=u+ox,z=v+oz,y=path.ground(x,z)
@@ -100,7 +100,7 @@ function corridor(level,path){
     kit.box(x,y+h/2-6,z,12,h+12,11,0xd2af8e,true)
     kit.box(x,y+h,z,13,.45,12,0x704535)
     for(let k=2;k<h;k+=3.4)for(const sign of [-1,1]){
-      kit.box(x,y+k,z+sign*5.5,9,1.4,.14,0x425569)
+      kit.box(x,y+k,z+sign*5.5,9,1.4,.14,0x425569,false,Math.floor(k+v+u)%3===0 ? .18 : 0)
       kit.box(x,y+k-.83,z+sign*5.95,10,.19,1.1,0xe2dac3)
     }
   }
@@ -133,18 +133,21 @@ export function streamer(level,sim){
     const g=obj.geometry
     g.computeBoundingSphere()
     const center=g.boundingSphere.center.clone().add(obj.position)
-    const low=new T.BufferGeometry()
-    low.setAttribute('position',g.attributes.position)
-    low.setAttribute('normal',g.attributes.normal)
-    low.setAttribute('color',g.attributes.color)
-    // Retain perimeter walls, structural masses and canopies.
-    low.setIndex(obj.userData.chunk)
+    const {vertices,indices}=obj.userData.chunk
+    const low=indices===g.index.count?g:new T.BufferGeometry()
+    if(low!==g){
+      for(const [key,a] of Object.entries(g.attributes))
+        low.setAttribute(key,new T.BufferAttribute(a.array.subarray(0,vertices*a.itemSize),a.itemSize,a.normalized))
+      low.setIndex(new T.BufferAttribute(g.index.array.subarray(0,indices),1))
+    }
     level.scene.remove(obj)
     props.push({obj,center,g,low,live:null})
   }
-  let lastX=Infinity,lastZ=Infinity
-  return p=>{
-    if(Math.hypot(lastX-p.x,lastZ-p.z)<9)return active.size
+  let lastX=Infinity,lastZ=Infinity,lastRadius
+  return (p,tier)=>{
+    const radius=tier==='Low'?100:140
+    if(lastRadius===radius&&Math.hypot(lastX-p.x,lastZ-p.z)<9)return active.size
+    lastRadius=radius
     lastX=p.x;lastZ=p.z
     const wanted=new Set(windowAt(level.tiles,p))
     for(const t of wanted)if(!active.has(t)){
@@ -162,7 +165,7 @@ export function streamer(level,sim){
     for(const part of props){
       const {obj,center,g,low,live}=part
       const d=Math.hypot(center.x-p.x,center.z-p.z)
-      const source=d>295?null:d>140?low:g
+      const source=d>295?null:d>radius?low:g
       if(source===part.source)continue
       // A disposed GPU buffer cannot be reused across LOD or residency changes.
       if(live){level.scene.remove(live);live.geometry.dispose();part.live=null}

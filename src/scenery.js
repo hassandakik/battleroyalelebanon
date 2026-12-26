@@ -1,18 +1,22 @@
 import * as T from 'three/webgpu'
+import {attribute,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function scenery(scene){
+export function scenery(scene,dusk=uniform(0)){
  const chunks=new Map(),solids=[],doors=[]
- function add(g,x,y,z,color){
+ function add(g,x,y,z,color,glow=0){
    const c=new T.Color(color),n=g.attributes.position.count,colors=new Float32Array(n*3)
    for(let i=0;i<n;i++)c.toArray(colors,i*3)
+   // District props use vertex paint and a lamp mask, no UV sampler.
+   g.deleteAttribute('uv')
+   g.setAttribute('glow',new T.BufferAttribute(new Float32Array(n).fill(glow),1))
    g.setAttribute('color',new T.BufferAttribute(colors,3))
    const cell=Math.floor((x+24)/48)+','+Math.floor((z+24)/48)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(g.translate(x,y,z))
  }
- function box(x,y,z,w,h,d,color,solid=false){
-   add(new T.BoxGeometry(w,h,d),x,y,z,color)
+ function box(x,y,z,w,h,d,color,solid=false,glow=0){
+   add(new T.BoxGeometry(w,h,d),x,y,z,color,glow)
    if(solid)solids.push([x,y,z,w,h,d])
  }
  function cone(x,y,z,r,top,h,color){
@@ -40,18 +44,26 @@ export function scenery(scene){
      mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh)
      door.mesh=mesh
    }
-   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
+   const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
+   mat.emissiveNode=vec3(1,.52,.18).mul(attribute('glow','float')).mul(dusk)
+   const size=new T.Vector3()
    for(const parts of chunks.values()){
-     const mesh=new T.Mesh(mergeGeometries(parts),mat)
-     let start=0
-     const far=[]
+     // Put the silhouette first. Both detail levels share the CPU arrays,
+     // but a distant draw only uploads its referenced prefix.
+     const mass=[],detail=[]
+     let vertices=0,indices=0
      for(const g of parts){
        g.computeBoundingBox()
-       const size=g.boundingBox.getSize(new T.Vector3())
-       if(size.y>2||size.x>3||size.z>3)for(const v of g.index.array)far.push(v+start)
-       start+=g.attributes.position.count
+       g.boundingBox.getSize(size)
+       if(g.userData.crown||size.y>2||size.x>3||size.z>3){
+         mass.push(g)
+         vertices+=g.attributes.position.count
+         indices+=g.index.count
+       }else detail.push(g)
      }
-     mesh.userData.chunk=far.length?far:Array.from(mesh.geometry.index.array)
+     const mesh=new T.Mesh(mergeGeometries(mass.concat(detail)),mat)
+     mesh.userData.chunk={vertices:vertices||mesh.geometry.attributes.position.count,
+       indices:indices||mesh.geometry.index.count}
      mesh.castShadow=mesh.receiveShadow=true
      scene.add(mesh)
      for(const part of parts)part.dispose()
@@ -105,15 +117,27 @@ export function monument({box,cone,add,solids},m,x,y,z){
  }
 }
 
+// Folded, closed leaf with a raised midrib and a drooping tip.
+// The same eight faces per frond work close up and on the skyline.
+function frond(k){
+ const g=new T.BufferGeometry()
+ const lift=k%2 ? .22 : 0
+ g.setAttribute('position',new T.Float32BufferAttribute([
+   0,0,0, 1.2,.36+lift,-.51, 1.18,.69+lift,0,
+   1.2,.36+lift,.51, 2.68,-.19+lift,0, 1.18,.25+lift,0
+ ],3))
+ g.setIndex([0,2,1,0,3,2,1,2,4,2,3,4,0,1,5,0,5,3,1,4,5,5,4,3])
+ g.computeVertexNormals()
+ g.userData.crown=true
+ return g.rotateY(-k*Math.PI*2/7)
+}
 export function tree({box,cone,add},x,y,z,ridge){
  box(x,y+1.65,z,.38,4.3,.38,0x704931,true)
  if(ridge){
    for(let k=0;k<4;k++)cone(x,y+2.6+1.06*k,z,2.65-.46*k,.2,1.55,k%2?0x274e3e:0x396349)
  }else{
    for(let k=0;k<7;k++){
-     const angle=k*Math.PI*2/7
-     const g=new T.SphereGeometry(1,8,5).scale(1.64,.24,.53).rotateZ(.24).rotateY(-angle)
-     add(g,x+Math.cos(angle)*1.09,y+3.82,z+Math.sin(angle)*1.09,k%2?0x587236:0x426437)
+     add(frond(k),x,y+3.62,z,k%2?0x658337:0x426437)
    }
  }
 }

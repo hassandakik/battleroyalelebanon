@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
-export function actions(level,sim,input,camera,active,touch){
+export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,notice=0,touchId=null
  const fire=new Set(),brakes=new Set()
  function release(){
@@ -24,7 +24,7 @@ export function actions(level,sim,input,camera,active,touch){
    return arrow
  })
  const stream=level.streaming?streamer(level,sim):null
- stream?.(sim.position())
+ stream?.(sim.position(),quality())
  const cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
  const enabled=()=>active()&&!combat.state.eliminated
@@ -134,7 +134,7 @@ export function actions(level,sim,input,camera,active,touch){
  function reset(){
    clear();combat.reset();cars?.reset();notice=0
    $('message').textContent=''
-   stream?.(sim.position())
+   stream?.(sim.position(),quality())
  }
  return {
    combat,cars,clear,reset,driving,inventoryUnlock,
@@ -146,13 +146,14 @@ export function actions(level,sim,input,camera,active,touch){
        cars.tick(-Math.max(-1,Math.min(1,b)),Math.max(-1,Math.min(1,a)),brakes.size>0,combat.state)
        input.follow(v.yaw)
      }else input.update(sim)
-     stream?.(sim.position())
+     stream?.(sim.position(),quality())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
      combat.tick(camera,(tap?lastStep:fire.size>0)&&$('pack').hidden,!!v)
      if(lastStep)tap=false
      if(notice&&!--notice)write($('message'),'')
    },
    draw(show,third){
+     stream?.(sim.position(),quality())
      const v=driving(),s=combat.state
      const fov=show&&s.aim&&!v?35:70
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
