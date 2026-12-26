@@ -1,5 +1,7 @@
 import {effects} from './effects.js'
 import {battle} from './battle.js'
+import {deploy,hosted} from './deploy.js'
+import {journal} from './practice.js'
 import {actions} from './actions.js'
 import {prepare} from './stream.js'
 import {district} from './district.js'
@@ -21,7 +23,14 @@ import {preset} from './quality.js'
 const $=id=>document.getElementById(id)
 const capture=samples()
 const fieldAudio=effects(document.getElementById('fieldVolume'),document.getElementById('fieldReadout'))
-let navigate,game,battles
+let navigate,game,battles,online
+const book=area<0?null:journal()
+function record(data){
+  const s=data.modes.District
+  $('districtRecord').hidden=!s.rounds
+  $('districtRecord').textContent='Level '+(1+Math.floor(data.xp/200))+' · '+s.rounds+' played · '+s.wins+' won · Best '+s.best+(s.best===1?' kill':' kills')+(s.place?' · Best place #'+s.place:'')
+}
+book?.read().then(record)
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
 preferences(configure)
@@ -80,6 +89,11 @@ function configure(){
   $('info').textContent=[backend,tier,touch()?'Touch':'Keyboard + mouse'].join('  /  ')
   resize()
 }
+function marks(){
+  const fight=game.fight(),list=fight?fight.mates().map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
+  if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
+  return list
+}
 function render(dt=0,speed=0){
   avatar.rig.visible=false
   if(playing||paused){
@@ -89,7 +103,7 @@ function render(dt=0,speed=0){
     else input.orient(camera)
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
-    navigate?.(p,camera.rotation.y,game.fight()?.state.zone)
+    navigate?.(p,camera.rotation.y,game.fight()?.state.zone,marks())
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.y=camera.rotation.y
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
@@ -105,6 +119,7 @@ function render(dt=0,speed=0){
     if(area>=0){camera.position.set(9,5.4,16);camera.lookAt(-3,3,0)}
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
+  online?.draw()
   game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
@@ -148,12 +163,15 @@ function draw(now){
   }
   const result=!test&&game.result()
   if(result){
+    const linked=!!game.fight().link
+    if(!linked)book.finish({mode:'District',winner:result.won?0:1,place:result.place,players:[{id:'You',team:0,kills:result.kills}]}).then(record)
     menu(false)
+    if(linked){online.finished(result.title+' · '+result.text);return}
     $('summary').textContent=result.title+' · '+result.text;$('summary').hidden=false
     $('royale').textContent='Play again →';$('royale').focus()
     return
   }
-  if(!test&&game.combat.state.eliminated){menu();return}
+  if(!test&&game.combat.state.eliminated&&!game.fighting()){menu();return}
   render(dt,previousSpeed);frames++
   if(now-since>=1500){
     const fps=Math.round(frames*1000/(now-since))
@@ -169,7 +187,16 @@ function draw(now){
 let loop,seed=Date.now()>>>0
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
-  game.begin({skill:$('royaleSkill').selectedIndex,seed:seed++})
+  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++})
+  enter()
+}
+// A round started by the room, or a return to one after a pause.
+function join(link,resume){
+  if(playing&&test)menu()
+  if(resume&&game.fight()?.link===link){enter();return}
+  if(playing){cancelAnimationFrame(loop);playing=false}
+  input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
+  game.begin({link});$('start').disabled=false
   enter()
 }
 function enter(){
@@ -190,6 +217,7 @@ function menu(pause=true,complete=false){
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
+  $('online').hidden=pause||!online
   $('battle').hidden=pause||area>=0
   $('royale').hidden=$('royaleOptions').hidden=pause||area<0
   $('reset').textContent=pause&&game.fighting()?'Restart battle':'Restart course'
@@ -216,7 +244,8 @@ function menu(pause=true,complete=false){
     $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
   }
   $('start').focus()
-  const dead=game.combat.state.eliminated
+  if(pause&&game.fight()?.link){online.paused();return}
+  const dead=game.combat.state.eliminated&&!game.fighting()
   $('start').disabled=dead
   $('start').textContent=dead?'Eliminated · Restart below':pause?'Resume':label
   try{render()}catch(error){fail(error)}
@@ -225,7 +254,7 @@ function fail(error){
   if(failed)return
   fieldAudio.pause()
   failed=true
-  battles?.shutdown()
+  battles?.shutdown();online?.shutdown()
   $('battle').hidden=$('royale').hidden=$('royaleOptions').hidden=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
@@ -245,7 +274,7 @@ async function boot(){
   const level=area<0?city():prepare(district(area),area);scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args))
   sim=simulation(level.solids,level.bounds,level)
-  if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated)
+  if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
@@ -303,6 +332,7 @@ async function boot(){
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
+  if(area>=0&&hosted())online=deploy(area,{begin:join,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},notify:text=>game.notify(text)})
   $('pause').onclick=()=>menu()
   addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
   document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})

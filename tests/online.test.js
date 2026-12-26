@@ -1,0 +1,202 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {districtGame,terrain,areas} from '../server/district-game.js'
+import {districts} from '../server/district-host.js'
+import {hub} from '../server/hub.js'
+import {simulation} from '../src/physics.js'
+import {walk,glide,residency} from '../src/drill.js'
+import {fleet,crewed} from '../src/fleet.js'
+import {loadout} from '../src/loadout.js'
+import {link,load} from '../src/link.js'
+import {valid} from '../src/orders.js'
+const district={areas,start:districtGame}
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// A browser without drawing: the same prediction and correction as actions.js.
+function browser(area,id,first){
+ const {level:base}=terrain(area),level={...base,doors:base.doors.map(d=>({...d,open:false}))}
+ const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
+ const parked=net.state.vehicles.map((v,i)=>crewed(['Car','Bike','Truck'][i%3],v.x,v.y,v.z,v.yaw))
+ const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
+ const fight={falling:net.falling,flags:{chute:false}},stream=residency(level,sim),notes=[]
+ let snaps=0
+ const teleport=sim.teleport
+ sim.teleport(net.start);stream(net.start)
+ return {net,sim,cars,combat,fight,notes,errors:[],
+   tick(c={},keys=[],fire=null){
+     const before=sim.position()
+     net.reconcile({sim,cars,combat,fight,notify:t=>notes.push(t)})
+     const after=sim.position();this.errors.push(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z))
+     for(const [i,v] of parked.entries())if(v!==cars.current)Object.assign(v,net.state.vehicles[i])
+     cars.refresh()
+     if(combat.state.eliminated)return
+     for(const k of keys){
+       net.act(k)
+       if(k==='ride')cars.current?cars.exit():cars.enter()
+       else if(k==='crouch')sim.crouch(!sim.crouched())
+       else if(k==='vault')sim.vault(c.yaw||0)
+       else combat.state.action(k)
+     }
+     const m={a:0,b:0,run:false,jump:false,yaw:0,...c}
+     if(fight.falling)fight.falling=!glide(sim,level.site.ground,level.half-4,m,fight.flags)
+     else if(cars.current)cars.tick(-m.b,m.a,false,combat.state)
+     else walk(sim,m)
+     stream(sim.position());combat.state.tick()
+     if(fire&&combat.state.fire())net.fire(fire)
+     const p=sim.position(),v=cars.current
+     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
+   },close(){sim.dispose()}}
+}
+// Runs both sides with a fixed delay in each direction, in 50 ms steps.
+function wire(game,id,client,delay=2,loss=()=>false){
+ const up=[],down=[]
+ let t=0
+ return (script)=>{
+   t++
+   for(let i=0;i<3;i++)script(client,t*3+i)
+   if(!loss())up.push([t+delay,JSON.stringify(client.net.outgoing())])
+   while(up[0]?.[0]<=t)game.receive(id,JSON.parse(up.shift()[1]))
+   game.step()
+   if(!loss())down.push([t+delay,JSON.stringify(game.report(id,client.net.state.lootVersion))])
+   while(down[0]?.[0]<=t)client.net.receive(JSON.parse(down.shift()[1]))
+ }
+}
+test('prediction matches the server through the drop, walking, jumping and firing at 200 ms',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ let landed=0
+ for(let i=0;i<1100;i++)step((b,n)=>{
+   if(!b.fight.falling)landed||=n
+   if(b.fight.falling)return b.tick({b:-1,yaw:.7})
+   const k=n-landed
+   b.tick({a:k%400<200?1:-.4,b:-1,run:k%300<150,yaw:k/200,jump:k%90===0},k===120||k===200?['crouch']:[],k%50<8?{x:Math.sin(k),y:0,z:Math.cos(k)}:null)
+ })
+ assert.ok(landed>0,'landed')
+ const at=game.report('P1').me
+ const jumps=c.errors.filter(e=>e>.05).length
+ assert.ok(jumps<=3,'visible corrections '+jumps)
+ assert.ok(c.combat.state.mag<24||c.combat.state.reload||at.hp<=0)
+ c.close();game.close()
+})
+test('packet loss and a long stall recover to the server position',()=>{
+ let n=0,down=false
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:4,seed:9}),c=browser(4,'P1',game.report('P1'))
+ const step=wire(game,'P1',c,1,()=>down||++n%7===0)
+ const go=(b,k)=>b.tick({b:-1,yaw:k/400})
+ for(let i=0;i<500;i++)step(go)
+ down=true;for(let i=0;i<60;i++)step(go);down=false
+ for(let i=0;i<80;i++)step(b=>b.tick())
+ const p=c.sim.position(),[x,y,z]=game.report('P1').me.at
+ assert.ok(Math.hypot(p.x-x,p.y-y,p.z-z)<.05,JSON.stringify([p,x,y,z]))
+ c.close();game.close()
+})
+test('a client cannot exceed walking speed, forge positions or send malformed commands',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4})
+ let n=0
+ const send=count=>game.receive('P1',{commands:Array.from({length:count},()=>({n:++n,a:0,b:-1,y:0,f:1,x:500,hp:999})),view:1e9})
+ while(game.report('P1').me.falling){send(3);game.step()}
+ const a=game.report('P1').me.at
+ for(let i=0;i<100;i++){send(60);game.step()}
+ const b=game.report('P1').me.at
+ assert.ok(Math.hypot(a[0]-b[0],a[2]-b[2])<8*(5+1)+1)
+ const good={n:1,a:0,b:0,y:0,f:0}
+ assert.ok(valid(good))
+ for(const bad of [{a:2},{b:NaN},{y:Infinity},{f:99},{n:-1},{k:['win']},{k:Array(9).fill('reload')},{d:[5,5,5]},{d:[1,0]}])assert.ok(!valid({...good,...bad}),JSON.stringify(bad))
+ for(const bad of [null,{},{commands:'x'},{commands:Array(200).fill(good)},{commands:[null]}])assert.throws(()=>game.receive('P1',bad))
+ game.close()
+})
+test('server owns loot, vehicles and hits between two people',()=>{
+ const game=districtGame({ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:21,count:2})
+ const c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c,1),two=game.state.players[1]
+ const idle=b=>b.tick()
+ for(let i=0;i<450&&(c.fight.falling||two.air);i++)step(idle)
+ for(let i=0;i<10;i++)step(idle)
+ assert.ok(!c.fight.falling&&!two.air)
+ const move=game.people.get('P1').sim.teleport,put=p=>{game.people.get('P1').sim.teleport(p);for(let i=0;i<8;i++)step(idle)}
+ // Loot
+ const box=game.state.loot.find(l=>!l.node&&l.stock.ammo),y=box.y+.95
+ put({x:box.x+1,y,z:box.z})
+ const ammo=c.combat.state.bag.ammo
+ step(b=>b.tick({},b.sent?[]:(b.sent=true,['take'])));for(let i=0;i<8;i++)step(idle)
+ assert.ok(c.combat.state.bag.ammo>ammo);assert.equal(c.combat.state.bag.ammo,game.report('P1').me.bag.ammo)
+ // Vehicle
+ const v=game.state.vehicles[0]
+ put({x:v.x+Math.cos(v.yaw)*1.9,y:v.y+.95,z:v.z-Math.sin(v.yaw)*1.9})
+ let first=true;step(b=>{b.tick({},first?['ride']:[]);first=false});for(let i=0;i<8;i++)step(idle)
+ assert.equal(v.crew[0],'P1');assert.equal(c.cars.mine,0)
+ const from={x:v.x,z:v.z}
+ for(let i=0;i<30;i++)step(b=>b.tick({b:-1}))
+ assert.ok(flat(from,v)>3,'the vehicle moved on the server')
+ for(let i=0;i<100;i++)step(idle)
+ assert.ok(flat(c.cars.current,v)<.5)
+ first=true;step(b=>{b.tick({},first?['ride']:[]);first=false});for(let i=0;i<8;i++)step(idle)
+ assert.equal(v.crew[0],null)
+ // Hits come from the server's own ray and positions.
+ const p=game.people.get('P1').sim.position(),grid=terrain(9).grid
+ let spot
+ for(let a=0;a<64&&!spot;a++){
+   const q={x:p.x+Math.sin(a/10)*6,z:p.z+Math.cos(a/10)*6}
+   if(grid.walkable(q.x,q.z)&&grid.direct(p,q)&&Math.abs(grid.ground(q.x,q.z)-p.y+.885)<.4)spot=q
+ }
+ game.people.get('P2').sim.teleport({x:spot.x,y:grid.ground(spot.x,spot.z)+.95,z:spot.z})
+ for(let i=0;i<8;i++)step(idle)
+ const o=c.sim.position(),target={x:two.x-o.x,y:two.y+1.15-(o.y+.52),z:two.z-o.z},n=Math.hypot(target.x,target.y,target.z)
+ const d={x:target.x/n,y:target.y/n,z:target.z/n}
+ for(let i=0;i<40&&two.hp;i++)step(b=>b.tick({},[],d))
+ assert.equal(two.hp,0);assert.ok(c.combat.marks>=2)
+ assert.equal(game.state.winner,0);assert.equal(game.report('P1').place,1);assert.equal(game.report('P2').place,2)
+ c.close();game.close()
+})
+test('snapshots hide distant rivals and never expose rival health',()=>{
+ const game=districtGame({ids:['P1','P2'],teams:[0,0],size:2,area:0,seed:3})
+ for(let i=0;i<200;i++)game.step()
+ const s=game.report('P1'),me=game.state.players[0]
+ for(const [i,row] of s.players.entries()){
+   const p=game.state.players[i]
+   if(p.team===me.team){assert.equal(row[9],p.hp);continue}
+   if(row[2]>=0)assert.equal(row[9],0)
+   if(flat(p,me)>240&&p.hp)assert.equal(row.length,4)
+ }
+ assert.equal(game.report('P1',s.lootVersion).loot,undefined)
+ assert.ok(s.loot.every(l=>l.length===4))
+ assert.ok(JSON.stringify(game.report('P1',s.lootVersion)).length<4500)
+ game.close()
+})
+test('hub runs district rooms: validation, squads, rematch, leaving and expiry',()=>{
+ const h=hub(null,district),people=Array.from({length:6},()=>h.request({op:'hello'}))
+ const act=(i,op,data={})=>h.request({key:people[i].key,op,...data}),cfg={mode:'District',size:2,cap:16,area:10,skill:1}
+ for(const bad of [{area:99},{area:-1},{area:undefined},{area:1.5},{size:5},{cap:50},{skill:9}])assert.throws(()=>act(0,'create',{...cfg,...bad}))
+ assert.throws(()=>hub().request({key:'x',op:'create',...cfg}))
+ const {code,area}=act(0,'create',cfg);assert.equal(area,10)
+ act(1,'join',{code});act(2,'join',{code})
+ const {round,duty}=act(0,'start')
+ assert.equal(duty.players.length,20);assert.equal(duty.players[0][1],duty.players[1][1]);assert.notEqual(duty.players[0][1],duty.players[2][1])
+ const r=act(0,'poll',{round,duty:{commands:[{n:1,a:0,b:0,y:0,f:0}],loot:duty.lootVersion}})
+ assert.equal(r.game,undefined);assert.equal(r.duty.loot,undefined)
+ h.advance();assert.equal(act(0,'poll').duty.me.ack,1)
+ assert.throws(()=>act(0,'poll',{round,duty:{commands:[{n:2,a:9}]}}))
+ // Commands for another round are ignored.
+ act(1,'poll',{round:'old',duty:{commands:[{n:50,a:0,b:0,y:0,f:0}]}});h.advance()
+ assert.equal(act(1,'poll').duty.me.ack,0)
+ act(1,'leave')
+ const room=h.rooms.get(code)
+ assert.ok(room.game.state.players[1].bot)
+ for(let i=0;i<8000&&room.game.state.winner===null;i++){h.advance();if(i%20===0){act(0,'poll');act(2,'poll')}}
+ assert.notEqual(room.game.state.winner,null)
+ const again=act(0,'start');assert.equal(again.duty.t,0);assert.notEqual(again.round,round)
+ act(0,'leave');act(2,'leave');assert.equal(h.rooms.size,0)
+})
+test('threaded matches report, accept orders, credit results and free their slot',async()=>{
+ const host=districts(1),game=host.start({ids:['P1','P2'],teams:[0,1],size:1,area:22,seed:6,skill:1,count:20})
+ assert.throws(()=>host.start({}),/busy/)
+ const until=async f=>{for(let i=0;i<4000&&!f();i++){game.step();await new Promise(r=>setTimeout(r,1))}assert.ok(f())}
+ assert.equal(game.report('P1'),undefined)
+ await until(()=>game.report('P1'))
+ assert.throws(()=>game.receive('P1',{commands:[{}]}))
+ game.receive('P1',{commands:[{n:1,a:0,b:0,y:0,f:0}],loot:-1})
+ await until(()=>game.report('P1').me.ack===1)
+ const {lootVersion}=game.report('P1')
+ assert.equal(game.report('P1',lootVersion).loot,undefined)
+ game.release('P2');await until(()=>game.state.players[1].bot)
+ assert.equal(game.report('P2'),undefined)
+ game.close();game.close()
+ host.start({ids:['P1'],teams:[0],size:1,area:22,seed:6}).close()
+})

@@ -1,9 +1,10 @@
 // Walkable grid for one district, built from the same terrain and collision
 // boxes as the player. Bots use it for routes and for bot-to-bot sight lines.
-export const half=216,size=3,span=2*half/size
+import {covers} from './indoors.js'
 const sideways=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
-export function field(ground,boxes,base=100){
- const count=span*span
+export function field(ground,boxes,base=100,{half=216,size=3,home=true}={}){
+ const span=2*half/size,count=span*span
+ const shell=home?boxes.filter(b=>covers({x:b[0],z:b[2]})):[]
  const blocked=new Uint8Array(count),tops=new Float32Array(count).fill(-Infinity),heights=new Float32Array(count)
  const axis=v=>Math.floor((v+half)/size),mid=i=>size*(i+.5)-half
  const index=(x,z)=>{
@@ -16,7 +17,7 @@ export function field(ground,boxes,base=100){
    // Sea and slopes steeper than the player can climb.
    if(y+base<.4||Math.hypot(ground(x+1,z)-ground(x-1,z),ground(x,z+1)-ground(x,z-1))>1.6)blocked[k]=1
    // The furnished building has stairs and doors that bots do not use.
-   if(Math.abs(x)<7.6&&z>-10.5&&z<6)blocked[k]=1
+   if(home&&Math.abs(x)<7.6&&z>-10.5&&z<6)blocked[k]=1
  }
  for(const [x,y,z,w,h,d] of boxes)for(let j=Math.max(0,axis(z-d/2-.6));j<=Math.min(span-1,axis(z+d/2+.6));j++)
    for(let i=Math.max(0,axis(x-w/2-.6));i<=Math.min(span-1,axis(x+w/2+.6));i++){
@@ -46,27 +47,51 @@ export function field(ground,boxes,base=100){
  }
  const open=[]
  for(let k=0;k<count;k++)if(!blocked[k]&&region[k]===best)open.push(k);else blocked[k]=1
- const walkable=(x,z)=>{const k=index(x,z);return k>=0&&!blocked[k]}
- function direct(a,b){
-   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.6)
-   for(let i=1;i<=n;i++)if(!walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false
-   return true
+ // Cells with open ground on every side take a vehicle.
+ const wide=new Uint8Array(count),lanes=[]
+ for(const k of open){
+   const i=k%span
+   if(i&&i<span-1&&sideways.every(([a,b])=>{const q=k+a+b*span;return q>=0&&q<count&&!blocked[q]})){wide[k]=1;lanes.push(k)}
  }
- // a and b carry eye heights in y. Thin poles and trunks do not hide anyone.
- function sight(a,b){
-   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/1.5)
-   for(let i=1;i<n;i++){
-     const t=i/n,k=index(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t),y=a.y+(b.y-a.y)*t
-     if(k>=0&&(y<tops[k]||y<heights[k]-.6))return false
+ const walkable=(x,z)=>{const k=index(x,z);return k>=0&&!blocked[k]}
+ function direct(a,b,drive=false){
+   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.6)
+   for(let i=1;i<=n;i++){
+     const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
+     if(!walkable(x,z)||drive&&!wide[index(x,z)])return false
    }
    return true
  }
- function closest(x,z){
+ // Segment against one box, for sight lines through the furnished building.
+ function crosses(a,b,[x,y,z,w,h,d]){
+   let lo=0,hi=1
+   for(const [o,v,c,r] of [[a.x,b.x-a.x,x,w/2],[a.y,b.y-a.y,y,h/2],[a.z,b.z-a.z,z,d/2]]){
+     if(Math.abs(v)<1e-9){if(Math.abs(o-c)>r)return false;continue}
+     const t=(c-o)/v,s=Math.abs(r/v)
+     lo=Math.max(lo,t-s);hi=Math.min(hi,t+s)
+     if(lo>hi)return false
+   }
+   return true
+ }
+ // a and b carry eye heights in y. Thin poles and trunks do not hide anyone.
+ function sight(a,b,doors=[]){
+   let near=false
+   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/1.5)
+   for(let i=1;i<n;i++){
+     const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,k=index(x,z),y=a.y+(b.y-a.y)*t
+     if(shell.length&&covers({x,z})){near=true;continue}
+     if(k>=0&&(y<tops[k]||y<heights[k]-.6))return false
+   }
+   if((near||shell.length&&(covers(a)||covers(b)))&&(shell.some(s=>crosses(a,b,s))||doors.some(d=>!d.open&&crosses(a,b,d.shape))))return false
+   return true
+ }
+ function closest(x,z,drive=false){
+   const mask=drive?wide:null,list=drive?lanes:open
    const k=index(Math.max(-half,Math.min(half-.01,x)),Math.max(-half,Math.min(half-.01,z)))
-   if(!blocked[k])return k
-   let found=open[0],gap=Infinity
+   if(mask?mask[k]:!blocked[k])return k
+   let found=list[0],gap=Infinity
    const p=center(k)
-   for(const q of open){
+   for(const q of list){
      const c=center(q),d=(c.x-p.x)**2+(c.z-p.z)**2
      if(d<gap){gap=d;found=q}
    }
@@ -74,8 +99,9 @@ export function field(ground,boxes,base=100){
  }
  const cost=new Float32Array(count),from=new Int32Array(count),stamp=new Int32Array(count)
  let run=0
- function path(a,b){
-   const start=closest(a.x,a.z),goal=closest(b.x,b.z),gx=goal%span,gz=Math.floor(goal/span)
+ function path(a,b,drive=false){
+   const shut=drive?k=>!wide[k]:k=>blocked[k]
+   const start=closest(a.x,a.z,drive),goal=closest(b.x,b.z,drive),gx=goal%span,gz=Math.floor(goal/span)
    const heap=[],rank=[]
    function push(k,f){
      let i=heap.length
@@ -112,7 +138,7 @@ export function field(ground,boxes,base=100){
        const [u,v]=sideways[s]
        if(i+u<0||i+u>=span||j+v<0||j+v>=span)continue
        const q=k+u+v*span
-       if(blocked[q]||s>3&&(blocked[k+u]||blocked[k+v*span]))continue
+       if(shut(q)||s>3&&(shut(k+u)||shut(k+v*span)))continue
        const c=cost[k]+(s>3?1.414:1)
        if(stamp[q]===run&&c>=cost[q])continue
        stamp[q]=run;cost[q]=c;from[q]=k
@@ -129,10 +155,10 @@ export function field(ground,boxes,base=100){
    let i=0
    while(i<cells.length-1){
      let j=Math.min(cells.length-1,i+18)
-     while(j>i+1&&!direct(cells[i],cells[j]))j--
+     while(j>i+1&&!direct(cells[i],cells[j],drive))j--
      route.push(cells[j]);i=j
    }
    return route
  }
- return {open,center,walkable,direct,sight,path,closest,ground}
+ return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground}
 }

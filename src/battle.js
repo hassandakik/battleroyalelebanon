@@ -7,6 +7,7 @@ import {arena} from './arena.js'
 import {mapPainter} from './radar.js'
 import {match} from './round.js'
 import {rooms} from './rooms.js'
+import {hosted} from './deploy.js'
 const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch,fail){
@@ -115,7 +116,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    ping=null;id='You';session=match({...cfg,count,ids:[id],seed:seed++})
    state=session.state;play()
  }
- const local=['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'
+ const local=hosted()
  $('servers').hidden=!local;$('localInfo').hidden=local
  if(local)net=rooms(settings,command,(s,who,fresh)=>{
    prior=fresh?null:state;frameTime=performance.now()
@@ -123,6 +124,12 @@ export function battle(scene,camera,render,restore,touch,fail){
    if(fresh){ping=null;play()}
    else if(!raf&&s.winner!==null&&prior?.winner===null)finish()
  },()=>{session=state=null;view.hide();panel('Last squad standing');restore()},m=>{ping={...m,until:performance.now()+4000}})
+ // Arrived here from an invite opened on a district page.
+ if(local)try{
+   const s=JSON.parse(sessionStorage.getItem('brl.room.1'))
+   sessionStorage.removeItem('brl.room.1')
+   if(s?.key){record.refresh();panel('Last squad standing');net.resume(s)}
+ }catch{}
  function shutdown(){
    cancelAnimationFrame(raf);raf=0
    net?.shutdown()

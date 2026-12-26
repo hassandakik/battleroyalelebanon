@@ -3,7 +3,8 @@ import {match} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
-export function hub(accounts){
+// district supplies the online district matches: {areas,start}.
+export function hub(accounts,district=null){
  const rooms=new Map(),sessions=new Map(),reports=[]
  let tick=0,serial=0,arrivals=0
  function leave(p){
@@ -11,11 +12,12 @@ export function hub(accounts){
    if(!r)return
    if(r.game){
      const q=r.game.state.players.find(x=>x.id===p.id)
-     if(q)q.bot=true
+     if(r.game.release)r.game.release(p.id)
+     else if(q)q.bot=true
    }
    r.members.delete(p.id)
    p.room=null;p.voice=p.pings=p.text=false;p.messages=[];p.input={}
-   if(!r.members.size)rooms.delete(r.code)
+   if(!r.members.size){r.game?.close?.();rooms.delete(r.code)}
    else if(r.host===p.id)r.host=r.members.keys().next().value
  }
  const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)&&!accounts?.blocked(p.account,q.account)
@@ -27,7 +29,7 @@ export function hub(accounts){
  function start(r){
    const people=[...r.members.values()]
    const ids=people.map(p=>p.id)
-   const count=Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
+   const count=r.mode==='District'?20:Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
    const teams=people.map((p,i)=>r.mode==='TDM'?i%2:Math.floor(i/r.size))
    if(r.mode==='TDM'){
      // Keep invited parties together when assigning the two teams.
@@ -38,7 +40,9 @@ export function hub(accounts){
    }
    r.round=code()
    r.creditError=false
-   r.game=match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
+   r.game?.close?.()
+   r.game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,seed:++serial}):
+     match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
    for(const [i,p] of people.entries()){p.input={};p.last=-100;p.team=r.game.state.players[i].team}
    r.ranked=accounts?.start(r)
  }
@@ -89,13 +93,14 @@ export function hub(accounts){
        check(room&&!room.public,'Unknown invite')
        join(p,room);p.party=!!data.party
      }else{
-       const {mode,size,cap}=data
-       check(['Royale','FFA','TDM'].includes(mode)&&Number.isInteger(size)&&size>=1&&size<=5)
+       const {mode,size,cap}=data,live=mode==='District',area=live?data.area:undefined,skill=live?data.skill??1:undefined
+       check(['Royale','FFA','TDM'].includes(mode)||live&&district&&size<=4&&cap<=16&&Number.isInteger(area)&&area>=0&&area<district.areas&&[0,1,2].includes(skill))
+       check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue'
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
+         room={code:code(),mode,size,cap,area,skill,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open
@@ -110,6 +115,7 @@ export function hub(accounts){
      start(r)
    }else if(op==='poll'){
      const c=data.input
+     if(data.duty&&r?.game?.receive&&data.round===r.round)r.game.receive(p.id,data.duty)
      if(r?.game&&c&&data.round===r.round&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
        check([c.dx,c.dz,c.yaw].every(Number.isFinite))
        check(['fire','open','reload'].every(k=>c[k]===undefined||typeof c[k]==='boolean'))
@@ -166,12 +172,13 @@ export function hub(accounts){
    // recipient an entire roster on the same four ticks.
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
-   return {id:p.id,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,
+   return {id:p.id,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
+     loading:room.game?.report&&!room.game.report(p.id)&&room.game.state.winner===null||undefined,
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
      creditError:room.creditError||undefined,ranked:!!room.ranked,
-     messages:p.messages.splice(0),game:room.game?.state,ack:p.seq,tick}
+     messages:p.messages.splice(0),game:room.game?.report?undefined:room.game?.state,duty:room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined),ack:p.seq,tick}
  }
  function advance(){
    tick++

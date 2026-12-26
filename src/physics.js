@@ -95,6 +95,12 @@ export function simulation(boxes,bounds=null,level={}){
       }
     },
     ray,free,teleport,
+    // Small network corrections keep the current fall or jump.
+    nudge(d){
+      const p=body.translation(),q={x:p.x+d.x,y:p.y+d.y,z:p.z+d.z}
+      if(!duck&&!free(q))return false
+      body.setTranslation(q,true);body.setNextKinematicTranslation(q);world.step();return true
+    },
     crouched:()=>duck,vaulting:()=>path.length>0,
     crouch(next){return !path.length&&stance(next)},
     vault(yaw){
@@ -125,6 +131,8 @@ export function simulation(boxes,bounds=null,level={}){
       path=points;return true
     },
     nearby:()=>nearby()?.d,
+    // Doors can also be moved by bots and other players.
+    doors(){for(const e of doors)if(e.collider.isEnabled()!==!e.d.open)setDoor(e,!!e.d.open)},
     interact(){
       const entry=nearby()
       if(!entry)return false

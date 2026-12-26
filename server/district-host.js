@@ -1,0 +1,33 @@
+import {Worker} from 'node:worker_threads'
+import {places} from '../src/geo.js'
+import {check} from '../src/orders.js'
+// Same interface as districtGame, run in a separate thread.
+export function districts(limit=6){
+ let running=0
+ return {areas:places.length,start(cfg){
+   if(running>=limit)throw Error('All district servers are busy')
+   running++
+   const worker=new Worker(new URL('./district-worker.js',import.meta.url),{workerData:cfg})
+   const state={mode:'District',t:0,winner:null,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
+   let reports={},ready=false,due=0,open=true
+   function close(){if(open){open=false;running--;worker.terminate()}}
+   worker.on('message',m=>{
+     if(due)due--
+     ready=true;reports=m.reports
+     Object.assign(state,{t:m.t,winner:m.winner,players:m.players})
+     // The thread is not needed once the result is known.
+     if(m.winner!==null)close()
+   })
+   worker.on('error',error=>{console.warn('District match stopped:',error.message);if(state.winner===null)state.winner=-1;close()})
+   return {state,close,
+     // A thread that falls behind skips ticks instead of building a backlog.
+     step(){if(ready&&open&&due<4){due++;worker.postMessage(['step'])}},
+     receive(id,data){if(data===undefined)return;check(data);if(ready&&open)worker.postMessage(['orders',id,{commands:data.commands,view:data.view,loot:data.loot}])},
+     report(id,loot){
+       const r=reports[id]
+       return r&&(r.lootVersion===loot?{...r,loot:undefined}:r)
+     },
+     release(id){delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])}
+   }
+ }}
+}

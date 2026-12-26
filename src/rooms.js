@@ -1,16 +1,24 @@
 import {login,profileUI} from './identity.js'
 import {voice} from './voice.js'
 import {unpack} from './wire.js'
+import {places} from './geo.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
-export function rooms(settings,command,receive,disconnected,signal){
+function redirect(area,session){
+ sessionStorage.setItem('brl.room.1',JSON.stringify(session))
+ const url=new URL(location.href)
+ if(area<0)url.searchParams.delete('area');else url.searchParams.set('area',area)
+ location.assign(url)
+}
+// mission carries district matches: {area,outgoing,receive,move}.
+export function rooms(settings,command,receive,disconnected,signal,mission=null){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
- let signed=false,connectionEpoch=0,closed=false
+ let over,tick=0,signed=false,connectionEpoch=0,closed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
-   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;roster=[];version='';pending.length=0
+   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
    $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
@@ -59,6 +67,11 @@ export function rooms(settings,command,receive,disconnected,signal){
    }
    show('reports',(r.reports||[]).map(m=>m.from+' reported '+m.id+' · '+m.reason).join(' / '))
  }
+ function recovered(epoch){
+   if(epoch===connectionEpoch&&$('roomError').dataset.offline){
+     delete $('roomError').dataset.offline;show('roomError','Reconnected')
+   }
+ }
  function interrupted(){
    if(!code||$('roomError').dataset.offline)return
    connectionEpoch++
@@ -71,11 +84,74 @@ export function rooms(settings,command,receive,disconnected,signal){
  // can confirm recovery, never the browser's online hint by itself.
  addEventListener('offline',interrupted)
  addEventListener('online',()=>{if(code)pump()})
+ async function handle(r,op,request){
+   if(closed)return false
+   if(op!=='poll')show('roomError','')
+   if(!r.code){
+     if(code){
+       reset();disconnected()
+       if(signed)profile(await request({op:'profile'}))
+     }
+     return
+   }
+   if(mission?r.mode!=='District'||r.area!==mission.area:r.mode==='District'){
+     closed=true;clearInterval(timer);clearInterval(rapid)
+     ;(mission?.move||redirect)(r.mode==='District'?r.area:-1,{key,id});return
+   }
+   code=r.code
+   if(r.creditError)show('roomError','Result could not be saved')
+   if(r.roster)roster=r.roster
+   $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
+   show('roomCode',(r.mode==='District'?places[r.area].name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   const duel=r.game||r.duty
+   over=duel?duel.winner:r.loading?null:undefined
+   $('party').hidden=r.public||r.host!==id||!!duel||roster.length>r.size||r.mode==='FFA'
+   $('launch').hidden=r.host!==id||over===null
+   $('continue').hidden=over!==null||!!r.loading
+   if(mission)show('headline',r.loading?'Preparing the district…':$('headline').textContent==='Preparing the district…'?'Match continues':$('headline').textContent)
+   if(r.roster)draw(r)
+   await mic.update(id,roster,r.messages)
+   if(closed)return
+   for(const m of r.messages){
+     if(m.type==='text'&&prefs().text){
+       const line=document.createElement('div')
+       line.textContent=m.from+' · '+m.body
+       $('log').append(line)
+       if($('log').children.length>25)$('log').firstChild.remove()
+       $('log').scrollTop=$('log').scrollHeight
+     }
+     if(m.type==='pings'&&prefs().pings)signal(m)
+   }
+   if(r.game){
+     const state=unpack(r.game)
+     const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
+     roundId=r.round;round=state;receive(state,id,fresh)
+   }
+   if(r.duty){
+     if(roundId!==r.round||r.tick>=tick){tick=r.tick;roundId=r.round;mission.receive(r.duty,id,r.round)}
+   }
+   return true
+ }
+ // District play needs 20 updates a second, also when a reply takes longer.
+ let flying=0
+ async function volley(){
+   if(closed||!code||!key||over!==null||flying>=4)return
+   flying++
+   const epoch=connectionEpoch
+   try{
+     const request=data=>post({...data,key})
+     const r=await request({op:'poll',round:roundId,duty:mission.outgoing(),roster:!$('panel').hidden&&++seq%10===0})
+     await handle(r,'poll',request)
+     if(epoch===connectionEpoch){last=performance.now();recovered(epoch)}
+   }catch{
+     if(!closed&&performance.now()-last>3000)interrupted()
+   }finally{flying--}
+ }
  async function pump(){
-   if(closed||busy||!pending.length&&!code)return
+   if(closed||busy||!pending.length&&(!code||mission&&over===null&&performance.now()-last<1500))return
    busy=true
    const epoch=connectionEpoch
-   const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
+   const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command()||undefined,duty:mission?.outgoing(),roster:!$('panel').hidden||seq%10===0}
    try{
      if(!key){const hello=await post({op:'hello'});if(closed)return;key=hello.key;id=hello.id}
      const request=data=>post({...data,key})
@@ -85,45 +161,8 @@ export function rooms(settings,command,receive,disconnected,signal){
        profile(data);show('roomError','')
        return
      }
-     const r=await request(item)
-     if(closed)return
-     if(item.op!=='poll')show('roomError','')
-     if(!r.code){
-       if(code){
-         reset();disconnected()
-         if(signed)profile(await request({op:'profile'}))
-       }
-       return
-     }
-     code=r.code
-     if(r.creditError)show('roomError','Result could not be saved')
-     if(r.roster)roster=r.roster
-     $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-     show('roomCode',r.mode+' · '+(r.public?'Public queue':'Invite '+code))
-     $('party').hidden=r.public||r.host!==id||!!r.game||roster.length>r.size||r.mode==='FFA'
-     $('launch').hidden=r.host!==id||r.game?.winner===null
-     $('continue').hidden=r.game?.winner!==null
-     if(r.roster)draw(r)
-     await mic.update(id,roster,r.messages)
-     if(closed)return
-     for(const m of r.messages){
-       if(m.type==='text'&&prefs().text){
-         const line=document.createElement('div')
-         line.textContent=m.from+' · '+m.body
-         $('log').append(line)
-         if($('log').children.length>25)$('log').firstChild.remove()
-         $('log').scrollTop=$('log').scrollHeight
-       }
-       if(m.type==='pings'&&prefs().pings)signal(m)
-     }
-     if(r.game){
-       const state=unpack(r.game)
-       const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
-       roundId=r.round;round=state;receive(state,id,fresh)
-     }
-     if(epoch===connectionEpoch&&$('roomError').dataset.offline){
-       delete $('roomError').dataset.offline;show('roomError','Reconnected')
-     }
+     if(!await handle(await request(item),item.op,request))return
+     recovered(epoch)
      if(epoch===connectionEpoch)last=performance.now()
    }catch(error){
      if(closed)return
@@ -134,7 +173,7 @@ export function rooms(settings,command,receive,disconnected,signal){
      }
    }finally{busy=false;if(pending.length)pump()}
  }
- const timer=setInterval(pump,100)
+ const timer=setInterval(pump,100),rapid=mission&&setInterval(volley,50)
  $('signIn').onclick=()=>send('identify')
  $('signOut').onclick=()=>send('guest')
  $('private').onclick=()=>send('create',settings())
@@ -166,10 +205,10 @@ export function rooms(settings,command,receive,disconnected,signal){
  function shutdown(){
    if(closed)return
    closed=true
-   clearInterval(timer)
+   clearInterval(timer);clearInterval(rapid)
    const leave=code&&key
    reset()
    if(leave)post({op:'leave',key}).catch(()=>{})
  }
- return {shutdown,connected:()=>!!code,live:()=>round?.winner===null}
+ return {shutdown,connected:()=>!!code,live:()=>over===null,ping:()=>send('pings'),resume(s){key=s.key;id=s.id;send('poll')}}
 }

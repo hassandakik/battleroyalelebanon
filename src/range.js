@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
+import {reachable} from './drill.js'
 import {sentries} from './sentries.js'
 import {rifle,supply} from './models.js'
 export function nearest(origin,dir,targets,wall){
@@ -38,7 +39,7 @@ export function range(scene,sim,district,notify){
   const add=(x,y,z,stock)=>{
     const object=crateTemplate.clone()
     object.position.set(x,y,z);scene.add(object)
-    const crate={object,stock}
+    const crate={object,stock,x,y,z}
     crates.push(crate);return crate
   }
   let state,flash=0,hit=0,score=0,foe=null
@@ -64,15 +65,12 @@ export function range(scene,sim,district,notify){
     for(const t of targets){t.timer=t.trace=t.wound=0;t.warning=false;t.hp=100}
   }
   function nearby(){
-    const p=sim.position()
-    return crates.find(c=>{
-      const d=c.object.position.clone().add(new T.Vector3(0,.33,0)).sub(p)
-      return d.length()<2.55&&d.length()<=sim.ray(p,d.clone().normalize(),2.55)+.01
-    })
+    return reachable(sim,crates)
   }
   function pickup(){
     const c=nearby()
     if(!c)return notify('Move closer to a supply case')
+    if(foe?.remote)return foe.remote('take')
     let count=0
     for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
     if(!Object.values(c.stock).some(Boolean))remove(c)
@@ -80,6 +78,7 @@ export function range(scene,sim,district,notify){
   }
   function drop(item){
     if(!state.bag[item]||state.eliminated||!sim.grounded())return
+    if(foe?.remote)return foe.remote('drop:'+item)
     if(crates.length>=(foe?160:24)&&!nearby())return notify('Use an existing supply case')
     const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
     if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
@@ -95,6 +94,7 @@ export function range(scene,sim,district,notify){
     let end=selected?.point||origin.addScaledVector(dir,wall)
     const aim=end.clone().sub(muzzle),distance=aim.length()
     const cover=sim.ray(muzzle,aim.normalize(),distance)
+    foe?.fired?.(aim,end)
     if(cover<distance-.01)end=muzzle.clone().addScaledVector(aim,cover)
     else if(selected&&foe){
       if(selected.apply()){hit=7;score++}
@@ -188,5 +188,5 @@ export function range(scene,sim,district,notify){
       if(!state.aim)gun.root.rotateY(.1)
     }
   }
-  return {get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
+  return {mark(){hit=7},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }

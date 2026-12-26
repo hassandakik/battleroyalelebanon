@@ -57,19 +57,21 @@ export function atlas(){
   $('start').classList.remove('primary')
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true
 }
-export function navigation(site,sim,active){
+export function navigation(site,sim,active,opened=()=>{}){
   const base=mapCanvas(site,256,true),map=$('radar'),g=map.getContext('2d')
   const route=site.route
   const other=route&&mapCanvas(plan(places[area===0?1:0]),256,true)
   const use=$('use')
   const interact=()=>{
-    if(active()&&!sim.interact()&&sim.nearby()){use.textContent='Step clear';setTimeout(()=>{previous=null},800)}
+    if(!active()||!sim.nearby())return
+    if(sim.interact())opened()
+    else{use.textContent='Step clear';setTimeout(()=>{previous=null},800)}
   }
   use.onclick=()=>{use.blur();interact()}
   addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
   map.hidden=false;$('address').hidden=false
   let previous
-  return (p,yaw,zone)=>{
+  return (p,yaw,zone,marks=[])=>{
     const d=sim.nearby(),state=d?(d.open?'Close':'Open'):''
     if(state!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=state+' · E';previous=state
@@ -97,6 +99,10 @@ export function navigation(site,sim,active){
         g.arc(128+(c.x-(route?p.x:0))/2,128+(c.z-(route?p.z:0))/2,Math.max(1,c.r/2),0,Math.PI*2);g.stroke()
       }
       ring(zone,'#35d3ff',6);if(zone.to)ring(zone.to,'#ffffff',3)
+    }
+    for(const m of marks){
+      g.fillStyle=m.color;g.strokeStyle='#06212b';g.lineWidth=3;g.beginPath()
+      g.arc(128+(m.x-(route?p.x:0))/2,128+(m.z-(route?p.z:0))/2,m.r||7,0,Math.PI*2);g.fill();g.stroke()
     }
     g.save();g.translate(128+(route?0:p.x/2),128+(route?0:p.z/2));g.rotate(-yaw)
     g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()

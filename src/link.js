@@ -1,0 +1,82 @@
+// The browser's side of an online district match. Every 60 Hz command is
+// predicted here, sent, and compared with the server's answer for that command.
+import {blankState,restore} from './duty.js'
+const timers=['reload','heal','cool'],stock=['ammo','med','plate','optic','grip']
+const r4=v=>Math.round(v*1e4)/1e4
+export const load=s=>({hp:s.hp,armor:s.armor,mag:s.mag,reload:s.reload,heal:s.heal,cool:s.cool,...s.bag})
+export function link(id,first){
+ const state=blankState()
+ restore(state,first,id)
+ // Commands from before a page reload may still be queued on the server.
+ let n=first.me.ack+1000,acts=[],aim=null,pending=[],history=[],latest=null,hits=first.me.hits,noted=first.me.notes.at(-1)?.[0]??0,door=0
+ const [x,y,z]=first.me.at
+ return {
+   id,state,start:{x,y,z},falling:first.me.falling,first:first.me,
+   act(key){if(acts.length<6)acts.push(key);if(key==='door')door=n+1},
+   fire(d){aim=[r4(d.x),r4(d.y),r4(d.z)]},
+   record(c,firing,brake,after){
+     const command={n:++n,a:c.a,b:c.b,y:c.yaw,f:(c.run?1:0)+(c.jump?2:0)+(firing?4:0)+(brake?8:0)}
+     if(acts.length)command.k=acts
+     if(aim)command.d=aim
+     acts=[];aim=null
+     pending.push(command);history.push({n,...after})
+     if(pending.length>150)pending.shift()
+     if(history.length>300)history.shift()
+   },
+   outgoing:()=>({commands:pending.slice(0,100),view:state.t,loot:state.lootVersion}),
+   receive(s){
+     if(s.t<state.t||latest&&s.me.ack<latest.ack)return
+     restore(state,s,id);latest=s.me
+     pending=pending.filter(c=>c.n>latest.ack)
+   },
+   doorsSettled:()=>!latest||latest.ack>=door,
+   // Bring the local prediction in line with the server's latest answer.
+   reconcile({sim,cars,combat,fight,notify}){
+     const m=latest
+     if(!m||m.done)return
+     m.done=true
+     for(const [k,text] of m.notes)if(k>noted){noted=k;notify(text)}
+     if(m.hits>hits){hits=m.hits;combat.mark()}
+     const s=combat.state
+     while(history.length&&history[0].n<m.ack)history.shift()
+     const known=history[0]?.n===m.ack
+     if(!known&&history.length)return
+     if(!known&&m.ack<n&&n>first.me.ack+1000)return
+     const now=()=>{const p=sim.position();return {x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:cars.current?[cars.cars.indexOf(cars.current),cars.mine]:null,car:cars.current&&{...cars.current},load:load(s)}}
+     const h=known?history[0]:now(),later=known?history:[]
+     const server={hp:m.hp,armor:m.armor,mag:m.mag,reload:m.reload,heal:m.heal,cool:m.cool,...m.bag}
+     for(const k of Object.keys(server)){
+       const d=server[k]-h.load[k]
+       if(!d)continue
+       const bag=stock.includes(k)?s.bag:s,timer=timers.includes(k)
+       bag[k]=timer?server[k]:Math.max(0,bag[k]+d)
+       for(const q of later)if(timer)q.load[k]=server[k];else q.load[k]+=d
+     }
+     if(!s.bag.optic)s.aim=false
+     if(m.hp<=0){s.hp=0;s.eliminated=true;if(cars.current)cars.release();return}
+     s.eliminated=false
+     const same=String(h.ride)===String(m.ride)&&h.falling===m.falling&&h.duck===m.duck
+     const at=m.car?{x:m.car[0],y:m.car[1],z:m.car[2]}:{x:m.at[0],y:m.at[1],z:m.at[2]},was=m.car&&h.car||h
+     const d={x:at.x-was.x,y:at.y-was.y,z:at.z-was.z},error=Math.hypot(d.x,d.y,d.z)
+     function snap(){
+       history=[]
+       fight.falling=m.falling;fight.flags.chute=m.chute
+       cars.force(m.ride?m.ride[0]:-1,m.ride?.[1])
+       if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car}
+       sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
+       if(sim.crouched()!==m.duck)sim.crouch(m.duck)
+     }
+     if(!same||error>(m.car?4:1.5))return snap()
+     if(m.car){
+       if(m.ride[1])return
+       const v=cars.current,turn=m.car[3]-h.car.yaw,speed=m.car[4]-h.car.speed
+       if(error<.02&&Math.abs(turn)<.005)return
+       v.x+=d.x;v.y+=d.y;v.z+=d.z;v.yaw+=turn;v.speed+=speed
+       for(const q of later)if(q.car){q.car.x+=d.x;q.car.y+=d.y;q.car.z+=d.z;q.car.yaw+=turn;q.car.speed+=speed}
+     }else if(error>.01){
+       if(!sim.nudge(d))return snap()
+       for(const q of later){q.x+=d.x;q.y+=d.y;q.z+=d.z}
+     }
+   }
+ }
+}

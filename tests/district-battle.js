@@ -21,6 +21,7 @@ try{
    const shot=name=>page.screenshot({path:(process.env.OUT||tmpdir())+'/district-'+area+(gpu?'-gpu-':'-')+(phone?'phone-':'')+name+'.jpg'})
    const status=()=>page.textContent('#matchStatus')
    await shot('menu')
+   if(process.env.SQUAD)await page.selectOption('#royaleSquad',process.env.SQUAD)
    await page.click('#royale')
    await page.waitForFunction(()=>/20 alive[\s\S]*Free fall/.test(document.querySelector('#matchStatus').textContent))
    await shot('fall')
@@ -40,8 +41,9 @@ try{
    if(process.env.FULL==='1'){
      await page.waitForSelector('#summary:visible',{timeout:1500000})
      console.log(await page.textContent('#summary'))
-     assert.match(await page.textContent('#summary'),/Victory|#\d+ of 20/)
+     assert.match(await page.textContent('#summary'),/Victory|#\d+ of \d+/)
      await shot('result')
+     assert.match(await page.textContent('#districtRecord'),/1 played/)
      await page.click('#royale')
      await page.waitForFunction(()=>/20 alive/.test(document.querySelector('#matchStatus').textContent))
    }

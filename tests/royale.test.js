@@ -5,11 +5,12 @@ import {places} from '../src/geo.js'
 import {district} from '../src/district.js'
 import {prepare,streamer} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
+import {chain} from '../src/indoors.js'
 import {field} from '../src/field.js'
 import {royale,rings,strikeZone} from '../src/royale.js'
-import {parking} from '../src/theatre.js'
+import {parking} from '../src/parking.js'
 import {range} from '../src/range.js'
-import {fleet} from '../src/fleet.js'
+import {fleet,crewed} from '../src/fleet.js'
 import {vehicle,overlaps} from '../src/motor.js'
 import {gunfire} from '../src/effects.js'
 await ready
@@ -18,7 +19,9 @@ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=
 const levels=places.map((_,i)=>district(i))
 const grids=levels.map(l=>field(l.site.ground,l.solids,l.site.base))
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const run=m=>{while(!m.state.place&&m.state.t<20*400)m.step();return m.state}
+const run=m=>{while(m.state.winner===null&&m.state.t<20*400)m.step();return m.state}
+const garage=(i,seed=1)=>{let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);return parking(levels[i].site,grids[i],random,6).map((p,n)=>crewed(['Car','Bike','Truck'][n%3],p.x,p.y,p.z,p.yaw))}
+const shut=i=>levels[i].doors.map(d=>({...d,open:false}))
 
 test('every district has one large connected play area with clear routes',()=>{
  for(const [i,g] of grids.entries()){
@@ -44,22 +47,73 @@ test('open cells hold a standing player in the real physics world',()=>{
    assert.equal(bad,0,places[i].name)
  }
 })
-test('bot matches finish in every district with fights before the final ring',()=>{
+test('squads of every size finish in every district, using vehicles and the building',()=>{
+ let rode=0,indoors=0
  for(const [i,g] of grids.entries()){
-   const m=royale({field:g,skill:i%3,seed:i+7}),s=run(m)
-   assert.equal(s.place,1,places[i].name)
-   assert.ok(s.t<20*330)
-   assert.ok(s.players.reduce((n,p)=>n+p.kills,0)>=12,places[i].name)
-   assert.equal(s.alive,1)
+   const size=1+i%4,vehicles=garage(i,i+1),doors=shut(i)
+   const m=royale({field:g,skill:i%3,size,seed:i+7,humans:[],vehicles,doors}),{players}=m.state
+   while(m.state.winner===null&&m.state.t<20*400){
+     m.step()
+     for(const p of players)if(p.hp>0){
+       if(p.ride){rode++;assert.ok(p.ride.crew.includes(p.id))}
+       if(p.node){indoors++;assert.ok(Math.abs(p.x)<7.6&&p.y>-.2&&p.y<7)}
+     }
+   }
+   assert.ok(m.state.t<20*330,places[i].name)
+   assert.ok(players.reduce((n,p)=>n+p.kills,0)>=10,places[i].name)
+   assert.equal(new Set(players.filter(p=>p.hp>0).map(p=>p.team)).size,1)
+   assert.deepEqual(Object.values(m.state.places).sort((a,b)=>a-b),Array.from({length:Math.ceil(20/size)},(_,n)=>n+1))
+ }
+ assert.ok(rode>2000&&indoors>2000,rode+' '+indoors)
+})
+test('bot vehicles never drive through walls',()=>{
+ for(const i of [0,4,9,17]){
+   const vehicles=garage(i,3),m=royale({field:grids[i],seed:5+i,humans:[],vehicles,doors:shut(i)})
+   let moving=0
+   while(m.state.winner===null&&m.state.t<20*330){
+     m.step()
+     if(m.state.t%5===0)for(const v of vehicles)if(v.speed>1){moving++;assert.ok(!levels[i].solids.some(b=>b[4]>1&&Math.max(b[3],b[5])>.6&&overlaps({...v,w:.8,l:1.6},b)),places[i].name)}
+   }
+   assert.ok(moving>0)
  }
 })
+test('indoor routes are walkable in the real physics world',()=>{
+ const level=district(9),sim=simulation(level.solids,level.bounds,level)
+ for(const d of level.doors)d.open=true
+ sim.doors();sim.teleport({x:0,y:1,z:7.5})
+ for(const goal of ['A3','R3','S']){
+   for(const q of [...chain('O',goal)]){
+     let n=0
+     for(;n<900;n++){
+       const p=sim.position(),d=flat(p,q)
+       if(d<.12)break
+       sim.tick((q.x-p.x)/d*3,(q.z-p.z)/d*3,false)
+     }
+     assert.ok(n<900,goal+' '+q.id);assert.ok(Math.abs(sim.position().y-.885-q.y)<.35,goal+' '+q.id+' '+sim.position().y)
+   }
+   sim.teleport({x:0,y:1,z:7.5})
+ }
+ sim.dispose()
+})
 test('matches replay exactly from a seed',()=>{
- const play=()=>{const s=run(royale({field:grids[2],seed:33}));return JSON.stringify([s.t,s.events,s.players.map(p=>[p.x,p.z,p.kills])])}
+ const play=()=>{const s=run(royale({field:grids[2],seed:33,size:2,humans:[],vehicles:garage(2),doors:shut(2)}));return JSON.stringify([s.t,s.events,s.players.map(p=>[p.x,p.z,p.kills])])}
  assert.equal(play(),play())
 })
+test('bot squad mates follow a person, never shoot them, and carry on after their elimination',()=>{
+ const m=royale({field:grids[5],size:4,seed:12,see:()=>false}),{players}=m.state,g=grids[5]
+ const p=g.center(g.open[7000]);m.sync('You',{...p,y:g.ground(p.x,p.z),air:false})
+ assert.equal(players.filter(q=>q.team===0).length,4)
+ assert.equal(m.hit(players[1],50,players[0]),false)
+ while(m.state.t<20*45)m.step()
+ const near=players.filter(q=>q.team===0&&q.bot&&q.hp>0)
+ for(const q of near)assert.ok(q.target||flat(q,p)<45,flat(q,p))
+ m.down('You')
+ if(near.length)assert.equal(m.state.places[0],undefined)
+ run(m);assert.ok(m.state.places[0]>=1)
+})
 test('each ring stays inside the last one and closes completely',()=>{
- const m=royale({field:grids[9],count:2,seed:5}),{zone,players}=m.state
- players[0].air=true;players[0].top=1e9;players[0].y=1e9
+ const m=royale({field:grids[9],count:2,seed:5,humans:[]}),{zone,players}=m.state
+ for(const p of players)Object.assign(p,{air:true,top:1e9,y:1e9})
  let before=null
  while(m.state.t<20*320){
    if(zone.from!==before){before=zone.from;assert.ok(flat(zone.from,zone.to)<=zone.from.r-zone.to.r+.001)}
@@ -69,23 +123,24 @@ test('each ring stays inside the last one and closes completely',()=>{
 })
 test('an idle player is shot or caught by the ring and gets a correct place',()=>{
  let hp=100
- const m=royale({field:grids[0],seed:3,see:()=>true,hurt:n=>hp=Math.max(0,hp-n)})
- const p=grids[0].center(grids[0].open[9000]);m.sync({...p,y:grids[0].ground(p.x,p.z)+.9,air:false,hp})
- while(!m.state.place&&m.state.t<8000){m.sync({hp});m.step()}
- assert.equal(hp,0);assert.ok(m.state.place>=2&&m.state.place<=20)
- assert.equal(m.state.alive,m.state.place-1)
+ const m=royale({field:grids[0],seed:3,see:()=>true,hurt:(p,n)=>hp=Math.max(0,hp-n)})
+ const p=grids[0].center(grids[0].open[9000]);m.sync('You',{...p,y:grids[0].ground(p.x,p.z),air:false})
+ run(m)
+ assert.equal(hp,0);const place=m.state.places[0]
+ assert.ok(place>=2&&place<=20);assert.equal(m.state.alive,place-1);assert.equal(m.state.winner,-1)
  const t=m.state.t;m.step();assert.equal(m.state.t,t)
 })
 test('armor, loot drops, kills and victory are accounted for once',()=>{
- const m=royale({field:grids[1],count:3,seed:8}),{state}=m,[a,b]=state.players
- assert.equal(m.hit(a,34),false,'No damage during the drop')
+ const m=royale({field:grids[1],count:3,seed:8}),{state}=m,[you,a,b]=state.players
+ m.sync('You',{x:0,y:0,z:20,air:false})
+ assert.equal(m.hit(a,34,you),false,'No damage during the drop')
  for(const p of [a,b])Object.assign(p,p.land,{y:grids[1].ground(p.land.x,p.land.z),air:false})
- a.armor=50;m.hit(a,34)
+ a.armor=50;m.hit(a,34,you)
  assert.equal(a.hp,89);assert.equal(a.armor,27)
  const n=state.loot.length
- m.hit(a,999);assert.equal(m.hit(a,999),false)
- assert.equal(state.loot.length,n+1);assert.equal(state.alive,2);assert.equal(state.you.kills,1)
- m.hit(b,999);assert.equal(state.place,1);assert.equal(state.you.kills,2)
+ m.hit(a,999,you);assert.equal(m.hit(a,999,you),false)
+ assert.equal(state.loot.length,n+1);assert.equal(state.alive,2);assert.equal(you.kills,1)
+ m.hit(b,999,you);assert.equal(state.places[0],1);assert.equal(state.winner,0);assert.equal(you.kills,2)
 })
 test('shots pick the nearest figure and score the head separately',()=>{
  const near={x:0,y:0,z:10,hp:100},far={x:0,y:0,z:20,hp:100},o={x:0,y:1.15,z:0},d={x:0,y:0,z:1}
