@@ -4,6 +4,7 @@ import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {tmpdir} from 'node:os'
 import {local} from '../server/local.js'
+import {placeOf} from '../src/region.js'
 const server=local(0);await once(server,'listening')
 const base='http://127.0.0.1:'+server.address().port+'/',out=process.env.OUT||tmpdir()
 const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-webgpu']})
@@ -25,7 +26,7 @@ try{
  await a.selectOption('#squad','2');await a.click('#private')
  await a.waitForSelector('#members:visible')
  const code=(await a.textContent('#roomCode')).split(' ').at(-1)
- assert.match(await a.textContent('#roomCode'),/Sidon/)
+ assert.ok((await a.textContent('#roomCode')).startsWith(placeOf(host).name))
  await b.fill('#invite',code);await b.click('#join')
  await b.waitForURL(new RegExp('area='+host+'$'),{timeout:20000})
  await b.waitForSelector('#members:visible',{timeout:60000})

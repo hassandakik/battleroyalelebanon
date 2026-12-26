@@ -13,7 +13,7 @@ const district={known,count:a=>a>=100?40:20,start:districtGame}
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // A browser without drawing: the same prediction and correction as actions.js.
 function browser(area,id,first){
- const {level:base}=terrain(area),level={...base,doors:base.doors.map(d=>({...d,open:false}))}
+ const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false}))}
  const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
  const parked=net.state.vehicles.map((v,i)=>crewed(['Car','Bike','Truck'][i%3],v.x,v.y,v.z,v.yaw))
  const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
@@ -193,6 +193,21 @@ test('prediction also matches on the connected south, where terrain tiles are of
  })
  assert.ok(landed>0);assert.ok(c.errors.filter(e=>e>.05).length<=3,c.errors.filter(e=>e>.05).length)
  assert.equal(game.state.players.length,40);assert.equal(game.state.vehicles.length,24)
+ c.close();game.close()
+})
+test('both sides agree at the edge of the map',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:108,seed:3,count:40}),c=browser(108,'P1',game.report('P1')),step=wire(game,'P1',c),{level,grid}=terrain(108)
+ for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+ // An open cell just east of the western map edge, which here follows the coast.
+ const k=grid.open.filter(k=>{const p=grid.center(k);return level.inside(p.x,p.z)&&!level.inside(p.x-30,p.z)&&grid.direct(p,{x:p.x-4,z:p.z})})
+ assert.ok(k.length);const p=grid.center(k[k.length>>1])
+ game.people.get('P1').sim.teleport({x:p.x,y:grid.ground(p.x,p.z)+1,z:p.z})
+ for(let i=0;i<12;i++)step(b=>b.tick())
+ c.errors.length=0
+ for(let i=0;i<260;i++)step(b=>b.tick({a:-1,b:.3,run:true}))
+ const q=c.sim.position();assert.ok(level.inside(q.x,q.z))
+ const [x,,z]=game.report('P1').me.at;assert.ok(level.inside(x,z))
+ assert.ok(c.errors.filter(e=>e>.05).length<=3,c.errors.filter(e=>e>.05).length)
  c.close();game.close()
 })
 test('threaded matches report, accept orders, credit results and free their slot',async()=>{

@@ -48,7 +48,8 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
    // Squads start side by side. Rival squads are spread around the first circle.
    const a=turn+p.team*Math.PI*2/Math.ceil(ids.length/size),mates=ids.filter(id=>match.get(id).team===p.team).indexOf(p.id)
    const at=approach(level,a),x=at.x+mates*4,z=at.z
-   people.set(p.id,soldier({level,sim:simulation(level.solids,level.bounds,level),match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
+   const own=level.guard?{...level,limit:level.guard()}:level
+   people.set(p.id,soldier({level:own,sim:simulation(own.solids,own.bounds,own),match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
  }
  return {
    state:match.state,area,people,

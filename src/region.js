@@ -175,16 +175,24 @@ export function country(data,start){
    bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
  // Every wall of the match area, without drawing any of it.
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
- // Head for a valid position when a step would cross the border or the coast line.
- let safe={x:0,z:8}
- level.limit=p=>{
-   if(inside(p.x,p.z)){safe={x:p.x,z:p.z};return p}
-   if(!inside(safe.x,safe.z))safe={x:0,z:8}
-   if(inside(safe.x,p.z))p.x=safe.x
-   else if(inside(p.x,safe.z))p.z=safe.z
-   else{p.x=safe.x;p.z=safe.z}
-   return p
+ // Slide along the border instead of crossing it. Matches also end at the edge
+ // of their area. Each walker needs its own guard, since it keeps a last position.
+ level.guard=()=>{
+   let safe={x:0,z:8}
+   function limit(p){
+     if(level.fixed){p.x=Math.max(-half-40,Math.min(half+40,p.x));p.z=Math.max(-half-40,Math.min(half+40,p.z))}
+     if(inside(p.x,p.z)){safe={x:p.x,z:p.z};return p}
+     // A drop or teleport can start a new stretch far from the last position.
+     if(!inside(safe.x,safe.z)||Math.hypot(safe.x-p.x,safe.z-p.z)>40)return p
+     if(inside(safe.x,p.z))p.x=safe.x
+     else if(inside(p.x,safe.z))p.z=safe.z
+     else{p.x=safe.x;p.z=safe.z}
+     return p
+   }
+   limit.shift=(dx,dz)=>{safe.x-=dx;safe.z-=dz}
+   return limit
  }
+ level.limit=level.guard()
  level.roof={solids:level.solids,wet:{value:0},district:true,base,travels:true}
  // Two vehicles wait in every town, three at the start.
  level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
@@ -198,9 +206,7 @@ export function country(data,start){
    level.solids=level.arena();level.roof=null
    for(const [i,j] of range({x:0,z:0},reach+305))if(!covered(i,j))level.tiles.push(plate(i,j))
    level.tiles.push(...first.tiles)
-   level.limit=p=>{
-     p.x=Math.max(-half-40,Math.min(half+40,p.x));p.z=Math.max(-half-40,Math.min(half+40,p.z));return p
-   }
+   level.fixed=true
    return level
  }
  level.viewer=(sim,moved=()=>{})=>{
@@ -259,7 +265,7 @@ export function country(data,start){
      for(const c of chunks.values())for(const b of c.solids)level.solids.push(b)
    }
    function shift(dx,dz){
-     origin.x+=dx;origin.z+=dz;safe.x-=dx;safe.z-=dz
+     origin.x+=dx;origin.z+=dz;level.limit.shift(dx,dz)
      for(const c of chunks.values()){c.tile.ox-=dx;c.tile.oz-=dz;c.tile.x-=dx;c.tile.z-=dz;c.root.position.x-=dx;c.root.position.z-=dz}
      for(const b of level.solids){b[0]-=dx;b[2]-=dz}
      for(const t of built.values()){
