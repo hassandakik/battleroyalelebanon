@@ -15,7 +15,12 @@ function move(i){
 }
 export function atlas(){
   const select=$('location')
-  for(const [i,p] of places.entries())select.add(new Option(p.name+'  ·  '+p.ar,i))
+  // Sidon and Tyre keep their original numbers. Later towns are all southern.
+  const groups=['South Lebanon','Beirut, coast and mountains'].map(name=>{
+    const group=document.createElement('optgroup');group.label=name;return group
+  })
+  for(const [i,p] of places.entries())groups[i>16||i===9||i===10?0:1].append(new Option(p.name+'  ·  '+p.ar,i))
+  select.append(groups[1],groups[0])
   select.value=String(Math.max(0,area))
   function draw(){
     const site=plan(places[+select.value])
@@ -36,7 +41,7 @@ export function atlas(){
   $('source').onclick=()=>{
     const a=document.createElement('a')
     a.download='Lebanon-ODbL.json'
-    const db={license:'https://opendatacommons.org/licenses/odbl/1-0/',credit:'© OpenStreetMap contributors via Geofabrik. Terrain via Mapzen and USGS.',
+    const db={license:'https://opendatacommons.org/licenses/odbl/1-0/',credit:'© OpenStreetMap contributors via Geofabrik and Overture Maps. Terrain via Mapzen and USGS.',
       format:'ways = [OSM id, class, grade, east, south, ...] decimetres from lon, lat. Class 0..8 motorway trunk primary secondary tertiary residential unclassified living_street pedestrian. heights in metres NW first 19x19 at 32 m.',
       ...data,corridor:strip}
     a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}))

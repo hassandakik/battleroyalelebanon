@@ -44,7 +44,7 @@ test('open cells hold a standing player in the real physics world',()=>{
    assert.equal(bad,0,places[i].name)
  }
 })
-test('bot matches finish in all 17 districts with fights before the final ring',()=>{
+test('bot matches finish in every district with fights before the final ring',()=>{
  for(const [i,g] of grids.entries()){
    const m=royale({field:g,skill:i%3,seed:i+7}),s=run(m)
    assert.equal(s.place,1,places[i].name)

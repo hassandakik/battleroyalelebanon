@@ -111,13 +111,13 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 
 ## Battle royale across Lebanon
 
-The main game is a full battle royale on the Lebanese map, starting with the 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
+The main game is a full battle royale on the Lebanese map, starting with the original 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
 
-- [x] L1 Offline solo match in each of the 17 districts with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
+- [x] L1 Offline solo match in each district with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
 - [ ] L2 District squads, spectating, saved results, bots that use vehicles and buildings, and tuning from play on real devices.
 - [ ] L3 Online district matches with server-owned movement, terrain, hits, loot and vehicles. The current room server only knows the flat rooftop arena.
-- [ ] L4 South Lebanon. Sidon and Tyre exist. Add further towns such as Nabatieh, Jezzine, Marjayoun, Bint Jbeil and Naqoura, then connect them into a larger map.
-- [ ] L5 All of Lebanon. Requires map data loaded on demand. The single offline file has a 3.5 MiB limit and cannot hold the country.
+- [ ] L4 South Lebanon. Twelve separate districts are playable: Sidon, Tyre, Nabatieh, Jezzine, Marjayoun, Khiam, Bint Jbeil, Tibnine, Naqoura, Hasbaya, Qana and Sarafand. Next, connect them into a larger map and add local landmarks.
+- [ ] L5 All of Lebanon. The road data for the whole country is available through tools/fetch-roads.py. Requires map data loaded on demand. The single offline file has a 3.5 MiB limit and cannot hold the country.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
 

@@ -1,6 +1,6 @@
 # Battle Royale Lebanon
 
-An original browser game in development. Play solo rooftop training or choose from 17 Lebanese districts. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. A local room server supports multiple browser sessions on one computer.
+An original browser game in development. Play solo rooftop training or choose from 27 Lebanese districts, 12 of them in the south. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. A local room server supports multiple browser sessions on one computer.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 
 ## District battle
 
-Open **Lebanon districts**, load any of the 17 and choose **District battle**. You and 19 bots parachute into the district. The last one standing wins. Matches take up to five minutes and work offline. Pick the bot skill before starting.
+Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last one standing wins. Matches take up to five minutes and work offline. Pick the bot skill before starting.
 
 - Steer the drop with the movement keys or stick. Space or Jump opens the parachute early.
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
@@ -76,7 +76,7 @@ Settings includes a separate **Training and district sound** slider, initially m
 - F collects supplies. B opens the bag and releases the mouse. Use 1–5 or select an item to drop it. Tab cycles through available actions. B, Escape or Done returns to gameplay. The world keeps running while the bag is open. G equips armor and H uses first aid. Z toggles the optic after pickup. The grip works automatically.
 - Fire with J, locked left mouse or Fire. R reloads. After a hit the drone ring contracts during the last half second before return fire. With training audio enabled a rising sound marks its direction. Red tracers stop at cover. Take cover or finish the target. Restart after elimination.
 - In a district, walk backward from the start toward the parked vehicles. T enters or exits. N changes seats while stopped. Drive with WASD or the touch stick, brake with Space or Brake and recover with X when stopped. Only the driver controls the vehicle. There are no network passengers yet.
-- From Downtown drive forward out of the parking area, turn onto the orange dashed lane heading west and follow it into Hamra. The lane is fictional. Choose the other 15 districts from the menu.
+- From Downtown drive forward out of the parking area, turn onto the orange dashed lane heading west and follow it into Hamra. The lane is fictional. Choose the other 25 districts from the menu.
 - Run `npm run play` after `npm run preview:offline` for browser controls and `npm run stream` for three return trips on a local inspection server. Repeat with `GPU=1`. See [gameplay evidence](evidence/gameplay.md).
 
 ## Development

@@ -225,7 +225,7 @@ Rapier 3D JS by Dimforge
    limitations under the License.
 
 District geography
-Road data and landmark coordinates © OpenStreetMap contributors via Geofabrik.
+Road data and landmark coordinates © OpenStreetMap contributors via Geofabrik and Overture Maps.
 https://www.openstreetmap.org/copyright
 https://download.geofabrik.de/asia/lebanon.html
 The adapted road database is available under ODbL 1.0.
