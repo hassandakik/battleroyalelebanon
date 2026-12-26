@@ -1,3 +1,4 @@
+import {packRoads,restoreRoads} from '../src/road-pack.js'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -37,6 +38,8 @@ console.log({build,bytes:Buffer.byteLength(html),gzip:gzipSync(html).length})
 const south=read('dist/Lebanon-South.html'),data=south.match(/<script type="text\/plain" id="region">([^<]+)</)?.[1]
 checkPhysics(south)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
-assert.ok(Buffer.from(data,'base64').equals(readFileSync('public/south.bin')))
+const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')
+assert.ok(packed.equals(gzipSync(packRoads(original),{level:9})))
+assert.ok(original.equals(restoreRoads(gunzipSync(packed))))
 assert.ok(Buffer.byteLength(south)<5*1024**2)
 console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})

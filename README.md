@@ -47,7 +47,9 @@ To host for other computers, put the server behind an https proxy that you contr
 
 ### Code and checks
 
-src/field.js builds the walkable grid, src/royale.js owns the 20 Hz rules and bots, src/indoors.js the building routes and src/theatre.js connects them to physics, drawing and the HUD. src/drill.js holds movement shared by browser and server, src/soldier.js a person on the server, src/link.js prediction and src/duty.js the snapshots. src/region.js builds the connected map from public/south.bin.
+src/field.js builds the walkable grid, src/royale.js owns the 20 Hz rules and bots, src/indoors.js the building routes and src/theatre.js connects them to physics, drawing and the HUD. src/drill.js holds movement shared by browser and server, src/soldier.js a person on the server, src/link.js prediction and src/duty.js the snapshots. src/region.js builds the connected map from public/south.bin. src/road-index.js stores tile references as point offsets, with full coordinates expanded locally for rendering or on demand for the licensed export. src/road-pack.js groups road fields before gzip for the standalone South page. The source binary and the exported data stay unchanged.
+
+Run `node --expose-gc tests/region-memory.js` for the ordered map digest and the Node memory check. Run `node tests/region-cost.js` for collision geometry. With CHROME set, run `node tests/south-browser.js /path/to/previous/Lebanon-South.html` after packaging to compare downloads and Chromium memory samples. These diagnostics exclude GPU memory and physical device performance.
 
 Run `node --test tests/royale.test.js tests/online.test.js tests/region.test.js` for the rules, networking and map. After `npm run preview:offline`, `node tests/district-battle.js` plays the packaged game and `node tests/district-online.js` joins two browsers in one match. AREA takes a comma-separated list, with 0–26 for districts and 100–111 for start towns on the connected map. AREAS=100,9 sets the host's and guest's pages. SQUAD sets the squad size, PHONE=1 uses a touch layout and FULL=1 waits for a result.
 

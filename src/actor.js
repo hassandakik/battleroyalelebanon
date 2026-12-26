@@ -182,7 +182,7 @@ export function chase(solids,cast=null){
       if(bounds.containsPoint(ray.origin))return false
       if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))
     }
-    if(cast)distance=Math.min(distance,cast(ray.origin,ray.direction,distance+.16)-.16)
+    if(cast)distance=Math.min(distance,cast(ray.origin,ray.direction,distance+.015)-.015)
     if(distance<1)return false
     camera.position.addScaledVector(ray.direction,distance)
     return true

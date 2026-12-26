@@ -41,6 +41,13 @@ export function simulation(boxes,bounds=null,level={}){
   let vertical=0,ground=false,duck=false,path=[]
   const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
   const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
+  // Sweep a small near-plane guard through the live world. A centre
+  // ray alone misses grazing contacts by the side of the lens.
+  const lens=new R.Ball(.16)
+  function cameraSweep(p,dir,range){
+    const hit=world.castShape(p,identity,dir,lens,0,range,true,undefined,undefined,capsule)
+    return hit?.time_of_impact??Infinity
+  }
   function ray(p,dir,range){
     const hit=world.castRay(new R.Ray(p,dir),range,true,undefined,undefined,capsule)
     return hit?.timeOfImpact??Infinity
@@ -103,7 +110,7 @@ export function simulation(boxes,bounds=null,level={}){
         if(on){c.setTranslation(p);c.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})}
       }
     },
-    ray,free,teleport,
+    ray,cameraSweep,free,teleport,
     // Small network corrections keep the current fall or jump.
     nudge(d){
       const p=body.translation(),q={x:p.x+d.x,y:p.y+d.y,z:p.z+d.z}

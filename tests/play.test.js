@@ -299,3 +299,37 @@ test('warning respects cover and range, hit bearing follows yaw, and expires aft
    assert.ok(!a.warning&&!a.wound)
  }
 })
+
+test('camera clears off-axis edges, follows origin shifts and forgets streamed-out walls',t=>{
+ const wall=[.48,1.7,10,.1,1,.18],s=simulation([wall],null,{streaming:true})
+ t.after(()=>s.dispose())
+ const eye=new T.PerspectiveCamera()
+ const follow=chase([],s.cameraSweep)
+ function draw(x){
+   eye.position.set(x,1.5,8)
+   assert.ok(follow(eye))
+   return eye.position.z
+ }
+ s.stream(new Set(),s.position())
+ const dir=new T.Vector3(.54,.31,3.1).normalize()
+ assert.equal(s.ray({x:0,y:1.5,z:8},dir,3.16),Infinity)
+ assert.ok(draw(0)<9.9,'near plane clips a corner the centre ray misses')
+ s.shift(256,0);wall[0]-=256
+ assert.ok(draw(-256)<9.9)
+ assert.ok(draw(0)>11)
+ wall.gone=true
+ s.stream(new Set(),s.position())
+ assert.ok(draw(-256)>11)
+})
+
+test('live camera falls back at a closed door and recovers on opening',t=>{
+ const s=simulation([],null,{doors:[{shape:[0,1.5,8.7,3,2,.12],open:false}]})
+ t.after(()=>s.dispose())
+ const follow=chase([],s.cameraSweep),eye=new T.PerspectiveCamera()
+ eye.position.set(0,1.5,8)
+ assert.equal(follow(eye),false)
+ assert.equal(eye.position.z,8)
+ assert.ok(s.interact())
+ assert.ok(follow(eye))
+ assert.ok(eye.position.z>11)
+})

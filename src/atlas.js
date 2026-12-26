@@ -111,8 +111,10 @@ export function navigation(site,sim,active,opened=()=>{}){
     c.setTransform(.25,0,0,.25,-left/4,-top/4);c.lineCap='round'
     const seen=new Set()
     for(let i=Math.floor(left/256);i<=Math.floor((left+2048)/256);i++)for(let j=Math.floor(top/256);j<=Math.floor((top+2048)/256);j++)
-      for(const s of r.roads(i,j))if(!seen.has(s)){
-        seen.add(s);c.strokeStyle=s.type<3?'#f9b76b':'#cdddda';c.lineWidth=s.type<3?14:s.type<5?9:5
+      for(const id of r.roadIds(i,j))if(!seen.has(id)){
+        seen.add(id)
+        const s=r.segment(id)
+        c.strokeStyle=s.type<3?'#f9b76b':'#cdddda';c.lineWidth=s.type<3?14:s.type<5?9:5
         c.beginPath();c.moveTo(s.a.x,s.a.z);c.lineTo(s.b.x,s.b.z);c.stroke()
       }
   }

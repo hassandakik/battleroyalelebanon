@@ -3,7 +3,9 @@
 import {fromBase64,unpack} from './unpack.js'
 import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
-import {places,plan,distance,widths} from './geo.js'
+import {restoreRoads} from './road-pack.js'
+import {roadIndex} from './road-index.js'
+import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
 import {scenery,paintwork,tree} from './scenery.js'
 import {prepare,showcase} from './stream.js'
@@ -44,28 +46,7 @@ export function decode(raw){
    if(!n&&(k||v)||n>mask.length-k)invalid()
    mask.fill(v,k,k+n);k+=n
  }
- const buckets=new Map(),ways=[]
- const validPoint=(x,z)=>x>=0&&z>=0&&x<=nx*cell&&z<=nz*cell
- let x=0,z=0
- for(let w=0;w<head.ways;w++){
-   const type=get(),n=get();x+=signed();z+=signed()
-   if(type>=widths.length||n<2||!validPoint(x,z))invalid()
-   let u=x,v=z
-   const way=[type,x,z]
-   for(let i=1;i<n;i++){
-     const a={x:u,z:v};u+=signed();v+=signed();way.push(u,v)
-     if(!validPoint(u,v))invalid()
-     const s={a,b:{x:u,z:v},type,width:widths[type],grade:0}
-     // A segment is listed under every chunk that it or its verge can touch.
-     for(let p=Math.floor((Math.min(a.x,u)-20)/size);p<=Math.floor((Math.max(a.x,u)+20)/size);p++)
-       for(let q=Math.floor((Math.min(a.z,v)-20)/size);q<=Math.floor((Math.max(a.z,v)+20)/size);q++){
-         const key=p*4096+q
-         if(!buckets.has(key))buckets.set(key,[])
-         buckets.get(key).push(s)
-       }
-   }
-   ways.push(way)
- }
+ const network=roadIndex(head,raw.length-at,get,signed,invalid)
  if(at!==raw.length)invalid()
  // Fine 32 m relief and the flat lot of each district join the wide grid smoothly.
  const spots=head.towns.map(([id,x,z])=>{
@@ -92,15 +73,15 @@ export function decode(raw){
    const i=Math.floor(x/cell),j=Math.floor(z/cell)
    return i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1||spots.some(t=>Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)
  }
- return {head,heights,ways,spots,height,inside,roads:(i,j)=>buckets.get(i*4096+j)||[]}
+ return Object.assign(network,{head,heights,spots,height,inside})
 }
 export async function fetchRegion(){
  const embedded=document.getElementById('region')
  const bytes=embedded?fromBase64(embedded.textContent.trim()):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
  embedded?.remove()
  // Some servers already unpack gzip in transit.
- if(bytes[0]!==31||bytes[1]!==139)return decode(bytes)
- return decode(new Uint8Array(await unpack(bytes)))
+ const raw=bytes[0]===31&&bytes[1]===139?new Uint8Array(await unpack(bytes)):bytes
+ return decode(restoreRoads(raw))
 }
 const indices=(()=>{
  const all=[]
@@ -120,9 +101,10 @@ export function country(data,start){
    // from its verge cannot affect the tree/house decision. Keep source
    // order for ties and do the exact segment test on the shortlist.
    const bins=Array.from({length:121},()=>[]),seen=new Set()
-   for(const p of [-1,0,1])for(const q of [-1,0,1])for(const s of data.roads(i+p,j+q)){
-     if(seen.has(s))continue
-     seen.add(s)
+   for(const p of [-1,0,1])for(const q of [-1,0,1])for(const id of data.roadIds(i+p,j+q)){
+     if(seen.has(id))continue
+     seen.add(id)
+     const s=data.segment(id)
      const {a,b,width}=s,r=34+width/2
      const u0=Math.max(0,Math.ceil((Math.min(a.x,b.x)-i*size-r-15)/23))
      const u1=Math.min(10,Math.floor((Math.max(a.x,b.x)-i*size+r-12)/23))
@@ -188,8 +170,8 @@ export function country(data,start){
      // Roads of the match area around the starting town.
      const list=new Set()
      for(let i=Math.floor((home.x-reach)/size);i<=Math.floor((home.x+reach)/size);i++)
-       for(let j=Math.floor((home.z-reach)/size);j<=Math.floor((home.z+reach)/size);j++)for(const s of data.roads(i,j))list.add(s)
-     return [...list].map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
+       for(let j=Math.floor((home.z-reach)/size);j<=Math.floor((home.z+reach)/size);j++)for(const id of data.roadIds(i,j))list.add(id)
+     return Array.from(list,data.segment).map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
    }}
  function town(t){
    const level=prepare(district(t.id,dusk),-1)
@@ -289,12 +271,30 @@ export function country(data,start){
      g.fillStyle=flecks
      g.fillRect(0,0,512,512)
      g.setTransform(2,0,0,2,-i*size*2,-j*size*2);g.lineCap='round'
-     const roads=data.roads(i,j)
-     for(let pass=0;pass<3;pass++)for(const s of roads){
-       if(pass===2&&s.type>4)continue
-       g.lineWidth=[s.width+2,s.width,.25][pass];g.strokeStyle=['#d5c6af',s.type===8?'#a69780':'#323639','#ffdd97'][pass]
-       g.setLineDash(pass===2?[3,4]:[]);g.beginPath();g.moveTo(s.a.x,s.a.z);g.lineTo(s.b.x,s.b.z);g.stroke()
+     const ids=data.roadIds(i,j),roads=Array.from(ids,data.segment)
+     // Lay every verge first so crossings stay open. Markings use the
+     // same texture and therefore add no scene meshes or draw calls.
+     for(let pass=0;pass<2;pass++)for(const {a,b,type,width} of roads){
+       g.lineWidth=pass?width:width+2
+       g.strokeStyle=pass?(type===8?'#a69780':'#353a3d'):'#d5c6af'
+       g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
      }
+     g.strokeStyle='#a39f92';g.lineWidth=.22
+     g.beginPath()
+     for(const {a,b,type,width} of roads)if(type<=2){
+       const x=b.x-a.x,z=b.z-a.z,k=(width/2-.65)/(Math.hypot(x,z)||1)
+       g.moveTo(a.x-z*k,a.z+x*k);g.lineTo(b.x-z*k,b.z+x*k)
+       g.moveTo(a.x+z*k,a.z-x*k);g.lineTo(b.x+z*k,b.z-x*k)
+     }
+     g.stroke()
+     g.lineCap='butt';g.lineWidth=.32;g.strokeStyle='#ffdd97';g.setLineDash([3,4])
+     for(let k=0;k<roads.length;k++){
+       const {a,b,type}=roads[k]
+       if(type>4)continue
+       g.lineDashOffset=data.dashOffset(ids[k])
+       g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+     }
+     g.lineDashOffset=0
      slot.map.needsUpdate=true
      return slot
    }

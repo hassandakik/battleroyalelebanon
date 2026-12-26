@@ -138,3 +138,28 @@ test('out-of-town doors retain one interaction point across re-centering and a r
  assert.equal(ray(),Infinity)
  assert.equal(door.mesh.visible,false)
 })
+
+test('major road markings retain their spacing across successive segments and shared tiles',()=>{
+ const seen=new Set()
+ let repeats=0,checked=0
+ for(let i=-1;i<=235;i++)for(let j=-1;j<=229;j++){
+   for(const id of data.roadIds(i,j)){
+     if(seen.has(id))repeats++
+     seen.add(id)
+   }
+ }
+ let id=0
+ for(const way of data.ways){
+   let length=0
+   for(let i=1;i+2<way.length;i+=2,id++){
+     assert.ok(seen.has(id))
+     if(way[0]<=4){
+       assert.ok(Math.abs(data.dashOffset(id)-length%7)<=1/64)
+       length+=Math.hypot(way[i+2]-way[i],way[i+3]-way[i+1])
+       checked++
+     }
+   }
+   id++
+ }
+ assert.ok(repeats>0&&checked>1000)
+})

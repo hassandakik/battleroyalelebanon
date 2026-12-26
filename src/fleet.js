@@ -104,8 +104,8 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    const pos=new T.Vector3(v.x,v.y+v.h+.52,v.z)
    const delta=new T.Vector3(0,1.18,v.l+3.6).applyQuaternion(view.quaternion)
    const length=delta.length()
-   const dist=sim.ray(pos,delta.normalize(),length)
-   view.position.copy(pos).addScaledVector(delta,Math.max(0,Math.min(length,dist-.24)))
+   const dist=sim.cameraSweep(pos,delta.normalize(),length+.08)
+   view.position.copy(pos).addScaledVector(delta,Math.max(0,Math.min(length,dist-.08)))
    view.lookAt(v.x-Math.sin(v.yaw)*3,v.y+v.h*.67,v.z-Math.cos(v.yaw)*3)
  }
  return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,

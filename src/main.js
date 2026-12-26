@@ -291,8 +291,9 @@ async function boot(){
     $('royale').textContent='Big battle · 40 players →'
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
-  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args))
+  avatar=actor(level.solids);scene.add(avatar.rig)
   sim=simulation(level.solids,level.bounds,level)
+  follow=chase([],sim.cameraSweep)
   if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
