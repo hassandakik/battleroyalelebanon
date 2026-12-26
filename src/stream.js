@@ -1,3 +1,4 @@
+import {carriageway} from './road.js'
 import * as T from 'three/webgpu'
 import strip from './corridor.json' with {type:'json'}
 import {plan,places,roads,distance} from './geo.js'
@@ -86,7 +87,10 @@ function corridor(level,path){
   path.map=cv
   const map=new T.CanvasTexture(cv)
   map.colorSpace=T.SRGBColorSpace
-  const material=new T.MeshStandardMaterial({map})
+  map.anisotropy=4
+  const material=new T.MeshStandardNodeMaterial({map})
+  carriageway(material,0,level.roof.dusk)
+  level.roof.routeMats=[material,west.roof.mat]
   for(const t of path.tiles){
     t.material=material
     level.tiles.push(t)

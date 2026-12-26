@@ -93,3 +93,16 @@ test('big matches finish around every town with vehicles, loot and one winner',(
    assert.ok(m.state.winner>=0,placeOf(100+i).name);assert.ok(m.state.t>20*120)
  }
 })
+
+test('incomplete terrain, mask and road data fail instead of hanging or silently filling gaps',()=>{
+ const raw=gunzipSync(readFileSync('public/south.bin'))
+ const begin=4+raw.readUInt32LE(0)
+ for(const n of [0,3,begin-1,begin+8,raw.length-1])assert.throws(()=>decode(raw.subarray(0,n)),/Invalid South/)
+ const partial=Buffer.from(raw)
+ let at=begin
+ for(let i=0;i<data.heights.length;i++)while(partial[at++]>=128){}
+ assert.throws(()=>decode(partial.subarray(0,at)),/Invalid South/)
+ partial.fill(0,at,at+2)
+ assert.throws(()=>decode(partial),/Invalid South/)
+ assert.throws(()=>decode(Buffer.concat([raw,Buffer.of(0)])),/Invalid South/)
+})

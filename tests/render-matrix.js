@@ -16,7 +16,8 @@ try{
  page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile|destroyed texture|invalid_operation|deleted object/i.test(m.text()))errors.push(m.text())})
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
- const area=process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
+ const road=process.argv.includes('--road')
+ const area=road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -26,7 +27,75 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(process.argv.includes('--streets')){
+ if(road){
+   async function drive(o,label){
+     const frame=await page.evaluate(o=>window.drive(o),o)
+     assert.ok(frame.tiles===frame.count&&frame.tiles<=24)
+     const shot=await page.screenshot({path:out+'/road'+label+'.png'})
+     return {frame,shot}
+   }
+   async function profile(shot){
+     return page.evaluate(async png=>{
+       const image=new Image()
+       image.src='data:image/png;base64,'+png
+       await image.decode()
+       const cv=document.createElement('canvas')
+       cv.width=480;cv.height=300
+       const ctx=cv.getContext('2d')
+       ctx.drawImage(image,0,0)
+       const {data}=ctx.getImageData(180,160,120,120)
+       let peak=0,width=0,rows=0,mean=0
+       for(let y=0;y<120;y++){
+         let n=0,prev
+         for(let x=0;x<120;x++){
+           const at=(y*120+x)*4,amber=data[at]-data[at+2]
+           if(x)peak=Math.max(peak,Math.abs(amber-prev))
+           prev=amber
+           if(amber>90)n++
+           if(x===60&&amber>90)rows++
+           if(x>=35&&x<85&&y>=20&&y<110)mean+=(data[at]+data[at+1]+data[at+2])/(90*50*3)
+         }
+         width=Math.max(n,width)
+       }
+       return {peak,width,rows,mean}
+     },shot.toString('base64'))
+   }
+   const profiles=[]
+   for(const metres of [236,1050,1917]){
+     const {frame,shot}=await drive({metres},metres)
+     const {peak,width,rows}=await profile(shot)
+     console.log(metres,{peak,width,rows,calls:frame.calls,triangles:frame.triangles})
+     assert.ok(frame.calls<=50&&frame.triangles<38000)
+     profiles.push({peak,width,rows})
+   }
+   for(const {peak,width,rows} of profiles)assert.ok(peak>=120&&width<=18&&rows>=40&&rows<=90,'blurred or missing center line')
+   let prior=null,maxStep=0
+   for(let i=0;i<9;i++){
+     const {shot}=await drive({metres:1050+i*.1},'Motion'+i)
+     const {mean}=await profile(shot)
+     if(prior!==null)maxStep=Math.max(maxStep,Math.abs(mean-prior))
+     prior=mean
+   }
+   console.log({maxStep})
+   assert.ok(maxStep>0&&maxStep<2)
+   // Move across the first join as the sun sets. Check uniform continuity
+   // and a paused frame on a shadow-casting preset.
+   let dusk=0,peak=0
+   for(let i=0;i<=32;i++){
+     const o={metres:240+i,tier:'High',period:i?'Cycle':'Sunset',dt:i ? .5 : 0}
+     const {frame,shot}=await drive(o,'Dusk'+i)
+     assert.ok(frame.dusk>=dusk)
+     peak=Math.max(peak,frame.dusk-dusk)
+     dusk=frame.dusk
+     if(i===16){
+       const paused=await drive({...o,dt:0},'Paused')
+       assert.ok(shot.equals(paused.shot))
+     }
+   }
+   console.log({dusk,peak})
+   assert.ok(dusk===1&&peak<.065)
+   assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--streets')){
    const mismatches=[],samples=[]
    for(const [label,f,shop] of [['shop',0,true],['east',0,false],['link',.5,false],['west',1,false]]){
      const shot=async(period,tier='Low',suffix='')=>{

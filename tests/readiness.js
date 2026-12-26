@@ -19,3 +19,4 @@ for(const [,mark,id] of rows){
 }
 console.log(verified+' of 30 phases have documented production verification')
 if(process.argv.includes('--release'))assert.equal(verified,30,'Release is blocked')
+if(process.argv.includes('--release'))await import('./production-package.js')

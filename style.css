@@ -186,3 +186,24 @@ body.district .arena{display:none!important}
 #hud.danger{box-shadow:inset 0 0 64px #df3218ac}
 @media(max-width:620px),(max-height:470px){#matchStatus{font-size:11px;padding:4px 7px;max-width:calc(95% - 80px - 64px);white-space:pre-line}}
 #royaleOptions{margin:6px 0 12px}
+
+#hud.watching #mobile,#hud.watching #mark{display:none}
+#hud #watchNext{bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:auto;min-height:46px;white-space:nowrap;background:#123a40;color:#a3f4dc;border:1px solid #59cabc}
+
+/* Reserve space for the district squad panel and map credit. */
+#hud.fight{--edge:max(5%,env(safe-area-inset-right));--top:max(4%,env(safe-area-inset-top))}
+#hud.fight #pause,#hud.fight #mark{padding:8px;margin:0;min-height:46px}
+#hud.fight #mark{right:calc(var(--edge) + 54px);width:74px;text-align:center;font-size:13px;white-space:nowrap}
+#hud.fight #matchStatus{right:calc(var(--edge) + 134px);max-width:max-content;white-space:pre-line}
+#hud.fight:not(:has(#actions:not([hidden]))) #vitals{bottom:max(24px,env(safe-area-inset-bottom))}
+@media(max-height:470px){
+ #hud.fight:has(#actions:not([hidden])) #vitals{top:auto;bottom:54px;padding:3px 6px}
+ #hud.fight #message{top:calc(var(--top) + 94px)}
+}
+@media(max-width:470px){
+ #hud.fight #matchStatus{right:calc(var(--edge) + 54px);line-height:1.32}
+ #hud.fight #mark{top:calc(var(--top) + 52px);right:var(--edge);width:46px;font-size:0}
+ #hud.fight #mark::before{content:'Ping';font-size:13px}
+ #hud.fight:has(#actions:not([hidden])) #vitals{top:calc(var(--top) + 101px);bottom:auto}
+ #hud.fight #message{top:calc(var(--top) + 149px)}
+}

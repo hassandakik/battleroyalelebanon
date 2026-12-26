@@ -90,12 +90,13 @@ function configure(){
   $('info').textContent=[backend,tier,touch()?'Touch':'Keyboard + mouse'].join('  /  ')
   resize()
 }
-function marks(){
-  const fight=game.fight(),list=fight?fight.mates().map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
+function marks(mate){
+  const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
 }
 function render(dt=0,speed=0){
+  let position,yaw
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
@@ -104,7 +105,7 @@ function render(dt=0,speed=0){
     else input.orient(camera)
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
-    navigate?.(p,camera.rotation.y,game.fight()?.state.zone,marks())
+    position=p;yaw=camera.rotation.y
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.y=camera.rotation.y
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
@@ -121,7 +122,8 @@ function render(dt=0,speed=0){
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
   online?.draw()
-  game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
+  const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
+  if(navigate&&position)navigate(mate?.view||position,yaw,game.fight()?.state.zone,marks(mate),!!mate)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
   renderer.render(scene,camera)
@@ -267,6 +269,10 @@ function fail(error){
   $('start').disabled=false;$('start').textContent='Reload'
   $('start').onclick=()=>location.reload()
   reportFailure(error,loader==='graphics')
+  if(loader==='map'){
+    $('info').textContent='South Lebanon map unavailable. Reload or return to rooftop training.'
+    $('course').hidden=false
+  }
 }
 async function boot(){
   loader='course'
@@ -275,7 +281,10 @@ async function boot(){
   let level
   if(area>=connected){
     $('start').textContent='Unpacking South Lebanon…'
-    const data=await fetchRegion();provide(data);level=country(data,area-connected)
+    loader='map'
+    const data=await fetchRegion()
+    loader='course'
+    provide(data);level=country(data,area-connected)
     $('royale').textContent='Big battle · 40 players →'
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene

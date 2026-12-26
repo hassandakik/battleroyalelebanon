@@ -154,6 +154,13 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    if(!watched||watched.hp<=0)watched=state.players.find(q=>q.team===p.team&&q.hp>0)||null
    return watched
  }
+ // Online visibility is computed by the server around the first survivor.
+ function nextMate(){
+   const current=spectate()
+   if(!current||link)return
+   const living=state.players.filter(p=>p.team===current.team&&p.hp>0)
+   watched=living[(living.indexOf(current)+1)%living.length]
+ }
  function draw(dt,show,avatar){
    root.visible=show
    if(!show||!state.players.length)return
@@ -219,6 +226,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      if(gun.visible){hand.getWorldPosition(gun.position);gun.position.y+=.05;gun.rotation.y=q.yaw+Math.PI}
    }
    hud(at,mate,self)
+   return mate
  }
  function hud(at,mate,self){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
@@ -232,7 +240,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  $('matchStatus').hidden=false;$('hud').classList.add('fight')
  return {
-   get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,link,
+   get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    result(){
      const self=me(),place=self&&state.places[self.team]

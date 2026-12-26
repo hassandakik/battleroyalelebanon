@@ -11,13 +11,15 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 - `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds a standalone HTML file with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
 
+Run `node tests/production-package.js` after building to apply the original size limits to both offline pages. South currently exceeds both limits. If the South map is damaged, choose **Rooftop training** to return to the companion training page.
+
 ## District battle
 
 Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last squad standing wins. Matches take up to five minutes and work offline. Pick the squad size and bot skill before starting.
 
 - Steer the drop with the movement keys or stick. Space or Jump opens the parachute early.
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
-- Squads hold up to four. Bot squad mates land with you, follow you and take free seats when you stop a vehicle beside them. Mint markers show them through walls and on the map. After elimination you watch a living squad mate until the squad is out.
+- Squads hold up to four. Bot squad mates land with you, follow you and take free seats when you stop a vehicle beside them. Mint markers show them through walls and on the map. After elimination the camera and radar follow a living squad mate. In offline squads, press **Y** or tap **Next teammate** to cycle between survivors. Online, the server chooses the survivor whose surroundings are visible.
 - Bots drive to distant destinations and search the furnished building, including the apartment and roof.
 - Stay inside the blue ring. The white circle on the map is the next one. Ring damage ignores armor and grows with each stage. The last ring closes completely.
 - Finished matches add to the level and record in this browser: matches, wins, best eliminations and best place. Leaving a match early saves nothing. Resetting the practice record also resets this one.

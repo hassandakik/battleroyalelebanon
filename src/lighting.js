@@ -60,6 +60,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     sun.shadow.intensity=!shadows||tier==='Low'?0:.84
     roof.mat.aoMapIntensity=occlude?1:0
     roof.mat.roughness=1-.75*wet
+    if(roof.routeMats)for(const mat of roof.routeMats)mat.roughness=roof.mat.roughness
     roof.wet.value=wet
     return s
   }

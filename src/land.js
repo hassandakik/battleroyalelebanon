@@ -1,3 +1,4 @@
+import {carriageway} from './road.js'
 import * as T from 'three/webgpu'
 import {uv,vec2,vec3} from 'three/tsl'
 const size=512
@@ -83,6 +84,7 @@ export function land(scene,site,geometry,dusk){
   const offset=vec2(local.x.abs().sub(5.65),local.y.sub(7))
   const falloff=offset.dot(offset).div(21).oneMinus().clamp()
   mat.emissiveNode=vec3(.29,.14,.036).mul(falloff.mul(falloff)).mul(dusk)
+  if(site.link)carriageway(mat,site.link,dusk)
   for(const entry of geometry){
     const {vertices,indices,uv}=entry
     const mesh=new T.BufferGeometry()

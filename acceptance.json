@@ -1,11 +1,11 @@
 {
   "01": {
-    "state": "verified",
-    "build": "9ac741396c35df0f",
+    "state": "implemented",
+    "build": "c2fd4bd0fe9a4966",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
-      "Bundle checks passed",
+      "Both standalone pages within the production budget",
       "Dependency checks passed"
     ]
   },
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "9ac741396c35df0f",
+    "build": "c2fd4bd0fe9a4966",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",

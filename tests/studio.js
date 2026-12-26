@@ -47,6 +47,16 @@ export async function inspect(gpu,area=-1,antialias=true){
      }
      return {bytes,expanded,faces,chunks,drawCalls,triangles,count,tiles:sim.counts().tiles,textures:frame.textures}
    }
+   window.drive=({metres,period='Noon',dt=0,tier='Low',weather='Clear'})=>{
+     const [dx,,dz]=site.route.offset
+     const center=d=>36+dz*T.MathUtils.clamp((d-256)/(-dx-512),0,1)
+     const z=center(metres),h=site.route.ground(-metres,z)
+     const count=update({x:-metres,z},tier)
+     const eye=[-metres,h+2,z],target=[-metres-20,h+.25,center(metres+20)]
+     const frame=window.inspectFrame({eye,target,period,weather,tier,dt})
+     return {...frame,count,tiles:sim.counts().tiles,dusk:roof.dusk.value,
+       calls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles}
+   }
    window.visit=f=>{
      const [x,,z]=site.route.offset
      const h=site.route.ground(x*f,z*f+36)

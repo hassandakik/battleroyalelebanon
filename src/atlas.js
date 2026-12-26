@@ -138,8 +138,8 @@ export function navigation(site,sim,active,opened=()=>{}){
     g.save();g.translate(128,128);g.rotate(-yaw);g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
     g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke();g.restore()
   }
-  return (p,yaw,zone,marks=[])=>{
-    const d=sim.nearby(),state=d?(d.open?'Close':'Open'):''
+  return (p,yaw,zone,marks=[],watching=false)=>{
+    const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
     if(state!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=state+' · E';previous=state
     }

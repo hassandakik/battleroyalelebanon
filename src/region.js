@@ -13,23 +13,47 @@ export const placeOf=area=>area>=connected?places[towns[area-connected]]:places[
 export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=connected&&area<connected+towns.length)
 const size=256,edge=256,feather=170
 export function decode(raw){
+ const invalid=()=>{throw Error('Invalid South Lebanon map')}
+ if(raw.byteLength<4)invalid()
  const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),length=view.getUint32(0,true)
+ if(length>raw.byteLength-4)invalid()
  const head=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+length))),{nx,nz,cell}=head
  let at=4+length
- const get=()=>{let n=0,k=0,b;do{b=raw[at++];n+=(b&127)*2**k;k+=7}while(b>127);return n}
+ if(head.version!==1||![nx,nz,cell,head.ways].every(Number.isSafeInteger)||
+    nx<2||nz<2||cell<=0||nx*nz>raw.length-at||head.ways<0||
+    !Array.isArray(head.towns)||head.towns.length!==towns.length||
+    head.towns.some(([id,x,z],i)=>id!==towns[i]||!Number.isFinite(x)||!Number.isFinite(z)))invalid()
+ // A short read must never turn into a zero-length coastline run.
+ const get=()=>{
+   let n=0
+   for(let k=0;k<35;k+=7){
+     if(at>=raw.length)invalid()
+     const b=raw[at++]
+     n+=(b&127)*2**k
+     if(b<128)return n
+   }
+   invalid()
+ }
  const signed=()=>{const n=get();return n%2?-(n+1)/2:n/2}
  const heights=new Int16Array(nx*nz),mask=new Uint8Array(nx*nz)
  for(let j=0,k=0;j<nz;j++)for(let i=0;i<nx;i++,k++)
    heights[k]=signed()+(i&&j?heights[k-1]+heights[k-nx]-heights[k-nx-1]:i?heights[k-1]:j?heights[k-nx]:0)
- for(let k=0,v=0;k<nx*nz;v^=1){const n=get();mask.fill(v,k,k+n);k+=n}
+ for(let k=0,v=0;k<mask.length;v^=1){
+   const n=get()
+   if(!n&&(k||v)||n>mask.length-k)invalid()
+   mask.fill(v,k,k+n);k+=n
+ }
  const buckets=new Map(),ways=[]
+ const validPoint=(x,z)=>x>=0&&z>=0&&x<=nx*cell&&z<=nz*cell
  let x=0,z=0
  for(let w=0;w<head.ways;w++){
    const type=get(),n=get();x+=signed();z+=signed()
+   if(type>=widths.length||n<2||!validPoint(x,z))invalid()
    let u=x,v=z
    const way=[type,x,z]
    for(let i=1;i<n;i++){
      const a={x:u,z:v};u+=signed();v+=signed();way.push(u,v)
+     if(!validPoint(u,v))invalid()
      const s={a,b:{x:u,z:v},type,width:widths[type],grade:0}
      // A segment is listed under every chunk that it or its verge can touch.
      for(let p=Math.floor((Math.min(a.x,u)-20)/size);p<=Math.floor((Math.max(a.x,u)+20)/size);p++)
@@ -41,6 +65,7 @@ export function decode(raw){
    }
    ways.push(way)
  }
+ if(at!==raw.length)invalid()
  // Fine 32 m relief and the flat lot of each district join the wide grid smoothly.
  const spots=head.towns.map(([id,x,z])=>{
    const site=plan(places[id])

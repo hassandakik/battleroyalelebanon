@@ -99,7 +99,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
    b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
    $('slots').append(b);slots.push({b,name,item})
  }
+ const next=$('watchNext')
+ next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
+   if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    if(pack.open&&e.code==='Escape'){
      e.preventDefault();setPack(false);return
    }
@@ -190,13 +193,19 @@ export function actions(level,sim,input,camera,active,touch,quality){
    draw(show,third,dt=0,avatar=null){
      // Quality can change while paused, when no tick runs.
      if(stream&&drawn!==quality()){const mate=fight?.spectate();stream(mate?mate.view||mate:sim.position())}
-     fight?.draw(dt,show,avatar)
+     const mate=fight?.draw(dt,show,avatar)
+     $('hud').classList.toggle('watching',!!mate)
+     next.hidden=!mate||!!fight.link||fight.mates().length<2
      const v=driving(),s=combat.state
-     const fov=show&&s.aim&&!v?35:70
+     const fov=show&&!mate&&s.aim&&!v?35:70
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
-     $('playUI').hidden=!show
+     $('playUI').hidden=!show||!!mate
      combat.render(camera,third,show&&!v)
      if(!show)return
+     if(mate){
+       $('reticle').hidden=true
+       return mate
+     }
      for(let i=0;i<bearings.length;i++){
        const arrow=bearings[i],t=combat.targets[i]
        const visible=!v&&$('pack').hidden&&(t.warning||t.wound>0)
