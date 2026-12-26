@@ -18,7 +18,7 @@ try{
  const download=page.waitForEvent('download')
  await page.click('#source')
  const data=JSON.parse(await readFile(await (await download).path(),'utf8'))
- assert.equal(data.places.length,17)
+ assert.equal(data.places.length,27)
  await page.click('#travel')
  await page.waitForURL(/area=0/)
  await page.waitForSelector('#start:enabled')

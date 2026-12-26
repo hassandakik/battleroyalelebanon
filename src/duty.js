@@ -1,0 +1,48 @@
+// Snapshot format shared by the room server and the browser.
+const cm=n=>Math.round(n*100),far=240
+export function snapshot(state,viewer,extra,lootVersion){
+ const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me,z=state.zone
+ const row=p=>{
+   const mate=p.team===me.team
+   // Distant rivals stay hidden, so a modified client cannot map the whole match.
+   const known=mate||p.hp<=0||Math.hypot(p.x-eyes.x,p.z-eyes.z)<far
+   if(!known)return [p.id,p.team,-1,p.kills]
+   const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)
+   const shot=p.shot&&state.t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
+   return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),mate?p.hp:0,shot]
+ }
+ return {t:state.t,alive:state.alive,teams:state.teams,winner:state.winner,place:state.places[me.team]??null,events:state.events,
+   zone:{x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to},
+   players:state.players.map(row),
+   vehicles:state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew]),
+   doors:state.doors.map(d=>+!!d.open),lootVersion:state.lootVersion,
+   loot:lootVersion===state.lootVersion?undefined:state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
+}
+export function blankState(){
+ return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
+}
+// Merge into one long-lived state so view objects survive between snapshots.
+export function restore(state,s,id){
+ state.t=s.t;state.alive=s.alive;state.teams=s.teams;state.winner=s.winner;state.events=s.events
+ Object.assign(state.zone,s.zone,{until:s.zone.until??Infinity})
+ for(const [n,row] of s.players.entries()){
+   const [who,team,bits,kills,x,y,z,yaw,speed,hp,shot]=row
+   const p=state.players[n]??={id:who,n,x:0,y:-1000,z:0}
+   Object.assign(p,{id:who,team,kills})
+   if(bits<0){Object.assign(p,{hidden:true,hp:1,shot:null});continue}
+   if(p.hidden){p.hidden=false;delete p.view}
+   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),
+     x:x/100,y:y/100,z:z/100,yaw:yaw/100,speed:speed/100})
+   if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3]}
+   else if(!shot)p.shot=null
+ }
+ state.doors=s.doors
+ state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew}))
+ const me=state.players.find(p=>p.id===id)
+ if(s.place)state.places[me.team]=s.place
+ if(s.loot){
+   const old=new Map(state.loot.map(c=>[c.id,c]))
+   state.loot=s.loot.map(([key,x,y,z])=>old.get(key)||{id:key,x:x/100,y:y/100,z:z/100,stock:{ammo:1}})
+   state.lootVersion=s.lootVersion
+ }
+}

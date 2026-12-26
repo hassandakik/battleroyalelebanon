@@ -2,6 +2,7 @@
 // player's database. Refuse to run the test against any other local process.
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {request as raw} from 'node:http'
 import {mkdtempSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -45,7 +46,22 @@ try{
  const host=local(0,undefined,database)
  await once(host,'listening')
  const res=await fetch('http://127.0.0.1:'+host.address().port+'/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'profile',key:first.key})})
+ // Both pages are served with rooms enabled. Nothing else is.
+ const root='http://127.0.0.1:'+host.address().port
+ for(const path of ['/','/Lebanon-South.html?area=102']){
+   const page=await fetch(root+path);assert.equal(page.status,200);assert.ok((await page.text()).includes('name="rooms" content="on"'))
+ }
+ for(const path of ['/south.bin','/../package.json','/constructor'])assert.equal((await fetch(root+path)).status,404)
  host.close();host.closeAllConnections()
+ // A public address must be https, and outside binding needs one.
+ assert.throws(()=>local(0,undefined,':memory:',{bind:'0.0.0.0'}),/BRL_ORIGIN/)
+ assert.throws(()=>local(0,undefined,':memory:',{origin:'http://play.example'}),/https/)
+ const open=local(0,undefined,':memory:',{origin:'https://play.example'});await once(open,'listening')
+ const ask=headers=>new Promise((resolve,reject)=>raw({port:open.address().port,host:'127.0.0.1',path:'/match',method:'POST',headers:{'Content-Type':'application/json',...headers}},r=>{r.resume();resolve(r.statusCode)}).on('error',reject).end('{"op":"hello"}'))
+ assert.equal(await ask({Host:'play.example',Origin:'https://play.example'}),200)
+ assert.equal(await ask({Host:'play.example',Origin:'https://other.example'}),403)
+ assert.equal(await ask({Host:'other.example'}),403)
+ open.close();open.closeAllConnections()
  assert.equal(res.status,400)
  console.log('Real process restart, durable profile login, replay, expired session, origin and UTF-8 body limits passed')
 }finally{rmSync(dir,{recursive:true})}

@@ -10,6 +10,18 @@ For the two Downtown anchors, extract named multipolygons from the same PBF with
 
 Ways are arrays of OSM way ID, class, grade, then alternating east and south offsets in decimetres. Class order follows tools/districts.py. Link roads share their parent class. The grade field separates tagged bridges and tunnels from surface graph nodes. Only surface and bridge strokes appear on the playable ground. Tunnels appear dashed on the atlas. The graph represents undirected local adjacency, not turn restrictions or a driving network. Centerlines remain at source coordinates apart from decimetre rounding. Stroke widths are illustrative. Bridges have no elevated driving deck. Exterior blocks are generated around the roads, not imported building footprints.
 
+### South Lebanon towns
+
+Nabatieh, Jezzine, Marjayoun, Khiam, Bint Jbeil, Tibnine, Naqoura, Hasbaya, Qana and Sarafand use the [Overture Maps](https://overturemaps.org/) transportation release 2026-12-16.0, whose road segments come from OpenStreetMap under the same ODbL 1.0 licence. OSM way IDs are retained. Overture splits ways at junctions, so one ID can appear in several strokes. Bridges and tunnels count when they cover over half of a segment.
+
+Run `python3 tools/fetch-roads.py /path/to/inputs` then `python3 tools/south.py /path/to/inputs` with pyarrow and N33E035.hgt.gz from the table below. The first saves every road in Lebanon, 389,069 segments. The second leaves the first 17 districts unchanged and appends the towns. It rebuilds Sidon as a control. All of its road points and heights match the original extract. Town positions and names come from Overture divisions, then move up to 1.2 km to the densest streets.
+
+### Connected South Lebanon
+
+public/south.bin holds the connected map. Roads come from the same Overture release, without tunnels, clipped to Lebanon's land outline from Overture divisions (OpenStreetMap, ODbL 1.0). Strokes are simplified to within 1.6 m for main roads and 2.6 m for smaller ones, then rounded to a metre. OSM way IDs are not retained in this file. Heights average the elevation tile below around each point of a 96 m grid. Coordinates are metres east and south of 33.61° N, 35.085° E at a fixed scale for 33.35° N. **Save map data** on that map exports everything as JSON.
+
+Run `python3 tools/fetch-border.py /path/to/inputs`, then `python3 tools/region.py /path/to/inputs` with pyarrow, pillow, the roads from tools/fetch-roads.py and N33E035.hgt.gz.
+
 ## Elevation
 
 [Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) via AWS Open Data. SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. See [Tilezen credits and data terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Download Skadi HGT gzip files under https://s3.amazonaws.com/elevation-tiles-prod/skadi/ using the first three characters for the folder. Original compressed SHA-256 values follow.
@@ -25,7 +37,7 @@ Run `sh tools/prepare-roads.sh /path/to/inputs` in the repository with a fresh i
 
 Each patch stores 19 × 19 terrain samples at 32 m spacing, north to south, west to east. Geographic conversion uses local equirectangular offsets. Negative bathymetry along the coast is clamped to sea level. The sea reference checks that conversion. The independent [Qurnat as Sawda reference](https://mapcarta.com/12881882) is 3,088 m. The sample at 34.30128, 36.11513 is 3,080 m. The summit is a control outside the playable patches.
 
-Mesh generation smooths local height spikes, interpolates to a 4 m grid and levels the spawn lot, feathering the pad over 45 m. Each district has 16 tiles covering 512 × 512 m. Walkable bounds are 444 × 444 m around the selected lot. The districts are not a continuous national model. Downtown and Hamra are connected. The other selections load individually. Only the featured building in each district has a full playable interior. Other buildings are scenery with solid exterior colliders.
+Mesh generation smooths local height spikes, interpolates to a 4 m grid and levels the spawn lot, feathering the pad over 45 m. Each district has 16 tiles covering 512 × 512 m. Walkable bounds are 444 × 444 m around the selected lot. The districts are not a continuous national model. Downtown and Hamra are connected. The other selections load individually, including all southern towns. Only the featured building in each district has a full playable interior. Other buildings are scenery with solid exterior colliders.
 
 ## Beirut practice route
 

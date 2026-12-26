@@ -1,0 +1,47 @@
+// One 60 Hz tick of a person's movement. The browser and the room server run
+// the same functions on the same commands, so both reach the same position.
+import {windowAt} from './stream.js'
+export const drop={height:165,open:45}
+// Start over land inside the match area, facing the first circle's center.
+export function approach(level,angle){
+ const r=130*Math.min(3,level.scale||1)
+ for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
+ return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
+}
+export function walk(sim,{a,b,run,yaw,jump}){
+ const speed=(run?8:4.5)/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
+ sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
+}
+// flags.chute stays open once pulled. Returns true on touchdown.
+export function glide(sim,ground,limit,inside,{a,b,yaw,jump},flags){
+ const p=sim.position(),chute=flags.chute
+ const speed=(chute?9:15)/60/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
+ const bound=v=>Math.max(-limit,Math.min(limit,v))
+ const next={x:bound(p.x+(a*c+b*s)*speed),y:p.y-(chute?7:25)/60,z:bound(p.z+(b*c-a*s)*speed)}
+ if(inside&&!inside(next.x,next.z)||!sim.free({...next,y:p.y})){next.x=p.x;next.z=p.z}
+ const reach=sim.ray({x:next.x,y:p.y,z:next.z},{x:0,y:-1,z:0},400)
+ const floor=Number.isFinite(reach)?p.y-reach:ground(next.x,next.z)
+ if(jump||p.y-floor<drop.open)flags.chute=true
+ if(next.y-.9<=floor){sim.teleport({x:next.x,y:floor+.9,z:next.z});return true}
+ // A ledge can catch the capsule where the center ray misses it.
+ if(!sim.free(next))return true
+ sim.teleport(next)
+ return false
+}
+// Keep nearby terrain and walls solid without any drawing.
+export function residency(level,sim){
+ let x=Infinity,z=Infinity
+ return p=>{
+   if(Math.hypot(x-p.x,z-p.z)<9)return
+   x=p.x;z=p.z
+   sim.stream(new Set(windowAt(level.tiles,p)),p)
+ }
+}
+// Nearest case within reach and not behind a wall.
+export function reachable(sim,crates){
+ const p=sim.position()
+ return crates.find(c=>{
+   const x=c.x-p.x,y=c.y+.33-p.y,z=c.z-p.z,d=Math.hypot(x,y,z)
+   return d<2.55&&d<=sim.ray(p,{x:x/d,y:y/d,z:z/d},2.55)+.01
+ })
+}

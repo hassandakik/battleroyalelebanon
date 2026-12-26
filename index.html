@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="build" content="__BUILD__">
+<meta name="build" content="__BUILD__"><meta name="rooms" content="off">
 <title>Lebanon • Battle Royale</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
 </head><body>
@@ -12,11 +12,17 @@
 <div class="tag">BATTLE ROYALE</div><h1>LEBANON</h1>
 <h2><b id="destination">Beirut rooftops</b> <span id="arabic" lang="ar">بيروت</span></h2>
 <p id="hint">Solo range · F to collect supplies · J or click to fire</p>
+<button id="royale" class="primary" hidden disabled>District battle · 20 players →</button>
+<button id="online" hidden>Play online · squads and rooms</button>
+<p id="districtRecord" hidden></p>
+<div id="royaleOptions" hidden><label>Squad size<select id="royaleSquad"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></label>
+<label>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label></div>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="battle" disabled>Rooftop battle · Bots & rooms</button>
 <button id="fallback" hidden>Try WebGL 2</button>
 <p id="summary" hidden></p>
 <button id="export" hidden>Save performance report</button>
+<button id="south" hidden>South Lebanon · one connected map →</button>
 <button id="explore" disabled>Lebanon districts →</button>
 <button id="course" hidden>Rooftop training</button>
 <button id="open">Settings &amp; controls</button>
@@ -25,18 +31,18 @@
 <button id="exit" hidden>Return to menu</button>
 </section>
 <section id="lobby" hidden>
-<div class="tag">BEIRUT / ROOFTOPS</div>
+<div class="tag arena">BEIRUT / ROOFTOPS</div>
 <h2 id="headline">Last squad standing</h2>
-<p id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click or touch the roof to aim and fire. Press R or tap Reload. Space opens the chute early. Stay inside the blue ring.</p>
-<label>Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
-<label>Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label>Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p id="coachStatus"></p>
+<p class="arena" id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click or touch the roof to aim and fire. Press R or tap Reload. Space opens the chute early. Stay inside the blue ring.</p>
+<label class="arena">Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
+<label class="arena">Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label class="arena">Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p class="arena" id="coachStatus"></p>
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
 <div id="createOptions">
-<label>Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option></select></label>
-<label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option></select></label>
+<label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option class="arena">5</option></select></label>
 <label>Bot skill<select id="skill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
-<button id="solo" class="primary">Drop with bots →</button>
-<div id="practiceCard">
+<button id="solo" class="primary arena">Drop with bots →</button>
+<div id="practiceCard" class="arena">
 <div><b id="level">Level 1</b><small id="experience"></small></div>
 <progress id="practiceBar" max="200" value="0" aria-label="Practice level progress"></progress>
 <div id="practiceStats"></div>
@@ -72,7 +78,7 @@
 <button id="leaveRoom">Leave room</button>
 </div>
 <p id="roomError" role="status"></p>
-<button id="backBattle">Back to training</button>
+<button id="backBattle">Back</button>
 </section>
 <section id="atlas" hidden>
 <div class="tag">DISTRICT SELECT</div>
@@ -118,6 +124,7 @@
 <div id="hud" hidden>
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up"></canvas>
 <output id="address" hidden></output>
+<div id="matchStatus" hidden role="status"></div>
 <button id="use" hidden>Open</button>
 <div id="playUI" hidden>
 <div id="vitals"><strong id="rounds"></strong><small id="health"></small></div>
@@ -141,6 +148,7 @@
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
 <button data-do="view">View</button><button data-do="ride" id="ride">Ride</button></div></dialog>
 </div>
+<button id="mark" hidden>Ping · P</button>
 <div id="reticle">+</div><button id="pause" aria-label="Pause">Ⅱ</button>
 <output id="metrics" hidden></output>
 <div id="testStatus" hidden role="status"></div>

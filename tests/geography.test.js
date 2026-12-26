@@ -5,8 +5,8 @@ import {district} from '../src/district.js'
 import {ready,simulation} from '../src/physics.js'
 await ready
 test('geographic anchors and height controls',()=>{
- assert.equal(places.length,17)
- assert.equal(new Set(places.map(p=>p.name)).size,17)
+ assert.equal(places.length,27)
+ assert.equal(new Set(places.map(p=>p.name)).size,27)
  assert.ok(Math.abs(checks[0][2]-3088)<=35)
  assert.equal(checks[1][2],0)
  for(const p of places){

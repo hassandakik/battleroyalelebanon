@@ -21,8 +21,14 @@ assert.ok(html.includes('Apache License')&&html.includes('The MIT License'))
 assert.ok(Buffer.byteLength(html)<3.5*1024**2)
 assert.ok(gzipSync(html).length<1.2*1024**2)
 const hash=createHash('sha256')
-for(const file of ['index.html','style.css','package-lock.json','preview.js','vite.config.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['index.html','style.css','package-lock.json','preview.js','vite.config.js','public/south.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
 console.log({build,bytes:Buffer.byteLength(html),gzip:gzipSync(html).length})
+// The connected map is the same game with its data inside.
+const south=read('dist/Lebanon-South.html'),data=south.match(/<script type="text\/plain" id="region">([^<]+)</)?.[1]
+assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
+assert.ok(Buffer.from(data,'base64').equals(readFileSync('public/south.bin')))
+assert.ok(Buffer.byteLength(south)<5*1024**2)
+console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})

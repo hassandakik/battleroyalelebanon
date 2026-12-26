@@ -128,6 +128,20 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 - [ ] 29 Physical phone and computer matrix, frame-time and multiplayer load reports, regression fixes. Target 30 FPS low-end and 60 FPS capable hardware.
 - [ ] 30 Final free CI, deployment, updates, monitoring, backups, restore and rollback drill, authorized public launch. Confirm zero-cost limits before provisioning.
 
+## Battle royale across Lebanon
+
+The main game is a full battle royale on the Lebanese map, starting with the original 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
+
+- [x] L1 Offline solo match in each district with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
+- [x] L2 District squads of up to four, squad markers, spectating, saved results, and bots that drive, ride along and search the furnished building.
+- [x] L3 Online district matches with server-owned movement, terrain, hits, loot, vehicles and ring, in rooms of up to 16 people. Local server by default, configurable for hosting. No public service exists.
+- [x] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
+- [ ] L5 All of Lebanon. tools/fetch-roads.py saves the roads of the whole country and src/region.js streams any area of this kind. The data must then load on demand, because one file for the country would be too large.
+
+L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
+
+L2–L4 were checked on 2026-12-26 with Node 22.24 in the same environment. tests/online.test.js runs a browser model against the real server match at 200 ms delay, with packet loss, a three-second outage, forged commands and two people fighting. tests/region.test.js travels from Sidon to Tyre, checks every town edge and finishes a match around all twelve towns. tests/district-online.js joined two browser contexts by invite across towns, on a district and on the connected map. No physical device, real network or independent security test was done. Next: play on real phones and over the internet, tune, then collect the evidence for phases 28 and 29.
+
 ## Evidence and next work
 
 Foundation uses local Node tests and a Chromium software renderer. Device emulation does not establish real hardware FPS or Safari compatibility. Keep physical benchmarks open for phase 29.

@@ -1,0 +1,316 @@
+// South Lebanon as one continuous map at true scale. The twelve southern
+// districts sit at their real positions with countryside streamed in between.
+import * as T from 'three/webgpu'
+import {uniform} from 'three/tsl'
+import {places,plan,distance,widths} from './geo.js'
+import {district} from './district.js'
+import {scenery,paintwork,tree} from './scenery.js'
+import {prepare,showcase} from './stream.js'
+import {crewed} from './fleet.js'
+export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
+export const connected=100
+export const placeOf=area=>area>=connected?places[towns[area-connected]]:places[area]
+export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=connected&&area<connected+towns.length)
+const size=256,edge=256,feather=170
+export function decode(raw){
+ const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),length=view.getUint32(0,true)
+ const head=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+length))),{nx,nz,cell}=head
+ let at=4+length
+ const get=()=>{let n=0,k=0,b;do{b=raw[at++];n+=(b&127)*2**k;k+=7}while(b>127);return n}
+ const signed=()=>{const n=get();return n%2?-(n+1)/2:n/2}
+ const heights=new Int16Array(nx*nz),mask=new Uint8Array(nx*nz)
+ for(let j=0,k=0;j<nz;j++)for(let i=0;i<nx;i++,k++)
+   heights[k]=signed()+(i&&j?heights[k-1]+heights[k-nx]-heights[k-nx-1]:i?heights[k-1]:j?heights[k-nx]:0)
+ for(let k=0,v=0;k<nx*nz;v^=1){const n=get();mask.fill(v,k,k+n);k+=n}
+ const buckets=new Map(),ways=[]
+ let x=0,z=0
+ for(let w=0;w<head.ways;w++){
+   const type=get(),n=get();x+=signed();z+=signed()
+   let u=x,v=z
+   const way=[type,x,z]
+   for(let i=1;i<n;i++){
+     const a={x:u,z:v};u+=signed();v+=signed();way.push(u,v)
+     const s={a,b:{x:u,z:v},type,width:widths[type],grade:0}
+     // A segment is listed under every chunk that it or its verge can touch.
+     for(let p=Math.floor((Math.min(a.x,u)-20)/size);p<=Math.floor((Math.max(a.x,u)+20)/size);p++)
+       for(let q=Math.floor((Math.min(a.z,v)-20)/size);q<=Math.floor((Math.max(a.z,v)+20)/size);q++){
+         const key=p*4096+q
+         if(!buckets.has(key))buckets.set(key,[])
+         buckets.get(key).push(s)
+       }
+   }
+   ways.push(way)
+ }
+ // Fine 32 m relief and the flat lot of each district join the wide grid smoothly.
+ const spots=head.towns.map(([id,x,z])=>{
+   const site=plan(places[id])
+   return {id,place:places[id],site,x:4*Math.round((x+site.origin.x)/4),z:4*Math.round((z+site.origin.z)/4)}
+ })
+ const wide=(x,z)=>{
+   const u=Math.min(nx-1.001,Math.max(0,x/cell)),v=Math.min(nz-1.001,Math.max(0,z/cell)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=i+j*nx
+   return (heights[k]*(1-a)+heights[k+1]*a)*(1-b)+(heights[k+nx]*(1-a)+heights[k+nx+1]*a)*b
+ }
+ const clamp=v=>Math.max(-edge,Math.min(edge,v))
+ function height(x,z){
+   for(const t of spots){
+     const u=x-t.x,v=z-t.z
+     if(Math.abs(u)>edge+feather||Math.abs(v)>edge+feather)continue
+     const d=Math.hypot(u-clamp(u),v-clamp(v)),y=t.site.ground(clamp(u),clamp(v))+t.site.base
+     if(!d)return y
+     const k=Math.min(1,d/feather),s=k*k*(3-2*k)
+     return y*(1-s)+wide(x,z)*s
+   }
+   return wide(x,z)
+ }
+ const inside=(x,z)=>{
+   const i=Math.floor(x/cell),j=Math.floor(z/cell)
+   return i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1||spots.some(t=>Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)
+ }
+ return {head,heights,ways,spots,height,inside,roads:(i,j)=>buckets.get(i*4096+j)||[]}
+}
+export async function fetchRegion(){
+ const embedded=document.getElementById('region')
+ const bytes=embedded?Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
+ embedded?.remove()
+ // Some servers already unpack gzip in transit.
+ if(bytes[0]!==31||bytes[1]!==139)return decode(bytes)
+ return decode(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+}
+const indices=(()=>{
+ const all=[]
+ for(let r=1;r<=64;r++)for(let c=1;c<=64;c++){const k=r*65+c;all.push([k-66,k-1,k-65,k-1,k,k-65])}
+ return all
+})()
+const whole=new Uint32Array(indices.flat())
+const quiet=()=>{const solids=[];return {solids,box(x,y,z,w,h,d,c,solid){if(solid)solids.push([x,y,z,w,h,d])},cone(){},add(){}}}
+export function country(data,start){
+ const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
+ const {spots}=data
+ const lift=(x,z)=>data.height(x,z)-base
+ const within=(x,z,m)=>spots.some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
+ // Houses and trees for one 256 m square, in that square's own coordinates.
+ function furnish(kit,i,j){
+   const roads=[]
+   const seen=new Set()
+   for(const p of [-1,0,1])for(const q of [-1,0,1])for(const s of data.roads(i+p,j+q))if(!seen.has(s)){seen.add(s);roads.push(s)}
+   let seed=Math.imul(i,73856093)^Math.imul(j,19349663)^961
+   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+   for(let u=0;u<11;u++)for(let v=0;v<11;v++){
+     const x=12+u*23+rnd()*3,z=12+v*23+rnd()*3,a=rnd(),b=rnd(),c=rnd(),wx=i*size+x,wz=j*size+z
+     if(!data.inside(wx,wz)||within(wx,wz,12))continue
+     const abs=data.height(wx,wz)
+     if(abs<1.2)continue
+     let near=Infinity,type=9
+     for(const s of roads){const d=distance(wx,wz,s)-s.width/2;if(d<near){near=d;type=s.type}}
+     const y=abs-base,high=abs>620
+     if(near<10.5||near>34||type<3||a>[0,0,0,.45,.6,.72,.4,.7,.5][type]){
+       if(near>3&&a<(near>34?.13:.3))tree(kit,x,y,z,high||b<.25)
+       continue
+     }
+     const floors=1+Math.floor(b*(high?2.4:4.4)),h=floors*3.25,w=10+Math.floor(c*4)
+     const stone=[0xe1bb89,0xd1a48a,0xe6d3b0,0xc9ae8c][Math.floor(c*97)%4],accent=[0x237169,0x873e2c,0x286995,0x7a4934][Math.floor(b*89)%4]
+     kit.box(x,y+h/2-4,z,w,h+8,10,stone,true)
+     kit.box(x,y+h,z,w+.46,.37,10.48,accent)
+     if(high)kit.add(new T.ConeGeometry(1,2.6,4).rotateY(Math.PI/4).scale(w*.78,1,7.7),x,y+h+1.4,z,0x984534)
+     else kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,0x374959)
+     for(let f=0;f<floors;f++)for(const s of [-1,1]){
+       kit.box(x,y+1.55+f*3.25,z+s*5.02,w*.8,1.45,.09,0x374959,false,(Math.floor(b*97)+f*2+(s>0))%3?0:.2)
+       if(f)kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)
+     }
+   }
+ }
+ function relief(i,j){
+   const vertices=new Float32Array(65*65*3),uv=new Float32Array(65*65*2)
+   for(let r=0,k=0;r<=64;r++)for(let c=0;c<=64;c++,k++){
+     vertices[k*3]=c*4;vertices[k*3+1]=lift(i*size+c*4,j*size+r*4);vertices[k*3+2]=r*4
+     uv[k*2]=c/64;uv[k*2+1]=1-r/64
+   }
+   // The districts draw their own ground. Leave exact openings for them.
+   const cuts=spots.filter(t=>Math.abs((i+.5)*size-t.x)<edge+size/2&&Math.abs((j+.5)*size-t.z)<edge+size/2)
+   let faces=whole
+   if(cuts.length)faces=new Uint32Array(indices.filter((_,n)=>{
+     const x=i*size+n%64*4+2,z=j*size+Math.floor(n/64)*4+2
+     return !cuts.some(t=>Math.abs(x-t.x)<edge&&Math.abs(z-t.z)<edge)
+   }).flat())
+   return {vertices,uv,indices:faces}
+ }
+ // Physics tile with vertices made on first use.
+ function plate(i,j){
+   let made
+   const get=()=>made??=relief(i,j)
+   return {i,j,ox:i*size-origin.x,oy:0,oz:j*size-origin.z,x:(i+.5)*size-origin.x,z:(j+.5)*size-origin.z,
+     get vertices(){return get().vertices},get indices(){return get().indices},get uv(){return get().uv}}
+ }
+ // A square wholly under one district has no ground of its own.
+ const covered=(i,j)=>spots.some(t=>Math.abs((i+.5)*size-t.x)<=edge-size/2&&Math.abs((j+.5)*size-t.z)<=edge-size/2)
+ const ground=(x,z)=>lift(x+origin.x,z+origin.z)
+ const inside=(x,z)=>data.inside(x+origin.x,z+origin.z)
+ const half=1000,reach=half+40
+ const site={place:{...home.place,name:home.place.name},origin:{x:0,z:0},base,ground,landmarks:[],link:0,region:data,where:()=>origin,
+   get segments(){
+     // Roads of the match area around the starting town.
+     const list=new Set()
+     for(let i=Math.floor((home.x-reach)/size);i<=Math.floor((home.x+reach)/size);i++)
+       for(let j=Math.floor((home.z-reach)/size);j<=Math.floor((home.z+reach)/size);j++)for(const s of data.roads(i,j))list.add(s)
+     return [...list].map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
+   }}
+ function town(t){
+   const level=prepare(district(t.id,dusk),-1)
+   const dx=t.x-origin.x,dy=t.site.base-base,dz=t.z-origin.z
+   for(const b of level.solids){b[0]+=dx;b[1]+=dy;b[2]+=dz}
+   for(const d of level.doors){d.shape[0]+=dx;d.shape[1]+=dy;d.shape[2]+=dz}
+   for(const p of level.tiles)Object.assign(p,{ox:dx,oy:dy,oz:dz,x:p.x+dx,z:p.z+dz})
+   for(const o of level.scene.children)o.position.add(new T.Vector3(dx,dy,dz))
+   return level
+ }
+ const range=function*(p,r){
+   for(let i=Math.floor((p.x+origin.x-r)/size);i<=Math.floor((p.x+origin.x+r)/size);i++)
+     for(let j=Math.floor((p.z+origin.z-r)/size);j<=Math.floor((p.z+origin.z+r)/size);j++)yield [i,j]
+ }
+ function lots(i,j){
+   const kit=quiet();furnish(kit,i,j)
+   for(const b of kit.solids){b[0]+=i*size-origin.x;b[2]+=j*size-origin.z}
+   return kit.solids
+ }
+ const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:first.doors,tiles:[],streaming:true,area:connected+start,
+   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
+ // Every wall of the match area, without drawing any of it.
+ level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
+ // Slide along the border instead of crossing it. Matches also end at the edge
+ // of their area. Each walker needs its own guard, since it keeps a last position.
+ level.guard=()=>{
+   let safe={x:0,z:8}
+   function limit(p){
+     if(level.fixed){p.x=Math.max(-half-40,Math.min(half+40,p.x));p.z=Math.max(-half-40,Math.min(half+40,p.z))}
+     if(inside(p.x,p.z)){safe={x:p.x,z:p.z};return p}
+     // A drop or teleport can start a new stretch far from the last position.
+     if(!inside(safe.x,safe.z)||Math.hypot(safe.x-p.x,safe.z-p.z)>40)return p
+     if(inside(safe.x,p.z))p.x=safe.x
+     else if(inside(p.x,safe.z))p.z=safe.z
+     else{p.x=safe.x;p.z=safe.z}
+     return p
+   }
+   limit.shift=(dx,dz)=>{safe.x-=dx;safe.z-=dz}
+   return limit
+ }
+ level.limit=level.guard()
+ level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true}
+ // Two vehicles wait in every town, three at the start.
+ level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
+ site.nearest=p=>{
+   let best=null
+   for(const t of spots){const dx=t.x-origin.x-p.x,dz=t.z-origin.z-p.z,d=Math.hypot(dx,dz);if(!best||d<best.d)best={place:t.place,d,dx,dz}}
+   return best
+ }
+ // The room server keeps the match area only and never moves its origin.
+ level.server=()=>{
+   level.solids=level.arena();level.roof=null
+   for(const [i,j] of range({x:0,z:0},reach+305))if(!covered(i,j))level.tiles.push(plate(i,j))
+   level.tiles.push(...first.tiles)
+   level.fixed=true
+   return level
+ }
+ level.viewer=(sim,moved=()=>{})=>{
+   const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
+   let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
+   level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
+   mats.add(first.roof.mat)
+   function paint(i,j){
+     const slot=pool.pop()||(()=>{
+       const canvas=document.createElement('canvas');canvas.width=canvas.height=512
+       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+       const mat=new T.MeshStandardMaterial({map,roughness:.96});mats.add(mat);return {canvas,map,mat}
+     })()
+     const g=slot.canvas.getContext('2d')
+     g.setTransform(1,0,0,1,0,0);g.setLineDash([])
+     // Soft bands from the coast to the ridges.
+     for(let u=0;u<16;u++)for(let v=0;v<16;v++){
+       const h=data.height((i+(u+.5)/16)*size,(j+(v+.5)/16)*size),t=Math.max(0,Math.min(1,h/900)),k=(u*7+v*13)%5-2
+       g.fillStyle=h<.4?'#4f7f8c':'rgb('+Math.round(180-46*t+k)+','+Math.round(166-26*t+k)+','+Math.round(138-46*t+k)+')'
+       g.fillRect(u*32,v*32,33,33)
+     }
+     let seed=73+i*31+j
+     const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
+     for(let n=0;n<9000;n++){g.fillStyle=n%2?'#fff4d51a':'#32150512';g.fillRect(rand()*512,rand()*512,rand()*5,1.4)}
+     g.setTransform(2,0,0,2,-i*size*2,-j*size*2);g.lineCap='round'
+     const roads=data.roads(i,j)
+     for(let pass=0;pass<3;pass++)for(const s of roads){
+       if(pass===2&&s.type>4)continue
+       g.lineWidth=[s.width+2,s.width,.25][pass];g.strokeStyle=['#d5c6af',s.type===8?'#a69780':'#323639','#ffdd97'][pass]
+       g.setLineDash(pass===2?[3,4]:[]);g.beginPath();g.moveTo(s.a.x,s.a.z);g.lineTo(s.b.x,s.b.z);g.stroke()
+     }
+     slot.map.needsUpdate=true
+     return slot
+   }
+   function open(i,j){
+     const tile=plate(i,j),slot=paint(i,j),root=new T.Group(),kit=scenery(root,dusk,128,shared)
+     furnish(kit,i,j)
+     // Merged batches drop their source shapes, so take the walls first.
+     const solids=kit.solids
+     kit.finish()
+     const g=new T.BufferGeometry()
+     g.setAttribute('position',new T.BufferAttribute(tile.vertices,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.computeVertexNormals()
+     const mesh=new T.Mesh(g,slot.mat);mesh.receiveShadow=true;root.add(mesh)
+     root.position.set(tile.ox,0,tile.oz);level.scene.add(root)
+     for(const b of solids){b[0]+=tile.ox;b[2]+=tile.oz}
+     chunks.set(i*4096+j,{i,j,tile,slot,root,solids})
+   }
+   function drop(key,c){
+     level.scene.remove(c.root);c.root.traverse(o=>o.geometry?.dispose());pool.push(c.slot)
+     for(const b of c.solids)b.gone=true
+     chunks.delete(key)
+   }
+   function walls(){
+     level.solids.length=0
+     for(const t of built.values())for(const b of t.level.solids)level.solids.push(b)
+     for(const c of chunks.values())for(const b of c.solids)level.solids.push(b)
+   }
+   function shift(dx,dz){
+     origin.x+=dx;origin.z+=dz;level.limit.shift(dx,dz)
+     for(const c of chunks.values()){c.tile.ox-=dx;c.tile.oz-=dz;c.tile.x-=dx;c.tile.z-=dz;c.root.position.x-=dx;c.root.position.z-=dz}
+     for(const b of level.solids){b[0]-=dx;b[2]-=dz}
+     for(const t of built.values()){
+       for(const d of t.level.doors){d.shape[0]-=dx;d.shape[2]-=dz}
+       for(const p of t.level.tiles){p.ox-=dx;p.oz-=dz;p.x-=dx;p.z-=dz}
+       t.show.shift(dx,dz)
+     }
+     x-=dx;z-=dz;sim.shift(dx,dz);moved(dx,dz)
+   }
+   // Return to the starting town before a match or a restart.
+   level.recenter=()=>{if(origin.x!==home.x||origin.z!==home.z)shift(home.x-origin.x,home.z-origin.z)}
+   level.travels=true
+   return (p,tier)=>{
+     if(Math.hypot(p.x,p.z)>6000&&!level.fixed){
+       const dx=256*Math.round(p.x/256),dz=256*Math.round(p.z/256)
+       shift(dx,dz);p={x:p.x-dx,y:p.y,z:p.z-dz}
+     }
+     let changed=false
+     if(Math.hypot(x-p.x,z-p.z)>=9){
+       x=p.x;z=p.z;wanted=new Set();queue=[]
+       for(const [i,j] of range(p,300)){
+         const key=i*4096+j;wanted.add(key)
+         if(!chunks.has(key))queue.push([Math.hypot((i+.5)*size-origin.x-p.x,(j+.5)*size-origin.z-p.z),i,j])
+       }
+       queue.sort((a,b)=>b[0]-a[0])
+       for(const [key,c] of chunks)if(!wanted.has(key)&&Math.max(Math.abs(c.tile.x-p.x),Math.abs(c.tile.z-p.z))>520){drop(key,c);changed=true}
+       for(const t of spots)if(!built.has(t)&&Math.max(Math.abs(t.x-origin.x-p.x),Math.abs(t.z-origin.z-p.z))<edge+340){
+         const l=town(t),objects=l.scene.children.slice()
+         for(const o of objects)level.scene.add(o)
+         built.set(t,{level:l,show:showcase(level.scene,l,objects)});mats.add(l.roof.mat);level.doors.push(...l.doors);sim.addDoors(l.doors);changed=true
+       }
+     }else if(!queue.length&&last===tier)return chunks.size
+     // Nearby ground must exist now. Distant squares arrive one at a time.
+     while(queue.length&&(queue.at(-1)[0]<330||++turn%4===0)){
+       const near=queue.at(-1)[0]<330,[,i,j]=queue.pop();open(i,j);changed=true
+       if(!near)break
+     }
+     if(changed)walls()
+     const tiles=new Set()
+     for(const c of chunks.values())if(c.tile.indices.length&&Math.abs(c.tile.x-p.x)<=305&&Math.abs(c.tile.z-p.z)<=305)tiles.add(c.tile)
+     for(const t of built.values())for(const tile of t.show(p,tier))tiles.add(tile)
+     last=tier;sim.stream(tiles,p)
+     return chunks.size
+   }
+ }
+ return level
+}

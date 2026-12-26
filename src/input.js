@@ -1,6 +1,8 @@
+import {walk} from './drill.js'
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false
+  const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
     const k=.00055*sensitivity()
     yaw-=dx*k
@@ -51,8 +53,7 @@ export function controls(canvas,active,sensitivity){
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
-    axes(){return {a:x+keys.has('KeyD')-keys.has('KeyA'),b:z+keys.has('KeyS')-keys.has('KeyW')}},
-    yaw:()=>yaw,
+    yaw:heading,
     face(angle){yaw=angle;pitch=-.19},
     follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
@@ -61,12 +62,14 @@ export function controls(canvas,active,sensitivity){
       if(reset)yaw=pitch=0
     },
     orient(camera){camera.rotation.set(pitch,yaw,0,'YXZ')},
-    update(sim){
-      const a=x+keys.has('KeyD')-keys.has('KeyA'),b=z+keys.has('KeyS')-keys.has('KeyW')
-      const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(x,z)>.94?8:4.5)/Math.max(1,Math.hypot(a,b))
-      const c=Math.cos(yaw),s=Math.sin(yaw)
-      sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
+    // Rounded so a command survives transport exactly.
+    sample(){
+      const round=v=>Math.round(Math.max(-1,Math.min(1,v))*100)/100
+      const a=round(x+keys.has('KeyD')-keys.has('KeyA')),b=round(z+keys.has('KeyS')-keys.has('KeyW'))
+      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(x,z)>.94,yaw:heading(),jump}
       jump=false
-    }
+      return command
+    },
+    update(sim){walk(sim,this.sample())}
   }
 }

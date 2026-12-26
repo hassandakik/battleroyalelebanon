@@ -1,0 +1,112 @@
+// A person in an online match, simulated by the room server from their commands.
+import {walk,glide,residency,reachable} from './drill.js'
+import {fleet} from './fleet.js'
+import {loadout} from './loadout.js'
+import {strikeZone,total} from './royale.js'
+export function soldier({level,sim,match,id,vehicles,start}){
+ const state=loadout(),flags={chute:false},notes=[]
+ let falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
+ const note=text=>{notes.push([++noted,text]);if(notes.length>4)notes.shift()}
+ const mate=other=>{const p=match.get(other);return p&&p.team===match.get(id).team}
+ const cars=fleet(level,sim,note,{shared:vehicles,me:id,ally:mate}),stream=residency(level,sim),{ground}=level.site
+ sim.teleport(start);stream(start)
+ function take(){
+   const loot=match.state.loot,c=reachable(sim,loot)
+   if(!c)return note('Move closer to a supply case')
+   let count=0
+   for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
+   if(!total(c))loot.splice(loot.indexOf(c),1)
+   if(count)match.state.lootVersion++
+   note(count?'Supplies collected':'Pack full')
+ }
+ function put(item){
+   if(!state.bag[item]||!sim.grounded())return
+   const loot=match.state.loot,p=sim.position()
+   let c=reachable(sim,loot)
+   if(!c){
+     if(loot.length>=160)return
+     c={id:1e6+(match.state.lootVersion+1)*50+match.get(id).n,x:p.x,y:sim.support()?.height??p.y-.88,z:p.z,stock:{}};loot.push(c)
+   }
+   if(state.drop(c.stock,item,item==='ammo'?12:1))match.state.lootVersion++
+ }
+ function act(key){
+   if(falling)return
+   if(key==='ride'){if(cars.current)cars.exit();else cars.enter();return}
+   if(key==='recover')return cars.recover()
+   if(cars.current){if(key==='seat')cars.change();return}
+   if(key==='take')return take()
+   if(key==='door'){sim.interact();return}
+   if(key==='crouch'){sim.crouch(!sim.crouched());return}
+   if(key==='vault'){sim.vault(yaw);return}
+   if(key.startsWith('drop:'))return put(key.slice(5))
+   state.action(key)
+ }
+ function apply(c){
+   yaw=c.y
+   if(state.eliminated||match.state.winner!==null)return
+   for(const k of c.k||[])act(k)
+   const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
+   if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
+   else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8),state)
+   else walk(sim,move)
+   stream(sim.position())
+   state.tick()
+   if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
+   if(!state.mag){state.action('reload');return}
+   if(!state.fire()||!c.d)return
+   const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
+   o.y+=sim.crouched()?.27:.52
+   const limit=Math.min(110,sim.ray(o,d,110)),hit=strikeZone(match.rivals(me,Math.max(match.state.t-10,Math.min(match.state.t,view))),o,d,limit)
+   const reach=hit?hit.distance:limit
+   me.shot={x:o.x+d.x*reach,y:o.y+d.y*reach,z:o.z+d.z*reach,t:match.state.t+1,hit:!!hit}
+   if(!hit)return
+   const {q}=hit.p
+   if(!match.hit(q,hit.head?68:34,me))return
+   hits++;note(q.hp<=0?'Eliminated '+q.id+' · '+me.kills:hit.head?'Headshot':'Hit')
+ }
+ function publish(){
+   if(match.get(id).hp<=0)return
+   const p=sim.position()
+   match.sync(id,{chute:falling&&flags.chute})
+   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
+   if(state.eliminated)match.down(id)
+ }
+ let last=null
+ return {state,sim,note,
+   get ack(){return ack},
+   receive(list,seen){
+     if(Number.isSafeInteger(seen))view=seen
+     for(const c of list)if(c.n>(queue.at(-1)?.n??ack)&&queue.length<150)queue.push(c)
+   },
+   // Three commands per 50 ms, with a short allowance for late packets.
+   tick(){
+     sim.doors();cars.refresh()
+     credit=Math.min(30,credit+3);idle=queue.length?0:idle+1
+     while(credit>0&&queue.length){const c=queue.shift();ack=c.n;apply(c);credit--}
+     // A silent client cannot hover above the match or freeze a vehicle.
+     if(idle>20)for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
+     const p=sim.position()
+     if(last)match.sync(id,{speed:Math.min(40,20*Math.hypot(p.x-last.x,p.z-last.z))})
+     last={x:p.x,z:p.z};publish()
+   },
+   // Sight from a rival to this person through the real collision shapes.
+   seen(p){
+     const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d={x:q.x-a.x,y:q.y+(sim.crouched()?.2:.45)-a.y,z:q.z-a.z},n=Math.hypot(d.x,d.y,d.z)
+     return sim.ray(a,{x:d.x/n,y:d.y/n,z:d.z/n},n)>=n-.5
+   },
+   hurt(n,by){
+     const hp=state.hp
+     if(by)state.hurt(n)
+     else{state.hp=Math.max(0,state.hp-n);if(!state.hp)state.eliminated=true}
+     note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
+     return state.hp
+   },
+   report(){
+     const p=sim.position(),v=cars.current
+     return {ack,at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
+       car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
+       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,bag:state.bag,hits,notes}
+   },
+   close(){if(cars.current)cars.release();sim.dispose()}
+ }
+}

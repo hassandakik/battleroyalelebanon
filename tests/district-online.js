@@ -1,0 +1,63 @@
+// Two real browsers join one online district match through the room server.
+import {chromium} from 'playwright'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {tmpdir} from 'node:os'
+import {local} from '../server/local.js'
+import {placeOf} from '../src/region.js'
+const server=local(0);await once(server,'listening')
+const base='http://127.0.0.1:'+server.address().port+'/',out=process.env.OUT||tmpdir()
+const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-webgpu']})
+const errors=[]
+const [host,guest]=(process.env.AREAS||'9,20').split(',').map(Number),total=host>=100?40:20
+async function open(area){
+ // Separate contexts keep session storage and focus apart.
+ const page=await (await browser.newContext({viewport:{width:480,height:300}})).newPage()
+ page.on('pageerror',e=>errors.push(e.stack))
+ page.on('console',m=>{if(m.type()==='error'&&!/400/.test(m.text()))errors.push(m.text())})
+ await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',shadows:'Off'})))
+ await page.goto(base+(area>=100?'Lebanon-South.html':'')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
+ return page
+}
+const status=(p,re,timeout=90000)=>p.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),re.source,{timeout,polling:200})
+try{
+ // The guest starts on another town. The invite must bring them to the right one.
+ const [a,b]=await Promise.all([open(host),open(guest)])
+ await a.selectOption('#squad','2');await a.click('#private')
+ await a.waitForSelector('#members:visible')
+ const code=(await a.textContent('#roomCode')).split(' ').at(-1)
+ assert.ok((await a.textContent('#roomCode')).startsWith(placeOf(host).name))
+ await b.fill('#invite',code);await b.click('#join')
+ await b.waitForURL(new RegExp('area='+host+'$'),{timeout:20000})
+ await b.waitForSelector('#members:visible',{timeout:60000})
+ assert.ok((await b.textContent('#roomCode')).endsWith(code))
+ await a.check('#pingOpt');await b.check('#pingOpt')
+ await a.click('#launch')
+ await Promise.all([a,b].map(p=>status(p,new RegExp(total+' alive[^]*(Free fall|Parachute)[^]*P\\d+ 100'))))
+ await a.screenshot({path:out+'/online-fall.jpg'})
+ await Promise.all([a,b].map(p=>status(p,/Ring clos/,120000)))
+ // The guest sees the host move and shoot.
+ await a.keyboard.press('j')
+ await a.waitForFunction(()=>/^(2[0-3]) \//.test(document.querySelector('#rounds').textContent),null,{timeout:30000})
+ await a.keyboard.press('p')
+ await b.waitForFunction(()=>/marked a spot/.test(document.querySelector('#message').textContent),null,{timeout:10000,polling:50})
+ await b.screenshot({path:out+'/online-land'+host+'.jpg'})
+ // Pausing leaves the match running and lets the player return.
+ await b.keyboard.press('Escape')
+ await b.waitForSelector('#continue:visible');assert.equal(await b.textContent('#headline'),'Match continues')
+ await b.screenshot({path:out+'/online-pause.jpg'})
+ await b.click('#continue');await status(b,/alive/)
+ // Leaving hands the place to a bot. The other player carries on.
+ await b.keyboard.press('Escape');await b.click('#leaveRoom')
+ await b.waitForSelector('#createOptions:visible')
+ await a.waitForTimeout(1500);assert.ok(await a.isVisible('#hud'))
+ if(process.env.FULL==='1'){
+   await a.waitForSelector('#lobby:visible',{timeout:500000})
+   console.log(await a.textContent('#headline'));assert.match(await a.textContent('#headline'),/Victory|#\d+ of 10 squads/)
+   await a.screenshot({path:out+'/online-result.jpg'})
+   await a.waitForSelector('#launch:visible',{timeout:400000});await a.click('#launch');await status(a,new RegExp(total+' alive'))
+ }
+ assert.deepEqual(errors,[])
+ console.log('Online district match passed: invite to another town, squad drop, shot, ping, pause, leave')
+}catch(e){console.log(errors);for(const [i,c] of browser.contexts().entries())await c.pages()[0].screenshot({path:out+'/online-fail'+i+'.jpg'});throw e}
+finally{await browser.close();server.close();server.closeAllConnections()}

@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
+import {reachable} from './drill.js'
 import {sentries} from './sentries.js'
 import {rifle,supply} from './models.js'
 export function nearest(origin,dir,targets,wall){
@@ -38,11 +39,12 @@ export function range(scene,sim,district,notify){
   const add=(x,y,z,stock)=>{
     const object=crateTemplate.clone()
     object.position.set(x,y,z);scene.add(object)
-    const crate={object,stock}
+    const crate={object,stock,x,y,z}
     crates.push(crate);return crate
   }
-  let state,flash=0,hit=0,score=0
+  let state,flash=0,hit=0,score=0,foe=null
   function reset(){
+    foe=null
     for(const c of crates)scene.remove(c.object)
     crates.length=0;state=loadout();flash=hit=score=0
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
@@ -51,24 +53,33 @@ export function range(scene,sim,district,notify){
     beam.visible=incoming.visible=false
   }
   reset()
+  function remove(c){
+    const i=crates.indexOf(c)
+    if(i>=0)crates.splice(i,1)
+    scene.remove(c.object)
+  }
+  // A match replaces the practice drones and starter cases.
+  function engage(target){
+    foe=target
+    for(const c of crates.slice(0,2))remove(c)
+    for(const t of targets){t.timer=t.trace=t.wound=0;t.warning=false;t.hp=100}
+  }
   function nearby(){
-    const p=sim.position()
-    return crates.find(c=>{
-      const d=c.object.position.clone().add(new T.Vector3(0,.33,0)).sub(p)
-      return d.length()<2.55&&d.length()<=sim.ray(p,d.clone().normalize(),2.55)+.01
-    })
+    return reachable(sim,crates)
   }
   function pickup(){
     const c=nearby()
     if(!c)return notify('Move closer to a supply case')
+    if(foe?.remote)return foe.remote('take')
     let count=0
     for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
-    if(!Object.values(c.stock).some(Boolean)){scene.remove(c.object);crates.splice(crates.indexOf(c),1)}
+    if(!Object.values(c.stock).some(Boolean))remove(c)
     notify(count?'Supplies collected':'Pack full')
   }
   function drop(item){
     if(!state.bag[item]||state.eliminated||!sim.grounded())return
-    if(crates.length>=24&&!nearby())return notify('Use an existing supply case')
+    if(foe?.remote)return foe.remote('drop:'+item)
+    if(crates.length>=(foe?160:24)&&!nearby())return notify('Use an existing supply case')
     const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
     if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
   }
@@ -79,12 +90,15 @@ export function range(scene,sim,district,notify){
     const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
     muzzle.y+=sim.crouched()?.27:.52
     const wall=Math.min(110,sim.ray(origin,dir,110))
-    const selected=nearest(origin,dir,targets,wall)
+    const selected=foe?foe.cast(origin,dir,wall):nearest(origin,dir,targets,wall)
     let end=selected?.point||origin.addScaledVector(dir,wall)
     const aim=end.clone().sub(muzzle),distance=aim.length()
     const cover=sim.ray(muzzle,aim.normalize(),distance)
+    foe?.fired?.(aim,end)
     if(cover<distance-.01)end=muzzle.clone().addScaledVector(aim,cover)
-    else if(selected){
+    else if(selected&&foe){
+      if(selected.apply()){hit=7;score++}
+    }else if(selected){
       const {t}=selected
       t.hp=Math.max(0,t.hp-34);hit=7
       if(!t.hp){score++;t.timer=360;t.root.visible=false;notify('Target down · '+score)}
@@ -115,7 +129,7 @@ export function range(scene,sim,district,notify){
     if(flash)flash--
     if(state.eliminated)return
     if(firing&&!driving&&!sim.vaulting())shot(camera)
-    for(const t of targets){
+    if(!foe)for(const t of targets){
       if(t.trace)t.trace--
       if(t.wound)t.wound--
       if(!t.timer||--t.timer)continue
@@ -157,8 +171,8 @@ export function range(scene,sim,district,notify){
         t.distance=Math.hypot(source.x-player.x,source.z-player.z)
       }
     }
-    drawSentries(enabled,player)
-    for(const c of crates)c.object.visible=enabled
+    drawSentries(enabled&&!foe,player)
+    for(const c of crates)c.object.visible=enabled&&(!foe||c.object.position.distanceToSquared(camera.position)<130**2)
     gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
     gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
     gun.root.quaternion.copy(camera.quaternion)
@@ -174,5 +188,8 @@ export function range(scene,sim,district,notify){
       if(!state.aim)gun.root.rotateY(.1)
     }
   }
-  return {get state(){return state},get hit(){return hit},get score(){return score},targets,crates,nearby,pickup,drop,tick,render,reset}
+  function shift(dx,dz){
+    for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
+  }
+  return {shift,mark(){hit=7},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }

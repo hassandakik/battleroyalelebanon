@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
 export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem){
-  const sky=coast(scene,roof.base),rain=rainfall(scene,roof.solids,roof.district)
+  const sky=coast(scene,roof.base,roof.travels),rain=rainfall(scene,roof.solids,roof.district)
   let advance=climate()
   const fill=new T.HemisphereLight(0xffeddf,0x9084ac,1.6)
   const sun=new T.DirectionalLight(0xffce92,2.5)

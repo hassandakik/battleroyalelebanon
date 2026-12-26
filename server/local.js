@@ -1,5 +1,6 @@
 import {schedule} from './scheduling.js'
 import {createServer} from 'node:http'
+import {gzipSync} from 'node:zlib'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
@@ -7,17 +8,31 @@ import {pathToFileURL} from 'node:url'
 import {accounts} from './accounts.js'
 import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
-export function local(port=0,measure=()=>{},file=':memory:'){
- const ledger=accounts(file),game=hub(ledger),cache=new WeakMap()
- const html=readFileSync(new URL('../dist/Lebanon-Training.html',import.meta.url))
+import {districts} from './district-host.js'
+// origin is the public https address when a trusted proxy fronts this server.
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6}={}){
+ const ledger=accounts(file),game=hub(ledger,districts(matches)),cache=new WeakMap()
+ const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
+ const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
+ pages['/']=pages['/Lebanon-Training.html']
+ const site=origin&&new URL(origin)
+ if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
+ if(!site&&bind!=='127.0.0.1')throw Error('Set BRL_ORIGIN before accepting outside connections')
  const server=createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
    res.setHeader('X-Content-Type-Options','nosniff')
    res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
    const host=req.headers.host
-   if(!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
-     req.headers.origin&&req.headers.origin!=='http://'+host)return res.writeHead(403).end()
-   if(req.method==='GET'&&req.url.split('?')[0]==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
+   if(req.method==='GET'&&req.url==='/health')return res.end('ok')
+   const own=site&&host===site.host
+   if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
+     req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
+   const path=req.url.split('?')[0]
+   if(req.method==='GET'&&Object.hasOwn(pages,path)){
+     const packed=/\bgzip\b/.test(req.headers['accept-encoding']||'')
+     res.setHeader('Vary','Accept-Encoding')
+     return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8',...(packed?{'Content-Encoding':'gzip'}:{})}).end(packed?pages[path].packed:pages[path].text)
+   }
    if(req.method!=='POST'||req.url!=='/match'||req.headers['content-type']!=='application/json')return res.writeHead(404).end()
    res.setHeader('Content-Type','application/json')
    try{
@@ -71,11 +86,13 @@ export function local(port=0,measure=()=>{},file=':memory:'){
  server.headersTimeout=5000
  server.maxConnections=384
  server.once('close',()=>{clearTimeout(timer);ledger.close()})
- return server.listen(port,'127.0.0.1')
+ server.once('close',()=>{for(const r of game.rooms.values())r.game?.close?.()})
+ return server.listen(port,bind)
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  schedule()
- const home=join(homedir(),'.brl')
+ const home=process.env.BRL_DATA||join(homedir(),'.brl'),port=+(process.env.PORT||8080),origin=process.env.BRL_ORIGIN||null
  mkdirSync(home,{mode:0o700,recursive:true})
- local(8080,undefined,join(home,'rooftop.sqlite')).once('listening',()=>console.log('Local rooftop rooms at http://127.0.0.1:8080/'))
+ local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6)})
+   .once('listening',()=>console.log(origin?'Rooms for '+origin+' on port '+port:'Local rooftop rooms at http://127.0.0.1:'+port+'/'))
 }

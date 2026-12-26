@@ -2,7 +2,13 @@ import * as T from 'three/webgpu'
 import {attribute,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function scenery(scene,dusk=uniform(0)){
+// Painted props with a mask for lamps and windows that light up at dusk.
+export function paintwork(dusk){
+ const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
+ mat.emissiveNode=vec3(1,.52,.18).mul(attribute('glow','float')).mul(dusk)
+ return mat
+}
+export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  const chunks=new Map(),solids=[],doors=[]
  function add(g,x,y,z,color,glow=0){
    const c=new T.Color(color),n=g.attributes.position.count,colors=new Float32Array(n*3)
@@ -11,7 +17,7 @@ export function scenery(scene,dusk=uniform(0)){
    g.deleteAttribute('uv')
    g.setAttribute('glow',new T.BufferAttribute(new Float32Array(n).fill(glow),1))
    g.setAttribute('color',new T.BufferAttribute(colors,3))
-   const cell=Math.floor((x+24)/48)+','+Math.floor((z+24)/48)
+   const cell=Math.floor((x+grain/2)/grain)+','+Math.floor((z+grain/2)/grain)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(g.translate(x,y,z))
  }
@@ -44,8 +50,7 @@ export function scenery(scene,dusk=uniform(0)){
      mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh)
      door.mesh=mesh
    }
-   const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
-   mat.emissiveNode=vec3(1,.52,.18).mul(attribute('glow','float')).mul(dusk)
+   const mat=shared||paintwork(dusk)
    const size=new T.Vector3()
    for(const parts of chunks.values()){
      // Put the silhouette first. Both detail levels share the CPU arrays,

@@ -26,6 +26,15 @@ export function sample(kind,rate){
  }
  return out
 }
+// Rifle fire around the player in a district match, relative to the camera.
+export function gunfire(players,since,camera){
+ const heard=[],c=camera.position,yaw=camera.rotation.y
+ for(const q of players)if(q.shot&&q.shot.t>since){
+   const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz)
+   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,d),level:1/(1+d*.045)})
+ }
+ return heard.sort((a,b)=>b.level-a.level).slice(0,4)
+}
 export function direction(me,q){
  const dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)
  return {pan:dx/Math.max(3,d),level:(sight(me,q)?1:.34)/(1+d*.23)}
@@ -61,7 +70,7 @@ export function cues(last=-1){
 }
 export function effects(slider,notice){
  let context,bus,wind,windGain,active=false,events=cues()
- let driving,shower,field
+ let driving,shower,field,volley=0
  const buffers={},sources=new Set()
  function loop(name,prior,volume,rate=1){
    if(!volume){
@@ -125,8 +134,13 @@ export function effects(slider,notice){
      sources.add(voice);voice.start()
  }
  const charging=new Set()
- function explore(dt,speed,grounded,combat,vehicle,rain,camera){
+ function explore(dt,speed,grounded,combat,vehicle,rain,camera,fight){
    if(!wind||!active)return
+   if(fight){
+     if(fight.t<volley)volley=0
+     for(const shot of gunfire(fight.players,Math.max(volley,fight.t-3),camera))play(shot)
+     volley=fight.t
+   }
    driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,
      (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
    // Camera-relative warning as the ring starts contracting. Do not

@@ -1,25 +1,40 @@
 import * as T from 'three/webgpu'
 import {vehicle,drive,overlaps,vehiclesOverlap,seat,exitPoint,resetVehicle} from './motor.js'
 import {motorModel} from './models.js'
-export function fleet(level,sim,notify){
- const cars=['Car','Bike','Truck'].map((kind,i)=>{
-   const v=vehicle(kind,[0,-3.5,3.65][i],0,14.2)
-   const model=motorModel(v)
-   level.scene.add(model.root)
-   v.model=model
-   v.place=sim.vehicle(v.w,v.h,v.l)
+const kinds=['Car','Bike','Truck']
+export const crewed=(kind,x,y,z,yaw)=>{const v=vehicle(kind,x,y,z,yaw);v.crew=Array(v.seats).fill(null);return v}
+// Pass shared to operate a match's vehicles without drawing them.
+export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={}){
+ const places=new Map()
+ function adopt(v){
+   places.set(v,sim.vehicle(v.w,v.h,v.l))
+   if(!shared){v.model=motorModel(v);level.scene.add(v.model.root)}
    return v
- })
- let current=null
+ }
+ const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%3],p.x,p.y,p.z,p.yaw)):kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
+ const home=parked.map(v=>v.spawn)
+ let cars=parked,current=null,mine=-1
  function sync(v){
-   v.model.draw()
-   v.place({x:v.x,y:v.y+v.h/2,z:v.z},v.yaw,v!==current)
+   v.model?.draw()
+   places.get(v)({x:v.x,y:v.y+v.h/2,z:v.z},v.yaw,v!==current)
  }
  function reset(){
-   current=null
-   for(const v of cars){resetVehicle(v);sync(v)}
+   current=null;mine=-1
+   for(const v of cars){resetVehicle(v);v.crew.fill(null);sync(v)}
  }
- reset()
+ if(shared)cars.forEach(sync);else reset()
+ // Matches spread vehicles over the roads. Pass null to park them again.
+ function scatter(spots){
+   current=null;mine=-1
+   if(spots)while(parked.length+spare.length<spots.length)spare.push(adopt(crewed(kinds[spare.length%3],0,0,0)))
+   cars=spots?[...parked,...spare].slice(0,spots.length):parked
+   for(const v of [...parked,...spare]){
+     v.model.root.visible=cars.includes(v)
+     if(!cars.includes(v))places.get(v)(v,0,false)
+   }
+   cars.forEach((v,i)=>{v.spawn=spots?spots[i]:home[i]})
+   reset()
+ }
  const nearby=()=>{
    const p=sim.position()
    const dist=v=>Math.hypot(v.x-p.x,v.z-p.z)
@@ -30,8 +45,8 @@ export function fleet(level,sim,notify){
    return y-dist
  }
  function blocked(v){
-   const q=level.limit?level.limit({...v}):v
-   if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>219||Math.abs(v.z)>219))return true
+   const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
+   if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return true
    if(level.solids.some(b=>overlaps(v,b))||level.doors?.some(d=>!d.open&&overlaps(v,d.shape)))return true
    return cars.some(w=>w!==current&&vehiclesOverlap(v,w))
  }
@@ -39,10 +54,19 @@ export function fleet(level,sim,notify){
    const v=nearby()
    if(!v||sim.vaulting()||!sim.grounded())return notify('Stand beside a parked vehicle')
    if(!v.hp)return notify('Recover vehicle · X')
-   if(!sim.crouch(false)||!seat(v,0))return
-   current=v;sync(v)
+   const riders=v.crew.filter(Boolean)
+   if(riders.some(id=>id!==me&&!ally(id)))return notify('Vehicle occupied')
+   const n=v.crew.indexOf(null)
+   if(n<0)return notify('Vehicle full')
+   if(!sim.crouch(false)||!seat(v,n))return
+   current=v;mine=n;v.crew[n]=me;sync(v)
    sim.teleport({x:v.x,y:v.y+1,z:v.z})
-   notify(v.kind+' · Driver')
+   notify(v.kind+(n?' · Passenger':' · Driver'))
+ }
+ function release(){
+   const v=current
+   if(v.crew[mine]===me){v.crew[mine]=null;if(!mine)v.speed=0}
+   v.seat=-1;current=null;mine=-1;sync(v)
  }
  function exit(){
    const p=exitPoint(current,(x,z)=>{
@@ -53,23 +77,26 @@ export function fleet(level,sim,notify){
      return q
    })
    if(!p)return notify('Stop beside a clear exit')
-   const v=current
-   v.seat=-1;current=null;sync(v);sim.teleport(p)
+   release();sim.teleport(p)
  }
  function recover(){
    const v=current||nearby()
-   if(!v||Math.abs(v.speed)>.6)return notify('Stop beside a vehicle')
+   if(!v||Math.abs(v.speed)>.6||v.crew.some(id=>id&&id!==me))return notify('Stop beside a vehicle')
    const p=sim.position()
    if(cars.some(w=>w!==v&&vehiclesOverlap({...v,...v.spawn},w))||
       !current&&Math.hypot(p.x-v.spawn.x,p.z-v.spawn.z)<v.l/2+.36)return notify('Clear the parking spot')
    resetVehicle(v)
-   if(current){v.seat=0;sim.teleport({x:v.x,y:v.y+1,z:v.z})}
+   if(current){v.seat=mine;sim.teleport({x:v.x,y:v.y+1,z:v.z})}
    sync(v);notify('Vehicle recovered')
  }
  function tick(throttle,steer,brake,state){
    const v=current
-   const impact=drive(v,throttle,steer,brake,ground,blocked)
-   if(impact){state.hurt(Math.ceil(impact*.4));notify('Impact · '+impact)}
+   v.seat=mine
+   // Someone else is at the wheel. Ride along with the vehicle.
+   if(!v.crew[0]||v.crew[0]===me){
+     const impact=drive(v,throttle,steer,brake,ground,blocked)
+     if(impact){state.hurt(Math.ceil(impact*.4));notify('Impact · '+impact)}
+   }
    sync(v);sim.teleport({x:v.x,y:v.y+1,z:v.z})
  }
  function camera(view){
@@ -81,9 +108,25 @@ export function fleet(level,sim,notify){
    view.position.copy(pos).addScaledVector(delta,Math.max(0,Math.min(length,dist-.24)))
    view.lookAt(v.x-Math.sin(v.yaw)*3,v.y+v.h*.67,v.z-Math.cos(v.yaw)*3)
  }
- return {get current(){return current},cars,reset,nearby,enter,exit,recover,tick,camera,
+ return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,
+   identify(id='You',friend=()=>false){me=id;ally=friend},
+   shift(dx,dz){for(const v of [...parked,...spare]){v.x-=dx;v.z-=dz;v.spawn.x-=dx;v.spawn.z-=dz;v.model?.draw()}},
+   // Move the solid shapes and models of vehicles that others are driving.
+   refresh(){for(const v of cars)if(v!==current)sync(v)},
+   // The room server has the last word on who sits where.
+   force(index,n){
+     if(current)release()
+     if(index<0)return
+     current=cars[index];mine=n;current.seat=n;current.crew[n]=me;sync(current)
+   },
    change(){
      const v=current
-     if(v&&!seat(v,(v.seat+1)%v.seats))notify('Stop to change seat')
+     if(!v)return
+     for(let k=1;k<v.seats;k++){
+       const n=(mine+k)%v.seats
+       if(v.crew[n])continue
+       if(!seat(v,n))return notify('Stop to change seat')
+       v.crew[mine]=null;v.crew[n]=me;mine=n;return
+     }
    }}
 }

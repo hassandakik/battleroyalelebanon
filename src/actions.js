@@ -3,6 +3,9 @@ import {names} from './loadout.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
+import {theatre} from './theatre.js'
+import {walk} from './drill.js'
+import {load} from './link.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -23,10 +26,13 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('playUI').append(arrow)
    return arrow
  })
- const stream=level.streaming?streamer(level,sim):null
- stream?.(sim.position(),quality())
- const cars=level.site?fleet(level,sim,notify):null
+ let cars=null,drawn
+ const viewer=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
+ const stream=viewer&&(p=>viewer(p,drawn=quality()))
+ stream?.(sim.position())
+ cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
+ let fight=null
  const enabled=()=>active()&&!combat.state.eliminated
  const pack=$('pack'),done=$('packDone'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
@@ -56,6 +62,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const act=key=>{
    if(!enabled())return
    if(pack.open&&!['pack','heal','plate','aim','view','ride'].includes(key))return
+   if(fight?.falling&&!['pack','view'].includes(key))return
+   // The room server performs the same action on its own copy.
+   if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
      if(driving())cars.exit()
@@ -132,28 +141,56 @@ export function actions(level,sim,input,camera,active,touch,quality){
  $('trigger').onlostpointercapture=endPointer
  function clear(){release();setPack(false,false)}
  function reset(){
-   clear();combat.reset();cars?.reset();notice=0
+   clear();fight?.close();fight=null;level.fixed=false
+   combat.reset();cars?.reset();notice=0
    $('message').textContent=''
-   stream?.(sim.position(),quality())
+   stream?.(sim.position())
+ }
+ // Call after sim.reset(). A later reset() returns to free exploration.
+ function begin(cfg){
+   reset();level.fixed=true
+   fight=theatre(level,sim,combat,cars,input,camera,notify,cfg)
+   stream?.(sim.position())
  }
  return {
+   notify,begin,opened:()=>fight?.link?.act('door'),fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
    combat,cars,clear,reset,driving,inventoryUnlock,
    tick(lastStep=true){
-     const v=driving()
-     if(combat.state.eliminated)return
-     if(v){
-       const {a,b}=input.axes()
-       cars.tick(-Math.max(-1,Math.min(1,b)),Math.max(-1,Math.min(1,a)),brakes.size>0,combat.state)
+     const link=fight?.link,brake=brakes.size>0
+     if(link){
+       link.reconcile({sim,cars,combat,fight,notify})
+       for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())level.doors[i].open=!!open
+     }
+     if(combat.state.eliminated||fight?.result()){
+       if(pack.open)setPack(false,false)
+       fight?.tick(null)
+       const mate=fight?.spectate()
+       if(mate)stream?.(mate.view||mate)
+       return
+     }
+     const v=driving(),c=input.sample()
+     if(fight?.falling)fight.fall(c)
+     else if(v){
+       cars.tick(-c.b,c.a,brake,combat.state)
        input.follow(v.yaw)
-     }else input.update(sim)
-     stream?.(sim.position(),quality())
+     }else walk(sim,c)
+     stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
-     combat.tick(camera,(tap?lastStep:fire.size>0)&&$('pack').hidden,!!v)
+     const firing=(tap?lastStep:fire.size>0)&&$('pack').hidden
+     combat.tick(camera,firing,!!v||!!fight?.falling)
+     if(link){
+       const p=sim.position(),car=cars.current
+       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
+         car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
+     }
+     fight?.tick(v)
      if(lastStep)tap=false
      if(notice&&!--notice)write($('message'),'')
    },
-   draw(show,third){
-     stream?.(sim.position(),quality())
+   draw(show,third,dt=0,avatar=null){
+     // Quality can change while paused, when no tick runs.
+     if(stream&&drawn!==quality()){const mate=fight?.spectate();stream(mate?mate.view||mate:sim.position())}
+     fight?.draw(dt,show,avatar)
      const v=driving(),s=combat.state
      const fov=show&&s.aim&&!v?35:70
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
@@ -186,7 +223,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('quickRide').hidden=!cars||(!v&&!cars.nearby())
      write($('quickRide'),v?'Exit · T':'Ride · T')
      write($('trigger'),v?'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+combat.score+' down'+(sim.crouched()?' · Crouched':''))
+     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
      write($('rounds'),v?'N  Seat    X  Recover':s.reload?'Reloading…':s.heal?'Healing…':s.mag+' / '+s.bag.ammo+(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':''))
      const near=!v&&combat.nearby()
      if(!notice)write($('message'),near?'F · Collect supplies':sim.crouched()?'Crouched':'')
