@@ -39,7 +39,7 @@ export function hub(accounts){
    r.round=code()
    r.creditError=false
    r.game=match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
-   for(const p of people){p.input={};p.last=-100;p.team=r.game.state.players.find(x=>x.id===p.id).team}
+   for(const [i,p] of people.entries()){p.input={};p.last=-100;p.team=r.game.state.players[i].team}
    r.ranked=accounts?.start(r)
  }
  function request(data){

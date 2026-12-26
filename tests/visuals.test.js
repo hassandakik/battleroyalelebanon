@@ -139,3 +139,16 @@ test('night guides follow the lane and dim at sunrise without new lights or shad
  assert.equal(roof.night.value,0)
  assert.ok(roof.lamps.material.color.r<intensity)
 })
+
+test('the shadow camera uses the backend clip space before its first light pass',async()=>{
+ const {environment}=await import('../src/lighting.js')
+ for(const system of [T.WebGPUCoordinateSystem,T.WebGLCoordinateSystem]){
+   const scene=new T.Scene()
+   environment(scene,{solids:[]},system)
+   const camera=scene.children.find(o=>o.isDirectionalLight).shadow.camera
+   const project=z=>new T.Vector3(0,0,-z).applyMatrix4(camera.projectionMatrix).z
+   assert.equal(camera.coordinateSystem,system)
+   assert.ok(Math.abs(project(camera.near)-(system===T.WebGPUCoordinateSystem?0:-1))<1e-6)
+   assert.ok(Math.abs(project(camera.far)-1)<1e-6)
+ }
+})

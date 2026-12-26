@@ -84,8 +84,6 @@ try{
    assert.deepEqual(errors,[])
    console.log('Motion sequence captured')
  }else if(process.argv.includes('--lights')){
-   // Prime the WebGPU shadow target before comparing fixed camera passes.
-   await page.evaluate(()=>window.inspectFrame({period:'Dawn'}))
    for(const period of ['Dawn','Noon','Sunset','Night']){
      const on=await capture(period,{period})
      for(const option of ['ao','shadow']){

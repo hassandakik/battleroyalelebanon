@@ -34,7 +34,7 @@ export async function inspect(gpu,area=-1){
    const x=m.x-site.origin.x,z=m.z-site.origin.z
    return [x,site.ground(x,z),z]
  })
- const light=environment(scene,roof)
+ const light=environment(scene,roof,renderer.coordinateSystem)
  const avatar=actor(solids)
  scene.add(avatar.rig)
  const bc=gpu&&renderer.hasFeature('texture-compression-bc')

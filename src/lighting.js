@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
-export function environment(scene,roof){
+export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem){
   const sky=coast(scene,roof.base),rain=rainfall(scene,roof.solids,roof.district)
   let advance=climate()
   const fill=new T.HemisphereLight(0xffeddf,0x9084ac,1.6)
@@ -9,6 +9,9 @@ export function environment(scene,roof){
   scene.add(fill,sun)
   if(roof.district)scene.add(sun.target)
   sun.castShadow=true
+  // Three builds the light matrix before its first nested shadow render.
+  // Use the active backend depth convention from the very first frame.
+  sun.shadow.camera.coordinateSystem=coordinateSystem
   Object.assign(sun.shadow.camera,{left:-30,right:30,bottom:-30,top:30,near:.5,far:145})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024,1024)

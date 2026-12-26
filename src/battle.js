@@ -2,7 +2,8 @@ import {callouts} from './callouts.js'
 import {effects} from './effects.js'
 import {practice} from './practice.js'
 import {arena} from './arena.js'
-import {match,walls} from './round.js'
+import {mapPainter} from './radar.js'
+import {match} from './round.js'
 import {rooms} from './rooms.js'
 const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
@@ -47,23 +48,9 @@ export function battle(scene,camera,render,restore,touch){
    restore()
  }
  function pause(){if(raf)panel(session?'Paused':'Room · match continues')}
- function radar(){
-   const g=$('zoneMap').getContext('2d')
-   g.clearRect(0,0,140,164)
-   g.save();g.translate(70,82);g.scale(3.6,3.6)
-   g.fillStyle='#78909e'
-   for(const [x,z,w,d] of walls)g.fillRect(x-w,z-d,w*2,d*2)
-   if(state.mode==='Royale'){
-     g.strokeStyle='#56ddff';g.lineWidth=.55;g.beginPath();g.arc(0,0,state.radius,0,Math.PI*2);g.stroke()
-   }
-   for(const p of state.players)if(p.hp){
-     g.fillStyle=p===me()?'white':p.team===me().team?'#39ffd1':'#ff7653'
-     g.beginPath();g.arc(p.x,p.z,p===me()?1.25:.72,0,Math.PI*2);g.fill()
-   }
-   g.restore()
- }
+ const radar=mapPainter($('zoneMap'))
  function draw(now){
-   const dt=Math.min(.25,(now-previous)/1000)
+   const dt=Math.max(0,Math.min(.25,(now-previous)/1000))
    previous=now
    if(session){
      acc+=dt
@@ -71,7 +58,9 @@ export function battle(scene,camera,render,restore,touch){
    }
    const p=me()
    if(!p)return panel('Player unavailable')
-   const alive=state.players.filter(q=>q.hp).length,royale=state.mode==='Royale'
+   const royale=state.mode==='Royale'
+   let alive=0
+   if(royale)for(const q of state.players)if(q.hp)alive++
    if(ping&&ping.until<now)ping=null
    // Interpolate remote motion for one network interval. Scores and hits always
    // come directly from the latest authoritative frame.
@@ -88,7 +77,7 @@ export function battle(scene,camera,render,restore,touch){
    }
    view.draw(scene,scene.players.find(q=>q.id===id),dt,ping)
    const weather=render(dt)
-   audio.update(state,p,weather.rain);coach.update(state,p);radar()
+   audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
    const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
    const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):'First to 12 · '+Math.ceil((2400-state.t)/20)+'s'
    text('roundStatus',(royale?alive+' alive':'Score '+state.scores[p.team])+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
@@ -130,7 +119,7 @@ export function battle(scene,camera,render,restore,touch){
  }
  $('solo').onclick=()=>{
    const cfg=settings(),count=cfg.mode==='Royale'?Math.floor(10/cfg.size)*cfg.size:10
-   id='You';session=match({...cfg,count,ids:[id],seed:seed++})
+   ping=null;id='You';session=match({...cfg,count,ids:[id],seed:seed++})
    state=session.state;play()
  }
  const local=['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'

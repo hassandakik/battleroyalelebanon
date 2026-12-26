@@ -227,7 +227,7 @@ async function boot(){
   await ready
   $('start').textContent='Building skyline…'
   const level=area<0?city():prepare(district(area),area);scene=level.scene
-  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args));light=environment(scene,level.roof)
+  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids,(...args)=>sim.ray(...args))
   sim=simulation(level.solids,level.bounds,level)
   if(level.site)navigate=navigation(level.site,sim,()=>playing&&!game?.driving()&&!game?.combat.state.eliminated)
   loader='graphics'
@@ -235,6 +235,7 @@ async function boot(){
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
   renderer.shadowMap.enabled=true
   await renderer.init()
+  light=environment(scene,level.roof,renderer.coordinateSystem)
   backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
   if(area<0&&backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
   renderer.onDeviceLost=e=>{

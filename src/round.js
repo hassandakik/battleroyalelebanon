@@ -3,9 +3,15 @@ export const cover=[[-5,0,2],[5,-6,2.4],[7,5,1.3],[-8,-12,3],[0,-9,.8],[-1,15,1]
 export const walls=[...cover.map(([x,z,h])=>[x,z,1.5,1,h]),[-13,5,3,4,6.2],[13,5,3,4,6.2]]
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
-export function clear(p){
- return Math.abs(p.x)<=17.1&&Math.abs(p.z)<=21.1&&!walls.some(([x,z,w,d])=>Math.abs(p.x-x)<w+.4&&Math.abs(p.z-z)<d+.4)
+function walkable(x,z){
+ if(!(Math.abs(x)<=17.1&&Math.abs(z)<=21.1))return false
+ for(let i=0;i<walls.length;i++){
+   const w=walls[i]
+   if(Math.abs(x-w[0])<w[2]+.4&&Math.abs(z-w[1])<w[3]+.4)return false
+ }
+ return true
 }
+export function clear(p){return walkable(p.x,p.z)}
 // First cover intersection along a ray. For sight checks the ray is a
 // segment parameterized from 0 to 1. Tracers and the guide use metres.
 export function coverDistance(a,dx,dz,limit,pad=0){
@@ -63,7 +69,16 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    for(let i=0;i<24;i++){
      const q={x:random()*32-16,z:random()*40-20}
      if(!clear(q))continue
-     const gap=Math.min(60,...players.filter(a=>a!==p&&a.hp>0).map(a=>dist(q,a)))
+     // Keep the same 24 seeded candidates and first-wins tie break.
+     // Once a neighbour is closer than our best gap this spot cannot win.
+     let gap=60*60
+     for(let j=0;j<players.length;j++){
+       const a=players[j]
+       if(a===p||!a.hp)continue
+       const dx=q.x-a.x,dz=q.z-a.z
+       gap=Math.min(gap,dx*dx+dz*dz)
+       if(gap<=best)break
+     }
      if(gap>best){best=gap;spot=q}
    }
    Object.assign(p,spot||center,{hp:100,y:royale?26:0,chute:false,ammo:24,wait:0,reload:0,shield:royale?0:30,shot:null})
@@ -79,11 +94,16 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    if(p.y)return {}
    let brain=brains.get(p)
    if(brain&&brain.next>state.t&&(!brain.corner||dist(p,brain.corner)>.001))return brain.command
-   const enemies=players.filter(q=>q.team!==p.team&&q.hp>0&&!q.y)
-   const leader=players.find(q=>q.team===p.team&&q.hp>0)
-   const visible=enemies.filter(q=>sight(p,q)).sort((a,b)=>dist(p,a)-dist(p,b))
-   const target=visible[0]
-   let goal=target||enemies.sort((a,b)=>dist(p,a)-dist(p,b))[0]||center
+   let leader,target,nearest,visibleGap=Infinity,nearestGap=Infinity
+   for(const q of players){
+     if(!q.hp)continue
+     if(q.team===p.team){leader??=q;continue}
+     if(q.y)continue
+     const dx=q.x-p.x,dz=q.z-p.z,gap=dx*dx+dz*dz
+     if(gap<nearestGap){nearest=q;nearestGap=gap}
+     if(gap<visibleGap&&sight(p,q)){target=q;visibleGap=gap}
+   }
+   let goal=target||nearest||center
    if(leader!==p&&dist(p,leader)>6)goal=leader
    if(royale&&dist(p,center)>state.radius-2)goal=center
    const next=waypoint(p,goal),len=dist(p,next)
@@ -127,6 +147,15 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    const hi=target?range:Math.min(range,coverDistance(p,x,z,range))
    p.shot={x:p.x+x*hi,z:p.z+z*hi,t:state.t,hit:!!target}
  }
+ // Null means multiple teams are still alive. Stop at the first rival.
+ function survivor(){
+   let team=-1
+   for(const p of players)if(p.hp){
+     if(team!==-1&&p.team!==team)return null
+     team=p.team
+   }
+   return team
+ }
  function step(commands={}){
    if(state.winner!==null)return
    const t=++state.t
@@ -151,18 +180,17 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
        const left=dist(p,c.corner)
        if(left<=speed/20+.001){mx=c.corner.x-p.x;mz=c.corner.z-p.z}
      }
-     const prev={x:p.x,z:p.z}
-     if(clear({x:p.x+mx,z:p.z}))p.x+=mx
-     if(clear({x:p.x,z:p.z+mz}))p.z+=mz
-     p.speed=20*dist(prev,p)
+     const x=p.x,z=p.z
+     if(mx&&walkable(x+mx,z))p.x+=mx
+     if(mz&&walkable(p.x,z+mz))p.z+=mz
+     p.speed=20*Math.hypot(x-p.x,z-p.z)
      if(p.y)continue
      if(c.reload&&p.ammo<24&&!p.reload)p.reload=34
      if(c.fire)shoot(p)
-     if(royale&&(dist(p,center)>state.radius||!state.radius)&&t%10===0)damage(p,state.radius?8:25)
-     if(royale&&t%10===0&&new Set(players.filter(q=>q.hp).map(q=>q.team)).size<=1)break
+     if(royale&&t%10===0&&(dist(p,center)>state.radius||!state.radius))damage(p,state.radius?8:25)
+     if(royale&&t%10===0&&survivor()!==null)break
    }
-   const alive=new Set(players.filter(q=>q.hp).map(q=>q.team))
-   if(royale&&alive.size<=1)state.winner=alive.values().next().value??-1
+   if(royale)state.winner=survivor()
    if(!royale&&(t>=2400||Math.max(...Object.values(scores))>=12)){
      const leaders=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])
      state.winner=scores[leaders[0]]===scores[leaders[1]]?-1:+leaders[0]
