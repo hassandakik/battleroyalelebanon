@@ -110,19 +110,26 @@ export function range(scene,sim,district,notify){
     for(const t of targets){
       t.root.visible=enabled&&t.hp>0
       t.root.quaternion.copy(camera.quaternion)
-      t.halo.material.color.set(t.timer?0xff3f38:0xff9146)
+      // The contracting warning ring gives a non-colour cue for cover.
+      const charging=t.hp>0&&t.timer>0&&t.timer<=30
+      t.halo.scale.setScalar(charging?1+.45*t.timer/30:1)
+      t.halo.material.color.set(charging?0xff3f38:t.timer?0xffcb52:0xff9146)
     }
     for(const c of crates)c.object.visible=enabled
     gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
     gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
-    const p=sim.position()
     gun.root.quaternion.copy(camera.quaternion)
-    gun.root.position.set(third?.27:state.aim?.085:.2,third?-.29:state.aim?-.16:-.205,-.45+state.kick)
-      .applyQuaternion(camera.quaternion).add(third?new T.Vector3(p.x,p.y+(sim.crouched()?.39:.66),p.z):camera.position)
     if(third){
       third.getWorldPosition(gun.root.position)
       gun.root.translateY(.056);gun.root.translateZ(-.055+state.kick)
-    }else gun.root.rotateY(.1)
+    }else{
+      // Keep the aperture centered along the camera ray through recoil.
+      const offset=gun.root.position
+      if(state.aim)offset.set(0,-gun.optic.position.y,-.52+state.kick*.32)
+      else offset.set(.2,-.205,-.47+state.kick*.32)
+      offset.applyQuaternion(camera.quaternion).add(camera.position)
+      if(!state.aim)gun.root.rotateY(.1)
+    }
   }
   return {get state(){return state},get hit(){return hit},get score(){return score},targets,crates,nearby,pickup,drop,tick,render,reset}
 }

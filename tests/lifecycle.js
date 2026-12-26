@@ -18,12 +18,27 @@ try{
    source.start=function(...args){if(this.loop)window.audioLoops++;return start.apply(this,args)}
    source.stop=function(...args){if(this.loop)window.audioLoops--;return stop.apply(this,args)}
    const raf=window.requestAnimationFrame.bind(window)
-   const counts=new Map()
-   window.duplicate=false
-   window.requestAnimationFrame=fn=>raf(t=>{
-     if(counts.get(fn)===t)window.duplicate=true
-     counts.set(fn,t);fn(t)
-   })
+   const cancel=window.cancelAnimationFrame.bind(window)
+   const last=new WeakMap(),pending=new Map()
+   window.duplicate=null
+   window.cancelAnimationFrame=id=>{pending.delete(id);cancel(id)}
+   window.requestAnimationFrame=fn=>{
+     const queuedAt=performance.now()
+     const id=raf(t=>{
+       pending.delete(id)
+       const prior=last.get(fn)
+       if(prior?.timestamp===t){
+         window.duplicate??={callback:String(fn).slice(0,180),prior,id,t,queuedAt,now:performance.now()}
+       }
+       last.set(fn,{timestamp:t,id,now:performance.now()})
+       fn(t)
+     })
+     for(const [other,callback] of pending){
+       if(callback===fn)window.duplicate??={callback:String(fn).slice(0,180),pending:[other,id],queuedAt}
+     }
+     pending.set(id,fn)
+     return id
+   }
    window.touches=[]
    document.addEventListener('pointerdown',e=>window.touches.push(e.target.closest('#stick,#jump,canvas')?.id||e.target.tagName),true)
  })
@@ -58,7 +73,7 @@ try{
      else{dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))}
    },i)
    assert.equal(await page.textContent('#start'),'Resume')
-   assert.ok(!await page.evaluate(()=>window.duplicate))
+   assert.equal(await page.evaluate(()=>window.duplicate),null)
    assert.equal(await page.evaluate(()=>window.audioLoops),0)
  }
  await click('exit');await click('device');await click('quick')

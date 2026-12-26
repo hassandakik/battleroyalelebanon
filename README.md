@@ -72,11 +72,13 @@ Keep scene construction in src/world.js, fixed-step movement in physics.js, inpu
 
 ## Training visuals (phases 6–10)
 
+After collecting supplies, press **Z** or tap **2×** to center the open sight. When a damaged drone’s ring shrinks, get behind cover before it returns fire. At night the amber lane lights and corner strips mark the edges of the training course.
+
 Start with **High**, **Sunset**, **Clear** and **Third person**. Walk toward the striped beacon and look down from the front parapet to see the harbour. In Settings, try Noon with Rain, or Night with Fog. Cycle advances one game day in four simulation minutes. Changing weather steps through clear, rain, fog and clearing at 30-second intervals with eased transitions. Pause stops the clock. The still menu uses a preview of the chosen lighting.
 
 High and Medium use a 1024² directional shadow map, an analytic sky, moving wave geometry and angle-dependent sky reflections. Low skips shadow updates and uses a simplified sea. The ambient occlusion toggle controls baked contact shading on the training roof. It does not require a full-screen post-processing pass. The scene, garments and animation are original procedural content. No external assets are requested. The tower and harbour are fictional scenery until the geographic phases.
 
-The 1024² concrete tile packs albedo and roughness into RG8. A height map supplies fine surface relief. BC4-capable WebGPU devices use compressed mipmaps for height. Other devices use R8. The 512² roof exposure map uses an independent UV set. Approximate tile + exposure texture payload with mips is 3.67 MiB with BC4 or 4.33 MiB with R8, excluding driver alignment, geometry, framebuffers and shadows.
+The 1024² concrete tile packs albedo and roughness into RG8. A height map supplies fine surface relief. BC4-capable WebGPU devices use compressed mipmaps for height. Other devices use R8. The 512² roof exposure map and 128² lane-light mask use independent deck UVs. The mask adds 21,845 bytes with mip levels. Approximate tile + exposure texture payload with mips is 3.69 MiB with BC4 or 4.35 MiB with R8, excluding driver alignment, geometry, framebuffers and shadows.
 
 The character has one articulated skeleton, three outfit palettes (Cedar, Coast and Dune), a helmet, pack, belt, boots, gloves and pads. Movement and airborne state drive the pose. The follow camera shortens near walls and switches to a close first-person view when obstructed. Crouch and vault are available during training.
 

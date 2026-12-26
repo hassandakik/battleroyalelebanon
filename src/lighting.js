@@ -23,9 +23,15 @@ export function environment(scene,roof){
     sky(s,camera,tier);rain(camera,s,tier)
     if(distant)distant.visible=tier!=='Low'
     fill.color.set(0x849bd2).lerp(warm,day)
-    fill.intensity=.54+day*1.09
+    // Cool diffuse skylight keeps foreground silhouettes readable when
+    // the moon is obscured. Preserve the same midday illumination.
+    fill.intensity=1.02+day*.61+.32*(1-day)*mist
+    if(roof.night){
+      roof.night.value=1-day
+      roof.lamps.material.color.setScalar(.4+1.5*(1-day))
+    }
     sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
-    sun.intensity=(day*(2.9+noon)+.48*(1-day))* (1-.7*wet-.84*mist)
+    sun.intensity=(day*(2.9+noon)+.78*(1-day))* (1-.7*wet-.84*mist)
     sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
     if(roof.district){
       sun.target.position.copy(camera.position).round()

@@ -23,7 +23,7 @@ try{
    await page.click('#signIn')
    await page.waitForSelector('#signOut')
  }
- const cases=squads?[1,3,4,5].map(size=>['Royale',size]):[['FFA',1],['TDM',2],['Royale',2]]
+ const cases=process.argv.includes('--reconnect')?[['Royale',2]]:squads?[1,3,4,5].map(size=>['Royale',size]):[['FFA',1],['TDM',2],['Royale',2]]
  for(const [mode,size] of cases){
    await a.selectOption('#format',mode)
    if(mode!=='FFA')await a.selectOption('#squad',String(size))
@@ -40,9 +40,16 @@ try{
    await Promise.all([a,b].map(page=>page.waitForSelector('#combatHUD')))
    await a.keyboard.down('j')
    if(mode==='Royale'&&size===2){
-     await b.context().setOffline(true);await b.waitForTimeout(3800)
+     const originalRoom=await b.innerText('#roomCode')
+     await b.context().setOffline(true)
+     await b.waitForFunction(()=>document.querySelector('#roomError').dataset.offline==='yes')
+     await b.waitForTimeout(3800)
+     assert.equal(await b.textContent('#roomError'),'Connection interrupted · retrying')
      await b.context().setOffline(false)
      await b.waitForFunction(()=>document.querySelector('#roomError').textContent==='Reconnected')
+     assert.equal(await b.innerText('#roomCode'),originalRoom)
+     assert.equal(await b.isChecked('#voiceOpt'),false)
+     console.log('Room identity preserved across interruption')
    }
    await Promise.all([a,b].map(page=>page.waitForFunction(()=>/Victory|Defeat|Draw/.test(document.querySelector('#headline').textContent),null,{timeout:160000})))
    await a.keyboard.up('j')

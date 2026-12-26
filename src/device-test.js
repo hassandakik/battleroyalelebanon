@@ -25,7 +25,9 @@ export function deviceTest(start,extended=false){
     get seconds(){return extended?length+warmup:stageLength*stages.length},
     next(now,measure){
       if(index>=weathers.length)return 'finished'
-      const elapsed=(now-stageStart)/1000
+      // The first RAF can carry a timestamp from before the click handler.
+      // Always capture checkpoint zero without advancing the stage clock.
+      const elapsed=Math.max(0,now-stageStart)/1000
       const seconds=elapsed-warmup
       if(Math.floor(elapsed/5)!==checkpoint){
         checkpoint=Math.floor(elapsed/5)

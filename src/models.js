@@ -87,10 +87,25 @@ export function rifle(overhead=false){
     return {root:finish()}
   }
   for(let i=0;i<6;i++)part(0,0,-.205-.032*i,.082,.092,.014,rubber)
-  const root=finish()
-  const optic=new T.Mesh(new T.BoxGeometry(.062,.054,.14),new T.MeshStandardMaterial({color:0x111c26}))
-  optic.position.set(0,.092,.024);root.add(optic)
-  const grip=new T.Mesh(new T.BoxGeometry(.05,.135,.068),optic.material)
+  // Bevel strips, rail lugs and an open reflex housing. Keep all fixed
+  // details in the receiver batch and the optional sight in one draw.
+  for(const side of [-1,1]){
+    part(.045*side,.026,.018,.006,.02,.31,steel)
+    part(.048*side,.012,.11,.005,.009,.052,ivory)
+  }
+  for(let i=0;i<10;i++)part(0,.071,.161-i*.033,.062,.012,.017,steel)
+  const root=finish(),sight=builder()
+  sight.part(0,-.048,0,.092,.02,.113,rubber)
+  for(const s of [-1,1]){
+    sight.part(.042*s,0,0,.009,.082,.043,steel)
+    sight.part(.042*s,0,.023,.01,.084,.008,rubber)
+    sight.part(.042*s,0,.028,.006,.006,.003,ivory)
+  }
+  sight.part(0,.04,0,.093,.009,.046,rubber)
+  sight.part(0,.045,0,.084,.003,.044,steel)
+  const optic=sight.finish()
+  optic.position.set(0,.13,.024);root.add(optic)
+  const grip=new T.Mesh(new T.BoxGeometry(.05,.135,.068),new T.MeshStandardMaterial({color:0x111c26}))
   grip.position.set(0,-.1,-.29);root.add(grip)
   return {root,optic,grip}
 }

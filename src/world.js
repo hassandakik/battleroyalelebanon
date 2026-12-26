@@ -3,7 +3,7 @@ import {harbor} from './harbor.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-import {finishRoof} from './surfaces.js'
+import {finishRoof,beacons} from './surfaces.js'
 export function city(){
   const scene=new T.Scene(), solids=[],parts=[]
   let seed=961
@@ -57,6 +57,18 @@ export function city(){
   const props=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.61}))
   props.castShadow=props.receiveShadow=true
   scene.add(floor,props)
+  parts.splice(0).forEach(g=>g.dispose())
+  for(const [x,z] of beacons)box(x,.023,z,.32,.02,.083,0xffcd72)
+  for(const [x,z,h] of cover){
+    for(const side of [-1,1])for(const end of [-1,1]){
+      box(x+side*1.31,h-.155,z+end*1.029,.28,.064,.034,0xffbb61)
+      box(x+side*1.529,h-.155,z+end*.86,.034,.064,.28,0xffbb61)
+    }
+  }
+  const lamps=new T.Mesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true}))
+  lamps.name='Recessed lane and cover lights'
+  roof.lamps=lamps
+  scene.add(lamps)
   parts.splice(0).forEach(g=>g.dispose())
   box(0,-10,0,36,18,44,ink)
   harbor(scene)

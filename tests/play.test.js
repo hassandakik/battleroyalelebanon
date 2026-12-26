@@ -176,3 +176,47 @@ test('enter every parked vehicle, check occupied recovery, recover and exit',t=>
    f.exit();assert.equal(f.current,null)
  }
 })
+
+test('open optic tracks the camera through recoil without blocking the aim ray',t=>{
+ const scene=new T.Scene(),combat=range(scene,build(t),false,()=>{})
+ const gun=scene.children[0],optic=gun.children[0]
+ const camera=new T.PerspectiveCamera(35,1,.05,400)
+ camera.position.set(3,1.65,-2)
+ combat.pickup();combat.state.action('aim')
+ assert.ok(combat.state.aim)
+ for(const [pitch,yaw,kick] of [[0,0,0],[.5,-2,.14],[-1.3,1.6,.03]]){
+   camera.rotation.set(pitch,yaw,0,'YXZ')
+   camera.updateMatrixWorld()
+   combat.state.kick=kick
+   combat.render(camera,null,true)
+   scene.updateMatrixWorld()
+   const center=optic.getWorldPosition(new T.Vector3()).project(camera)
+   assert.ok(optic.visible&&Math.hypot(center.x,center.y)<1e-6)
+   const ray=new T.Raycaster()
+   ray.setFromCamera(new T.Vector2(0,0),camera)
+   assert.equal(ray.intersectObject(gun,true).length,0)
+ }
+})
+test('drone ring counts down to retaliation and resets after a hit or restart',t=>{
+ const combat=range(new T.Scene(),build(t),false,()=>{})
+ const camera=new T.PerspectiveCamera()
+ camera.position.set(0,1.565,8)
+ const drone=combat.targets[0]
+ const draw=()=>{combat.render(camera,null,true);return drone.halo.scale.x}
+ combat.tick(camera,true,false)
+ assert.equal(draw(),1)
+ while(drone.timer>30)combat.tick(camera,false,false)
+ let size=draw()
+ assert.equal(size,1.45)
+ for(let i=0;i<30;i++){
+   assert.equal(combat.state.hp,100)
+   combat.tick(camera,false,false)
+   const next=draw()
+   assert.ok(next<size)
+   size=next
+ }
+ assert.equal(combat.state.hp,84)
+ assert.equal(size,1)
+ combat.reset()
+ assert.equal(draw(),1)
+})

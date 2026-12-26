@@ -118,3 +118,24 @@ test('shore meets the moving sea and quality switching reuses geometry',async()=
  assert.equal(ocean.geometry,waves)
  assert.equal(sun.shadow.autoUpdate,true)
 })
+
+test('night guides follow the lane and dim at sunrise without new lights or shadow maps',async()=>{
+ const {city}=await import('../src/world.js')
+ const {environment}=await import('../src/lighting.js')
+ const {scene,roof}=city()
+ const advance=environment(scene,roof),camera=new T.PerspectiveCamera()
+ const {width:n,data}=roof.guides.image
+ const sample=(x,z)=>data[Math.floor((.5-z/44)*n)*n+Math.floor((x/36+.5)*n)]
+ assert.equal(data.byteLength,16384)
+ assert.equal(sample(0,0),0)
+ for(const x of [-2.15,2.15])for(let z=-18;z<=18;z+=3)assert.ok(sample(x,z)>180)
+ const textures=[roof.guides,roof.packed,roof.bump,roof.ao]
+ assert.ok(textures.reduce((sum,t)=>sum+t.image.data.byteLength*4/3,0)<4.5*1024**2)
+ advance(0,camera,'Low','Night','Fog',true)
+ const intensity=roof.lamps.material.color.r
+ assert.equal(roof.night.value,1)
+ assert.equal(scene.children.filter(o=>o.isLight).length,2)
+ advance(0,camera,'High','Noon','Clear',false)
+ assert.equal(roof.night.value,0)
+ assert.ok(roof.lamps.material.color.r<intensity)
+})

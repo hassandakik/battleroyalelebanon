@@ -103,6 +103,11 @@ export function actions(level,sim,input,camera,active,touch){
      $('reticle').classList.toggle('hit',combat.hit>0)
      $('actions').hidden=!touch()
      $('trigger').hidden=!touch()
+     $('zoom').hidden=!touch()||!!v||!s.bag.optic||!$('pack').hidden
+     if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
+       $('zoom').setAttribute('aria-pressed',String(s.aim))
+       $('bagZoom').setAttribute('aria-pressed',String(s.aim))
+     }
      $('jump').hidden=!!v
      $('footActions').hidden=!!v
      $('wheelActions').hidden=!v

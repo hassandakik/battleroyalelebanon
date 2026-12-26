@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {texture,vertexColor,uniform} from 'three/tsl'
+import {texture,vertexColor,uniform,uv,vec3} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -52,6 +52,24 @@ export function exposure(boxes,n=512){
   }
   return tile(data,n,T.RedFormat)
 }
+// One deck-space mask for the recessed amber guide lights. The two rows
+// share positions with the lenses in world.js. No extra shadow passes.
+export const beacons=Array.from({length:26},(_,i)=>[i<13?-2.15:2.15,(i%13-6)*3])
+export function guideLight(n=128){
+  const data=new Uint8Array(n*n)
+  for(const [x,z] of beacons){
+    const cx=(x/36+.5)*n,cy=(.5-z/44)*n
+    for(let y=Math.max(0,Math.floor(cy-n/22));y<Math.min(n,cy+n/22);y++)
+      for(let i=Math.max(0,Math.floor(cx-n/18));i<Math.min(n,cx+n/18);i++){
+        const d2=((i+.5-cx)*36/n)**2+((y+.5-cy)*44/n)**2
+        const falloff=Math.max(0,1-d2/4)**2/(1+2*d2)
+        data[y*n+i]=Math.min(255,data[y*n+i]+Math.round(255*falloff))
+      }
+  }
+  const tex=tile(data,n,T.RedFormat)
+  tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
+  return tex
+}
 export function finishRoof(geometry,solids){
   const {packed,bump}=aggregate()
   const ao=exposure(solids)
@@ -65,5 +83,8 @@ export function finishRoof(geometry,solids){
   const puddles=grain.r.smoothstep(.35,.74).oneMinus().mul(wet)
   mat.colorNode=vertexColor().rgb.mul(grain.r).mul(puddles.mul(.48).oneMinus())
   mat.roughnessNode=grain.g.mul(puddles.mul(.85).oneMinus()).mul(wet.mul(.4).oneMinus()).max(.08)
-  return {mat,packed,bump,ao,wet,solids}
+  const guides=guideLight(),night=uniform(0)
+  const spill=texture(guides,uv(1)).r.mul(night).mul(grain.r).mul(wet.mul(.4).add(1))
+  mat.emissiveNode=vec3(.37,.135,.024).mul(spill)
+  return {mat,packed,bump,ao,wet,solids,guides,night}
 }

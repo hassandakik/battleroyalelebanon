@@ -51,6 +51,22 @@ try{
  assert.equal(await page.inputValue('#viewMode'),'First person')
  await action('b','pack')
  await shot('first')
+ if(gpu)await page.keyboard.press('z')
+ else {
+   await page.waitForSelector('#zoom')
+   const z=await page.locator('#zoom').boundingBox()
+   for(const id of ['#trigger','#jump','#stick']){
+     const b=await page.locator(id).boundingBox()
+     assert.ok(z.x+z.width<=b.x||b.x+b.width<=z.x||z.y+z.height<=b.y||b.y+b.height<=z.y,id)
+   }
+   await page.tap('#zoom')
+ }
+ await page.waitForSelector('#zoom[aria-pressed="true"]',{state:'attached'})
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ await shot('optic')
+ if(gpu)await page.keyboard.press('z')
+ else await page.tap('#zoom')
+ await page.waitForSelector('#zoom[aria-pressed="false"]',{state:'attached'})
  await page.waitForFunction(()=>document.querySelector('#health').textContent.includes('50'))
  // The first-shot HUD update can precede the Playwright keyup reply.
  await page.evaluate(()=>{

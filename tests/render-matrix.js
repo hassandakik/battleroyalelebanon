@@ -83,6 +83,27 @@ try{
    }
    assert.deepEqual(errors,[])
    console.log('Motion sequence captured')
+ }else if(process.argv.includes('--lights')){
+   // Prime the WebGPU shadow target before comparing fixed camera passes.
+   await page.evaluate(()=>window.inspectFrame({period:'Dawn'}))
+   for(const period of ['Dawn','Noon','Sunset','Night']){
+     const on=await capture(period,{period})
+     for(const option of ['ao','shadow']){
+       const off=await capture(period+option,{period,[option]:false})
+       assert.ok(!on.shot.equals(off.shot),period+option)
+     }
+     const restored=await capture(period+'restored',{period})
+     assert.ok(on.shot.equals(restored.shot),period+' changed after restoring lights')
+     console.log(period,restored.state)
+   }
+   const tile={eye:[2,1.25,1],target:[5,0,-4],period:'Noon'}
+   const dry=await capture('tile',tile)
+   if(backend.bc){await page.evaluate(()=>window.enableBC());await capture('compressed',tile)}
+   const wet=await capture('wet',{...tile,weather:'Rain'})
+   assert.ok(!dry.shot.equals(wet.shot))
+   await capture('lane',{period:'Night',eye:[0,1.6,10],target:[0,.1,0],weather:'Fog',tier:'Low'})
+   assert.deepEqual(errors,[])
+   console.log('Lighting restoration, tiles and night visibility passed')
  }else if(process.argv.includes('--shore')){
    const edges=[
      [[0,1.6,-21],[0,-10,-64]],[[16,1.6,-21],[32,-7,-37]],

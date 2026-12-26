@@ -111,3 +111,13 @@ test('planted boots stay within 4 mm between frames at walk and sprint speed',()
    assert.ok(count>5,JSON.stringify({count,speed,forward,side}))
  }
 })
+
+test('a pre-click animation timestamp still records the first resource checkpoint',()=>{
+ for(const long of [false,true]){
+   const test=deviceTest(500,long)
+   assert.match(test.next(489,()=>({textures:9})),/Warm up 10 s/)
+   test.next(516,()=>{throw Error('duplicate initial checkpoint')})
+   assert.deepEqual(test.resources,[{weather:long?'Changing':'Clear',at:0,textures:9}])
+   assert.equal(test.results.length,0)
+ }
+})

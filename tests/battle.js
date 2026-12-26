@@ -10,11 +10,13 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bi
 const server=local()
 await once(server,'listening')
 const base='http://127.0.0.1:'+server.address().port+'/'
-const errors=[]
+const errors=[],outages=new Set()
 async function open(url){
  const page=await browser.newPage({viewport:gpu?{width:800,height:480}:{width:390,height:740},hasTouch:!gpu})
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
- page.on('console',m=>{if(m.type()==='error'||/validation error/i.test(m.text())){console.error(m.text());errors.push(m.text())}})
+ page.on('console',m=>{
+   if(outages.has(page)&&m.location().url===base+'match'&&m.text()==='Failed to load resource: net::ERR_INTERNET_DISCONNECTED')return
+   if(m.type()==='error'||/validation error/i.test(m.text())){console.error(m.text());errors.push(m.text())}})
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low'})))
  await page.addInitScript(()=>{
    window.links=[];window.tracks=[]
@@ -143,7 +145,19 @@ try{
    await a.uncheck('#voiceOpt')
    await a.waitForFunction(()=>window.tracks.every(track=>track.readyState==='ended'))
    await b.waitForFunction(()=>window.links.every(peer=>peer.connectionState==='closed'))
-   await b.uncheck('#voiceOpt')
+   outages.add(b)
+   await b.context().setOffline(true)
+   await b.waitForFunction(()=>document.querySelector('#roomError').dataset.offline==='yes'&&
+     window.tracks.every(track=>track.readyState==='ended'))
+   assert.equal(await b.isChecked('#voiceOpt'),false)
+   await b.evaluate(()=>dispatchEvent(new Event('online')))
+   assert.equal(await b.getAttribute('#roomError','data-offline'),'yes')
+   await b.context().setOffline(false)
+   await b.waitForFunction(()=>document.querySelector('#roomError').textContent==='Reconnected')
+   assert.equal(await b.isChecked('#voiceOpt'),false)
+   outages.delete(b)
+   assert.equal(await b.evaluate(()=>window.tracks.length),1)
+   console.log('Offline mic shutdown, false online hint and explicit re-consent passed')
    await b.evaluate(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(Error('denied'))})
    await b.click('#voiceOpt')
    await b.waitForFunction(()=>document.querySelector('#voiceState').textContent.includes('declined'))

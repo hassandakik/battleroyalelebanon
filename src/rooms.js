@@ -6,7 +6,7 @@ const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 export function rooms(settings,command,receive,disconnected,signal){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
- let signed=false
+ let signed=false,connectionEpoch=0
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
@@ -58,9 +58,22 @@ export function rooms(settings,command,receive,disconnected,signal){
    }
    show('reports',(r.reports||[]).map(m=>m.from+' reported '+m.id+' · '+m.reason).join(' / '))
  }
+ function interrupted(){
+   if(!code||$('roomError').dataset.offline)return
+   connectionEpoch++
+   $('roomError').dataset.offline='yes'
+   show('roomError','Connection interrupted · retrying')
+   silence()
+ }
+ // An offline event can arrive between polls, including during a long
+ // render. Stop microphone capture immediately. Only a fresh room reply
+ // can confirm recovery, never the browser's online hint by itself.
+ addEventListener('offline',interrupted)
+ addEventListener('online',()=>{if(code)pump()})
  async function pump(){
    if(busy||!pending.length&&!code)return
    busy=true
+   const epoch=connectionEpoch
    const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
    try{
      if(!key){const hello=await post({op:'hello'});key=hello.key;id=hello.id}
@@ -105,16 +118,13 @@ export function rooms(settings,command,receive,disconnected,signal){
        const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
        roundId=r.round;round=state;receive(state,id,fresh)
      }
-     if($('roomError').dataset.offline){
+     if(epoch===connectionEpoch&&$('roomError').dataset.offline){
        delete $('roomError').dataset.offline;show('roomError','Reconnected')
      }
-     last=performance.now()
+     if(epoch===connectionEpoch)last=performance.now()
    }catch(error){
-     show('roomError',error.message)
-     if(code&&performance.now()-last>3000&&!$('roomError').dataset.offline){
-       $('roomError').dataset.offline='yes';silence()
-       show('roomError','Connection interrupted · retrying')
-     }
+     if(!$('roomError').dataset.offline)show('roomError',error.message)
+     if(code&&performance.now()-last>3000)interrupted()
      if(error.message==='Profile suspended'||error.message==='Session expired'||code&&performance.now()-last>30000){
        reset();key=null;signed=false;profile(null);disconnected();show('roomError',error.message==='Profile suspended'?error.message:'Connection lost · rejoin the room')
      }
