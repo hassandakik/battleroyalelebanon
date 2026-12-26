@@ -48,9 +48,9 @@ test('server credits a finished room once, persists scores and blocks through re
    const h=hub(db),a=guest(h),b=guest(h),ka=identity(),kb=identity()
    login(a,ka);login(b,kb)
    const {code}=a('create',config)
-   b('join',{code});a('start')
+   b('join',{code});const {round}=a('start')
    const r=h.rooms.get(code),entry=r.ranked
-   a('poll',{seq:1,input:{dx:0,dz:0,yaw:0,xp:99999,kills:999}})
+   a('poll',{round,seq:1,input:{dx:0,dz:0,yaw:0,xp:99999,kills:999}})
    assert.throws(()=>b('credit',{xp:1000}))
    for(let i=0;i<2401;i++){
      if(i%50===0){a('poll');b('poll')}
@@ -122,5 +122,102 @@ test('room results determine rankings, logout cannot read standings and abandone
    assert.equal(b('profile').self.played,1)
    b('guest')
    assert.throws(()=>b('profile',{id:first.self.id}),/Sign in/)
+ }finally{db.close()}
+})
+
+test('operator review evicts active sessions, survives restart, permits reversal and expires old cases',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'brl-review-')),path=join(dir,'case.sqlite')
+ let now=1000
+ const open=()=>accounts(path,()=>now)
+ let db=open(),operator=open()
+ try{
+   const h=hub(db),a=guest(h),b=guest(h),key=identity()
+   const owner=login(a,identity()).self.id,target=login(b,key).self.id
+   const {code}=a('create',config)
+   const {id}=b('join',{code})
+   a('report',{id})
+   const [report]=operator.cases()
+   assert.equal(report.target,target)
+   assert.equal(report.owner,owner)
+   assert.equal(report.status,'pending')
+   assert.throws(()=>a('suspend',{id,caseId:report.caseId}))
+   assert.throws(()=>operator.decide(report.caseId,'invalid'))
+   operator.decide(report.caseId,'suspend')
+   assert.throws(()=>operator.decide(report.caseId,'suspend'))
+   for(let i=0;i<20;i++)h.advance()
+   assert.equal(a('poll').roster.length,1)
+   assert.throws(()=>b('poll'),/expired/)
+   db.close();db=open()
+   assert.throws(()=>login(guest(hub(db)),key),/suspended/)
+   operator.decide(report.caseId,'restore')
+   assert.equal(login(guest(hub(db)),key).self.id,target)
+   db.flag(owner,target,'next')
+   const getPending=()=>operator.cases().find(c=>c.status==='pending')
+   operator.decide(getPending().caseId,'dismiss')
+   db.flag(owner,target,'third')
+   operator.decide(getPending().caseId,'suspend')
+   now+=86400000
+   assert.equal(db.suspended(target),false)
+   now+=30*86400000
+   assert.deepEqual(operator.cases(),[])
+ }finally{operator.close();db.close();rmSync(dir,{recursive:true})}
+})
+test('a removed profile stays out of the same room across a fresh login',()=>{
+ const db=accounts()
+ try{
+   const h=hub(db),a=guest(h),b=guest(h),c=guest(h),key=identity()
+   login(b,key)
+   const {code}=a('create',config)
+   const {id}=b('join',{code})
+   a('remove',{id})
+   login(c,key)
+   assert.throws(()=>c('join',{code}),/restricted/)
+   const {code:next}=c('create',config)
+   assert.notEqual(next,code)
+ }finally{db.close()}
+})
+
+test('legacy reports migrate and the operator CLI records decisions without disclosing keys or room codes',async()=>{
+ const {DatabaseSync}=await import('node:sqlite')
+ const {execFileSync}=await import('node:child_process')
+ const {mkdirSync}=await import('node:fs')
+ const dir=mkdtempSync(join(tmpdir(),'brl-old-'))
+ try{
+   mkdirSync(join(dir,'.brl'))
+   const file=join(dir,'.brl','rooftop.sqlite')
+   const db=new DatabaseSync(file)
+   db.exec(`CREATE TABLE flags(owner INTEGER,target INTEGER,room TEXT,created INTEGER,PRIMARY KEY(owner,target,room));`)
+   db.prepare('INSERT INTO flags VALUES(?,?,?,?)').run(1,2,'hidden-room',Date.now())
+   db.close()
+   const migrated=accounts(file)
+   const [prior]=migrated.cases()
+   assert.equal(prior.reason,'Player conduct')
+   assert.equal(prior.status,'pending')
+   migrated.flag(1,2,'other','Spam')
+   migrated.close()
+   const run=(...args)=>execFileSync(process.execPath,['tools/moderate.js',...args],{encoding:'utf8',env:{...process.env,HOME:dir,USERPROFILE:dir}})
+   const result=run('list')
+   assert.match(result,/Spam/)
+   assert.ok(!result.includes('hidden-room'))
+   assert.match(run('suspend',prior.caseId),/suspended/)
+   assert.match(run('restore',prior.caseId),/restored/)
+ }finally{rmSync(dir,{recursive:true})}
+})
+test('failed settlement is rolled back and surfaced to the room',()=>{
+ const db=accounts()
+ try{
+   const h=hub(db),a=guest(h),b=guest(h)
+   login(a,identity());login(b,identity())
+   const {code}=a('create',config)
+   b('join',{code});a('start')
+   const room=h.rooms.get(code)
+   // A database constraint failure after crediting the first participant.
+   room.game.state.players[1].kills=Symbol('invalid fixture')
+   room.game.state.winner=room.game.state.players[0].team
+   h.advance()
+   assert.ok(a('poll').creditError)
+   a('leave');b('leave')
+   assert.equal(a('profile').self.xp,0)
+   assert.equal(b('profile').self.xp,0)
  }finally{db.close()}
 })

@@ -1,3 +1,4 @@
+import {effects} from './effects.js'
 import {battle} from './battle.js'
 import {actions} from './actions.js'
 import {prepare} from './stream.js'
@@ -19,6 +20,7 @@ import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
+const fieldAudio=effects(document.getElementById('fieldVolume'),document.getElementById('fieldReadout'))
 let navigate,game,battles
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
@@ -68,6 +70,7 @@ function resize(){
   if(!playing&&!battles?.active()){try{render()}catch(error){fail(error)}}
 }
 function configure(){
+  $('fieldReadout').textContent=+$('fieldVolume').value?$('fieldVolume').value+'%':'Off'
   if(!started||failed)return
   tier=$('quality').value==='Auto'?preset(navigator):$('quality').value
   adapt=budget(tier)
@@ -103,7 +106,8 @@ function render(dt=0,speed=0){
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
   game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null)
-  light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
+  const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
+  if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain)
   renderer.render(scene,camera)
 }
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
@@ -159,6 +163,7 @@ let loop
 function enter(){
   if(playing||failed)return
   capture.clear()
+  if(!test)fieldAudio.start(-1)
   playing=true;paused=false
   $('panel').hidden=true;$('hud').hidden=false
   if(test)scripted=route(0)
@@ -176,6 +181,7 @@ function menu(pause=true,complete=false){
   $('battle').hidden=pause||area>=0
   $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('course').hidden=pause||area<0
   cancelAnimationFrame(loop)
+  fieldAudio.pause()
   playing=false;paused=pause
   if(document.pointerLockElement)document.exitPointerLock()
   game.clear();input.clear(!pause)
@@ -203,6 +209,7 @@ function menu(pause=true,complete=false){
 }
 function fail(error){
   if(failed)return
+  fieldAudio.pause()
   failed=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true

@@ -9,7 +9,7 @@ function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch){
  const view=arena(scene,camera),record=practice()
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior
- const coach=callouts($('coach'),$('caption'),$('coachStatus'))
+ const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
  const audio=effects($('battleVolume'),$('volumeReadout'))
  const keys=new Set()
  let dx=0,dz=0,mouse,held=false,tap=false,open=false

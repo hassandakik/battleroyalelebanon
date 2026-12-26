@@ -23,7 +23,7 @@ Open **Rooftop battle** from the training menu. Select Royale, team deathmatch o
 ### Practice and sound
 
 - Finish a bot match for 20 XP, 10 per kill and 40 for a win. Every 200 XP earns a level. Practice history shows the last five results. Change mode to see its totals and expand history to reset all three. The record stays in this browser. If IndexedDB fails the session continues without persistent saves.
-- Match effects start muted. Adjust the slider before play or in the pause menu. Choose Lebanese cues for original Arabic captions. Voice uses an installed, local ar-LB voice only, with captions if unavailable. Neither option requests microphone access. Voice chat has its own permission.
+- Match effects start muted. Adjust the slider before play or in the pause menu. Choose Lebanese cues for original Arabic captions. Voice uses an installed, local ar-LB voice only, with captions if unavailable. The separate Callout volume slider can mute spoken cues while keeping captions. Neither option requests microphone access. Voice chat has its own permission.
 - The overhead camera uses a lighter articulated model and automatic resolution adjustment when quality is Auto. The aim guide and shot traces use the same cover intersections.
 
 ## Local room server
@@ -41,7 +41,23 @@ A room counts towards the local top ten if profiles on opposing sides started it
 
 The server implementation is in server/hub.js and server/local.js. src/round.js owns the shared rules, src/arena.js the visuals and src/battle.js the controls. Use the [match evidence](evidence/matches.md) for test commands, measured capacity and outstanding limits.
 
+### Moderating the local server
+
+Choose a reason in the roster before pressing Report. The room host still receives in-room notices and can remove a player. A removed profile cannot rejoin that room after signing back in. Reports between two identified profiles also enter a private queue on the machine running the server. Guest reports stay in memory. No automatic sanctions follow a report.
+
+From the repository on that machine, use Node 24 and the same OS account as the server. Run `node tools/moderate.js list` for the case ID, category, participant numbers, creation time, status and suspension deadline. After checking the incident independently, use `node tools/moderate.js dismiss CASE_ID` or `node tools/moderate.js suspend CASE_ID`. Suspension lasts 24 hours. To reverse that decision use `node tools/moderate.js restore CASE_ID`. A separate active case can still suspend the same profile. Decisions are local CLI operations. No browser receives administrative rights.
+
+Existing cases migrate on first open. Make a private backup before upgrading. The server checks active accounts every 20 ticks. It prunes case records after 30 days at startup, during review and hourly while running, keeping unexpired suspensions. The database contains no voice or chat transcript. Backup copies require separate retention management. Profiles are browser-specific. A guest or a new identity can evade account-level restrictions, so keep this service on loopback.
+
+### Reproducing multiplayer timing
+
+On Linux with taskset installed, an optional `BRL_SERVER_CPU=0 npm run rooms` pins the room process to logical CPU 0. Use an allowed CPU on your machine. This setting cannot reserve physical capacity from other workloads. Leave it unset on other platforms.
+
+After building, with CHROME pointing at Chromium, use `BRL_SERVER_CPU=0 BRL_CLIENT_CPUS=1-2 BRL_RENDER_CPUS=3-6 bash tests/mixed.sh` on a Linux host with those CPUs available. The script runs two multiplayer browser suites, five client counts and a two-minute endurance run. Keep their outputs with the tested hardware and build. Missing a complete tick of aggregate clock time or reaching 60 ms p95 fails the load test. Use `node tests/load.js --clients=50` to investigate one size. A passing single run cannot override a failed sweep.
+
 ## Offline gameplay
+
+Settings includes a separate **Training and district sound** slider, initially muted. It controls rain, wet and dry steps, landings, vehicle engine speed, combat and reload sounds. Pause and exit silence the mix. It never needs microphone access.
 
 - Switch camera with V. C toggles crouch. Face a low barrier at arm’s length and press Q to vault. On touch, View is in the bag.
 - F collects supplies. B opens the bag. Use 1–5 or tap an item to drop it. G equips armor and H uses first aid. Z toggles the optic after pickup. The grip works automatically.
@@ -94,7 +110,7 @@ Read [geographic sources and scope](GEOGRAPHY.md) and [district verification](ev
 
 ## Local verification and recovery
 
-Use Node 24 for the built-in SQLite support. Run node tests/host.js with port 8080 available for the isolated process-restart test. Run node tests/practice-browser.js for storage and audio channel tests. [The latest checks](evidence/profiles.md) include browser, simulation and HTTP results.
+Use Node 24 for the built-in SQLite support. Run node tests/host.js with port 8080 available for the isolated process-restart test. Run node tests/practice-browser.js for storage and audio channel tests. [The latest checks](evidence/room-audio.md) include browser, simulation and HTTP results.
 
 Run `node tools/device-review.js BUILD mobile WEATHER.json ENDURANCE.json` for a lower-end device or use `capable` for the higher frame-rate target. Use the 16-character build recorded in the game. This only screens paired exports. Physical measurements and visual review are separate.
 

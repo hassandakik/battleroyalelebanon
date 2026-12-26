@@ -1,8 +1,8 @@
 # Phase 01 · Local packaging verification
 
-2026-12-26 · Node 24.24.0 · build 2952657af6e1c8f0
+2026-12-26 · Node 24.24.0 · build 416ab087fb1383a2
 
 - Clean rebuild passed. Exported the tracked tree to a separate directory without node_modules or dist, installed with npm ci --offline --no-fund --no-audit using the package cache, then executed npm run preview:offline. Compared the resulting HTML byte for byte with the working tree build using cmp. Files matched.
-- Bundle checks passed. npm run check:local passed 91 tests and produced 3,278,733 bytes standalone and 1,155,118 bytes gzip. The embedded build fingerprint matched the source. Runtime notices and embedded references passed. Vite warns about the large combined engine chunk. The single file remains below the standalone target. Actual startup latency remains to be tested on devices.
+- Bundle checks passed. npm run check:local passed 99 tests and produced 3,285,995 bytes standalone and 1,157,283 bytes gzip. The embedded build fingerprint matched the source. Runtime notices and embedded references passed. Vite warns about the large combined engine chunk. The single file remains below the standalone target. Actual startup latency remains to be tested on devices.
 - Dependency checks passed. Pinned direct versions match the lock. Registry packages include integrity metadata.
 - Module boundaries and local development instructions are documented in README.md and PRODUCTION.md. Hosted CI was not run. This evidence covers repository and build tooling only.

@@ -4,13 +4,13 @@ import {unpack} from './wire.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 export function rooms(settings,command,receive,disconnected,signal){
- let key,id,code,seq=0,version='',roster=[],busy=false,last=0,round=null
+ let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
  let signed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
-   mic.stop();delete $('roomError').dataset.offline;code=null;round=null;roster=[];version='';pending.length=0
+   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
    $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
@@ -43,7 +43,7 @@ export function rooms(settings,command,receive,disconnected,signal){
        b.textContent=title
        b.onclick=()=>{
          if(op==='mute'||op==='block'){mic.close(m.id);$('log').replaceChildren()}
-         send(op,{id:m.id,body:op==='report'?'Player conduct':undefined})
+         send(op,{id:m.id,body:op==='report'?$('reportReason').value:undefined})
        }
        row.append(b)
      }
@@ -61,7 +61,7 @@ export function rooms(settings,command,receive,disconnected,signal){
  async function pump(){
    if(busy||!pending.length&&!code)return
    busy=true
-   const item=pending.shift()||{op:'poll',seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
+   const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
    try{
      if(!key){const hello=await post({op:'hello'});key=hello.key;id=hello.id}
      const request=data=>post({...data,key})
@@ -102,8 +102,8 @@ export function rooms(settings,command,receive,disconnected,signal){
      }
      if(r.game){
        const state=unpack(r.game)
-       const fresh=!round||state.t<round.t||round.winner!==null&&state.winner===null
-       round=state;receive(state,id,fresh)
+       const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
+       roundId=r.round;round=state;receive(state,id,fresh)
      }
      if($('roomError').dataset.offline){
        delete $('roomError').dataset.offline;show('roomError','Reconnected')
@@ -115,8 +115,8 @@ export function rooms(settings,command,receive,disconnected,signal){
        $('roomError').dataset.offline='yes';silence()
        show('roomError','Connection interrupted · retrying')
      }
-     if(error.message==='Session expired'||code&&performance.now()-last>30000){
-       reset();key=null;signed=false;profile(null);disconnected();show('roomError','Connection lost · rejoin the room')
+     if(error.message==='Profile suspended'||error.message==='Session expired'||code&&performance.now()-last>30000){
+       reset();key=null;signed=false;profile(null);disconnected();show('roomError',error.message==='Profile suspended'?error.message:'Connection lost · rejoin the room')
      }
    }finally{busy=false;if(pending.length)pump()}
  }

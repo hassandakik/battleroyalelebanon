@@ -1,5 +1,5 @@
 // Exercise the actual journal and audio graph without a microphone, speakers
-// or network access. Playwright serves the three modules in an isolated origin.
+// or network access. Playwright serves the modules in an isolated origin.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']})
@@ -8,7 +8,7 @@ try{
  await context.route('**/*',route=>{
    const path=new URL(route.request().url()).pathname
    if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Practice</title>'})
-   if(['/effects.js','/practice.js','/round.js'].includes(path))
+   if(['/effects.js','/callouts.js','/practice.js','/round.js'].includes(path))
      return route.fulfill({path:'src'+path,contentType:'text/javascript'})
    return route.abort()
  })
@@ -69,4 +69,50 @@ try{
  assert.ok(samples.left[0]>5*samples.left[1]&&samples.right[1]>5*samples.right[0])
  assert.ok(samples.open[1]>2*samples.wall[0])
  assert.deepEqual(samples.paused,[0,0])
+ const field=await pages[0].evaluate(async()=>{
+   const {effects}=await import('/effects.js')
+   async function render(type){
+     let ctx
+     window.AudioContext=class extends OfflineAudioContext{
+       constructor(){super(2,24000,48000);ctx=this}
+     }
+     const volume={value:'80'},mixer=effects(volume,{})
+     mixer.start(-1)
+     const s={state:{shots:0,hp:100,reload:0}}
+     const car=type==='car'?{kind:'Car',speed:10}:null
+     const rain=type==='rain'||type==='mute'?1:0
+     mixer.explore(.01,0,true,s,car,rain)
+     if(type==='combat'){s.state.shots=1;s.state.hp=80}
+     mixer.explore(.1,0,true,s,car,rain)
+     if(type==='mute'){volume.value='0';volume.oninput()}
+     const b=await ctx.startRendering(),left=b.getChannelData(0)
+     return Math.sqrt(left.reduce((sum,n)=>sum+n*n,0)/left.length)
+   }
+   const values={}
+   for(const type of ['calm','rain','car','combat','mute'])values[type]=await render(type)
+   return values
+ })
+ console.log('Field RMS',field)
+ assert.ok(field.calm>0&&field.rain>field.calm&&field.car>field.calm&&field.combat>field.calm)
+ assert.equal(field.mute,0)
+ const speech=await pages[0].evaluate(async()=>{
+   const {callouts}=await import('/callouts.js')
+   const clips=[],level={value:'40'},caption={}
+   let stops=0
+   // Supply a fake backend. This verifies language selection and controls,
+   // never the availability, pronunciation or quality of an actual voice.
+   window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}}
+   const fake={getVoices:()=>[{lang:'ar-LB',localService:false},{lang:'ar-LB',localService:true}],
+     addEventListener(){},cancel(){stops++},speak(msg){clips.push(msg)}}
+   const cues=callouts({value:'voice'},caption,{},fake,level)
+   cues.update({mode:'Royale',t:2},{hp:100,chute:true,y:12})
+   level.value='0';level.oninput()
+   cues.update({mode:'Royale',t:60,radius:1},{hp:95,y:0,x:2,z:0})
+   return {clips,stops,caption:caption.textContent}
+ })
+ assert.equal(speech.clips.length,1)
+ assert.equal(speech.clips[0].volume,.4)
+ assert.equal(speech.clips[0].voice.localService,true)
+ assert.equal(speech.stops,1)
+ assert.match(speech.caption,/الدائرة/)
 }finally{await browser.close()}

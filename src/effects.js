@@ -2,7 +2,7 @@ import {sight} from './round.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2}[kind]
+ const duration={step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -11,7 +11,12 @@ export function sample(kind,rate){
    const noise=seed/2147483648-1
    low+=(noise-low)*(kind==='wind'?.035:.21)
    const thud=Math.sin(2*Math.PI*t*(115-47*u))
-   const x=kind==='wind'?low*(.65+.3*Math.cos(t*Math.PI)):
+   const x=kind==='engine'?.32*Math.sin(2*Math.PI*73*t)+.24*Math.sin(2*Math.PI*146*t)+.27*low:
+     kind==='rain'?(noise*.23+low*.35)*(1+.3*Math.sin(t*58)):
+     kind==='reload'?(noise-low)*.68*(Math.exp(-t*80)+Math.exp(-Math.abs(t-.18)*86)+Math.exp(-Math.abs(t-.26)*105)):
+     kind==='hurt'?(thud*.65+low*.31)*Math.exp(-u*4):
+     kind==='ring'?(low+.15*noise)*(.6+.4*Math.cos(t*24)):
+     kind==='wind'?low*(.65+.3*Math.cos(t*Math.PI)):
      kind==='splash'?(.52*noise+.18*low)*Math.exp(-u*5)+.17*thud*Math.exp(-u*11):
      kind==='fire'?noise*.52*Math.exp(-u*39)+(.72*low+.32*thud)*Math.exp(-u*6):
      kind==='hit'?(noise-low)*.56*Math.exp(-u*9):
@@ -36,13 +41,18 @@ export function cues(last=-1){
        if(me===q&&q.shot.hit)events.push({kind:'hit',pan:0,level:.75})
      }
      const previous=steps.get(q.id)
+     if(me===q&&previous&&q.hp){
+       const outside=s.mode==='Royale'&&!q.y&&Math.hypot(q.x,q.z)>s.radius
+       if(q.reload&&!previous.reload)events.push({kind:'reload',pan:0,level:.72})
+       if(q.hp<previous.hp)events.push({kind:outside?'ring':'hurt',pan:0,level:.82})
+     }
      if(q.hp&&previous?.y&&!q.y)events.push({kind:'land',...direction(me,q)})
      let distance=q.hp&&!q.y&&q.speed>.2?(previous?.distance||0)+q.speed*elapsed:0
      if(distance>=1.45){
        events.push({kind:'step',...direction(me,q)})
        distance%=1.45
      }
-     steps.set(q.id,{y:q.y,distance})
+     steps.set(q.id,{y:q.y,distance,hp:q.hp,reload:q.reload})
    }
    last=s.t
    return events.sort((a,b)=>b.level-a.level).slice(0,12)
@@ -50,8 +60,25 @@ export function cues(last=-1){
 }
 export function effects(slider,notice){
  let context,bus,wind,windGain,active=false,events=cues()
+ let driving,shower,field
  const buffers={},sources=new Set()
+ function loop(name,prior,volume,rate=1){
+   if(!volume){
+     if(prior){prior.voice.stop();prior.voice.disconnect();prior.gain.disconnect()}
+     return null
+   }
+   if(!prior){
+     const voice=context.createBufferSource(),gain=context.createGain()
+     voice.buffer=buffers[name];voice.loop=true;gain.gain.value=0
+     voice.connect(gain).connect(bus);voice.start()
+     prior={voice,gain}
+   }
+   prior.gain.gain.setTargetAtTime(volume,context.currentTime,.08)
+   prior.voice.playbackRate.setTargetAtTime(rate,context.currentTime,.08)
+   return prior
+ }
  function stop(){
+   driving=loop('engine',driving,0);shower=loop('rain',shower,0)
    for(const voice of sources)voice.stop()
    sources.clear()
    if(wind){wind.stop();wind.disconnect();windGain.disconnect();wind=null}
@@ -64,7 +91,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -82,6 +109,7 @@ export function effects(slider,notice){
  slider.oninput=()=>{notice.textContent=+slider.value?slider.value+'%':'Off';setup()}
  function update(s,p,rain=0){
    if(!wind||!active)return
+   shower=loop('rain',shower,rain>.02?rain*.22:0)
    windGain.gain.setTargetAtTime(p.y?.85:.10,context.currentTime,.1)
    for(const {kind,pan,level} of events(s,p)){
      if(sources.size>=24)break
@@ -94,5 +122,17 @@ export function effects(slider,notice){
      sources.add(voice);voice.start()
    }
  }
- return {update,start(t){active=true;events=cues(t);setup()},pause(){active=false;stop()}}
+ function explore(dt,speed,grounded,combat,vehicle,rain){
+   if(!wind||!active)return
+   driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,
+     (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
+   const state=combat.state
+   const t=(field?.t??0)+dt*20
+   const player={id:'range',x:0,z:0,hp:state.hp,reload:state.reload,
+     y:!grounded&&!vehicle?1:0,speed:vehicle?0:speed}
+   if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0}
+   field={t,shots:state.shots}
+   update({t,players:[player]},player,rain)
+ }
+ return {update,explore,start(t){field=null;active=true;events=cues(t);setup()},pause(){active=false;stop()}}
 }

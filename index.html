@@ -29,7 +29,7 @@
 <h2 id="headline">Last squad standing</h2>
 <p id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click to shoot manually. Space opens the chute early. Stay inside the blue ring.</p>
 <label>Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
-<label>Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><p id="coachStatus"></p>
+<label>Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label>Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p id="coachStatus"></p>
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
 <div id="createOptions">
 <label>Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option></select></label>
@@ -67,6 +67,7 @@
 <label>Voice · connect to room peers<input id="voiceOpt" type="checkbox"></label>
 <p>Voice uses direct audio links with everyone who opts in. Peers can learn your network address. Leave voice off to stay disconnected.</p><p id="voiceState">Microphone off</p>
 <div id="chatBox" hidden><div id="log" role="log"></div><form id="send"><input id="words" aria-label="Message" maxlength="140" placeholder="Room message"><button>Send</button></form></div>
+<label>Report reason<select id="reportReason"><option>Player conduct</option><option>Harassment</option><option>Spam</option><option>Unfair play</option></select></label>
 <div id="roster"></div><div id="reports"></div>
 <button id="leaveRoom">Leave room</button>
 </div>
@@ -95,6 +96,7 @@
 <label>Ambient occlusion<select id="ao"><option>On</option><option>Off</option></select></label>
 <label>Controls<select id="mode"><option>Auto</option><option>Touch</option><option>Keyboard</option></select></label>
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
+<label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>

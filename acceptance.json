@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
+    "build": "416ab087fb1383a2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
+    "build": "416ab087fb1383a2",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -148,45 +148,45 @@
   },
   "21": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md",
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md",
     "checks": [
       "Bot rounds passed"
     ]
   },
   "22": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md",
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md",
     "checks": [
       "Round lifecycle passed"
     ]
   },
   "23": {
     "state": "implemented",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md"
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md"
   },
   "24": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md",
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md",
     "checks": [
       "Seven two-context matches passed"
     ]
   },
   "25": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md",
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md",
     "checks": [
       "Privacy and audio checks passed"
     ]
   },
   "26": {
     "state": "verified",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md",
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md",
     "checks": [
       "Account tests passed",
       "Practice persistence passed"
@@ -194,13 +194,13 @@
   },
   "27": {
     "state": "implemented",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md"
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md"
   },
   "28": {
     "state": "implemented",
-    "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md"
+    "build": "416ab087fb1383a2",
+    "evidence": "evidence/room-audio.md"
   },
   "29": {
     "state": "implemented",

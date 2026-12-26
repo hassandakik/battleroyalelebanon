@@ -12,7 +12,11 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{
-   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
+   window.audioLoops=0
+   const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
+   source.start=function(...args){if(this.loop)window.audioLoops++;return start.apply(this,args)}
+   source.stop=function(...args){if(this.loop)window.audioLoops--;return stop.apply(this,args)}
    const raf=window.requestAnimationFrame.bind(window)
    const counts=new Map()
    window.duplicate=false
@@ -27,7 +31,10 @@ try{
  await page.waitForSelector('#start:enabled')
  assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
  const click=id=>page.evaluate(id=>document.getElementById(id).click(),id)
+ assert.equal(await page.textContent('#fieldReadout'),'15%')
+ assert.equal(await page.evaluate(()=>window.audioLoops),0)
  await click('start')
+ assert.equal(await page.evaluate(()=>window.audioLoops),1)
  const cdp=await page.context().newCDPSession(page)
  const points=await page.evaluate(()=>['stick','jump'].map((id,i)=>{
    const r=document.getElementById(id).getBoundingClientRect()
@@ -52,9 +59,11 @@ try{
    },i)
    assert.equal(await page.textContent('#start'),'Resume')
    assert.ok(!await page.evaluate(()=>window.duplicate))
+   assert.equal(await page.evaluate(()=>window.audioLoops),0)
  }
  await click('exit');await click('device');await click('quick')
  await page.waitForFunction(()=>document.querySelector('#testStatus').textContent.includes('Clear'))
+ assert.equal(await page.evaluate(()=>window.audioLoops),0)
  await click('pause')
  const download=page.waitForEvent('download')
  await click('export')

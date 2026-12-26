@@ -27,6 +27,35 @@ export function canopy(){
  group.add(line(geo,0x232931))
  return group
 }
+// One draw for team rings, one for grounded contact shadows. The rings
+// stay on the roof while chutes descend so players can judge landing sites.
+export function indicators(){
+ const rings=new T.InstancedMesh(new T.RingGeometry(.71,.78,32),new T.MeshBasicMaterial({side:T.DoubleSide}),100)
+ const disk=new T.CircleGeometry(.66,24)
+ const rgba=new T.BufferAttribute(new Float32Array(disk.attributes.position.count*4),4)
+ rgba.setXYZW(0,.012,.018,.025,.62)
+ disk.setAttribute('color',rgba)
+ const shadows=new T.InstancedMesh(disk,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}),100)
+ for(const group of [rings,shadows]){
+   group.geometry.rotateX(-Math.PI/2)
+   group.frustumCulled=false
+   group.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   group.count=0
+ }
+ const transform=new T.Matrix4(),tint=new T.Color()
+ function update(players,me){
+   rings.count=shadows.count=0
+   for(const p of players){
+     if(!p.hp)continue
+     rings.setColorAt(rings.count,tint.set(p===me?0xffffff:p.team===me.team?teal:amber))
+     rings.setMatrixAt(rings.count++,transform.makeTranslation(p.x,.08,p.z))
+     if(!p.y)shadows.setMatrixAt(shadows.count++,transform.makeScale(1,.98,.78).setPosition(p.x,.048,p.z+.07))
+   }
+   if(rings.instanceColor)rings.instanceColor.needsUpdate=true
+   rings.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true
+ }
+ return {rings,shadows,update}
+}
 export function arena(scene,camera){
  const root=new T.Group(),pool=[]
  root.visible=false;scene.add(root);root.add(quay())
@@ -40,15 +69,21 @@ export function arena(scene,camera){
  edge.geometry.dispose();edge.geometry=new T.RingGeometry(.986,1,128)
  const guide=line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),0xffea9b)
  guide.frustumCulled=false;root.add(guide)
- const sail=canopy(),weapon=rifle().root
+ const sail=canopy(),weapon=rifle(true).root,marks=indicators()
+ root.add(marks.rings,marks.shadows)
  const frustum=new T.Frustum(),clip=new T.Matrix4()
  const sphere=new T.Sphere(new T.Vector3(),1.7)
+ const visible=new Map(),spare=[]
+ const paths=new T.BufferGeometry(),tint=new T.Color()
+ const points=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.DynamicDrawUsage)
+ const colors=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.DynamicDrawUsage)
+ paths.setAttribute('position',points);paths.setAttribute('color',colors)
+ const trails=new T.LineSegments(paths,new T.LineBasicMaterial({vertexColors:true}))
+ trails.frustumCulled=false;root.add(trails)
  function make(){
-   const body=actor([],true),gun=weapon.clone(),chute=sail.clone(),marker=ring(.78,teal)
-   const beam=line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),0xffc648)
-   beam.frustumCulled=false
-   root.add(body.rig,gun,chute,beam)
-   const slot={body,gun,chute,marker,beam}
+   const body=actor([],true),gun=weapon.clone(),chute=sail.clone()
+   root.add(body.rig,gun,chute)
+   const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
  }
  function segment(mesh,p,x,z){
@@ -75,23 +110,36 @@ export function arena(scene,camera){
    }
    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
    const list=state.players
-   for(let i=0;i<Math.max(list.length,pool.length);i++){
-     const p=list[i],slot=pool[i]||make()
-     const {body,gun,marker,chute,beam}=slot
-     const live=!!p?.hp
-     marker.visible=live
-     body.rig.visible=false
-     chute.visible=gun.visible=beam.visible=false
-     if(!live)continue
-     if(slot.id!==p.id){slot.id=p.id;body.reset()}
-     marker.position.set(p.x,.08,p.z)
-     marker.material.color.set(p===me?0xffffff:p.team===me.team?teal:amber)
+   marks.update(list,me)
+   // Trace shots independently so a shooter beyond the screen can still
+   // leave a visible streak. Allocate rigs only for the current camera.
+   visible.clear();spare.length=0
+   let n=0
+   for(const p of list){
+     if(!p.hp)continue
      if(p.shot&&state.t-p.shot.t<=3){
-       beam.visible=true;segment(beam,p,p.shot.x,p.shot.z)
-       beam.material.color.set(p.shot.hit?0xff6436:0xffe691)
+       points.setXYZ(n,p.x,1.26,p.z);points.setXYZ(n+1,p.shot.x,1.26,p.shot.z)
+       tint.set(p.shot.hit?0xff6436:0xffe691)
+       for(let k=0;k<2;k++)colors.setXYZ(n++,tint.r,tint.g,tint.b)
      }
-     sphere.center.set(p.x,p.y+1,p.z)
-     if(!p.y&&!frustum.intersectsSphere(sphere))continue
+     sphere.radius=p.chute?3.5:1.7
+     sphere.center.set(p.x,p.y+(p.chute?2.2:1),p.z)
+     if(frustum.intersectsSphere(sphere))visible.set(p.id,null)
+   }
+   paths.setDrawRange(0,n);trails.visible=n>0
+   if(n)points.needsUpdate=colors.needsUpdate=true
+   for(const slot of pool){
+     if(visible.has(slot.id))visible.set(slot.id,slot)
+     else{
+       slot.body.rig.visible=slot.gun.visible=slot.chute.visible=false
+       spare.push(slot)
+     }
+   }
+   for(const p of list){
+     if(!visible.has(p.id))continue
+     const slot=visible.get(p.id)||spare.pop()||make()
+     const {body,gun,chute}=slot
+     if(slot.id!==p.id){slot.id=p.id;body.reset()}
      body.rig.visible=true
      const friend=p.team===me.team
      body.outfit(p===me?'Cedar':friend?'Coast':'Dune')
@@ -102,7 +150,8 @@ export function arena(scene,camera){
      chute.visible=!!p.chute
      chute.position.copy(body.rig.position)
      gun.visible=!p.y
-     body.model.skeleton.getBoneByName('glove1').getWorldPosition(gun.position)
+     if(!gun.visible)continue
+     slot.hand.getWorldPosition(gun.position)
      gun.rotation.y=p.yaw+Math.PI;gun.position.y+=.05
 
    }

@@ -22,7 +22,7 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
    const clients=await Promise.all(Array.from({length:cap},()=>post({op:'hello'})))
    const room=await post({...clients[0],op:'create',cap,size:1,mode:'FFA'})
    await Promise.all(clients.slice(1).map(p=>post({op:'join',key:p.key,code:room.code})))
-   await post({op:'start',key:clients[0].key})
+   const {round}=await post({op:'start',key:clients[0].key})
    server.send("start");await once(server,"message")
    const start=performance.now()
    await Promise.all(clients.map(async({key,id},i)=>{
@@ -32,7 +32,7 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
        seq++
        if(seq===10&&i===0)await sleep(1200)
        if((seq+i)%10===0){missed++;await sleep(100);continue}
-       const r=await post({key,seq,op:'poll',input:{dx:Math.cos(seq/30),dz:Math.sin(seq/30),yaw:i%3,fire:true}})
+       const r=await post({key,seq,round,op:'poll',input:{dx:Math.cos(seq/30),dz:Math.sin(seq/30),yaw:i%3,fire:true}})
        assert.ok(r.tick>=last&&r.ack===seq&&r.id===id&&r.game.players.length===cap)
        last=r.tick
        await sleep(80+i%40)
@@ -45,10 +45,12 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
    assert.deepEqual(await stopped,[0,null],'load host must close cleanly')
    intervals=times
    assert.ok(times.length>0&&times.length===costs.length&&times.length===delays.length)
+   const drift=intervals.reduce((sum,t)=>sum+t-50,0)
+   if(!(Math.abs(drift)<50))failures.push({cap,drift})
    const p95=a=>+a.sort((a,b)=>a-b)[Math.floor(a.length*.95)].toFixed(2)
    intervals.sort((a,b)=>a-b)
-   if(intervals[Math.floor(intervals.length*.95)]>=60)failures.push(cap)
-   console.log({cap,simulationP95:p95(costs),latenessP95:p95(delays),ticks:intervals.length,hz:+(intervals.length/seconds).toFixed(2),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(2),max:Math.round(intervals.at(-1)),samples,missed,kBpsPerClient:Math.round(bytes/seconds/cap/1000)})
+   if(!(intervals[Math.floor(intervals.length*.95)]<60))failures.push({cap,p95:p95(intervals)})
+   console.log({cap,driftMs:+drift.toFixed(2),simulationP95:p95(costs),latenessP95:p95(delays),ticks:intervals.length,hz:+(intervals.length/seconds).toFixed(2),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(2),max:Math.round(intervals.at(-1)),samples,missed,kBpsPerClient:Math.round(bytes/seconds/cap/1000)})
  }finally{if(server.connected)server.kill()}
 }
-assert.deepEqual(failures,[],'p95 tick interval must stay below 60 ms')
+assert.deepEqual(failures,[],'p95 interval must stay below 60 ms and absolute drift below 50 ms')

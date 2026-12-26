@@ -1,3 +1,4 @@
+import {schedule} from './scheduling.js'
 import {createServer} from 'node:http'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -73,6 +74,7 @@ export function local(port=0,measure=()=>{},file=':memory:'){
  return server.listen(port,'127.0.0.1')
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ schedule()
  const home=join(homedir(),'.brl')
  mkdirSync(home,{mode:0o700,recursive:true})
  local(8080,undefined,join(home,'rooftop.sqlite')).once('listening',()=>console.log('Local rooftop rooms at http://127.0.0.1:8080/'))

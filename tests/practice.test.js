@@ -74,3 +74,64 @@ test('audio events follow ticks, landing, footsteps and confirmed hits without r
  assert.deepEqual(run(6),[])
  assert.deepEqual(run(7),[])
 })
+test('one team marker batch and one ground contact batch service a full room',async()=>{
+ const {indicators}=await import('../src/arena.js')
+ const {rifle}=await import('../src/models.js')
+ const markers=indicators()
+ const list=Array.from({length:100},(_,i)=>({hp:100,team:i%2,y:i%4,x:i,z:-i}))
+ markers.update(list,list[0])
+ assert.equal(markers.rings.count,100)
+ assert.equal(markers.shadows.count,25)
+ list[0].hp=0
+ markers.update(list,list[0])
+ assert.equal(markers.rings.count,99)
+ assert.equal(markers.shadows.count,24)
+ markers.update([],null)
+ assert.equal(markers.rings.count,0)
+ assert.equal(markers.shadows.count,0)
+ assert.equal(rifle(true).root.children.length,0)
+ assert.equal(rifle().root.children.length,2)
+})
+test('damage, zone and reload cues are edge-triggered with bounded samples',()=>{
+ const p={id:'You',x:0,z:0,hp:100,y:0},events=cues()
+ const frame=t=>events({mode:'Royale',radius:3,t,players:[p]},p).map(e=>e.kind)
+ frame(0);p.hp=75
+ assert.deepEqual(frame(1),['hurt'])
+ p.reload=30
+ assert.deepEqual(frame(2),['reload'])
+ assert.deepEqual(frame(3),[])
+ p.x=4;p.hp=65
+ assert.deepEqual(frame(4),['ring'])
+ for(const kind of ['hurt','reload','ring','engine','rain']){
+   const pcm=sample(kind,48000)
+   assert.ok(pcm.every(x=>Number.isFinite(x)&&Math.abs(x)<1)&&pcm.some(x=>x>.05))
+ }
+})
+test('100-player camera reuses rigs without discarding a shot from beyond the screen',async()=>{
+ const {PerspectiveCamera,Scene}=await import('three/webgpu')
+ const {arena}=await import('../src/arena.js')
+ const scene=new Scene(),camera=new PerspectiveCamera(70,1,.05,650)
+ const view=arena(scene,camera)
+ const players=Array.from({length:100},(_,id)=>({id,team:id,hp:100,x:id?80:0,y:0,z:0,yaw:0,speed:0}))
+ const s={players,radius:10,t:1,mode:'FFA'}
+ players[99].shot={t:1,x:0,z:0,hit:true}
+ const count=()=>{
+   let rigs=0,shots=0
+   scene.traverse(m=>{
+     if(m.isSkinnedMesh)rigs++
+     if(m.isLineSegments&&m.visible&&m.geometry.drawRange.count===2)shots++
+   })
+   return {rigs,shots}
+ }
+ view.draw(s,players[0],.05)
+ assert.deepEqual(count(),{rigs:1,shots:1})
+ players[1].x=2;view.draw(s,players[0],.05)
+ assert.deepEqual(count(),{rigs:2,shots:1})
+ for(let i=2;i<100;i++){
+   players[i-1].x=80;players[i].x=3
+   s.t++
+   view.draw(s,players[0],.05)
+ }
+ assert.deepEqual(count(),{rigs:2,shots:0})
+ console.log('Camera pool high water',count())
+})

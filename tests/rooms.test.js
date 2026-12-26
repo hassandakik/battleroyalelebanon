@@ -12,18 +12,18 @@ test('server discards forged state and replayed controls, clears stale movement 
  const {code}=act(0,'create',cfg)
  act(1,'join',{code})
  assert.throws(()=>act(1,'start'))
- act(0,'start')
+ const {round}=act(0,'start')
  const p=h.rooms.get(code).game.state.players[0]
  Object.assign(p,{x:0,z:0})
  const input={dx:50,dz:0,yaw:0,hp:1000,x:200}
- act(0,'poll',{seq:4,input})
+ act(0,'poll',{round,seq:4,input})
  step(1)
  assert.ok(p.x>0&&p.x<=.275&&p.hp===100)
- assert.equal(act(0,'poll',{seq:3,input:{...input,dx:-1}}).ack,4)
- assert.throws(()=>act(0,'poll',{seq:6,input:{...input,yaw:NaN}}))
+ assert.equal(act(0,'poll',{round,seq:3,input:{...input,dx:-1}}).ack,4)
+ assert.throws(()=>act(0,'poll',{round,seq:6,input:{...input,yaw:NaN}}))
  step(10);const x=p.x
  step(45);assert.equal(p.x,x)
- assert.equal(act(0,'poll',{seq:7,input}).ack,7)
+ assert.equal(act(0,'poll',{round,seq:7,input}).ack,7)
  step(550)
  const r=act(0,'poll',{roster:true})
  assert.equal(r.roster.length,1)
@@ -155,4 +155,24 @@ test('background roster refresh is staggered, bounded and explicit requests bypa
  }
  assert.deepEqual(seen,Array(10).fill(2))
  assert.equal(act(4,'poll',{roster:true}).roster.length,10)
+})
+
+test('late controls from a previous round cannot steer the rematch or consume its sequence',()=>{
+ const {act,h,step}=setup()
+ const {code}=act(0,'create',{...cfg,mode:'FFA',size:1})
+ act(1,'join',{code})
+ const old=act(0,'start').round
+ const r=h.rooms.get(code)
+ r.game.state.winner=0
+ const current=act(0,'start').round
+ assert.notEqual(old,current)
+ const input={dx:1,dz:0,yaw:2,fire:true}
+ for(const round of [undefined,old,'unrelated'])assert.equal(act(0,'poll',{round,seq:500,input}).ack,0)
+ step(1)
+ const p=r.game.state.players[0]
+ assert.equal(p.ammo,24)
+ assert.throws(()=>act(0,'poll',{round:current,seq:1,input:{...input,fire:'true'}}))
+ assert.equal(act(0,'poll',{round:current,seq:1,input}).ack,1)
+ step(1)
+ assert.equal(p.ammo,23)
 })

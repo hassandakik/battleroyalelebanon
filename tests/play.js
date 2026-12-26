@@ -11,12 +11,31 @@ try{
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  page.on('console',m=>{if(m.type()==='error'||/validation error/i.test(m.text())){console.error(m.text());errors.push(m.text())}})
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low'})))
+ await page.addInitScript(()=>{
+   window.sounds=[];window.loops=0
+   const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
+   source.start=function(...args){
+     window.sounds.push(Math.round(this.buffer.duration*1000))
+     if(this.loop)window.loops++
+     return start.apply(this,args)
+   }
+   source.stop=function(...args){
+     if(this.loop)window.loops--
+     return stop.apply(this,args)
+   }
+ })
  const base=pathToFileURL('dist/Lebanon-Training.html').href
  async function open(url){
    await page.goto(url)
    await page.waitForSelector('#start:enabled')
    console.log(await page.innerText('#info'))
    assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
+   await page.click('#open')
+   assert.equal(await page.inputValue('#fieldVolume'),'0')
+   await page.press('#fieldVolume','ArrowRight')
+   assert.equal(await page.innerText('#fieldReadout'),'5%')
+   await page.selectOption('#weather','Rain')
+   await page.click('#back')
    await page.click('#start');await page.waitForSelector('#vitals')
  }
  const shot=name=>page.screenshot({path:'/tmp/'+name+gpu+'.jpg'})
@@ -33,11 +52,18 @@ try{
  await action('b','pack')
  await shot('first')
  await page.waitForFunction(()=>document.querySelector('#health').textContent.includes('50'))
- await page.evaluate(()=>{const r=document.querySelector('#rounds');new MutationObserver(()=>console.log('Magazine',r.textContent)).observe(r,{childList:true})})
+ // The first-shot HUD update can precede the Playwright keyup reply.
+ await page.evaluate(()=>{
+   const r=document.querySelector('#rounds')
+   new MutationObserver(()=>{
+     if(r.textContent.startsWith('23 /'))window.sawFirstShot=true
+     console.log('Magazine',r.textContent)
+   }).observe(r,{childList:true})
+ })
  page.on('console',m=>{if(m.text().startsWith('Magazine'))console.log(m.text())})
  if(gpu)await page.keyboard.press('j')
  else await page.tap('#trigger')
- await page.waitForFunction(()=>document.querySelector('#rounds').textContent.startsWith('23'))
+ await page.waitForFunction(()=>window.sawFirstShot===true)
  await action('r','reload')
  await page.waitForFunction(()=>document.querySelector('#rounds').textContent.startsWith('24'))
  await action('c','crouch')
@@ -45,6 +71,10 @@ try{
  await shot('duck')
  console.log('Kit, firing, reload, crouch passed')
  await page.keyboard.press('Escape')
+ assert.equal(await page.evaluate(()=>window.loops),0)
+ const clips=await page.evaluate(()=>window.sounds)
+ assert.ok(clips.includes(290)&&clips.includes(350)&&clips.filter(d=>d===2000).length>=2,JSON.stringify(clips))
+ console.log('Training rain, fire, reload and pause audio passed')
  await open(base+'?area=0')
  await page.keyboard.down('s')
  await page.waitForSelector('#quickRide')
@@ -76,6 +106,9 @@ try{
  if(gpu)await page.keyboard.press('t')
  else await page.tap('#quickRide')
  await page.waitForFunction(()=>document.querySelector('#health').textContent.includes('HP'))
- console.log('Entry, seat and exit passed')
+ await page.waitForFunction(()=>window.sounds.includes(1000)&&window.loops===2)
+ await page.keyboard.press('Escape')
+ assert.equal(await page.evaluate(()=>window.loops),0)
+ console.log('Entry, seat, exit and engine start/stop passed')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

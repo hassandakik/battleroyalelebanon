@@ -72,7 +72,7 @@ export function motorModel(v){
     for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
   }}
 }
-export function rifle(){
+export function rifle(overhead=false){
   const {part,finish}=builder()
   part(0,0,0,.089,.115,.39,0x375760)
   part(0,.056,-.07,.095,.026,.53,rubber)
@@ -81,6 +81,11 @@ export function rifle(){
   part(0,.024,-.52,.04,.04,.28,rubber)
   part(0,.015,-.67,.062,.06,.08,0xdc7333)
   part(0,0,.27,.08,.1,.18,rubber)
+  if(overhead){
+    part(0,.092,.024,.062,.054,.14,rubber)
+    part(0,-.1,-.29,.05,.135,.068,rubber)
+    return {root:finish()}
+  }
   for(let i=0;i<6;i++)part(0,0,-.205-.032*i,.082,.092,.014,rubber)
   const root=finish()
   const optic=new T.Mesh(new T.BoxGeometry(.062,.054,.14),new T.MeshStandardMaterial({color:0x111c26}))

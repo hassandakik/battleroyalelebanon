@@ -1,6 +1,6 @@
 // Original Lebanese Arabic captions. Only use a local Lebanese voice if the
 // device has one. Never send speech text to a remote synthesis provider.
-export function callouts(choice,caption,status,speech=globalThis.speechSynthesis){
+export function callouts(choice,caption,status,speech=globalThis.speechSynthesis,volume={value:65}){
  let previous,until=0,spoken=false
  const available=()=>speech?.getVoices().find(v=>v.localService&&/^ar[-_]LB$/i.test(v.lang))
  function hint(){
@@ -10,6 +10,7 @@ export function callouts(choice,caption,status,speech=globalThis.speechSynthesis
    if(spoken)speech.cancel()
    caption.textContent='';previous=null;spoken=false;until=0
  }
+ volume.oninput=()=>{if(!+volume.value&&spoken){speech.cancel();spoken=false}}
  choice.onchange=()=>{clear();hint()}
  speech?.addEventListener('voiceschanged',hint)
  function update(s,p){
@@ -25,11 +26,11 @@ export function callouts(choice,caption,status,speech=globalThis.speechSynthesis
    if(!line||s.t<until&&!outside)return
    until=s.t+32;caption.textContent=line
    const voice=choice.value==='voice'&&available()
-   if(!voice)return
+   if(!voice||!+volume.value)return
    try{
      if(spoken)speech.cancel()
      const msg=new SpeechSynthesisUtterance(line)
-     msg.voice=voice;msg.lang=voice.lang;msg.volume=.65
+     msg.voice=voice;msg.lang=voice.lang;msg.volume=+volume.value/100
      speech.speak(msg);spoken=true
    }catch{status.textContent='Voice unavailable · captions only'}
  }

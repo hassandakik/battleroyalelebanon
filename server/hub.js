@@ -21,8 +21,7 @@ export function hub(accounts){
  const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)&&!accounts?.blocked(p.account,q.account)
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
-   check([...r.members.values()].every(q=>allowed(p,q))&&!r.bans.has(p.id),'Room restricted')
-   check(!p.account||![...sessions.values()].some(m=>m!==p&&m.room&&m.account===p.account),'Profile already playing')
+   check([...r.members.values()].every(q=>allowed(p,q))&&!r.bans.has(p.id)&&!r.excluded.has(p.account),'Room restricted')
    leave(p);r.members.set(p.id,p);p.room=r;p.team=null
  }
  function start(r){
@@ -37,13 +36,14 @@ export function hub(accounts){
      teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
      for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
    }
+   r.round=code()
    r.creditError=false
    r.game=match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
    for(const p of people){p.input={};p.last=-100;p.team=r.game.state.players.find(x=>x.id===p.id).team}
    r.ranked=accounts?.start(r)
  }
  function request(data){
-   check(data&&typeof data==='object')
+   check(data&&typeof data==='object'&&!Array.isArray(data))
    const {op,id}=data
    if(op==='hello'){
      check(sessions.size<256&&++arrivals<=128,'Server full')
@@ -53,6 +53,10 @@ export function hub(accounts){
    }
    const p=sessions.get(data.key)
    check(p,'Session expired')
+   if(p.account&&tick>=(p.checkedAt??0)){
+     if(accounts.suspended(p.account)){leave(p);sessions.delete(data.key);throw Error('Profile suspended')}
+     p.checkedAt=tick+20
+   }
    const r=p.room,q=r?.members.get(id)
    if(tick>=(p.window??0)){p.window=tick+20;p.actions=0;p.signals=0}
    check(++p.actions<=40,'Slow down')
@@ -72,13 +76,14 @@ export function hub(accounts){
        const nonce=p.nonce
        p.nonce=null
        check(nonce&&tick<p.expires,'Challenge expired')
-       p.account=accounts.identify(data.pub,data.proof,nonce)
+       p.account=accounts.identify(data.pub,data.proof,nonce);p.checkedAt=tick+20
      }
      check(p.account,'Sign in first')
      return accounts.profile(p.account)
    }
    if(op==='create'||op==='queue'||op==='join'){
      check(!r,'Leave first')
+     check(!p.account||![...sessions.values()].some(m=>m!==p&&m.room&&m.account===p.account),'Profile already playing')
      if(op==='join'){
        const room=rooms.get(data.code)
        check(room&&!room.public,'Unknown invite')
@@ -88,9 +93,9 @@ export function hub(accounts){
        check(['Royale','FFA','TDM'].includes(mode)&&Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue'
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.size===size&&x.cap===cap&&x.members.size<cap&&[...x.members.values()].every(m=>allowed(p,m)))
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,host:p.id,public:open,members:new Map(),bans:new Set()}
+         room={code:code(),mode,size,cap,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open
@@ -105,8 +110,9 @@ export function hub(accounts){
      start(r)
    }else if(op==='poll'){
      const c=data.input
-     if(r?.game&&c&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
+     if(r?.game&&c&&data.round===r.round&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
        check([c.dx,c.dz,c.yaw].every(Number.isFinite))
+       check(['fire','open','reload'].every(k=>c[k]===undefined||typeof c[k]==='boolean'))
        p.seq=data.seq;p.last=tick
        p.input={dx:c.dx,dz:c.dz,yaw:c.yaw,fire:c.fire===true,open:c.open===true,reload:c.reload===true}
      }
@@ -146,11 +152,12 @@ export function hub(accounts){
        }
      }else if(op==='report'){
        check(!reports.some(m=>m.id===id&&m.from===p.id&&m.room===r.code))
-       if(p.account&&q.account)accounts.flag(p.account,q.account,r.code)
-       reports.push({room:r.code,from:p.id,id,reason:say(data.body)||'Review requested'})
+       const reason=['Harassment','Spam','Unfair play'].includes(data.body)?data.body:'Player conduct'
+       if(p.account&&q.account)accounts.flag(p.account,q.account,r.code,reason)
+       reports.push({room:r.code,from:p.id,id,reason})
        if(reports.length>200)reports.shift()
      }else if(op==='remove'){
-       check(r.host===p.id);r.bans.add(id);leave(q)
+       check(r.host===p.id);r.bans.add(id);if(q.account)r.excluded.add(q.account);leave(q)
      }else check(false)
    }
    const room=p.room
@@ -159,7 +166,7 @@ export function hub(accounts){
    // recipient an entire roster on the same four ticks.
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
-   return {id:p.id,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,
+   return {id:p.id,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
@@ -169,7 +176,16 @@ export function hub(accounts){
  function advance(){
    tick++
    if(tick%20===0)arrivals=0
+   if(accounts&&tick%72000===0){
+     try{accounts.prune()}catch{console.warn('Report expiry deferred')}
+   }
    for(const [key,p] of sessions){
+     if(p.account&&p.room&&tick>=p.checkedAt){
+       let suspended=true
+       try{suspended=accounts.suspended(p.account)}catch{}
+       if(suspended){leave(p);sessions.delete(key);continue}
+       p.checkedAt=tick+20
+     }
      if(tick-p.seen===61){p.voice=false;p.messages=p.messages.filter(m=>m.type!=='voice')}
      if(tick-p.seen>600){leave(p);sessions.delete(key)}
    }

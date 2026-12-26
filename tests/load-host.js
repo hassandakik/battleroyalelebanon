@@ -1,3 +1,5 @@
+import {schedule} from '../server/scheduling.js'
+schedule()
 import {local} from '../server/local.js'
 const times=[],costs=[],delays=[]
 const server=local(0,(dt,cost,delay)=>{times.push(dt);costs.push(cost);delays.push(delay)})

@@ -1,9 +1,10 @@
+import {moderation} from './moderation.js'
 import {DatabaseSync} from 'node:sqlite'
 import {createPublicKey,verify,randomBytes} from 'node:crypto'
 
 // The server only stores public verification keys. Names are generated, and
 // the standings expose aggregate results without room or session identifiers.
-export function accounts(file=':memory:'){
+export function accounts(file=':memory:',clock=Date.now){
  const db=new DatabaseSync(file)
  db.exec(`
    PRAGMA foreign_keys=ON;
@@ -18,12 +19,14 @@ export function accounts(file=':memory:'){
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
      room TEXT, created INTEGER, PRIMARY KEY(owner,target,room));
  `)
+ const review=moderation(db,clock)
  const rank=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE played>0 ORDER BY xp DESC,wins DESC,id LIMIT 10')
  const one=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE id=?')
  const credit=db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?)')
  const increment=db.prepare('UPDATE players SET played=played+1,wins=wins+?,kills=kills+?,xp=xp+? WHERE id=?')
  const banned=db.prepare('SELECT 1 FROM blocks WHERE owner=? AND target=?')
  return {
+   ...review,
    identify(pub,proof,nonce){
      if(typeof pub!=='string'||!/^[0-9a-f]{130}$/.test(pub)||!pub.startsWith('04')||
         typeof proof!=='string'||!/^[0-9a-f]{128}$/.test(proof))throw Error('Invalid profile proof')
@@ -35,12 +38,13 @@ export function accounts(file=':memory:'){
      }catch{}
      if(!ok)throw Error('Invalid profile proof')
      db.prepare('INSERT OR IGNORE INTO players(pub) VALUES(?)').run(pub)
-     return db.prepare('SELECT id FROM players WHERE pub=?').get(pub).id
+     const id=db.prepare('SELECT id FROM players WHERE pub=?').get(pub).id
+     if(review.suspended(id))throw Error('Profile suspended')
+     return id
    },
    profile(id){return {self:one.get(id),top:rank.all()}},
    blocked:(a,b)=>!!(a&&b&&(banned.get(a,b)||banned.get(b,a))),
    block:(a,b)=>db.prepare('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(a,b),
-   flag:(a,b,room)=>db.prepare('INSERT OR IGNORE INTO flags VALUES(?,?,?,?)').run(a,b,room,Date.now()),
    start(room){
      const teams=new Set()
      const signed=new Map()
