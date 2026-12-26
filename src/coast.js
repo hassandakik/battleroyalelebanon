@@ -77,7 +77,7 @@ export function coast(scene,base,travels=false){
   const midday=new T.Color(0x1764ab),white=new T.Color(0xfff8e0)
   const overcast=new T.Color()
   const simple=new T.PlaneGeometry(620,620).rotateX(-Math.PI/2)
-  return (state,camera,tier)=>{
+  return (state,camera,tier,descent=0)=>{
     const {day,noon,rain,mist,direction,seconds}=state
     daylight.value=day; sphere.position.copy(camera.position)
     const cover=Math.max(rain*.8,mist)
@@ -87,7 +87,9 @@ export function coast(scene,base,travels=false){
     zenith.value.set(0x040920).lerp(dusk,day).lerp(midday,noon).lerp(overcast,cover*.8)
     light.value.set(0xffce80).lerp(white,noon)
     scene.fog.color.copy(horizon.value)
-    scene.fog.density=(base===undefined?.005:.0075)+mist*.032+rain*.006
+    // Keep the sea and land in the same haze during a clear drop.
+    const lift=.003*descent*(1-Math.max(mist,rain))
+    scene.fog.density=(base===undefined?.005:.0075-lift)+mist*.032+rain*.006
     const low=tier==='Low'
     water.geometry=low?simple:plane;water.material=low?cheap:sea
     haze.value=scene.fog.density

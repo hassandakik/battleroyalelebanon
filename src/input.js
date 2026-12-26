@@ -2,10 +2,12 @@ import {walk} from './drill.js'
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false
+  let guide=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
     const k=.00055*sensitivity()
     yaw-=dx*k
+    if(dy)guide=false
     pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*k))
   }
   addEventListener('keydown',e=>{
@@ -54,14 +56,17 @@ export function controls(canvas,active,sensitivity){
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
     yaw:heading,
-    face(angle){yaw=angle;pitch=-.19},
+    face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
     clear(reset=false){
       keys.clear();jump=false;lookId=null;stick.onlostpointercapture()
-      if(reset)yaw=pitch=0
+      if(reset){yaw=pitch=0;guide=false}
     },
-    orient(camera){camera.rotation.set(pitch,yaw,0,'YXZ')},
+    orient(camera,descent){
+      if(guide&&descent!==undefined)pitch=-.19-.64*descent
+      camera.rotation.set(pitch,yaw,0,'YXZ')
+    },
     // Rounded so a command survives transport exactly.
     sample(){
       const round=v=>Math.round(Math.max(-1,Math.min(1,v))*100)/100

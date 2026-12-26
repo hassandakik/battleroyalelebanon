@@ -96,13 +96,16 @@ function marks(mate){
   return list
 }
 function render(dt=0,speed=0){
-  let position,yaw
+  let position,yaw,descent=0
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
     camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
-    else input.orient(camera)
+    else{
+      descent=game.fight()?.descent(p)??0
+      input.orient(camera,descent)
+    }
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
     position=p;yaw=camera.rotation.y
@@ -124,7 +127,7 @@ function render(dt=0,speed=0){
   online?.draw()
   const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
   if(navigate&&position)navigate(mate?.view||position,yaw,game.fight()?.state.zone,marks(mate),!!mate)
-  const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
+  const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent)
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
   renderer.render(scene,camera)
 }

@@ -8,16 +8,16 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 
 - WASD moves, Shift sprints, Space jumps. Move the mouse to look, or drag when pointer lock is unavailable. Escape pauses.
 - Touch uses a left pad and right drag. Full deflection sprints. Tap Jump or the pause icon. Change input mode, sensitivity, resolution preset or FPS display in Settings.
-- `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds a standalone HTML file with bundled runtime notices.
+- `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds both standalone HTML files with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
 
-Run `node tests/production-package.js` after building to apply the original size limits to both offline pages. South currently exceeds both limits. If the South map is damaged, choose **Rooftop training** to return to the companion training page.
+Run `node tests/production-package.js` after building to apply the original size limits to both offline pages. Both pass the raw size limit. South still exceeds the gzip limit. The build compresses the pinned Rapier module and verifies it against the original bytes in `node tests/release.js`. With CHROME set, `node tests/packed-browser.js` checks offline startup with and without native decompression. If the South map is damaged, choose **Rooftop training** to return to the companion training page.
 
 ## District battle
 
 Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last squad standing wins. Matches take up to five minutes and work offline. Pick the squad size and bot skill before starting.
 
-- Steer the drop with the movement keys or stick. Space or Jump opens the parachute early.
+- Steer the drop with the movement keys or stick. Space or Jump opens the parachute early. The camera points down to help you choose a landing spot, then levels out. Look up or down to take control.
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
 - Squads hold up to four. Bot squad mates land with you, follow you and take free seats when you stop a vehicle beside them. Mint markers show them through walls and on the map. After elimination the camera and radar follow a living squad mate. In offline squads, press **Y** or tap **Next teammate** to cycle between survivors. Online, the server chooses the survivor whose surroundings are visible.
 - Bots drive to distant destinations and search the furnished building, including the apartment and roof.
@@ -166,5 +166,7 @@ Use Node 24 for the built-in SQLite support. Run node tests/host.js with port 80
 Run `node tools/device-review.js BUILD mobile WEATHER.json ENDURANCE.json` for a lower-end device or use `capable` for the higher frame-rate target. Use the 16-character build recorded in the game. The checker compares each sampled buffer size with the viewport, pixel ratio, quality tier and scale. It also checks the timing distribution and reports minimum scale and changes in sampled buffer size for each stage. This only screens paired exports. Physical measurements and visual review are separate.
 
 For the room database run `node tools/recovery.js backup ~/.brl/rooftop.sqlite /private/path/backup.sqlite`. Use a new private destination outside the game folder and retain the printed SHA-256 separately. To inspect a restore use `node tools/recovery.js restore /private/path/backup.sqlite /private/path/restored.sqlite SHA256`. It refuses to overwrite existing databases. Keep backups private. This cannot restore a lost browser key.
+
+To stage two archived pages locally, run `node tools/recovery.js pair SOURCE_DIR PRIVATE_VERSIONS_DIR TRAINING_SHA256 SOUTH_SHA256` with the two trusted hashes from that build and an existing private directory. It checks the original limits, page roles and matching build IDs before adding a new version folder. It leaves older versions in place. South currently fails this check.
 
 With the new standalone file built, run `node tests/rollback.js /path/to/previous/Lebanon-Training.html`. It exercises a package swap, corruption checks and profile restore in a temporary directory, without changing the serving directory. No command deploys or publishes the game.

@@ -1,6 +1,7 @@
 // Local-only offline recovery. Never serve a backup directory or put it in dist.
 import {createHash,randomUUID} from 'node:crypto'
-import {readFileSync,writeFileSync,renameSync,unlinkSync,existsSync,linkSync} from 'node:fs'
+import {readFileSync,writeFileSync,renameSync,unlinkSync,existsSync,linkSync,mkdtempSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
 import {gzipSync} from 'node:zlib'
 import {DatabaseSync,backup} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
@@ -24,6 +25,29 @@ export function stage(source,target,expected){
    renameSync(temp,target)
    return verified
  }finally{if(existsSync(temp))unlinkSync(temp)}
+}
+// Prepare a NEW version in a private directory. Each page goes through
+// the original checksum and size gates. Leave existing versions alone.
+export function stagePair(source,versions,trainingHash,southHash){
+ const temp=mkdtempSync(join(versions,'.staging-'))
+ try{
+   function copy(name,expected,south){
+     const file=join(temp,name)
+     const {build}=stage(join(source,name),file,expected)
+     if(readFileSync(file).includes('<script type="text/plain" id="region">')!==south)
+       throw Error('Incorrect standalone page role')
+     return build
+   }
+   const build=copy('Lebanon-Training.html',trainingHash,false)
+   if(build!==copy('Lebanon-South.html',southHash,true))throw Error('Mismatched game builds')
+   const path=join(versions,build)
+   if(existsSync(path))throw Error('Version already exists')
+   renameSync(temp,path)
+   return path
+ }catch(error){
+   rmSync(temp,{recursive:true,force:true})
+   throw error
+ }
 }
 function check(db){
  if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok'||
@@ -57,8 +81,9 @@ export function restore(source,destination,expected){
  }finally{unlinkSync(temp)}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [op,source,target,expected]=process.argv.slice(2)
+ const [op,source,target,expected,southHash]=process.argv.slice(2)
  if(op==='backup')console.log(await snapshot(source,target))
  else if(op==='restore')restore(source,target,expected)
- else throw Error('Use backup source new-path or restore backup new-path expected-sha256')
+ else if(op==='pair')console.log(stagePair(source,target,expected,southHash))
+ else throw Error('Use pair source-dir versions-dir training-sha256 south-sha256, backup source new-path or restore backup new-path expected-sha256')
 }

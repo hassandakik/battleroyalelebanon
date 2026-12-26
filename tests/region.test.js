@@ -106,3 +106,35 @@ test('incomplete terrain, mask and road data fail instead of hanging or silently
  assert.throws(()=>decode(partial),/Invalid South/)
  assert.throws(()=>decode(Buffer.concat([raw,Buffer.of(0)])),/Invalid South/)
 })
+
+test('out-of-town doors retain one interaction point across re-centering and a return trip',t=>{
+ const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
+ t.after(()=>sim.dispose())
+ const view=level.viewer(sim)
+ const [home,tyre]=data.spots
+ const visit=town=>{
+   const o=level.site.where(),x=town.x-o.x,z=town.z-o.z+4.3
+   sim.teleport({x,y:level.ground(x,z)+.885,z})
+   view(sim.position(),'Low')
+ }
+ visit(home)
+ visit(tyre)
+ const door=sim.nearby()
+ assert.ok(door&&door.axis==='x')
+ assert.ok(sim.interact()&&door.open)
+ sim.reset()
+ view(sim.position(),'Low')
+ assert.equal(door.open,false)
+ for(const d of level.doors){
+   const {x,y,z}=d.mesh.position
+   assert.ok(Math.hypot(d.shape[0]-x,d.shape[1]-y,d.shape[2]-z)<.001,'detached door '+d.shape.slice(0,3)+' vs '+[x,y,z])
+ }
+ visit(tyre)
+ assert.ok(sim.nearby()===door)
+ const {x,y,z}=door.mesh.position
+ const ray=()=>sim.ray({x,y,z:z+1},{x:0,y:0,z:-1},1.5)
+ assert.ok(ray()<1)
+ assert.ok(sim.interact())
+ assert.equal(ray(),Infinity)
+ assert.equal(door.mesh.visible,false)
+})

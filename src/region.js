@@ -1,5 +1,6 @@
 // South Lebanon as one continuous map at true scale. The twelve southern
 // districts sit at their real positions with countryside streamed in between.
+import {fromBase64,unpack} from './unpack.js'
 import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
 import {places,plan,distance,widths} from './geo.js'
@@ -95,11 +96,11 @@ export function decode(raw){
 }
 export async function fetchRegion(){
  const embedded=document.getElementById('region')
- const bytes=embedded?Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
+ const bytes=embedded?fromBase64(embedded.textContent.trim()):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
  embedded?.remove()
  // Some servers already unpack gzip in transit.
  if(bytes[0]!==31||bytes[1]!==139)return decode(bytes)
- return decode(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+ return decode(new Uint8Array(await unpack(bytes)))
 }
 const indices=(()=>{
  const all=[]
@@ -115,9 +116,20 @@ export function country(data,start){
  const within=(x,z,m)=>spots.some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
  // Houses and trees for one 256 m square, in that square's own coordinates.
  function furnish(kit,i,j){
-   const roads=[]
-   const seen=new Set()
-   for(const p of [-1,0,1])for(const q of [-1,0,1])for(const s of data.roads(i+p,j+q))if(!seen.has(s)){seen.add(s);roads.push(s)}
+   // Each site is 12..15 m into a 23 m cell. A road more than 34 m
+   // from its verge cannot affect the tree/house decision. Keep source
+   // order for ties and do the exact segment test on the shortlist.
+   const bins=Array.from({length:121},()=>[]),seen=new Set()
+   for(const p of [-1,0,1])for(const q of [-1,0,1])for(const s of data.roads(i+p,j+q)){
+     if(seen.has(s))continue
+     seen.add(s)
+     const {a,b,width}=s,r=34+width/2
+     const u0=Math.max(0,Math.ceil((Math.min(a.x,b.x)-i*size-r-15)/23))
+     const u1=Math.min(10,Math.floor((Math.max(a.x,b.x)-i*size+r-12)/23))
+     const v0=Math.max(0,Math.ceil((Math.min(a.z,b.z)-j*size-r-15)/23))
+     const v1=Math.min(10,Math.floor((Math.max(a.z,b.z)-j*size+r-12)/23))
+     for(let u=u0;u<=u1;u++)for(let v=v0;v<=v1;v++)bins[u*11+v].push(s)
+   }
    let seed=Math.imul(i,73856093)^Math.imul(j,19349663)^961
    const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
    for(let u=0;u<11;u++)for(let v=0;v<11;v++){
@@ -126,7 +138,7 @@ export function country(data,start){
      const abs=data.height(wx,wz)
      if(abs<1.2)continue
      let near=Infinity,type=9
-     for(const s of roads){const d=distance(wx,wz,s)-s.width/2;if(d<near){near=d;type=s.type}}
+     for(const s of bins[u*11+v]){const d=distance(wx,wz,s)-s.width/2;if(d<near){near=d;type=s.type}}
      const y=abs-base,high=abs>620
      if(near<10.5||near>34||type<3||a>[0,0,0,.45,.6,.72,.4,.7,.5][type]){
        if(near>3&&a<(near>34?.13:.3))tree(kit,x,y,z,high||b<.25)
@@ -197,7 +209,9 @@ export function country(data,start){
    for(const b of kit.solids){b[0]+=i*size-origin.x;b[2]+=j*size-origin.z}
    return kit.solids
  }
- const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:first.doors,tiles:[],streaming:true,area:connected+start,
+ // The combined door list grows as towns stream in. Keep each town’s list
+ // separate or a remote door will be shifted twice when the origin moves.
+ const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:connected+start,
    bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
  // Every wall of the match area, without drawing any of it.
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
@@ -240,7 +254,20 @@ export function country(data,start){
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
    mats.add(first.roof.mat)
-   function paint(i,j){
+   // Shared across the pool. Sample the same vertex on either side of
+   // a join, then interpolate between texel centres before painting roads.
+   const tint=document.createElement('canvas'),grain=document.createElement('canvas')
+   tint.width=tint.height=33
+   grain.width=grain.height=256
+   const tones=tint.getContext('2d'),dust=grain.getContext('2d')
+   let seed=73
+   const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
+   for(let n=0;n<2250;n++){
+     dust.fillStyle=n%2?'#fff4d51a':'#32150512'
+     dust.fillRect(rand()*256,rand()*256,rand()*5,1.4)
+   }
+   const flecks=dust.createPattern(grain,'repeat')
+   function paint(i,j,vertices){
      const slot=pool.pop()||(()=>{
        const canvas=document.createElement('canvas');canvas.width=canvas.height=512
        const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
@@ -248,15 +275,19 @@ export function country(data,start){
      })()
      const g=slot.canvas.getContext('2d')
      g.setTransform(1,0,0,1,0,0);g.setLineDash([])
-     // Soft bands from the coast to the ridges.
-     for(let u=0;u<16;u++)for(let v=0;v<16;v++){
-       const h=data.height((i+(u+.5)/16)*size,(j+(v+.5)/16)*size),t=Math.max(0,Math.min(1,h/900)),k=(u*7+v*13)%5-2
-       g.fillStyle=h<.4?'#4f7f8c':'rgb('+Math.round(180-46*t+k)+','+Math.round(166-26*t+k)+','+Math.round(138-46*t+k)+')'
-       g.fillRect(u*32,v*32,33,33)
+     // Ochre soil, olive scrub along the contours and pale shoreline.
+     for(let v=0;v<=32;v++)for(let u=0;u<=32;u++){
+       const h=vertices[(v*65+u)*6+1]+base,x=i*size+u*8,z=j*size+v*8
+       const t=Math.max(0,Math.min(1,h/900))
+       const patch=Math.sin(x*.042+Math.cos(z*.055))+Math.cos(z*.031+x*.019)+Math.sin(h*.32)
+       const green=Math.max(0,Math.min(1,(patch+.6)*.48))
+       const k=4*Math.sin(x*.13-z*.15)+Math.max(0,1-h/8)*22
+       tones.fillStyle=h<.4?'#4f7f8c':'rgb('+Math.round(187-46*t-34*green+k)+','+Math.round(169-26*t-10*green+k)+','+Math.round(137-46*t-30*green+k)+')'
+       tones.fillRect(u,v,1,1)
      }
-     let seed=73+i*31+j
-     const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
-     for(let n=0;n<9000;n++){g.fillStyle=n%2?'#fff4d51a':'#32150512';g.fillRect(rand()*512,rand()*512,rand()*5,1.4)}
+     g.drawImage(tint,.5,.5,32,32,0,0,512,512)
+     g.fillStyle=flecks
+     g.fillRect(0,0,512,512)
      g.setTransform(2,0,0,2,-i*size*2,-j*size*2);g.lineCap='round'
      const roads=data.roads(i,j)
      for(let pass=0;pass<3;pass++)for(const s of roads){
@@ -268,7 +299,7 @@ export function country(data,start){
      return slot
    }
    function open(i,j){
-     const tile=plate(i,j),slot=paint(i,j),root=new T.Group(),kit=scenery(root,dusk,128,shared)
+     const tile=plate(i,j),slot=paint(i,j,tile.vertices),root=new T.Group(),kit=scenery(root,dusk,128,shared)
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids

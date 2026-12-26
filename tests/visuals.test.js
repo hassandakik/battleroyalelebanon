@@ -178,3 +178,20 @@ test('district shadows track the camera in light-space texels without sliding ov
    assert.ok(camera.position.distanceTo(sun.target.position)<.06)
  }
 })
+
+test('clear free fall reveals the landing area and restores district haze by touchdown',async()=>{
+ const {environment}=await import('../src/lighting.js')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ const tick=environment(scene,{district:true,base:20,solids:[],mat:{},wet:{}})
+ function density(drop,weather='Clear'){
+   tick(0,camera,'Low','Noon',weather,true,false,drop)
+   return scene.fog.density
+ }
+ const normal=density(0),air=density(1)
+ assert.equal(normal,.0075)
+ assert.ok(Math.exp(-((air*200)**2))>.4)
+ assert.ok(Math.abs(density(.5)-(normal+air)/2)<1e-8)
+ assert.equal(density(0),normal)
+ assert.equal(density(1,'Fog'),density(0,'Fog'))
+ assert.equal(density(1,'Rain'),density(0,'Rain'))
+})

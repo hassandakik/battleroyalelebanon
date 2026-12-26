@@ -2,6 +2,11 @@
 // the same functions on the same commands, so both reach the same position.
 import {windowAt} from './stream.js'
 export const drop={height:165,open:45}
+// Ease back to the normal field view before roofs can interrupt descent.
+export function dropView(clearance){
+ const t=Math.min(1,Math.max(0,(clearance-30)/100))
+ return t*t*(3-2*t)
+}
 // Start over land inside the match area, facing the first circle's center.
 export function approach(level,angle){
  const r=130*Math.min(3,level.scale||1)
