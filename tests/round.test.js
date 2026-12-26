@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {match,clear,sight,waypoint,walls} from '../src/round.js'
+import {match,clear,sight,waypoint,walls,coverDistance} from '../src/round.js'
 import {pack,unpack} from '../src/wire.js'
 test('routes clear every obstacle and low cover permits sight',()=>{
  for(const [x,z,w,d,h] of walls){
@@ -96,4 +96,20 @@ test('street props merge into a single valid render mesh',()=>{
  assert.equal(mesh.geometry.attributes.position.count,mesh.geometry.attributes.color.count)
  assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
  mesh.geometry.dispose();mesh.material.dispose()
+})
+test('aim and tracers stop exactly at the nearest high cover from either side',()=>{
+ const origin={x:0,z:0}
+ assert.equal(coverDistance(origin,-1,0,50),3.5)
+ assert.equal(coverDistance({x:-9,z:0},1,0,50),2.5)
+ assert.equal(coverDistance(origin,-1,0,3),Infinity)
+ assert.equal(coverDistance(origin,0,-1,50),Infinity)
+ assert.equal(coverDistance(origin,0,-1,50,.4),7.6)
+ assert.equal(coverDistance({x:-5,z:4},0,-1,50),3)
+ assert.equal(coverDistance({x:5,z:-3},0,-1,50),2)
+ assert.equal(coverDistance({x:-3.5,z:1},-1,0,50),0)
+ const m=match({ids:['a','b'],count:2,mode:'FFA'})
+ const [a,b]=m.state.players
+ Object.assign(a,origin);Object.assign(b,{x:-9,z:0,shield:0})
+ m.step({a:{fire:true,yaw:-Math.PI/2}})
+ assert.equal(b.hp,100);assert.equal(a.shot.x,-3.5)
 })

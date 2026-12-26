@@ -3,9 +3,9 @@ import {match} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
-export function hub(){
+export function hub(accounts){
  const rooms=new Map(),sessions=new Map(),reports=[]
- let tick=0,serial=0
+ let tick=0,serial=0,arrivals=0
  function leave(p){
    const r=p.room
    if(!r)return
@@ -18,10 +18,11 @@ export function hub(){
    if(!r.members.size)rooms.delete(r.code)
    else if(r.host===p.id)r.host=r.members.keys().next().value
  }
- const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)
+ const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)&&!accounts?.blocked(p.account,q.account)
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
    check([...r.members.values()].every(q=>allowed(p,q))&&!r.bans.has(p.id),'Room restricted')
+   check(!p.account||![...sessions.values()].some(m=>m!==p&&m.room&&m.account===p.account),'Profile already playing')
    leave(p);r.members.set(p.id,p);p.room=r;p.team=null
  }
  function start(r){
@@ -36,14 +37,16 @@ export function hub(){
      teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
      for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
    }
+   r.creditError=false
    r.game=match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
    for(const p of people){p.input={};p.last=-100;p.team=r.game.state.players.find(x=>x.id===p.id).team}
+   r.ranked=accounts?.start(r)
  }
  function request(data){
    check(data&&typeof data==='object')
    const {op,id}=data
    if(op==='hello'){
-     check(sessions.size<256,'Server full')
+     check(sessions.size<256&&++arrivals<=128,'Server full')
      const key=randomBytes(24).toString('hex')
      const p={id:'P'+(++serial),seen:tick,input:{},seq:0,block:new Set(),mute:new Set(),friends:new Set(),asks:new Set(),messages:[],text:false,voice:false,pings:false}
      sessions.set(key,p);return {key,id:p.id}
@@ -51,7 +54,29 @@ export function hub(){
    const p=sessions.get(data.key)
    check(p,'Session expired')
    const r=p.room,q=r?.members.get(id)
+   if(tick>=(p.window??0)){p.window=tick+20;p.actions=0;p.signals=0}
+   check(++p.actions<=40,'Slow down')
+   if(op==='voice')check(++p.signals<=12,'Slow down')
    p.seen=tick
+   if(['challenge','identify','profile','guest'].includes(op)){
+     check(accounts&&!r,'Leave the room first')
+     if(op==='guest'){p.account=null;p.nonce=null;return {id:p.id}}
+     if(op==='challenge'){
+       check(tick>=(p.loginAt??0),'Slow down')
+       p.loginAt=tick+20
+       p.nonce='BRL device login v1 '+randomBytes(32).toString('hex')
+       p.expires=tick+400
+       return {nonce:p.nonce}
+     }
+     if(op==='identify'){
+       const nonce=p.nonce
+       p.nonce=null
+       check(nonce&&tick<p.expires,'Challenge expired')
+       p.account=accounts.identify(data.pub,data.proof,nonce)
+     }
+     check(p.account,'Sign in first')
+     return accounts.profile(p.account)
+   }
    if(op==='create'||op==='queue'||op==='join'){
      check(!r,'Leave first')
      if(op==='join'){
@@ -115,11 +140,13 @@ export function hub(){
      }else if(op==='mute'||op==='block'){
        p[op].add(id);p.messages=p.messages.filter(m=>m.from!==id)
        if(op==='block'){
+         if(p.account&&q.account)accounts.block(p.account,q.account)
          p.friends.delete(id);q.friends.delete(p.id);p.asks.delete(id);q.asks.delete(p.id)
          q.messages=q.messages.filter(m=>m.from!==p.id)
        }
      }else if(op==='report'){
        check(!reports.some(m=>m.id===id&&m.from===p.id&&m.room===r.code))
+       if(p.account&&q.account)accounts.flag(p.account,q.account,r.code)
        reports.push({room:r.code,from:p.id,id,reason:say(data.body)||'Review requested'})
        if(reports.length>200)reports.shift()
      }else if(op==='remove'){
@@ -128,15 +155,20 @@ export function hub(){
    }
    const room=p.room
    if(!room)return {id:p.id}
-   const compact=op==='poll'&&room.game&&tick%20>3&&!data.roster&&!p.voice
+   // Spread background refresh over the second instead of sending every
+   // recipient an entire roster on the same four ticks.
+   const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
+   if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
    return {id:p.id,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
+     creditError:room.creditError||undefined,ranked:!!room.ranked,
      messages:p.messages.splice(0),game:room.game?.state,ack:p.seq,tick}
  }
  function advance(){
    tick++
+   if(tick%20===0)arrivals=0
    for(const [key,p] of sessions){
      if(tick-p.seen===61){p.voice=false;p.messages=p.messages.filter(m=>m.type!=='voice')}
      if(tick-p.seen>600){leave(p);sessions.delete(key)}
@@ -152,6 +184,9 @@ export function hub(){
      const inputs={}
      for(const p of r.members.values())if(tick-p.last<=5)inputs[p.id]=p.input
      r.game.step(inputs)
+     if(r.ranked&&r.game.state.winner!==null){
+       try{accounts.finish(r)}catch{r.creditError=true;r.ranked=null}
+     }
    }
  }
  return {request,advance,rooms}

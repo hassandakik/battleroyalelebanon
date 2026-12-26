@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
+    "build": "2952657af6e1c8f0",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
+    "build": "2952657af6e1c8f0",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -148,37 +148,68 @@
   },
   "21": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
-    "evidence": "evidence/matches.md",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md",
     "checks": [
       "Bot rounds passed"
     ]
   },
   "22": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
-    "evidence": "evidence/matches.md",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md",
     "checks": [
       "Round lifecycle passed"
     ]
   },
   "23": {
-    "state": "implemented"
+    "state": "implemented",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md"
   },
   "24": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
-    "evidence": "evidence/matches.md",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md",
     "checks": [
       "Seven two-context matches passed"
     ]
   },
   "25": {
     "state": "verified",
-    "build": "edb853b3bf44be8c",
-    "evidence": "evidence/matches.md",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md",
     "checks": [
       "Privacy and audio checks passed"
     ]
+  },
+  "26": {
+    "state": "verified",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md",
+    "checks": [
+      "Account tests passed",
+      "Practice persistence passed"
+    ]
+  },
+  "27": {
+    "state": "implemented",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md"
+  },
+  "28": {
+    "state": "implemented",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md"
+  },
+  "29": {
+    "state": "implemented",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md"
+  },
+  "30": {
+    "state": "prototype",
+    "build": "2952657af6e1c8f0",
+    "evidence": "evidence/profiles.md"
   }
 }

@@ -6,19 +6,30 @@ const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
 export function clear(p){
  return Math.abs(p.x)<=17.1&&Math.abs(p.z)<=21.1&&!walls.some(([x,z,w,d])=>Math.abs(p.x-x)<w+.4&&Math.abs(p.z-z)<d+.4)
 }
-export function sight(a,b,pad=0){
- for(const [x,z,w,d,h] of walls){
-   if(!pad&&h<1.2)continue
-   let lo=0,hi=1
-   for(const [start,end,center,r] of [[a.x,b.x,x,w+pad],[a.z,b.z,z,d+pad]]){
-     const v=end-start
-     if(!v){if(Math.abs(start-center)>r)hi=-1;continue}
-     const u=(center-start)/v,offset=r/Math.abs(v)
-     lo=Math.max(lo,u-offset);hi=Math.min(hi,u+offset)
-   }
-   if(lo<=hi)return false
+// First cover intersection along a ray. For sight checks the ray is a
+// segment parameterized from 0 to 1. Tracers and the guide use metres.
+export function coverDistance(a,dx,dz,limit,pad=0){
+ let nearest=Infinity
+ for(let i=0;i<walls.length;i++){
+   const w=walls[i]
+   if(!pad&&w[4]<1.2)continue
+   const x=w[0]-a.x,z=w[1]-a.z,rx=w[2]+pad,rz=w[3]+pad
+   let lo=0,hi=limit
+   if(dx){
+     const t=x/dx,r=Math.abs(rx/dx)
+     lo=Math.max(lo,t-r);hi=Math.min(hi,t+r)
+   }else if(Math.abs(x)>rx)continue
+   if(lo>hi)continue
+   if(dz){
+     const t=z/dz,r=Math.abs(rz/dz)
+     lo=Math.max(lo,t-r);hi=Math.min(hi,t+r)
+   }else if(Math.abs(z)>rz)continue
+   if(lo<=hi)nearest=Math.min(nearest,lo)
  }
- return true
+ return nearest
+}
+export function sight(a,b,pad=0){
+ return coverDistance(a,b.x-a.x,b.z-a.z,1,pad)===Infinity
 }
 const nodes=[]
 for(const [x,z,w,d] of walls)for(const i of [-1,1])for(const j of [-1,1]){
@@ -113,12 +124,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
      if(d>0&&d<range&&Math.abs(u*z-v*x)<.54&&sight(p,q)){target=q;range=d}
    }
    if(target)damage(target,p.bot?12:26,p)
-   let hi=range,lo=0
-   if(!target)for(let k=0;k<9;k++){
-     const mid=(lo+hi)/2
-     if(sight(p,{x:p.x+mid*x,z:p.z+mid*z}))lo=mid
-     else hi=mid
-   }
+   const hi=target?range:Math.min(range,coverDistance(p,x,z,range))
    p.shot={x:p.x+x*hi,z:p.z+z*hi,t:state.t,hit:!!target}
  }
  function step(commands={}){

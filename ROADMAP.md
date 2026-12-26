@@ -4,11 +4,13 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Build edb853b3bf44be8c adds offline rooftop Royale, team deathmatch and free for all, plus optional loopback rooms. The standalone build passed 78 tests, a 144,000-step movement soak, byte comparison, WebGL 2 and WebGPU startup, offline rounds and rematches. See [match evidence](evidence/matches.md). Server checks apply to local HTTP sessions only. Physical validation, hosted CI and publication remain deferred.
+20 of 30 phases have documented verification in their stated scope. Build 2952657af6e1c8f0 passed 91 local tests, two 72,000-step movement passes, an identical clean rebuild, both Chromium software paths and seven two-context rounds. The offline HTML is 3,278,733 bytes and 1,155,118 gzip. [Current evidence and reproduction steps](evidence/profiles.md) cover the new account, graphics, audio and recovery work. Previous [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
-The [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) results apply to their recorded builds. The [production gates](PRODUCTION.md) keep 02 and 04–07 open. The new battle arena uses the rooftop. Vehicles and the route between Downtown and Hamra remain available through exploration.
-
-19 of 30 phases have scoped verification. Phase 23 remains implemented and open. Local server tests covered 8, 16, 32, 50 and 100 HTTP sessions. With browser rendering running concurrently, 16 and 50 sessions missed the 60 ms p95 limit at 61.84 and 62.00 ms. Isolated reruns passed at 52.59 and 52.60 ms. Next, profile server scheduling under shared CPU load and repeat the full sweep. The longer 100-session test averaged 20 Hz with a p95 of 58.25 ms after fixing deadline drift. Seven two-context rounds covered solo, squads through five, team deathmatch and free for all. Voice used synthetic audio. Party membership, friendships and host moderation are scoped to local guest sessions. Next work covers phase 26 identity and persistence, durable moderation for phase 28, and internet qualification if authorized. Keep local rooms bound to loopback. No public host has been configured.
+- 02 and 04–07 remain open under [the production gates](PRODUCTION.md). Check real iPhone Safari, lower-end Android Chrome and desktop GPU behavior, sustained budgets, device loss, touch, shadows and texture allocation. SwiftShader and emulated touch do not qualify.
+- 23 remains open. The shared CPU sweep missed the 60 ms p95 interval at 8, 16 and 50 sessions with 60.49, 66.06 and 64.31 ms. At 100 clients, 30 seconds passed at 56.80 ms, 120 seconds failed at 60.48 ms and a separate isolated 30-second run passed at 50.96 ms. Next measure scheduling under repeatable CPU contention and retest all sizes. Keep the gate unchanged.
+- 26 passed for authenticated device profiles on the local server. Completed matches between opposing profiles award server-calculated XP and update the leaderboard. Browser practice records are separate. This does not establish public service readiness.
+- 27 and 28 have working implementations with open gates. Extend sound coverage, review actual local Lebanese speech and spatial playback, and complete moderation, retention and independent security review before public use.
+- 29 has an export checker. Collect paired weather and endurance reports at the hardware stage. 30 has a local recovery prototype. The old build, candidate and rollback booted and a database fixture was restored. Public monitoring, release operations, final free CI and approved launch are outstanding. No publishing, paid services or hosted CI.
 
 ## Foundation
 
@@ -51,7 +53,7 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 - [ ] 23 Authoritative multiplayer and synchronization. Test loss, latency, reconnect and scale from 8–16 to 32, 50 and 100 as measured targets.
 - [x] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
 - [x] 25 Opt-in voice, text, pings, mute, block, reports and moderation. Verify privacy defaults.
-- [ ] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.
+- [x] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.
 
 ## Release
 

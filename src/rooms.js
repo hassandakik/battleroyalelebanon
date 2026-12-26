@@ -1,10 +1,12 @@
+import {login,profileUI} from './identity.js'
 import {voice} from './voice.js'
 import {unpack} from './wire.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 export function rooms(settings,command,receive,disconnected,signal){
  let key,id,code,seq=0,version='',roster=[],busy=false,last=0,round=null
- const pending=[]
+ const pending=[],profile=profileUI()
+ let signed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
@@ -25,7 +27,9 @@ export function rooms(settings,command,receive,disconnected,signal){
    pump()
  }
  function draw(r){
-   const next=JSON.stringify([r.host,roster,r.reports])
+   // Audio negotiation updates voice flags while a roster button can be
+   // under the pointer. Keep existing controls mounted in that case.
+   const next=JSON.stringify([r.host,roster.map(({voice,...row})=>row),r.reports])
    if(next===version)return
    version=next
    $('roster').replaceChildren()
@@ -60,13 +64,24 @@ export function rooms(settings,command,receive,disconnected,signal){
    const item=pending.shift()||{op:'poll',seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
    try{
      if(!key){const hello=await post({op:'hello'});key=hello.key;id=hello.id}
-     const r=await post({...item,key})
+     const request=data=>post({...data,key})
+     if(item.op==='identify'||item.op==='guest'){
+       const data=item.op==='identify'?await login(request):await request(item)
+       signed=!!data.self
+       profile(data);show('roomError','')
+       return
+     }
+     const r=await request(item)
      if(item.op!=='poll')show('roomError','')
      if(!r.code){
-       if(code){reset();disconnected()}
+       if(code){
+         reset();disconnected()
+         if(signed)profile(await request({op:'profile'}))
+       }
        return
      }
      code=r.code
+     if(r.creditError)show('roomError','Result could not be saved')
      if(r.roster)roster=r.roster
      $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
      show('roomCode',r.mode+' · '+(r.public?'Public queue':'Invite '+code))
@@ -101,11 +116,13 @@ export function rooms(settings,command,receive,disconnected,signal){
        show('roomError','Connection interrupted · retrying')
      }
      if(error.message==='Session expired'||code&&performance.now()-last>30000){
-       reset();key=null;disconnected();show('roomError','Connection lost · rejoin the room')
+       reset();key=null;signed=false;profile(null);disconnected();show('roomError','Connection lost · rejoin the room')
      }
    }finally{busy=false;if(pending.length)pump()}
  }
  setInterval(pump,100)
+ $('signIn').onclick=()=>send('identify')
+ $('signOut').onclick=()=>send('guest')
  $('private').onclick=()=>send('create',settings())
  $('queue').onclick=()=>send('queue',settings())
  $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true})

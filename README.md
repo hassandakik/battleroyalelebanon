@@ -20,9 +20,19 @@ Open **Rooftop battle** from the training menu. Select Royale, team deathmatch o
 - Stay inside the blue circle. The last squad wins Royale. Eliminated players spectate until the result. Deathmatch and free for all use respawns and finish at 12 points or two minutes. Ties are possible.
 - Escape pauses offline play. In a local room, Pause opens the roster while the server continues. Training gear, the district selector and vehicles are separate from the rooftop arena.
 
+### Practice and sound
+
+- Finish a bot match for 20 XP, 10 per kill and 40 for a win. Every 200 XP earns a level. Practice history shows the last five results. Change mode to see its totals and expand history to reset all three. The record stays in this browser. If IndexedDB fails the session continues without persistent saves.
+- Match effects start muted. Adjust the slider before play or in the pause menu. Choose Lebanese cues for original Arabic captions. Voice uses an installed, local ar-LB voice only, with captions if unavailable. Neither option requests microphone access. Voice chat has its own permission.
+- The overhead camera uses a lighter articulated model and automatic resolution adjustment when quality is Auto. The aim guide and shot traces use the same cover intersections.
+
 ## Local room server
 
 Build with `npm run preview:offline`, then run `npm run rooms` using Node 24. Open http://127.0.0.1:8080/ in separate browser tabs. The server binds to loopback only. The standalone file supports offline bots. Use the room server for multiplayer.
+
+To play as a guest, leave the account menu closed. To keep server statistics, expand **Guest · unranked** and select **Use device profile** on the loopback server. Use the same browser profile and origin next time. A local non-exportable Web Crypto key authenticates your generated Cedar number. Other people using your browser profile can use it too. Clearing site data loses access. **Switch to guest** ends the authenticated session in the lobby. Profiles are scoped to this server. There is no email, cloud sync or recovery service.
+
+A room counts towards the local top ten if profiles on opposing sides started it. Signed-in players who stay to the result earn XP at the practice rates. Practice cannot submit points. Standings sort by XP, then wins and profile number. The host stores public keys, scores, match credit IDs, account blocks and report references in ~/.brl/rooftop.sqlite outside the game folder. Guest identities are temporary. A local leaderboard is unsuitable for public tournaments.
 
 1. In Rooftop battle, create a room and share its code with another local player. The host sets the rules. Start manually to fill missing teams with bots.
 2. For matchmaking use Find match. For a group, invite up to one squad into a private room and choose Queue together. Matching uses mode, squad size and capacity. Public rooms count down after two squads are present. The browser offers ten slots. The larger capacities in the test harness are for measurement.
@@ -80,3 +90,14 @@ Open **Lebanon districts**, choose a location, press **Load district** and enter
 Walk toward the brown shop door, press **E** or tap **Open**. Turn right inside. The first stairs climb north to the apartment landing. The second flight goes south toward the roof. Press Escape or Pause, then Return to menu to travel elsewhere. Rooftop training retains the device benchmark. The database download in the district selector works without a connection.
 
 Read [geographic sources and scope](GEOGRAPHY.md) and [district verification](evidence/districts.md). Run `npm run travel` and `GPU=1 npm run travel` after building the standalone file. Set AREA=0 or AREA=14 with `npm run matrix` to inspect Downtown and Bsharri respectively.
+
+
+## Local verification and recovery
+
+Use Node 24 for the built-in SQLite support. Run node tests/host.js with port 8080 available for the isolated process-restart test. Run node tests/practice-browser.js for storage and audio channel tests. [The latest checks](evidence/profiles.md) include browser, simulation and HTTP results.
+
+Run `node tools/device-review.js BUILD mobile WEATHER.json ENDURANCE.json` for a lower-end device or use `capable` for the higher frame-rate target. Use the 16-character build recorded in the game. This only screens paired exports. Physical measurements and visual review are separate.
+
+For the room database run `node tools/recovery.js backup ~/.brl/rooftop.sqlite /private/path/backup.sqlite`. Use a new private destination outside the game folder and retain the printed SHA-256 separately. To inspect a restore use `node tools/recovery.js restore /private/path/backup.sqlite /private/path/restored.sqlite SHA256`. It refuses to overwrite existing databases. Keep backups private. This cannot restore a lost browser key.
+
+With the new standalone file built, run `node tests/rollback.js /path/to/previous/Lebanon-Training.html`. It exercises a package swap, corruption checks and profile restore in a temporary directory, without changing the serving directory. No command deploys or publishes the game.

@@ -48,5 +48,19 @@ try{
  assert.equal(recovered.code,code)
  const p=unpack(recovered.game).players.find(q=>q.id===a.id)
  assert.deepEqual([p.x,p.z,p.hp],[next.x,next.z,next.hp])
- console.log({delayed,skipped,lost,received,recovered:recovered.ack})
+ // A freshly arrived input cannot be applied retroactively, even when
+ // a long synchronous host task spans more than five simulation ticks.
+ await sleep(600)
+ const before=await post({op:'poll',key:b.key})
+ const actor=r=>unpack(r.game).players.find(q=>q.id===a.id)
+ server.prependOnceListener('request',()=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,277))
+ const after=await post({op:'poll',key:a.key,seq:102,input:{dx:1,dz:0,yaw:2,fire:true}})
+ assert.equal(after.ack,102)
+ assert.ok(after.tick-before.tick>=5)
+ for(const field of ['x','z','yaw','ammo'])assert.equal(actor(after)[field],actor(before)[field])
+ await sleep(120)
+ const fresh=await post({op:'poll',key:b.key})
+ assert.equal(actor(fresh).yaw,2)
+ assert.ok(actor(fresh).ammo<actor(before).ammo)
+ console.log({delayed,skipped,lost,received,recovered:recovered.ack,priorTicks:after.tick-before.tick})
 }finally{server.close();server.closeAllConnections()}

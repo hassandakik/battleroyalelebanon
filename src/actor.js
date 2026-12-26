@@ -4,7 +4,7 @@ import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function actor(solids=[]){
+export function actor(solids=[],overhead=false){
   const groups=new Map()
   const rig=new T.Group(),bones=[],parts=[]
   function joint(name,parent,x,y,z){
@@ -14,7 +14,11 @@ export function actor(solids=[]){
     return bone
   }
   function piece(b,x,y,z,w,h,d,color,box=false,lower=null){
-    const g=Array.isArray(box)?garment(box):box?(Math.min(w,h,d)>.038?padded(w,h,d):new T.BoxGeometry(w,h,d)):new T.SphereGeometry(.5,12,10).scale(w,h,d)
+    // Overhead operators occupy tens of pixels. Keep the articulated clothing
+    // and silhouette but omit fittings smaller than a pixel at this distance.
+    if(overhead&&!Array.isArray(box)&&Math.max(w,h,d)<.09)return
+    const g=Array.isArray(box)?garment(box,overhead?8:16):overhead?
+      (box?new T.BoxGeometry(w,h,d):new T.SphereGeometry(.5,6,4).scale(w,h,d)):box?(Math.min(w,h,d)>.038?padded(w,h,d):new T.BoxGeometry(w,h,d)):new T.SphereGeometry(.5,12,10).scale(w,h,d)
     b.updateWorldMatrix(true,false)
     const localY=lower?g.attributes.position.clone():null
     g.translate(x,y,z).applyMatrix4(b.matrixWorld)

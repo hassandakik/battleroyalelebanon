@@ -18,6 +18,11 @@ async function participant(){
 try{
  const a=await participant(),b=await participant()
  const squads=process.argv.includes('--squads')
+ if(!squads)for(const page of [a,b]){
+   await page.click('#accountName')
+   await page.click('#signIn')
+   await page.waitForSelector('#signOut')
+ }
  const cases=squads?[1,3,4,5].map(size=>['Royale',size]):[['FFA',1],['TDM',2],['Royale',2]]
  for(const [mode,size] of cases){
    await a.selectOption('#format',mode)
@@ -51,6 +56,22 @@ try{
      await Promise.all([a,b].map(page=>page.click('#roundPause')))
    }
    for(const p of [b,a]){await p.click('#leaveRoom');await p.waitForSelector('#createOptions')}
+   if(mode==='FFA'){
+     for(const page of [a,b]){
+       await page.waitForFunction(()=>document.querySelector('#accountStats').textContent.includes('1 played'))
+       assert.equal(await page.locator('#standings li').count(),2)
+       assert.match(await page.innerText('#practiceStats'),/0 played/)
+     }
+     const name=await a.innerText('#accountName'),stats=await a.innerText('#accountStats')
+     await a.locator('#accounts').screenshot({path:'/tmp/accounts.jpg'})
+     await a.click('#signOut');await a.waitForSelector('#signIn')
+     assert.equal(await a.innerText('#accountName'),'Guest · unranked')
+     await a.reload();await a.click('#battle');await a.click('#accountName')
+     await a.click('#signIn');await a.waitForSelector('#signOut')
+     assert.equal(await a.innerText('#accountName'),name)
+     assert.equal(await a.innerText('#accountStats'),stats)
+     console.log('Authenticated standings, guest switch and reload passed')
+   }
  }
  assert.deepEqual(errors,[])
 }finally{await browser.close();host.close()}

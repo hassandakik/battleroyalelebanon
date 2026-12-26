@@ -242,10 +242,27 @@ async function boot(){
   game=actions(level,sim,input,camera,()=>playing&&!test,touch)
   $('battle').hidden=area>=0
   if(area<0){
+    let windowStart=0,framesInWindow=0,lastBattleFrame=0
     battles=battle(scene,camera,dt=>{
-      light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
+      const now=performance.now()
+      if(!windowStart||now-lastBattleFrame>2000){windowStart=now;framesInWindow=0}
+      lastBattleFrame=now
+      framesInWindow++
+      if(now-windowStart>=1500){
+        const fps=Math.round(1000*framesInWindow/(now-windowStart))
+        windowStart=now;framesInWindow=0
+        if($('quality').value==='Auto'){
+          const next=adapt(fps)
+          if(next.tier!==tier||next.scale!==scale){
+            tier=next.tier;scale=next.scale
+            fit(tier,scale)
+          }
+        }
+      }
+      const weather=light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
       renderer.render(scene,camera)
-    },()=>render(),touch)
+      return weather
+    },()=>{windowStart=0;configure()},touch)
     $('battle').disabled=false
   }
   started=true;configure()

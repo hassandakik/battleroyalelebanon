@@ -1,11 +1,16 @@
+import {callouts} from './callouts.js'
+import {effects} from './effects.js'
+import {practice} from './practice.js'
 import {arena} from './arena.js'
 import {match,walls} from './round.js'
 import {rooms} from './rooms.js'
 const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch){
- const view=arena(scene,camera)
+ const view=arena(scene,camera),record=practice()
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior
+ const coach=callouts($('coach'),$('caption'),$('coachStatus'))
+ const audio=effects($('battleVolume'),$('volumeReadout'))
  const keys=new Set()
  let dx=0,dz=0,mouse,held=false,tap=false,open=false
  const me=()=>state?.players.find(p=>p.id===id)
@@ -23,7 +28,7 @@ export function battle(scene,camera,render,restore,touch){
    return action
  }
  function panel(title){
-   cancelAnimationFrame(raf);raf=0;clear()
+   coach.clear();audio.pause();cancelAnimationFrame(raf);raf=0;clear()
    $('panel').hidden=false;$('combatHUD').hidden=true
    $('home').hidden=true;$('lobby').hidden=false
    text('headline',title)
@@ -81,7 +86,9 @@ export function battle(scene,camera,render,restore,touch){
      })
      scene={...state,players}
    }
-   view.draw(scene,scene.players.find(q=>q.id===id),dt,ping);render(dt);radar()
+   view.draw(scene,scene.players.find(q=>q.id===id),dt,ping)
+   const weather=render(dt)
+   audio.update(state,p,weather.rain);coach.update(state,p);radar()
    const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
    const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):'First to 12 · '+Math.ceil((2400-state.t)/20)+'s'
    text('roundStatus',(royale?alive+' alive':'Score '+state.scores[p.team])+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
@@ -98,16 +105,17 @@ export function battle(scene,camera,render,restore,touch){
  function finish(){
    const p=me()
    const title=state.winner<0?'Draw':p.team===state.winner?'Victory':'Defeat'
+   if(session)record.finish(state)
    panel(title+' · '+p.kills+(p.kills===1?' kill':' kills'))
  }
  function play(){
    if(raf)return
-   clear();previous=performance.now();acc=0
+   clear();audio.start(state.t);previous=performance.now();acc=0
    $('panel').hidden=true;$('combatHUD').hidden=false
    $('movePad').hidden=!touch()
    raf=requestAnimationFrame(draw)
  }
- $('battle').onclick=()=>panel('Last squad standing')
+ $('battle').onclick=()=>{record.refresh();panel('Last squad standing')}
  $('backBattle').onclick=quit
  $('resumeSolo').onclick=$('continue').onclick=play
  $('roundPause').onclick=pause

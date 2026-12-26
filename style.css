@@ -91,7 +91,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #lobby h2{margin:12px 0}
 #lobby p{font-size:14px;margin:8px 0}
 #lobby label{margin:8px 0}
-#lobby input:not([type=checkbox]){padding:12px;width:100%;font:16px Arial}
+#lobby input:not([type=checkbox],[type=range]){padding:12px;width:100%;font:16px Arial}
 #lobby input[type=checkbox]{width:22px;height:22px}
 #lobby #log{max-height:120px;overflow:auto;overflow-wrap:anywhere}
 #roomError,#roomCode{color:#ffb77c}
@@ -114,3 +114,17 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #combatHUD #ammo.hit{color:#fc8}
 #combatHUD #feed{top:30%}
 @media(max-width:480px){#combatHUD #micLive{top:15%;bottom:auto;left:3%;right:auto}}
+#practiceCard{font:13px/1.6 monospace;color:#deeeef;background:#12293bee;border:1px solid #66819866;border-radius:8px;margin:10px 0;padding:10px 14px}
+#practiceCard>div:first-child{display:flex;justify-content:space-between;align-items:center}
+#level{color:#73e8d5;text-transform:uppercase;letter-spacing:1px}
+#practiceBar{width:100%;accent-color:#56dbbb;height:9px}
+#practiceCard summary{color:#ffbb90;cursor:pointer;padding:8px 0 3px}
+#practiceCard #erasePractice{font-size:13px;padding:10px}
+#recent div{border-top:1px solid #ffffff1f;padding:4px 0}
+#battleVolume{width:42%}#volumeReadout{min-width:3em;text-align:right;color:#ffbd84;font:13px monospace}
+#accounts{padding:12px 14px;border-radius:8px;background:#182f3d;border:1px solid #516a79}
+#accountName{font-weight:bold;cursor:pointer;color:#a3f4dc}
+#standings{font:13px/1.8 monospace}
+#combatHUD #caption{top:19%;left:50%;transform:translateX(-50%);color:#ffdb95;font:700 17px/1.3 Arial;padding:5px 10px;white-space:nowrap}
+#caption:empty,#coachStatus:empty{display:none}
+@media(max-height:460px){#combatHUD #caption{top:26%;font-size:14px}}

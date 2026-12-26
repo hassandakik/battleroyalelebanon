@@ -56,3 +56,18 @@ Target at least 30 FPS with p95 at most 40 ms on lower-end mobile and 60 FPS cla
 - 23. Server owns movement, hits, scores and clock. Reject stale and invalid input. Exercise actual clients at 8, 16, 32, 50 and 100, with latency, loss, reconnect and isolation. Require a sustained 20 Hz server tick with p95 interval under 60 ms and measured bandwidth. Distinguish local load from internet qualification.
 - 24. Check private and public joining, party integrity, friend consent, capacity, leadership changes and full rounds of solo, 2–5 squads, team deathmatch and free for all with multiple browser clients.
 - 25. Voice, text and pings off initially. Test mutual opt-in, permission refusal, track shutdown, message limits, mute, block, report review and enforcement across reconnects. Check audio delivery between consenting endpoints and isolation before sign-off. Keep hardware and hosted CI last.
+
+## Progression and arena budgets
+
+- 26. Require authenticated, permission-tested profiles, statistics, progression and ranking with server-owned match credits, replay resistance and restart persistence. Keep local practice history separate from competitive scores. Check rematches, losses, ties, invalid data, storage failure, reset and reload. A local practice record on its own leaves this phase open.
+- Arena rendering. Limit the overhead skin to 4,000 triangles and the canopy to two draw objects with suspension lines. Keep the full training rig and outfits. Inspect descent, aiming and damage cues on WebGL 2 and WebGPU. Keep the original phase 23 timing limit during mixed-load testing.
+
+## Match audio
+
+- 27. Require original or licensed effects and Lebanese voice lines, direction and distance checks, access to separate volume and mute, no capture permission for game sound, no sounds while paused or after leaving and actual listening review. Verify shots, movement, surface changes, environment and combat cues across supported modes. A browser signal test alone leaves the phase open.
+
+## Remaining local gates
+
+- 28. Bound request size, session creation, commands and signaling. Enforce room and profile ownership, replay protection, opt-out and durable account blocks and reports. Check invalid and expired credentials, cross-profile isolation, duplicate sessions, chat limits, stale inputs and server failures. Require independent review before public use.
+- 29. Use the device protocol and unchanged thresholds above. Validate paired weather and 20-minute exports for the same build and rig, resource coverage, stalls and timing consistency. Keep software checks separate. Require real visual, memory and thermal observations for each device and server load evidence.
+- 30. Check an offline release candidate against its fingerprint, package size and notices. Verify content hashes, backup integrity, restore and rollback against a different build, reject damaged archives and preserve the previous installation on failure. Require all prior gates, final free CI, owner approval for publication, live monitoring and a verified recovery drill before release.

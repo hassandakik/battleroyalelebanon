@@ -1,10 +1,13 @@
 import {createServer} from 'node:http'
-import {readFileSync} from 'node:fs'
+import {readFileSync,mkdirSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {accounts} from './accounts.js'
 import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
-export function local(port=0,measure=()=>{}){
- const game=hub(),cache=new WeakMap()
+export function local(port=0,measure=()=>{},file=':memory:'){
+ const ledger=accounts(file),game=hub(ledger),cache=new WeakMap()
  const html=readFileSync(new URL('../dist/Lebanon-Training.html',import.meta.url))
  const server=createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
@@ -17,13 +20,21 @@ export function local(port=0,measure=()=>{}){
    if(req.method!=='POST'||req.url!=='/match'||req.headers['content-type']!=='application/json')return res.writeHead(404).end()
    res.setHeader('Content-Type','application/json')
    try{
-     let body=''
-     req.setEncoding('utf8')
+     const chunks=[]
+     let bytes=0
      for await(const chunk of req){
-       body+=chunk
-       if(body.length>16000)return res.writeHead(413).end()
+       bytes+=chunk.length
+       if(bytes>16000)return res.writeHead(413).end()
+       chunks.push(chunk)
      }
-     const command=JSON.parse(body),result=game.request(command)
+     const command=JSON.parse((chunks.length===1?chunks[0]:Buffer.concat(chunks)).toString('utf8'))
+     // Service a due tick before applying new inputs from an HTTP burst.
+     // A late packet must never steer an earlier simulation step.
+     const received=performance.now()
+     // Drain only the deadlines already due at receipt, in arrival order.
+     // step bounds suspended-process debt to ten additional ticks.
+     while(received>=deadline){clearTimeout(timer);step()}
+     const result=game.request(command)
      let frameData
      if(result.game){
        const s=result.game
@@ -33,26 +44,36 @@ export function local(port=0,measure=()=>{}){
          frame={t:s.t,value:JSON.stringify(data)}
          cache.set(s,frame)
        }
-       frameData=frame.value;result.game=null
+       frameData=frame.value;result.game=undefined
      }
-     const output=result.game===null?JSON.stringify(result).replace('"game":null',()=>'"game":'+frameData):JSON.stringify(result)
-     res.end(output)
-   }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid JSON':e.message}))}
+     const meta=JSON.stringify(result)
+     res.end(frameData?meta.slice(0,-1)+',"game":'+frameData+'}':meta)
+   }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid JSON':e.code?'Request unavailable':e.message}))}
  })
  let last=performance.now(),deadline=last+50
  function step(){
+   const begin=performance.now()
+   if(begin<deadline){
+     timer=setTimeout(step,Math.ceil(deadline-begin))
+     return
+   }
    game.advance()
    const now=performance.now()
-   measure(now-last);last=now
+   measure(now-last,now-begin,begin-deadline);last=now
    // Keep the original tick schedule through short stalls. Yield to I/O
    // between catch-up steps and bound backlog after a suspended process.
    deadline=Math.max(now-450,deadline+50)
-   timer=setTimeout(step,Math.max(0,deadline-now))
+   timer=setTimeout(step,Math.max(0,Math.ceil(deadline-now)))
  }
  let timer=setTimeout(step,50)
- server.on('close',()=>clearTimeout(timer))
+ server.requestTimeout=10000
+ server.headersTimeout=5000
+ server.maxConnections=384
+ server.once('close',()=>{clearTimeout(timer);ledger.close()})
  return server.listen(port,'127.0.0.1')
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- local(8080);console.log('Local rooftop rooms at http://127.0.0.1:8080/')
+ const home=join(homedir(),'.brl')
+ mkdirSync(home,{mode:0o700,recursive:true})
+ local(8080,undefined,join(home,'rooftop.sqlite')).once('listening',()=>console.log('Local rooftop rooms at http://127.0.0.1:8080/'))
 }

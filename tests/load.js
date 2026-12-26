@@ -39,10 +39,16 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
      }
    }))
    const seconds=(performance.now()-start)/1000
-   server.send("end");[intervals]=await once(server,"message")
+   const stopped=once(server,'exit')
+   server.send("end")
+   const [{times,costs,delays}]=await once(server,'message')
+   assert.deepEqual(await stopped,[0,null],'load host must close cleanly')
+   intervals=times
+   assert.ok(times.length>0&&times.length===costs.length&&times.length===delays.length)
+   const p95=a=>+a.sort((a,b)=>a-b)[Math.floor(a.length*.95)].toFixed(2)
    intervals.sort((a,b)=>a-b)
    if(intervals[Math.floor(intervals.length*.95)]>=60)failures.push(cap)
-   console.log({cap,ticks:intervals.length,hz:+(intervals.length/seconds).toFixed(2),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(2),max:Math.round(intervals.at(-1)),samples,missed,kBpsPerClient:Math.round(bytes/seconds/cap/1000)})
+   console.log({cap,simulationP95:p95(costs),latenessP95:p95(delays),ticks:intervals.length,hz:+(intervals.length/seconds).toFixed(2),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(2),max:Math.round(intervals.at(-1)),samples,missed,kBpsPerClient:Math.round(bytes/seconds/cap/1000)})
  }finally{if(server.connected)server.kill()}
 }
 assert.deepEqual(failures,[],'p95 tick interval must stay below 60 ms')

@@ -141,3 +141,18 @@ test('an interruption preserves mute and block, shuts voice and keeps moderator 
  assert.equal(act(0,'poll',{roster:true}).reports.length,1)
  assert.equal(act(3,'poll').code,undefined)
 })
+test('background roster refresh is staggered, bounded and explicit requests bypass it',()=>{
+ const {act,step}=setup()
+ const {code}=act(0,'create',cfg)
+ for(let i=1;i<10;i++)act(i,'join',{code})
+ act(0,'start')
+ const seen=Array(10).fill(0)
+ for(let t=0;t<40;t++){
+   const sent=seen.map((_,i)=>act(i,'poll').roster)
+   assert.ok(sent.filter(Boolean).length<=1)
+   sent.forEach((r,i)=>{if(r)seen[i]++})
+   step(1)
+ }
+ assert.deepEqual(seen,Array(10).fill(2))
+ assert.equal(act(4,'poll',{roster:true}).roster.length,10)
+})

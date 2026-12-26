@@ -35,6 +35,28 @@ async function open(url){
 try{
  if(!process.argv.includes('--rooms')){
    const page=await open(pathToFileURL('dist/Lebanon-Training.html').href)
+   assert.equal(await page.inputValue('#battleVolume'),'0')
+   await page.evaluate(()=>{
+     window.fired=[];window.loops=0
+     const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
+     source.start=function(...args){
+       window.fired.push(this.buffer.duration)
+       if(this.loop)window.loops++
+       return start.apply(this,args)
+     }
+     source.stop=function(...args){
+       if(this.loop)window.loops--
+       return stop.apply(this,args)
+     }
+   })
+   assert.equal(await page.inputValue('#coach'),'off')
+   await page.selectOption('#coach','text')
+   await page.evaluate(()=>{
+     const label=document.querySelector('#caption')
+     new MutationObserver(()=>{if(label.textContent.includes('المظلّة'))window.sawCue=true}).observe(label,{childList:true})
+   })
+   await page.press('#battleVolume','ArrowRight')
+   assert.equal(await page.innerText('#volumeReadout'),'5%')
    await page.selectOption('#squad','2');await page.selectOption('#skill',{index:2})
    // Observe the transient chute phase even if software rendering takes
    // longer than the input acknowledgement.
@@ -47,8 +69,10 @@ try{
    if(gpu)await page.keyboard.press('Space')
    else await page.tap('#shoot')
    await page.waitForFunction(()=>window.glided===true)
+   assert.ok(await page.evaluate(()=>window.sawCue))
    await page.screenshot({path:'/tmp/drop'+gpu+'.jpg'})
    await page.click('#roundPause')
+   assert.equal(await page.evaluate(()=>window.loops),0)
    const frozen=await page.innerText('#roundStatus')
    await page.waitForTimeout(400);assert.equal(await page.innerText('#roundStatus'),frozen)
    await page.click('#resumeSolo')
@@ -57,13 +81,38 @@ try{
    await page.waitForFunction(()=>!document.querySelector('#ammo').textContent.includes('24 rounds'))
    await page.screenshot({path:'/tmp/round'+gpu+'.jpg'})
    await page.keyboard.up('j')
+   assert.equal(await page.evaluate(()=>window.loops),1)
    await page.waitForSelector('#lobby',{timeout:180000})
    console.log('Offline result',await page.innerText('#headline'))
    assert.match(await page.innerText('#headline'),/Victory|Defeat/)
+   await page.waitForFunction(()=>document.querySelector('#practiceStats').textContent.includes('1 played'))
+   const stats=await page.innerText('#practiceStats'),xp=await page.innerText('#experience')
+   assert.match(xp,/^[1-9][0-9]+ \/ 200 XP$/)
+   assert.equal(await page.evaluate(()=>window.loops),0)
+   assert.equal(await page.evaluate(()=>window.tracks.length),0)
+   assert.ok(await page.evaluate(()=>window.fired.some(d=>Math.abs(d-.29)<.001)))
+   await page.click('#practiceDetails summary')
+   assert.match(await page.innerText('#storageNotice'),/this browser only/)
+   await page.locator('#practiceCard').screenshot({path:'/tmp/record'+gpu+'.jpg'})
+   await page.press('#battleVolume','Home')
+   assert.equal(await page.inputValue('#battleVolume'),'0')
    await page.click('#solo')
    await page.waitForFunction(()=>/10 alive · 0 kills/.test(document.querySelector('#roundStatus').textContent))
    await page.click('#roundPause');await page.click('#backBattle')
    await page.click('#start');await page.waitForSelector('#hud')
+   assert.equal(await page.evaluate(()=>window.loops),0)
+   await page.reload()
+   await page.click('#battle')
+   await page.waitForFunction(()=>document.querySelector('#practiceStats').textContent.includes('1 played'))
+   assert.equal(await page.innerText('#practiceStats'),stats)
+   assert.equal(await page.innerText('#experience'),xp)
+   await page.click('#practiceDetails summary')
+   await page.click('#erasePractice')
+   assert.equal(await page.innerText('#practiceStats'),stats)
+   await page.click('#erasePractice')
+   await page.waitForFunction(()=>document.querySelector('#experience').textContent==='0 / 200 XP')
+   assert.match(await page.innerText('#practiceStats'),/0 played/)
+   console.log('Audio start, pause, mute and practice reload, abandon, reset passed',xp)
    await page.close()
  }else{
    const a=await open(base),b=await open(base)
