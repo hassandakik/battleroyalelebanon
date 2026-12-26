@@ -1,0 +1,158 @@
+import {randomBytes} from 'node:crypto'
+import {match} from '../src/round.js'
+const code=()=>randomBytes(5).toString('hex')
+function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
+const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
+export function hub(){
+ const rooms=new Map(),sessions=new Map(),reports=[]
+ let tick=0,serial=0
+ function leave(p){
+   const r=p.room
+   if(!r)return
+   if(r.game){
+     const q=r.game.state.players.find(x=>x.id===p.id)
+     if(q)q.bot=true
+   }
+   r.members.delete(p.id)
+   p.room=null;p.voice=p.pings=p.text=false;p.messages=[];p.input={}
+   if(!r.members.size)rooms.delete(r.code)
+   else if(r.host===p.id)r.host=r.members.keys().next().value
+ }
+ const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)
+ function join(p,r){
+   check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
+   check([...r.members.values()].every(q=>allowed(p,q))&&!r.bans.has(p.id),'Room restricted')
+   leave(p);r.members.set(p.id,p);p.room=r;p.team=null
+ }
+ function start(r){
+   const people=[...r.members.values()]
+   const ids=people.map(p=>p.id)
+   const count=Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
+   const teams=people.map((p,i)=>r.mode==='TDM'?i%2:Math.floor(i/r.size))
+   if(r.mode==='TDM'){
+     // Keep invited parties together when assigning the two teams.
+     people.sort((a,b)=>Number(b.party)-Number(a.party))
+     ids.splice(0,ids.length,...people.map(p=>p.id))
+     teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
+     for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
+   }
+   r.game=match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
+   for(const p of people){p.input={};p.last=-100;p.team=r.game.state.players.find(x=>x.id===p.id).team}
+ }
+ function request(data){
+   check(data&&typeof data==='object')
+   const {op,id}=data
+   if(op==='hello'){
+     check(sessions.size<256,'Server full')
+     const key=randomBytes(24).toString('hex')
+     const p={id:'P'+(++serial),seen:tick,input:{},seq:0,block:new Set(),mute:new Set(),friends:new Set(),asks:new Set(),messages:[],text:false,voice:false,pings:false}
+     sessions.set(key,p);return {key,id:p.id}
+   }
+   const p=sessions.get(data.key)
+   check(p,'Session expired')
+   const r=p.room,q=r?.members.get(id)
+   p.seen=tick
+   if(op==='create'||op==='queue'||op==='join'){
+     check(!r,'Leave first')
+     if(op==='join'){
+       const room=rooms.get(data.code)
+       check(room&&!room.public,'Unknown invite')
+       join(p,room);p.party=!!data.party
+     }else{
+       const {mode,size,cap}=data
+       check(['Royale','FFA','TDM'].includes(mode)&&Number.isInteger(size)&&size>=1&&size<=5)
+       check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
+       const open=op==='queue'
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.size===size&&x.cap===cap&&x.members.size<cap&&[...x.members.values()].every(m=>allowed(p,m)))
+       if(!room){
+         room={code:code(),mode,size,cap,host:p.id,public:open,members:new Map(),bans:new Set()}
+         rooms.set(room.code,room)
+       }
+       join(p,room);p.party=!open
+     }
+   }else if(op==='party'){
+     check(r&&r.host===p.id&&!r.game&&!r.public&&r.members.size<=r.size&&r.mode!=='FFA','Party must fit a single squad')
+     r.public=true
+     for(const m of r.members.values())m.party=true
+   }else if(op==='leave')leave(p)
+   else if(op==='start'){
+     check(r&&p.id===r.host&&(!r.game||r.game.state.winner!==null),'Only the host can start a new match')
+     start(r)
+   }else if(op==='poll'){
+     const c=data.input
+     if(r?.game&&c&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
+       check([c.dx,c.dz,c.yaw].every(Number.isFinite))
+       p.seq=data.seq;p.last=tick
+       p.input={dx:c.dx,dz:c.dz,yaw:c.yaw,fire:c.fire===true,open:c.open===true,reload:c.reload===true}
+     }
+   }else if(op==='prefs'){
+     check(r,'Join a room first')
+     p.text=data.text===true;p.voice=data.voice===true;p.pings=data.pings===true
+     p.messages=p.messages.filter(m=>p[m.type])
+   }else if(op==='text'||op==='pings'||op==='voice'){
+     check(r&&p[op],'Enable the channel first')
+     check(tick>=(p[op+'At']??0),'Slow down')
+     p[op+'At']=tick+(op==='voice'?0:16)
+     const msg={type:op,from:p.id}
+     if(op==='voice'){
+       check(r.members.size<=10&&q&&q!==p&&q.voice&&allowed(p,q)&&!p.mute.has(id)&&!q.mute.has(p.id)&&['offer','answer'].includes(data.kind)&&typeof data.sdp==='string'&&data.sdp.length<12000)
+       Object.assign(msg,{kind:data.kind,sdp:data.sdp})
+     }else if(op==='pings'){
+       const me=r.game?.state.players.find(x=>x.id===p.id&&x.hp)
+       check(me,'Join a live round first');msg.x=me.x;msg.z=me.z
+     }else{msg.body=say(data.body);check(msg.body)}
+     for(const m of r.members.values()){
+       if(!m[op]||!allowed(p,m)||m.mute.has(p.id)||op==='voice'&&m!==q)continue
+       if(op==='pings'&&m.team!==p.team)continue
+       m.messages.push(msg);if(m.messages.length>30)m.messages.shift()
+     }
+   }else{
+     check(r&&q&&q!==p)
+     if(op==='friend'){
+       check(allowed(p,q))
+       if(p.asks.delete(id)){p.friends.add(id);q.friends.add(p.id)}
+       else q.asks.add(p.id)
+     }else if(op==='mute'||op==='block'){
+       p[op].add(id);p.messages=p.messages.filter(m=>m.from!==id)
+       if(op==='block'){
+         p.friends.delete(id);q.friends.delete(p.id);p.asks.delete(id);q.asks.delete(p.id)
+         q.messages=q.messages.filter(m=>m.from!==p.id)
+       }
+     }else if(op==='report'){
+       check(!reports.some(m=>m.id===id&&m.from===p.id&&m.room===r.code))
+       reports.push({room:r.code,from:p.id,id,reason:say(data.body)||'Review requested'})
+       if(reports.length>200)reports.shift()
+     }else if(op==='remove'){
+       check(r.host===p.id);r.bans.add(id);leave(q)
+     }else check(false)
+   }
+   const room=p.room
+   if(!room)return {id:p.id}
+   const compact=op==='poll'&&room.game&&tick%20>3&&!data.roster&&!p.voice
+   return {id:p.id,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,
+     roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
+       muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
+     reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
+     messages:p.messages.splice(0),game:room.game?.state,ack:p.seq,tick}
+ }
+ function advance(){
+   tick++
+   for(const [key,p] of sessions){
+     if(tick-p.seen===61){p.voice=false;p.messages=p.messages.filter(m=>m.type!=='voice')}
+     if(tick-p.seen>600){leave(p);sessions.delete(key)}
+   }
+   for(const r of rooms.values()){
+     if(!r.game){
+       if(r.public&&r.members.size>=r.size*2){
+         r.ready??=tick+80
+         if(tick>=r.ready)start(r)
+       }else r.ready=null
+       continue
+     }
+     const inputs={}
+     for(const p of r.members.values())if(tick-p.last<=5)inputs[p.id]=p.input
+     r.game.step(inputs)
+   }
+ }
+ return {request,advance,rooms}
+}

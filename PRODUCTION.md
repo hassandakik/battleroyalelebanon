@@ -48,3 +48,11 @@ Target at least 30 FPS with p95 at most 40 ms on lower-end mobile and 60 FPS cla
 - 18. Test line of sight and nearest hits with obstruction, recoil recovery, magazine capacity, fire intervals, reload timing, attachments, pause and restart. Use original training targets until the bot phase.
 - 19. Account for pickups, transfers, drops, ammunition, healing, armor absorption, elimination, reset and capacity. Check invalid and repeated actions and browser controls.
 - 20. Exercise car, motorcycle and truck entry, seat limits, driver controls, braking, reverse, impacts, blocked exits, damage and safe recovery. Check keyboard and touch controls in the built game. Physical testing remains deferred.
+
+## Phases 21–25
+
+- 21. Playable rooftop arena with three skill levels, pathfinding around all solid cover, blocked sight, teammate support and no friendly damage. Complete at least 100 deterministic offline rounds across solo and squads of 2–5. Inspect movement and combat on both renderer paths.
+- 22. Verify free fall, steerable parachute, safe landing, zone contraction and damage, last-team result, player elimination and clean rematch. Check pause and touch input in the bundled browser game. Keep the existing bundle limits.
+- 23. Server owns movement, hits, scores and clock. Reject stale and invalid input. Exercise actual clients at 8, 16, 32, 50 and 100, with latency, loss, reconnect and isolation. Require a sustained 20 Hz server tick with p95 interval under 60 ms and measured bandwidth. Distinguish local load from internet qualification.
+- 24. Check private and public joining, party integrity, friend consent, capacity, leadership changes and full rounds of solo, 2–5 squads, team deathmatch and free for all with multiple browser clients.
+- 25. Voice, text and pings off initially. Test mutual opt-in, permission refusal, track shutdown, message limits, mute, block, report review and enforcement across reconnects. Check audio delivery between consenting endpoints and isolation before sign-off. Keep hardware and hosted CI last.

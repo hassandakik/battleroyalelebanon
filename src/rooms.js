@@ -1,0 +1,136 @@
+import {voice} from './voice.js'
+import {unpack} from './wire.js'
+const $=id=>document.getElementById(id)
+const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
+export function rooms(settings,command,receive,disconnected,signal){
+ let key,id,code,seq=0,version='',roster=[],busy=false,last=0,round=null
+ const pending=[]
+ const mic=voice(send,s=>show('voiceState',s))
+ const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
+ const reset=()=>{
+   mic.stop();delete $('roomError').dataset.offline;code=null;round=null;roster=[];version='';pending.length=0
+   for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
+   $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
+   $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
+   $('signal').hidden=true;show('reports','');show('roomError','')
+ }
+ async function post(data){
+   const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(3000)})
+   const result=await r.json()
+   if(result.error)throw Error(result.error)
+   return result
+ }
+ function send(op,data={}){
+   if(pending.length<40)pending.push({op,...data})
+   pump()
+ }
+ function draw(r){
+   const next=JSON.stringify([r.host,roster,r.reports])
+   if(next===version)return
+   version=next
+   $('roster').replaceChildren()
+   show('who','You are '+id+' · Host '+r.host+' · '+roster.length+' connected')
+   for(const m of roster){
+     if(m.id===id)continue
+     const row=document.createElement('div')
+     row.textContent=m.id+(m.blocked?' · blocked':m.friend?' · friend':'')
+     function button(title,op){
+       const b=document.createElement('button')
+       b.textContent=title
+       b.onclick=()=>{
+         if(op==='mute'||op==='block'){mic.close(m.id);$('log').replaceChildren()}
+         send(op,{id:m.id,body:op==='report'?'Player conduct':undefined})
+       }
+       row.append(b)
+     }
+     if(!m.blocked){
+       if(!m.friend)button(m.ask?'Accept friend':'Add friend','friend')
+       if(!m.muted)button('Mute','mute')
+       button('Block','block')
+     }
+     button('Report','report')
+     if(id===r.host)button('Remove','remove')
+     $('roster').append(row)
+   }
+   show('reports',(r.reports||[]).map(m=>m.from+' reported '+m.id+' · '+m.reason).join(' / '))
+ }
+ async function pump(){
+   if(busy||!pending.length&&!code)return
+   busy=true
+   const item=pending.shift()||{op:'poll',seq:++seq,input:command(),roster:!$('panel').hidden||seq%10===0}
+   try{
+     if(!key){const hello=await post({op:'hello'});key=hello.key;id=hello.id}
+     const r=await post({...item,key})
+     if(item.op!=='poll')show('roomError','')
+     if(!r.code){
+       if(code){reset();disconnected()}
+       return
+     }
+     code=r.code
+     if(r.roster)roster=r.roster
+     $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
+     show('roomCode',r.mode+' · '+(r.public?'Public queue':'Invite '+code))
+     $('party').hidden=r.public||r.host!==id||!!r.game||roster.length>r.size||r.mode==='FFA'
+     $('launch').hidden=r.host!==id||r.game?.winner===null
+     $('continue').hidden=r.game?.winner!==null
+     if(r.roster)draw(r)
+     await mic.update(id,roster,r.messages)
+     for(const m of r.messages){
+       if(m.type==='text'&&prefs().text){
+         const line=document.createElement('div')
+         line.textContent=m.from+' · '+m.body
+         $('log').append(line)
+         if($('log').children.length>25)$('log').firstChild.remove()
+         $('log').scrollTop=$('log').scrollHeight
+       }
+       if(m.type==='pings'&&prefs().pings)signal(m)
+     }
+     if(r.game){
+       const state=unpack(r.game)
+       const fresh=!round||state.t<round.t||round.winner!==null&&state.winner===null
+       round=state;receive(state,id,fresh)
+     }
+     if($('roomError').dataset.offline){
+       delete $('roomError').dataset.offline;show('roomError','Reconnected')
+     }
+     last=performance.now()
+   }catch(error){
+     show('roomError',error.message)
+     if(code&&performance.now()-last>3000&&!$('roomError').dataset.offline){
+       $('roomError').dataset.offline='yes';silence()
+       show('roomError','Connection interrupted · retrying')
+     }
+     if(error.message==='Session expired'||code&&performance.now()-last>30000){
+       reset();key=null;disconnected();show('roomError','Connection lost · rejoin the room')
+     }
+   }finally{busy=false;if(pending.length)pump()}
+ }
+ setInterval(pump,100)
+ $('private').onclick=()=>send('create',settings())
+ $('queue').onclick=()=>send('queue',settings())
+ $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true})
+ $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
+ $('party').onclick=()=>send('party')
+ $('launch').onclick=()=>send('start')
+ $('send').onsubmit=e=>{e.preventDefault();send('text',{body:$('words').value});$('words').value=''}
+ $('signal').onclick=()=>send('pings')
+ $('voiceOpt').onchange=async()=>{
+   if($('voiceOpt').checked){
+     if(!await mic.start())$('voiceOpt').checked=false
+   }else mic.stop()
+   send('prefs',prefs())
+ }
+ $('pingOpt').onchange=()=>{$('signal').hidden=!prefs().pings;send('prefs',prefs())}
+ $('chatOpt').onchange=()=>{
+   $('chatBox').hidden=!prefs().text
+   if(!prefs().text)$('log').replaceChildren()
+   send('prefs',prefs())
+ }
+ function silence(){
+   mic.stop();$('voiceOpt').checked=false
+   if(code)send('prefs',prefs())
+ }
+ addEventListener('pagehide',silence)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
+ return {connected:()=>!!code,live:()=>round?.winner===null}
+}

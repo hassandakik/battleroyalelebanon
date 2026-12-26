@@ -87,3 +87,30 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
  #hud #quickRide{top:23%;padding:8px}
  #hud #use{top:38%;padding:8px}
 }
+#lobby{padding:20px;background:#081521ef;border-radius:12px;width:min(450px,100%)}
+#lobby h2{margin:12px 0}
+#lobby p{font-size:14px;margin:8px 0}
+#lobby label{margin:8px 0}
+#lobby input:not([type=checkbox]){padding:12px;width:100%;font:16px Arial}
+#lobby input[type=checkbox]{width:22px;height:22px}
+#lobby #log{max-height:120px;overflow:auto;overflow-wrap:anywhere}
+#roomError,#roomCode{color:#ffb77c}
+#roster button{width:auto;padding:9px;font-size:13px;margin:4px}
+#combatHUD{position:absolute;inset:0;pointer-events:none;touch-action:none;font:700 14px monospace}
+#combatHUD>*{position:absolute;padding:10px;text-align:center;background:#071421da;border-radius:6px}
+#combatHUD button,#movePad{pointer-events:auto;touch-action:none;width:auto;margin:0}
+#roundStatus,#ammo{left:50%;transform:translateX(-50%);white-space:pre;line-height:1.6;border-bottom:3px solid #ff7d39}
+#roundStatus{top:3%}#ammo{bottom:4%}
+#roundPause{right:3%;top:3%}#signal{right:3%;top:18%}
+#feed{top:23%;right:3%;max-width:40%;font-size:12px;overflow-wrap:anywhere}
+#feed:empty{display:none}
+#combatHUD #zoneMap{position:absolute;inset:3% auto auto 3%;width:min(18vw,126px);height:auto;padding:0}
+#combatHUD #movePad,#combatHUD #shoot{bottom:10%;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center}
+#combatHUD #movePad{left:5%;width:108px;height:108px;background:#12203170}
+#combatHUD #shoot{right:5%;width:88px;height:88px;background:#c74819dc}
+@media(max-width:600px){#combatHUD{font-size:11px}#combatHUD button{font-size:12px}#ammo{bottom:1%}#combatHUD #roundStatus{padding:5px}}
+#combatHUD #micLive{bottom:2%;right:3%;background:#882731;font:700 12px Arial;padding:7px}
+#combatHUD.danger{box-shadow:inset 0 0 64px #df3218ac}
+#combatHUD #ammo.hit{color:#fc8}
+#combatHUD #feed{top:30%}
+@media(max-width:480px){#combatHUD #micLive{top:15%;bottom:auto;left:3%;right:auto}}

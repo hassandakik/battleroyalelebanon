@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "edb853b3bf44be8c",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "edb853b3bf44be8c",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -144,6 +144,41 @@
     "checks": [
       "Fleet checks passed",
       "Controls passed on both paths"
+    ]
+  },
+  "21": {
+    "state": "verified",
+    "build": "edb853b3bf44be8c",
+    "evidence": "evidence/matches.md",
+    "checks": [
+      "Bot rounds passed"
+    ]
+  },
+  "22": {
+    "state": "verified",
+    "build": "edb853b3bf44be8c",
+    "evidence": "evidence/matches.md",
+    "checks": [
+      "Round lifecycle passed"
+    ]
+  },
+  "23": {
+    "state": "implemented"
+  },
+  "24": {
+    "state": "verified",
+    "build": "edb853b3bf44be8c",
+    "evidence": "evidence/matches.md",
+    "checks": [
+      "Seven two-context matches passed"
+    ]
+  },
+  "25": {
+    "state": "verified",
+    "build": "edb853b3bf44be8c",
+    "evidence": "evidence/matches.md",
+    "checks": [
+      "Privacy and audio checks passed"
     ]
   }
 }

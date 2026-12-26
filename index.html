@@ -13,6 +13,7 @@
 <h2><b id="destination">Beirut rooftops</b> <span id="arabic" lang="ar">بيروت</span></h2>
 <p id="hint">Solo range · F to collect supplies · J or click to fire</p>
 <button id="start" class="primary" disabled>Loading engine…</button>
+<button id="battle" disabled>Rooftop battle · Bots & rooms</button>
 <button id="fallback" hidden>Try WebGL 2</button>
 <p id="summary" hidden></p>
 <button id="export" hidden>Save performance report</button>
@@ -22,6 +23,39 @@
 <button id="device" disabled>Device test</button>
 <button id="reset" hidden>Restart course</button>
 <button id="exit" hidden>Return to menu</button>
+</section>
+<section id="lobby" hidden>
+<div class="tag">BEIRUT / ROOFTOPS</div>
+<h2 id="headline">Last squad standing</h2>
+<p id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click to shoot manually. Space opens the chute early. Stay inside the blue ring.</p>
+<button id="resumeSolo" class="primary" hidden>Resume round</button>
+<div id="createOptions">
+<label>Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option></select></label>
+<label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Bot skill<select id="skill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
+<button id="solo" class="primary">Drop with bots →</button>
+<div id="servers">
+<button id="private">Create private room</button><button id="queue">Find match</button>
+<input id="invite" maxlength="10" aria-label="Room code" placeholder="Room code"><button id="join">Join by code</button>
+</div>
+<p id="localInfo">For local multiplayer, run npm run rooms from the built project and open http://127.0.0.1:8080 in another tab.</p>
+</div>
+<div id="members" hidden>
+<strong id="roomCode"></strong>
+<p id="who"></p>
+<button id="party" hidden>Queue together as a party</button>
+<button class="primary" id="launch">Start round</button>
+<button id="continue" hidden>Return to battle</button>
+<label>Room chat<input id="chatOpt" type="checkbox"></label>
+<label>Squad pings<input id="pingOpt" type="checkbox"></label>
+<label>Voice · connect to room peers<input id="voiceOpt" type="checkbox"></label>
+<p>Voice uses direct audio links with everyone who opts in. Peers can learn your network address. Leave voice off to stay disconnected.</p><p id="voiceState">Microphone off</p>
+<div id="chatBox" hidden><div id="log" role="log"></div><form id="send"><input id="words" aria-label="Message" maxlength="140" placeholder="Room message"><button>Send</button></form></div>
+<div id="roster"></div><div id="reports"></div>
+<button id="leaveRoom">Leave room</button>
+</div>
+<p id="roomError" role="status"></p>
+<button id="backBattle">Back to training</button>
 </section>
 <section id="atlas" hidden>
 <div class="tag">DISTRICT SELECT</div>
@@ -56,6 +90,13 @@
 </section>
 <footer id="info" role="status">Preparing rooftop…</footer>
 </main>
+<div id="combatHUD" hidden>
+<div id="roundStatus"></div><div id="feed"></div>
+<button id="roundPause">Pause</button><button id="micLive" hidden>Mic on · Stop</button><button id="signal" hidden>Ping</button>
+<canvas id="zoneMap" width="140" height="164"></canvas>
+<div id="movePad"><i></i></div><button id="shoot">Fire</button>
+<div id="ammo"></div>
+</div>
 <div id="hud" hidden>
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up"></canvas>
 <output id="address" hidden></output>

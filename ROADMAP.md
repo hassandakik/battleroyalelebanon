@@ -4,11 +4,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Build 9dfc911ea3a4efff passed 64 local tests, the 144,000-step soak, a clean rebuild comparison, WebGL 2 and WebGPU smoke, gameplay controls and district travel. See [gameplay evidence](evidence/gameplay.md) and [geographic scope](GEOGRAPHY.md). Downtown and Hamra share a playable practice route. The other 15 selections remain separate.
+Build edb853b3bf44be8c adds offline rooftop Royale, team deathmatch and free for all, plus optional loopback rooms. The standalone build passed 78 tests, a 144,000-step movement soak, byte comparison, WebGL 2 and WebGPU startup, offline rounds and rematches. See [match evidence](evidence/matches.md). Server checks apply to local HTTP sessions only. Physical validation, hosted CI and publication remain deferred.
 
-15 of 30 phases have scoped verification. The [training](evidence/training.md), [operator](evidence/operator.md) and [district](evidence/districts.md) reports apply to their recorded builds. [Production requirements](PRODUCTION.md) keep 02 and 04–07 open for physical testing. Earlier prototype notes below are historical.
+The [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) results apply to their recorded builds. The [production gates](PRODUCTION.md) keep 02 and 04–07 open. The new battle arena uses the rooftop. Vehicles and the route between Downtown and Hamra remain available through exploration.
 
-Next independent work is phase 21. Define offline match and squad acceptance checks, then build navigation and line-of-sight tests for routes, obstacles, doors and stairs. Keep physical testing and hosted CI for the final gates.
+19 of 30 phases have scoped verification. Phase 23 remains implemented and open. Local server tests covered 8, 16, 32, 50 and 100 HTTP sessions. With browser rendering running concurrently, 16 and 50 sessions missed the 60 ms p95 limit at 61.84 and 62.00 ms. Isolated reruns passed at 52.59 and 52.60 ms. Next, profile server scheduling under shared CPU load and repeat the full sweep. The longer 100-session test averaged 20 Hz with a p95 of 58.25 ms after fixing deadline drift. Seven two-context rounds covered solo, squads through five, team deathmatch and free for all. Voice used synthetic audio. Party membership, friendships and host moderation are scoped to local guest sessions. Next work covers phase 26 identity and persistence, durable moderation for phase 28, and internet qualification if authorized. Keep local rooms bound to loopback. No public host has been configured.
 
 ## Foundation
 
@@ -43,14 +43,14 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 - [x] 18 Ranged gameplay, recoil, reloads and attachments with hit and timing tests.
 - [x] 19 Loot, inventory, healing, armor and health. Test item conservation and elimination.
 - [x] 20 Cars, motorcycles and trucks. Test driving, seats, impacts and recovery.
-- [ ] 21 Navigating bots, configurable difficulty and squads. Verify complete offline matches.
-- [ ] 22 Drop, parachute, shrinking zones, eliminations and victory. Test complete rounds and rematches.
+- [x] 21 Navigating bots, configurable difficulty and squads. Verify complete offline matches.
+- [x] 22 Drop, parachute, shrinking zones, eliminations and victory. Test complete rounds and rematches.
 
 ## Online play
 
 - [ ] 23 Authoritative multiplayer and synchronization. Test loss, latency, reconnect and scale from 8–16 to 32, 50 and 100 as measured targets.
-- [ ] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
-- [ ] 25 Opt-in voice, text, pings, mute, block, reports and moderation. Verify privacy defaults.
+- [x] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
+- [x] 25 Opt-in voice, text, pings, mute, block, reports and moderation. Verify privacy defaults.
 - [ ] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.
 
 ## Release

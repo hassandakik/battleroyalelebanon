@@ -1,3 +1,4 @@
+import {battle} from './battle.js'
 import {actions} from './actions.js'
 import {prepare} from './stream.js'
 import {district} from './district.js'
@@ -18,7 +19,7 @@ import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
-let navigate,game
+let navigate,game,battles
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
 preferences(configure)
@@ -64,7 +65,7 @@ function resources(){
 }
 function resize(){
   if(!fit(tier,scale)){if(playing)menu();return}
-  if(!playing){try{render()}catch(error){fail(error)}}
+  if(!playing&&!battles?.active()){try{render()}catch(error){fail(error)}}
 }
 function configure(){
   if(!started||failed)return
@@ -172,6 +173,7 @@ function menu(pause=true,complete=false){
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
+  $('battle').hidden=pause||area>=0
   $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('course').hidden=pause||area<0
   cancelAnimationFrame(loop)
   playing=false;paused=pause
@@ -238,6 +240,14 @@ async function boot(){
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>playing,()=>+$('speed').value)
   game=actions(level,sim,input,camera,()=>playing&&!test,touch)
+  $('battle').hidden=area>=0
+  if(area<0){
+    battles=battle(scene,camera,dt=>{
+      light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
+      renderer.render(scene,camera)
+    },()=>render(),touch)
+    $('battle').disabled=false
+  }
   started=true;configure()
   if(failed)return
   observeDisplay(()=>{if(playing)menu()},()=>{

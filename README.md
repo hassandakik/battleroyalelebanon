@@ -1,6 +1,6 @@
 # Battle Royale Lebanon
 
-An original browser game in development. Play solo rooftop training or choose from 17 Lebanese districts. Downtown and Hamra share a continuous practice route. Multiplayer and full battle royale matches remain in development.
+An original browser game in development. Play solo rooftop training or choose from 17 Lebanese districts. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. A local room server supports multiple browser sessions on one computer.
 
 ## Run locally
 
@@ -10,6 +10,26 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 - Touch uses a left pad and right drag. Full deflection sprints. Tap Jump or the pause icon. Change input mode, sensitivity, resolution preset or FPS display in Settings.
 - `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds a standalone HTML file with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
+
+## Rooftop battle
+
+Open **Rooftop battle** from the training menu. Select Royale, team deathmatch or free for all, set bot difficulty and pick a squad size. Offline play uses the largest number of complete Royale squads that fit ten slots. Change the mode and play again from the results screen.
+
+- Move with WASD or the left pad. Use Space or Chute for early deployment. The parachute opens automatically near the roof. White marks you, mint marks allies and orange marks opponents.
+- Hold J or Fire for automatic aim at a visible enemy. Aim with the mouse and click for manual fire. R reloads. Empty magazines reload automatically. These short matches use a separate loadout with unlimited reserve magazines.
+- Stay inside the blue circle. The last squad wins Royale. Eliminated players spectate until the result. Deathmatch and free for all use respawns and finish at 12 points or two minutes. Ties are possible.
+- Escape pauses offline play. In a local room, Pause opens the roster while the server continues. Training gear, the district selector and vehicles are separate from the rooftop arena.
+
+## Local room server
+
+Build with `npm run preview:offline`, then run `npm run rooms` using Node 24. Open http://127.0.0.1:8080/ in separate browser tabs. The server binds to loopback only. The standalone file supports offline bots. Use the room server for multiplayer.
+
+1. In Rooftop battle, create a room and share its code with another local player. The host sets the rules. Start manually to fill missing teams with bots.
+2. For matchmaking use Find match. For a group, invite up to one squad into a private room and choose Queue together. Matching uses mode, squad size and capacity. Public rooms count down after two squads are present. The browser offers ten slots. The larger capacities in the test harness are for measurement.
+3. Use the roster to request or accept a friendship, mute, block or report another participant. The room host can review reports and remove players. Reports and relationships live only in server memory. A fresh session has a new identity. Moderation is suitable for local testing only.
+4. Text, location pings and microphone access each require opt-in. Pings are for teammates. Voice connects participating room peers directly without external relays. Tap Mic on · Stop to disconnect. Leaving the room or hiding the page stops capture. Reconnect uses the same running page for up to 30 seconds of interruption. Reloading creates a new guest.
+
+The server implementation is in server/hub.js and server/local.js. src/round.js owns the shared rules, src/arena.js the visuals and src/battle.js the controls. Use the [match evidence](evidence/matches.md) for test commands, measured capacity and outstanding limits.
 
 ## Offline gameplay
 
@@ -32,7 +52,7 @@ High and Medium use a 1024² directional shadow map, an analytic sky, moving wav
 
 The 1024² concrete tile packs albedo and roughness into RG8. A height map supplies fine surface relief. BC4-capable WebGPU devices use compressed mipmaps for height. Other devices use R8. The 512² roof exposure map uses an independent UV set. Approximate tile + exposure texture payload with mips is 3.67 MiB with BC4 or 4.33 MiB with R8, excluding driver alignment, geometry, framebuffers and shadows.
 
-The character has one articulated skeleton, three outfit palettes (Cedar, Coast and Dune), a helmet, pack, belt, boots, gloves and pads. Movement and airborne state drive the pose. The follow camera shortens near walls and switches to a close first-person view when obstructed. More movement mechanics belong to phase 17.
+The character has one articulated skeleton, three outfit palettes (Cedar, Coast and Dune), a helmet, pack, belt, boots, gloves and pads. Movement and airborne state drive the pose. The follow camera shortens near walls and switches to a close first-person view when obstructed. Crouch and vault are available during training.
 
 Run `npm run visual` and `GPU=1 npm run visual` with the same CHROME and URL variables as the smoke tests. Each captures four scenes to the temporary directory and reports eight frame intervals per scene after warm-up. For a fair comparison use a single renderer at a time on the same machine. Software rendering checks correctness only. Physical device qualification remains open.
 

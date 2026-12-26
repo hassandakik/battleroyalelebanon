@@ -1,3 +1,4 @@
+import {cover} from './round.js'
 import {harbor} from './harbor.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -36,7 +37,7 @@ export function city(){
     box(2.4*s,.006,0,.08,.01,39,0xffda8d)
     for(let i=-18;i<=18;i+=3)box(s*2.15,.01,i,.45,.01,.12,paint)
   }
-  for(const [x,z,h] of [[-5,0,2],[5,-6,2.4],[7,5,1.3],[-8,-12,3],[0,-9,.8],[-1,15,1]]){
+  for(const [x,z,h] of cover){
     box(x,h/2,z,3,h,2,ink,true)
     for(let i=-1;i<=1;i++)box(x+i,h/2,z, .09,h+.04,2.06,0x63727a)
     box(x,h-.16,z,3.04,.16,2.04,paint)

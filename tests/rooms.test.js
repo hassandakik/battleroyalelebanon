@@ -1,0 +1,143 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {hub} from '../server/hub.js'
+const cfg={mode:'Royale',size:2,cap:10}
+function setup(){
+ const h=hub(),people=Array.from({length:12},()=>h.request({op:'hello'}))
+ return {h,people,act:(i,op,data={})=>h.request({key:people[i].key,op,...data}),
+   step:n=>{for(let i=0;i<n;i++)h.advance()}}
+}
+test('server discards forged state and replayed controls, clears stale movement and expires disconnected peers',()=>{
+ const {act,step,h}=setup()
+ const {code}=act(0,'create',cfg)
+ act(1,'join',{code})
+ assert.throws(()=>act(1,'start'))
+ act(0,'start')
+ const p=h.rooms.get(code).game.state.players[0]
+ Object.assign(p,{x:0,z:0})
+ const input={dx:50,dz:0,yaw:0,hp:1000,x:200}
+ act(0,'poll',{seq:4,input})
+ step(1)
+ assert.ok(p.x>0&&p.x<=.275&&p.hp===100)
+ assert.equal(act(0,'poll',{seq:3,input:{...input,dx:-1}}).ack,4)
+ assert.throws(()=>act(0,'poll',{seq:6,input:{...input,yaw:NaN}}))
+ step(10);const x=p.x
+ step(45);assert.equal(p.x,x)
+ assert.equal(act(0,'poll',{seq:7,input}).ack,7)
+ step(550)
+ const r=act(0,'poll',{roster:true})
+ assert.equal(r.roster.length,1)
+ assert.ok(r.game.players[1].bot)
+ assert.throws(()=>act(1,'poll'),/expired/)
+ step(601);assert.equal(h.rooms.size,0)
+})
+test('public and private isolation, capacity, promotion and party matching for squads 1–5',()=>{
+ for(let size=1;size<=5;size++){
+   const {act,step,people}=setup(),options={...cfg,size}
+   const {code}=act(0,'create',options)
+   assert.throws(()=>act(1,'join',{code:'invalid'}))
+   for(let i=1;i<size;i++)act(i,'join',{code})
+   act(0,'party')
+   for(let i=size;i<2*size;i++)assert.equal(act(i,'queue',options).code,code)
+   step(81)
+   const {game}=act(0,'poll')
+   assert.ok(game)
+   for(let i=0;i<2*size;i++)assert.equal(game.players[i].team,Math.floor(i/size))
+   assert.throws(()=>act(10,'join',{code}))
+   act(0,'leave')
+   assert.equal(act(1,'poll').host,people[1].id)
+ }
+ const {act}=setup(),{code}=act(0,'create',cfg)
+ for(let i=1;i<10;i++)act(i,'join',{code})
+ assert.throws(()=>act(10,'join',{code}))
+ assert.notEqual(act(10,'queue',cfg).code,code)
+})
+test('privacy defaults, mutual friendship, bounded text, scoped pings, reports and removal',()=>{
+ const {act,people,step}=setup(),{code}=act(0,'create',cfg)
+ act(1,'join',{code});act(2,'join',{code})
+ const id=people[1].id,from=people[0].id
+ for(const op of ['text','pings','voice'])assert.throws(()=>act(0,op,{id}))
+ act(0,'friend',{id})
+ assert.equal(act(1,'poll').roster[0].friend,false)
+ act(1,'friend',{id:from})
+ assert.ok(act(0,'poll').roster[1].friend)
+ const yes={pings:true,text:true,voice:true}
+ act(0,'prefs',yes)
+ act(0,'text',{body:'private'})
+ assert.equal(act(1,'poll').messages.length,0)
+ assert.throws(()=>act(0,'voice',{id,kind:'offer',sdp:'sample'}))
+ act(1,'prefs',yes);act(2,'prefs',yes);step(20)
+ act(0,'text',{body:'ab\n'+'.'.repeat(180)})
+ assert.throws(()=>act(0,'text',{body:'again'}))
+ assert.equal(act(1,'poll').messages[0].body.length,140)
+ act(2,'poll');act(0,'start');act(0,'pings')
+ assert.equal(act(1,'poll').messages[0].type,'pings')
+ assert.equal(act(2,'poll').messages.length,0)
+ act(1,'mute',{id:from});step(17)
+ act(0,'text',{body:'muted'})
+ assert.equal(act(1,'poll').messages.length,0)
+ assert.throws(()=>act(0,'voice',{id,kind:'offer',sdp:'sample'}))
+ act(1,'block',{id:from})
+ assert.equal(act(0,'poll').roster[1].friend,false)
+ assert.throws(()=>act(0,'friend',{id}))
+ act(1,'report',{id:people[2].id,body:'abuse'})
+ assert.equal(act(2,'poll').reports.length,0)
+ assert.equal(act(0,'poll').reports.length,1)
+ assert.throws(()=>act(1,'remove',{id:from}))
+ act(0,'remove',{id:people[2].id})
+ assert.ok(!act(2,'poll').code)
+})
+test('host can rematch each ruleset with fresh scores, health and timers',()=>{
+ for(const mode of ['TDM','Royale','FFA']){
+   const {act,step}=setup()
+   const {code}=act(0,'create',{...cfg,mode})
+   act(1,'join',{code});act(0,'start')
+   for(let i=0;i<24;i++){step(100);act(0,'poll');act(1,'poll')}
+   assert.notEqual(act(0,'poll').game.winner,null)
+   const {game}=act(0,'start')
+   assert.equal(game.t,0);assert.equal(game.winner,null)
+   assert.ok(game.players.every(p=>p.hp===100&&p.kills===0))
+ }
+})
+test('removed clients cannot rejoin with the code and voice leaves no queued offers after opt out',()=>{
+ const {act,people}=setup()
+ const {code}=act(0,'create',cfg)
+ act(1,'join',{code})
+ for(const i of [0,1])act(i,'prefs',{voice:true})
+ act(0,'voice',{id:people[1].id,kind:'offer',sdp:'test'})
+ assert.deepEqual(act(1,'prefs',{}).messages,[])
+ act(0,'remove',{id:people[1].id})
+ assert.throws(()=>act(1,'join',{code}),/restricted/)
+})
+test('server validates message recipients and keeps controls within room',()=>{
+ const {act,people}=setup()
+ act(0,'create',cfg);act(1,'create',cfg)
+ for(const i of [0,1])act(i,'prefs',{voice:true,text:true})
+ act(0,'text',{body:'unrelated'})
+ assert.equal(act(1,'poll').messages.length,0)
+ for(const op of ['voice','report','block','remove','friend'])assert.throws(()=>act(0,op,{id:people[1].id,kind:'offer',sdp:'test'}))
+})
+test('an interruption preserves mute and block, shuts voice and keeps moderator decisions in force',()=>{
+ const {act,people,step}=setup()
+ const {code}=act(0,'create',cfg)
+ for(const i of [1,2,3])act(i,'join',{code})
+ for(let i=0;i<=3;i++)act(i,'prefs',{voice:true,text:true,pings:true})
+ const id=people[1].id
+ act(1,'mute',{id:people[2].id})
+ act(1,'block',{id:people[3].id})
+ act(0,'voice',{id,kind:'offer',sdp:'stale'})
+ act(0,'start')
+ step(80)
+ const restored=act(1,'poll',{roster:true})
+ assert.equal(restored.code,code)
+ assert.ok(restored.roster[2].muted&&restored.roster[3].blocked)
+ assert.ok(restored.roster.every(p=>!p.voice))
+ assert.equal(restored.messages.length,0)
+ act(2,'text',{body:'muted'});act(3,'text',{body:'blocked'})
+ assert.equal(act(1,'poll').messages.length,0)
+ act(1,'report',{id:people[3].id,body:'conduct'})
+ act(0,'remove',{id:people[3].id})
+ step(80)
+ assert.equal(act(0,'poll',{roster:true}).reports.length,1)
+ assert.equal(act(3,'poll').code,undefined)
+})
