@@ -89,7 +89,7 @@ function render(dt=0,speed=0){
     else input.orient(camera)
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
-    navigate?.(p,camera.rotation.y)
+    navigate?.(p,camera.rotation.y,game.fight()?.state.zone)
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.y=camera.rotation.y
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
@@ -105,9 +105,9 @@ function render(dt=0,speed=0){
     if(area>=0){camera.position.set(9,5.4,16);camera.lookAt(-3,3,0)}
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
-  game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null)
+  game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
-  if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera)
+  if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
   renderer.render(scene,camera)
 }
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
@@ -146,6 +146,13 @@ function draw(now){
       side=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d
     }
   }
+  const result=!test&&game.result()
+  if(result){
+    menu(false)
+    $('summary').textContent=result.title+' · '+result.text;$('summary').hidden=false
+    $('royale').textContent='Play again →';$('royale').focus()
+    return
+  }
   if(!test&&game.combat.state.eliminated){menu();return}
   render(dt,previousSpeed);frames++
   if(now-since>=1500){
@@ -159,7 +166,12 @@ function draw(now){
   }
   loop=requestAnimationFrame(frame)
 }
-let loop
+let loop,seed=Date.now()>>>0
+function royale(){
+  input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
+  game.begin({skill:$('royaleSkill').selectedIndex,seed:seed++})
+  enter()
+}
 function enter(){
   if(playing||failed)return
   capture.clear()
@@ -179,6 +191,8 @@ function menu(pause=true,complete=false){
     $('mobile').hidden=!touch()
   }
   $('battle').hidden=pause||area>=0
+  $('royale').hidden=$('royaleOptions').hidden=pause||area<0
+  $('reset').textContent=pause&&game.fighting()?'Restart battle':'Restart course'
   $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('course').hidden=pause||area<0
   cancelAnimationFrame(loop)
   fieldAudio.pause()
@@ -212,7 +226,7 @@ function fail(error){
   fieldAudio.pause()
   failed=true
   battles?.shutdown()
-  $('battle').hidden=true
+  $('battle').hidden=$('royale').hidden=$('royaleOptions').hidden=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
   $('checks').hidden=$('device').hidden=$('atlas').hidden=$('explore').hidden=true
@@ -284,7 +298,10 @@ async function boot(){
   $('device').disabled=false;$('explore').disabled=false
   $('start').disabled=false;$('start').textContent=label
   $('start').onclick=enter
-  $('reset').onclick=()=>{input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
+  $('royale').hidden=$('royaleOptions').hidden=area<0
+  $('royale').disabled=false;$('royale').onclick=royale
+  $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
+    input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
   $('pause').onclick=()=>menu()
   addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})

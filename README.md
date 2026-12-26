@@ -11,6 +11,18 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 - `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds a standalone HTML file with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
 
+## District battle
+
+Open **Lebanon districts**, load any of the 17 and choose **District battle**. You and 19 bots parachute into the district. The last one standing wins. Matches take up to five minutes and work offline. Pick the bot skill before starting.
+
+- Steer the drop with the movement keys or stick. Space or Jump opens the parachute early.
+- F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
+- Stay inside the blue ring. The white circle on the map is the next one. Ring damage ignores armor and grows with each stage. The last ring closes completely.
+- All combat, inventory and vehicle controls match district exploration. Turn up **Training and district sound** to hear where shots come from.
+- Matches are solo against bots. There are no squads, online players or saved statistics in districts yet. Bots do not enter the furnished building or drive.
+
+src/field.js builds the walkable grid, src/royale.js owns the 20 Hz rules and bots and src/theatre.js connects them to physics, drawing and the HUD. Run `node --test tests/royale.test.js` for the rules and `node tests/district-battle.js` for the packaged game. AREA takes a comma-separated list of district numbers, PHONE=1 uses a touch layout and FULL=1 waits for a result.
+
 ## Rooftop battle
 
 Open **Rooftop battle** from the training menu. Select Royale, team deathmatch or free for all, set bot difficulty and pick a squad size. Offline play uses the largest number of complete Royale squads that fit ten slots. Change the mode and play again from the results screen.

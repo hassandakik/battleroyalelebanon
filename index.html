@@ -12,6 +12,8 @@
 <div class="tag">BATTLE ROYALE</div><h1>LEBANON</h1>
 <h2><b id="destination">Beirut rooftops</b> <span id="arabic" lang="ar">بيروت</span></h2>
 <p id="hint">Solo range · F to collect supplies · J or click to fire</p>
+<button id="royale" class="primary" hidden disabled>District battle · 20 players →</button>
+<label id="royaleOptions" hidden>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="battle" disabled>Rooftop battle · Bots & rooms</button>
 <button id="fallback" hidden>Try WebGL 2</button>
@@ -118,6 +120,7 @@
 <div id="hud" hidden>
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up"></canvas>
 <output id="address" hidden></output>
+<div id="matchStatus" hidden role="status"></div>
 <button id="use" hidden>Open</button>
 <div id="playUI" hidden>
 <div id="vitals"><strong id="rounds"></strong><small id="health"></small></div>

@@ -2,15 +2,17 @@ import * as T from 'three/webgpu'
 import {vehicle,drive,overlaps,vehiclesOverlap,seat,exitPoint,resetVehicle} from './motor.js'
 import {motorModel} from './models.js'
 export function fleet(level,sim,notify){
- const cars=['Car','Bike','Truck'].map((kind,i)=>{
-   const v=vehicle(kind,[0,-3.5,3.65][i],0,14.2)
+ function build(kind,x){
+   const v=vehicle(kind,x,0,14.2)
    const model=motorModel(v)
    level.scene.add(model.root)
    v.model=model
    v.place=sim.vehicle(v.w,v.h,v.l)
    return v
- })
- let current=null
+ }
+ const parked=['Car','Bike','Truck'].map((kind,i)=>build(kind,[0,-3.5,3.65][i])),spare=[]
+ const home=parked.map(v=>v.spawn)
+ let cars=parked,current=null
  function sync(v){
    v.model.draw()
    v.place({x:v.x,y:v.y+v.h/2,z:v.z},v.yaw,v!==current)
@@ -20,6 +22,18 @@ export function fleet(level,sim,notify){
    for(const v of cars){resetVehicle(v);sync(v)}
  }
  reset()
+ // Matches spread vehicles over the roads. Pass null to park them again.
+ function scatter(spots){
+   current=null
+   if(spots)while(parked.length+spare.length<spots.length)spare.push(build(['Car','Bike','Truck'][spare.length%3],0))
+   cars=spots?[...parked,...spare].slice(0,spots.length):parked
+   for(const v of [...parked,...spare]){
+     v.model.root.visible=cars.includes(v)
+     if(!cars.includes(v))v.place(v,0,false)
+   }
+   cars.forEach((v,i)=>{v.spawn=spots?spots[i]:home[i]})
+   reset()
+ }
  const nearby=()=>{
    const p=sim.position()
    const dist=v=>Math.hypot(v.x-p.x,v.z-p.z)
@@ -81,7 +95,7 @@ export function fleet(level,sim,notify){
    view.position.copy(pos).addScaledVector(delta,Math.max(0,Math.min(length,dist-.24)))
    view.lookAt(v.x-Math.sin(v.yaw)*3,v.y+v.h*.67,v.z-Math.cos(v.yaw)*3)
  }
- return {get current(){return current},cars,reset,nearby,enter,exit,recover,tick,camera,
+ return {get current(){return current},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,
    change(){
      const v=current
      if(v&&!seat(v,(v.seat+1)%v.seats))notify('Stop to change seat')

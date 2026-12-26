@@ -55,6 +55,7 @@ export function controls(canvas,active,sensitivity){
     yaw:()=>yaw,
     face(angle){yaw=angle;pitch=-.19},
     follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
+    takeJump(){const tapped=jump;jump=false;return tapped},
     prepareLock(){freshLock=true},
     clear(reset=false){
       keys.clear();jump=false;lookId=null;stick.onlostpointercapture()

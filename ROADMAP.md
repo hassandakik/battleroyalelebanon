@@ -109,6 +109,18 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 - [ ] 29 Physical phone and computer matrix, frame-time and multiplayer load reports, regression fixes. Target 30 FPS low-end and 60 FPS capable hardware.
 - [ ] 30 Final free CI, deployment, updates, monitoring, backups, restore and rollback drill, authorized public launch. Confirm zero-cost limits before provisioning.
 
+## Battle royale across Lebanon
+
+The main game is a full battle royale on the Lebanese map, starting with the 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
+
+- [x] L1 Offline solo match in each of the 17 districts with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
+- [ ] L2 District squads, spectating, saved results, bots that use vehicles and buildings, and tuning from play on real devices.
+- [ ] L3 Online district matches with server-owned movement, terrain, hits, loot and vehicles. The current room server only knows the flat rooftop arena.
+- [ ] L4 South Lebanon. Sidon and Tyre exist. Add further towns such as Nabatieh, Jezzine, Marjayoun, Bint Jbeil and Naqoura, then connect them into a larger map.
+- [ ] L5 All of Lebanon. Requires map data loaded on demand. The single offline file has a 3.5 MiB limit and cannot hold the country.
+
+L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
+
 ## Evidence and next work
 
 Foundation uses local Node tests and a Chromium software renderer. Device emulation does not establish real hardware FPS or Safari compatibility. Keep physical benchmarks open for phase 29.

@@ -47,8 +47,9 @@ export function atlas(){
   const place=places[area]
   $('destination').textContent=place.name
   $('arabic').textContent=place.ar
-  $('hint').textContent='E opens the shop · F takes supplies · Vehicles behind you · T to ride'
+  $('hint').textContent='Battle 19 bots across the district, or explore freely · E opens the shop · F takes supplies · Vehicles behind you · T to ride'
   if(area<2)$('hint').textContent+=' · Orange practice route to '+places[1-area].name
+  $('start').classList.remove('primary')
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true
 }
 export function navigation(site,sim,active){
@@ -63,7 +64,7 @@ export function navigation(site,sim,active){
   addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
   map.hidden=false;$('address').hidden=false
   let previous
-  return (p,yaw)=>{
+  return (p,yaw,zone)=>{
     const d=sim.nearby(),state=d?(d.open?'Close':'Open'):''
     if(state!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=state+' · E';previous=state
@@ -84,7 +85,15 @@ export function navigation(site,sim,active){
       g.transform(1,-strip.dz/(strip.width-512),0,1,0,0)
       g.drawImage(route.map,0,0,(strip.width-512)/2,256)
     }else g.drawImage(base,0,0)
-    g.restore();g.save();g.translate(128+(route?0:p.x/2),128+(route?0:p.z/2));g.rotate(-yaw)
+    g.restore()
+    if(zone){
+      const ring=(c,color,width)=>{
+        g.strokeStyle=color;g.lineWidth=width;g.beginPath()
+        g.arc(128+(c.x-(route?p.x:0))/2,128+(c.z-(route?p.z:0))/2,Math.max(1,c.r/2),0,Math.PI*2);g.stroke()
+      }
+      ring(zone,'#35d3ff',6);if(zone.to)ring(zone.to,'#ffffff',3)
+    }
+    g.save();g.translate(128+(route?0:p.x/2),128+(route?0:p.z/2));g.rotate(-yaw)
     g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
     g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke();g.restore()
   }
