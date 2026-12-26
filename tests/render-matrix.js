@@ -1,0 +1,105 @@
+import {createServer} from 'vite'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {mkdirSync} from 'node:fs'
+const gpu=process.env.GPU==='1',out='/tmp/BRL-'+(gpu?'gpu':'gl')
+mkdirSync(out,{recursive:true})
+const server=await createServer({server:{host:'127.0.0.1',port:0},optimizeDeps:{include:['three/webgpu','three/tsl']}})
+await server.listen()
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
+ '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])
+]})
+try{
+ const page=await browser.newPage({viewport:{width:480,height:300}})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile/i.test(m.text()))errors.push(m.text())})
+ await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+ await page.goto(server.resolvedUrls.local[0]+'inspect.html')
+ const backend=await page.evaluate(async gpu=>(await import('/tests/studio.js')).inspect(gpu),gpu)
+ console.log(backend);assert.equal(backend.gpu,gpu)
+ async function capture(label,options){
+   const state=await page.evaluate(o=>window.inspectFrame(o),options)
+   const shot=await page.screenshot({path:out+'/'+label+'.png'})
+   assert.ok(shot.length>1700,label)
+   return {shot,state}
+ }
+ if(process.argv.includes('--motion')){
+   for(const [index,[speed,forward,side,air]] of [[8,1,0,false],[4.5,0,1,false],[4.5,-1,0,false],[6,1,0,true],[4.5,1,0,false],[0,1,0,false]].entries()){
+     const outfit=['Cedar','Coast','Dune'][index%3]
+     for(let i=0;i<6;i++){
+       const options={speed,forward,side,air,outfit,frameTime:1/60,eye:[1.3,1.15,-1.65],target:[0,.93,0],period:'Noon'}
+       await page.evaluate(o=>{for(let j=0;j<2;j++)window.inspectFrame(o)},options)
+       await capture('motion'+index+i,options)
+     }
+   }
+   assert.deepEqual(errors,[])
+   console.log('Motion sequence captured')
+ }else if(process.argv.includes('--shore')){
+   const edges=[
+     [[0,1.6,-21],[0,-10,-64]],[[16,1.6,-21],[32,-7,-37]],
+     [[-17,1.6,0],[-45,-6,-25]],[[17,1.6,0],[45,-6,-25]],
+     [[0,1.6,21],[0,-7,57]],[[0,2.5,-21],[32,-7,-37]]
+   ]
+   for(const [i,[eye,target]] of edges.entries()){
+     for(const tier of ['High','Low'])await capture('shore'+i+tier,{eye,target,tier})
+   }
+   let previous
+   for(let i=0;i<8;i++){
+     const {shot}=await capture('wave'+i,{eye:[15,2.5,-21],target:[32,-6,-37],dt:.083})
+     if(previous)assert.ok(!shot.equals(previous))
+     previous=shot
+   }
+   for(const period of ['Noon','Night'])for(const weather of ['Fog','Rain']){
+     await capture(period+weather,{period,weather,eye:[0,1.6,8],target:[0,1,-8]})
+   }
+   assert.deepEqual(errors,[])
+   console.log('Perimeter, moving water and visibility passed')
+ }else{
+ const tile={eye:[2,1.25,1],target:[5,0,-4],period:'Noon'}
+ await capture('tile',tile)
+ if(backend.bc){await page.evaluate(()=>window.enableBC());await capture('compressed',tile)}
+ await capture('wet',{...tile,weather:'Rain'})
+ for(const period of ['Dawn','Noon','Sunset','Night']){
+   const lit=await capture(period,{period})
+   for(const option of ['ao','shadow']){
+     const off=await capture(period+option,{period,[option]:false})
+     assert.ok(!lit.shot.equals(off.shot),period+option)
+   }
+ }
+ console.log('Lighting matrix passed')
+ for(const [i,eye] of [[-16,2,-20],[0,2,-20],[16,2,-20],[16,2,20],[-16,2,20]].entries()){
+   const target=[eye[0]+10,-5,-54]
+   await capture('edge'+i,{eye,target})
+   await capture('simple'+i,{eye,target,tier:'Low'})
+ }
+ for(const [i,outfit] of ['Cedar','Coast','Dune'].entries()){
+   for(const [j,eye] of [[0,1.4,1.25],[1.3,1.15,-1.48],[1,1.15,1.6]].entries()){
+     await capture('actor'+i+j,{eye,target:[0,j?.95:1.2,0],period:'Noon',outfit,speed:j*4,air:j===2})
+   }
+ }
+ console.log('Coast and character views captured')
+ const cycle=await page.evaluate(async()=>{
+    const frame=window.inspectFrame,out=[]
+    frame({period:'Noon',weather:'Clear'})
+    for(let k=0;k<2;k++){
+      for(let i=1;i<=120;i++){
+        const r=frame({period:'Cycle',weather:'Changing',dt:2})
+        if(i===16||i===32){
+          const pause=frame({period:'Cycle',weather:'Changing',dt:0})
+          if(JSON.stringify(pause)!==JSON.stringify(r))throw Error('pause changed state')
+        }
+        if(i%12===0)await new Promise(requestAnimationFrame)
+        out.push(r)
+      }
+    }
+    return out
+ })
+ assert.equal(cycle.length,240)
+ for(const key of ['textures','geometries'])assert.equal(cycle.at(-1)[key],cycle[119][key])
+ assert.ok(cycle.some(x=>x.rain>.98)&&cycle.some(x=>x.mist>.98))
+ assert.ok(Math.abs(cycle.at(-1).hour-12)<.001)
+ assert.deepEqual(errors,[])
+ console.log('Two full weather cycles passed',cycle.at(-1))
+ }
+}finally{await browser.close();await server.close()}

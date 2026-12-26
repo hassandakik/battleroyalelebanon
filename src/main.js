@@ -1,3 +1,5 @@
+import {deviceTest,route} from './device-test.js'
+import {display,observeDisplay} from './display.js'
 import {budget,samples} from './performance.js'
 import {preferences} from './preferences.js'
 import {lockMouse,reportFailure} from './recovery.js'
@@ -8,17 +10,34 @@ import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
 import {ready,simulation,step,advance} from './physics.js'
 import {controls} from './input.js'
-import {preset,resolution} from './quality.js'
+import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
-let report,adapt,failed=false,started=false,loader='graphics'
+let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
 preferences(configure)
 function showSettings(visible){
   $('home').hidden=visible;$('settings').hidden=!visible
   $('panel').scrollTop=0
   $(visible?'quality':'open').focus()
 }
+$('device').onclick=()=>{
+  $('home').hidden=true;$('checks').hidden=false;$('quick').focus()
+}
+$('cancel').onclick=()=>{
+  $('checks').hidden=true;$('home').hidden=false;$('device').focus()
+}
+function runTest(long){
+  $('checks').hidden=true;$('home').hidden=false
+  sim.reset();avatar.reset();input.clear(true);runTick=0
+  light.reset()
+  test=deviceTest(performance.now(),long)
+  $('mobile').hidden=true
+  $('testStatus').hidden=false
+  enter()
+}
+$('quick').onclick=()=>runTest(false)
+$('long').onclick=()=>runTest(true)
 $('open').onclick=()=>showSettings(true)
 $('back').onclick=()=>showSettings(false)
 $('export').onclick=()=>{
@@ -31,10 +50,14 @@ $('export').onclick=()=>{
 let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1
 const camera=new PerspectiveCamera(70,1,.05,650)
 function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&matchMedia('(pointer:coarse)').matches}
+function resources(){
+  const memory=renderer.info.memory
+  return {tier,scale,width:renderer.domElement.width,height:renderer.domElement.height,
+    geometries:memory.geometries,textures:memory.textures,draws:renderer.info.render.drawCalls,
+    triangles:renderer.info.render.triangles}
+}
 function resize(){
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
-  renderer.setPixelRatio(scale*resolution(innerWidth,innerHeight,devicePixelRatio,tier))
-  renderer.setSize(innerWidth,innerHeight,false)
+  if(!fit(tier,scale)){if(playing)menu();return}
   if(!playing){try{render()}catch(error){fail(error)}}
 }
 function configure(){
@@ -43,7 +66,7 @@ function configure(){
   adapt=budget(tier)
   scale=1
   avatar.outfit($('outfit').value)
-  $('mobile').hidden=!touch();$('metrics').hidden=!$('stats').checked
+  $('mobile').hidden=!!test||!touch();$('metrics').hidden=!$('stats').checked
   $('info').textContent=[backend,tier,touch()?'Touch':'Keyboard + mouse'].join('  /  ')
   resize()
 }
@@ -52,37 +75,51 @@ function render(dt=0,speed=0){
   if(playing||paused){
     const p=sim.position()
     camera.position.set(p.x,p.y+.68,p.z)
-    input.orient(camera)
-    avatar.rig.position.set(p.x,p.y-.885,p.z)
+    if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
+    else input.orient(camera)
+    const support=sim.support()
+    avatar.rig.position.set(p.x,support?.height??p.y-.885,p.z)
     avatar.rig.rotation.y=camera.rotation.y
-    avatar.pose(dt,speed,!sim.grounded(),forward,side)
-    avatar.rig.visible=$('viewMode').value==='Third person'&&follow(camera)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal)
+    avatar.rig.visible=(!!test||$('viewMode').value==='Third person')&&follow(camera)
   }else{
     camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')
   }
-  light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On')
+  light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
   renderer.render(scene,camera)
 }
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
 function frame(now){
   try{draw(now)}catch(error){fail(error)}
 }
+function tick(){
+  if(!test){input.update(sim);return}
+  scripted=route(runTick++)
+  if(scripted.restart){sim.reset();avatar.reset()}
+  sim.tick(0,scripted.z,scripted.jump)
+}
 function draw(now){
   if(!playing)return
+  if(test){
+    const status=test.next(now,resources)
+    if(status==='finished'){menu(false,true);return}
+    if(status==='next'){runTick=0;acc=0;light.reset();last=now;scripted=route(0);sim.reset();avatar.reset();previousSpeed=0}
+    $('testStatus').textContent=status
+  }
   const elapsed=Math.max(0,now-last)
   capture.add(elapsed)
   const dt=Math.min(.15,elapsed/1000),before=sim.position()
   last=now
-  const {ticks,remaining}=advance(acc,dt,()=>input.update(sim))
+  const {ticks,remaining}=advance(acc,dt,tick)
   acc=remaining
   const after=sim.position()
 
   if(ticks){
     const dx=after.x-before.x,dz=after.z-before.z,d=Math.hypot(dx,dz)
-    previousSpeed=d/(step*ticks)
+    previousSpeed=Math.min(8,d/(step*ticks))
     if(d>.0001){
-      input.orient(camera)
-      const yaw=camera.rotation.y
+      if(!test)input.orient(camera)
+      const yaw=test?scripted.yaw:camera.rotation.y
       forward=-(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d
       side=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d
     }
@@ -105,11 +142,19 @@ function enter(){
   capture.clear()
   playing=true;paused=false
   $('panel').hidden=true;$('hud').hidden=false
-  if(!touch()){input.prepareLock();lockMouse(renderer.domElement)}
+  if(test)scripted=route(0)
+  if(!test&&!touch()){input.prepareLock();lockMouse(renderer.domElement)}
   last=since=performance.now();frames=acc=0
   loop=requestAnimationFrame(frame)
 }
-function menu(pause=true){
+function menu(pause=true,complete=false){
+  const session=test
+  if(session){
+    test=null;pause=false;light.reset()
+    $('testStatus').hidden=true
+    $('mobile').hidden=!touch()
+  }
+  $('device').hidden=pause
   cancelAnimationFrame(loop)
   playing=false;paused=pause
   if(document.pointerLockElement)document.exitPointerLock()
@@ -123,15 +168,23 @@ function menu(pause=true){
     height:renderer.domElement.height,period:$('period').value,weather:$('weather').value,
     camera:$('viewMode').value,build:document.querySelector('meta[name=build]')?.content||'dev'}
   if(pause&&stats)$('summary').textContent=stats.fps+' FPS · p95 '+stats.p95Ms+' ms · '+stats.seconds+' s · '+tier
+  if(session){
+    report={complete,backend,build:document.querySelector('meta[name=build]').content,
+      browser:navigator.userAgent,screen:[innerWidth,innerHeight],devicePixelRatio,
+      preset:$('quality').value,ao:$('ao').value,shadows:$('shadows').value,compression,results:session.results,resources:session.resources}
+    $('summary').hidden=$('export').hidden=false
+    $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
+  }
   $('start').focus()
   $('start').textContent=pause?'Resume':'Enter training  →'
-  render()
+  try{render()}catch(error){fail(error)}
 }
 function fail(error){
   if(failed)return
   failed=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
+  $('checks').hidden=$('device').hidden=true
   $('open').hidden=$('export').hidden=$('summary').hidden=true
   playing=false;cancelAnimationFrame(loop)
   $('panel').hidden=false;$('hud').hidden=true
@@ -159,19 +212,22 @@ async function boot(){
     if(backend==="WebGPU"&&location.hash!=="#webgl"){location.hash="webgl";location.reload()}
     else fail(e)
   }
+  fit=display(renderer,camera)
+  compression=level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>playing,()=>+$('speed').value)
   started=true;configure()
   if(failed)return
-  addEventListener('resize',configure)
+  observeDisplay(()=>{if(playing)menu()},()=>{
+    if(!failed)resize()
+  })
+  $('device').disabled=false
   $('start').disabled=false;$('start').textContent='Enter training  →'
   $('start').onclick=enter
   $('reset').onclick=()=>{input.clear(true);sim.reset();previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
   $('pause').onclick=()=>menu()
-  addEventListener('keydown',e=>{if(e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false)}})
-  addEventListener('blur',()=>{if(playing)menu()})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)menu()})
+  addEventListener('keydown',e=>{if(e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
   document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement)menu()})
 }
 boot().catch(fail)

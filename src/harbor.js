@@ -24,6 +24,7 @@ export function harbor(scene){
   // A striped harbour beacon, visible over the parapet.
   const tower=new T.Group()
   tower.position.set(32,-6,-37)
+  dark.push(new T.CylinderGeometry(3.35,4.25,5,24).translate(32,-8.5,-37))
   for(let i=0;i<5;i++){
     const band=new T.Mesh(new T.CylinderGeometry(2.2-i*.22,2.42-i*.22,3,16),
       new T.MeshLambertMaterial({color:i%2?0xb6472c:0xffebca}))

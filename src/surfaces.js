@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {texture,vertexColor} from 'three/tsl'
+import {texture,vertexColor,uniform} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -60,6 +60,10 @@ export function finishRoof(geometry,solids){
   geometry.setAttribute('uv1',geometry.attributes.uv.clone())
   for(const tex of [packed,bump])tex.repeat.set(9,11)
   const mat=new T.MeshStandardNodeMaterial({bumpMap:bump,bumpScale:.025,roughnessMap:packed,aoMap:ao})
-  mat.colorNode=vertexColor().rgb.mul(texture(packed).r)
-  return {mat,packed,bump,ao}
+  const wet=uniform(0)
+  const grain=texture(packed)
+  const puddles=grain.r.smoothstep(.35,.74).oneMinus().mul(wet)
+  mat.colorNode=vertexColor().rgb.mul(grain.r).mul(puddles.mul(.48).oneMinus())
+  mat.roughnessNode=grain.g.mul(puddles.mul(.85).oneMinus()).mul(wet.mul(.4).oneMinus()).max(.08)
+  return {mat,packed,bump,ao,wet,solids}
 }

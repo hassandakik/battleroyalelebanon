@@ -32,3 +32,12 @@ Run `npm run visual` and `GPU=1 npm run visual` with the same CHROME and URL var
 Start with [PRODUCTION.md](PRODUCTION.md) and [ROADMAP.md](ROADMAP.md). The training build is under development. Pause during play to save a local frame-time report. It includes the build fingerprint and statistics for the current uninterrupted segment. Nothing is transmitted.
 
 The Vite config identifies builds. The performance module handles sampling and hardware budgets. Preferences and recovery isolate browser-specific behavior. Gait supplies the leg solve. Sky, coast, climate and lighting handle scene effects. Tests include offline packaging, repeatable physics replay, forced context loss and renderer smoke tests.
+
+### Reproduce the device checks
+
+From the main menu choose **Device test**. Run Clear, rain and fog to replay the same movement and camera path at noon. Each pass has 10 seconds of warm-up and 120 seconds of measurements. Endurance uses a changing day and weather for 20 minutes after warm-up. Choose **Save performance report** after the run. Pause or leave the tab to end early. The report flags incomplete runs. Resource counts are sampled every five seconds. They do not measure physical memory or thermal throttling. Keep the device and orientation fixed and record the hardware model alongside each JSON.
+
+The display module handles viewport and page lifecycle events. The device-test module supplies the timed sequence. Tailoring builds the operator's skinned clothing. The local tests use Chromium with SwiftShader and require no external services.
+
+- Build the offline version before running `npm run lifecycle`. Repeat with GPU=1. This checks browser event handling and simultaneous touch input.
+- Run `npm run matrix` with GPU=0 and GPU=1 for a loopback lighting, texture, character and weather sweep. Use `npm run matrix -- --shore` for perimeter and weather views and `npm run matrix -- --motion` for an operator pose sequence. Inspect the captures in /tmp/BRL-gl or /tmp/BRL-gpu.

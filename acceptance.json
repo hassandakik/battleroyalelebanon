@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "fcfd0e16eec46d75",
+    "build": "ab52f42a66469eb2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "fcfd0e16eec46d75",
+    "build": "ab52f42a66469eb2",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -29,18 +29,30 @@
     "state": "implemented"
   },
   "06": {
-    "state": "prototype"
+    "state": "implemented"
   },
   "07": {
-    "state": "prototype"
+    "state": "implemented"
   },
   "08": {
-    "state": "prototype"
+    "state": "verified",
+    "build": "ab52f42a66469eb2",
+    "evidence": "evidence/training.md",
+    "checks": [
+      "Perimeter review passed",
+      "Wave sequence passed"
+    ]
   },
   "09": {
-    "state": "prototype"
+    "state": "verified",
+    "build": "ab52f42a66469eb2",
+    "evidence": "evidence/training.md",
+    "checks": [
+      "Cycle and pause passed",
+      "Cover and visibility passed"
+    ]
   },
   "10": {
-    "state": "prototype"
+    "state": "implemented"
   }
 }

@@ -29,7 +29,10 @@ export function coast(scene){
   sea.positionNode=p.add(vec3(0,sin(a).add(sin(b).mul(.55)).mul(swell),0))
   const view=normalize(positionWorld.sub(cameraPosition))
   const ripple=sin(positionWorld.z.mul(3.8).add(t.mul(3)).add(sin(positionWorld.x.mul(2)))).mul(.07)
-  const normal=normalize(vec3(cos(a).mul(-.078).add(ripple),1,cos(b).mul(.09).add(ripple)))
+  // Normal from the exact derivatives of the two displacement waves.
+  const slopeX=cos(a).mul(.42).sub(cos(b).mul(.0825)).mul(swell)
+  const slopeZ=cos(a).mul(.22).add(cos(b).mul(.396)).mul(swell)
+  const normal=normalize(vec3(ripple.sub(slopeX),1,ripple.sub(slopeZ)))
   const ray=reflect(view,normal)
   const fresnel=float(1).sub(dot(view.negate(),normal).clamp()).pow(4).mul(.68).add(.23)
   const deep=vec3(.018,.24,.29).mul(horizon.add(.05))
@@ -38,16 +41,38 @@ export function coast(scene){
   const shore=wx.add(9).abs().min(wz.add(27).abs()).min(wx.add(wz.add(27).mul(1.059)).sub(20).abs().mul(.687))
   const breakLine=shore.add(sin(wx.add(t)).mul(.23)).add(sin(wz.mul(1.6).add(t)).mul(.24))
   const foam=breakLine.smoothstep(.3,2.7).oneMinus().mul(ripple.mul(3).add(.47))
+  // Intersect the reflected ray with the beacon at its world coordinates.
+  const dz=float(-37).sub(wz)
+  const distance=dz.div(ray.z.abs().max(.001)).abs()
+  const reflected=positionWorld.add(ray.mul(distance))
+  const by=reflected.y
+  const bx=reflected.x.sub(32).abs()
+  const toward=dz.mul(ray.z).smoothstep(0,.15)
+  const band=by.add(6).div(3).floor().mod(2)
+  const paint=mix(vec3(.92,.81,.65),vec3(.54,.09,.032),band)
+  const radius=float(2.42).sub(by.add(6).mul(.073))
+  const body=bx.sub(radius).smoothstep(-.08,.08).oneMinus().mul(by.smoothstep(-6.1,-6)).mul(by.smoothstep(9,9.15).oneMinus())
+  const lamp=bx.smoothstep(1.15,1.22).oneMinus().mul(by.smoothstep(9,9.2)).mul(by.smoothstep(10.9,11.1).oneMinus())
   const glint=dot(ray,normalize(vec3(32,10,-37).sub(positionWorld))).clamp().pow(650)
-  const surface=mix(deep,sky(ray),fresnel).add(glint.mul(vec3(1,.46,.1)))
-  sea.colorNode=mix(surface,horizon.add(.13),foam)
+  const image=mix(sky(ray),paint.mul(daylight.mul(.72).add(.06)),body.mul(toward))
+  const surface=mix(deep,image,fresnel).add(glint.add(lamp.mul(toward)).mul(vec3(1,.46,.1)))
+  const haze=uniform(.005)
+  const far=positionWorld.sub(cameraPosition).length().mul(haze).pow(2).negate().exp()
+  sea.colorNode=mix(horizon,mix(surface,horizon.add(.13),foam),far)
   const plane=new T.PlaneGeometry(620,620,192,192).rotateX(-Math.PI/2)
+  // More vertices near the shore. Distant waves fade into atmospheric haze.
+  const pos=plane.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i)/310,z=pos.getZ(i)/310
+    pos.setXYZ(i,310*x*(.32+.68*x*x),0,310*z*(.32+.68*z*z))
+  }
   const water=new T.Mesh(plane,sea)
   water.position.y=-9
   scene.add(water)
-  const cheap=new T.MeshBasicMaterial()
+  const cheap=new T.MeshBasicNodeMaterial({fog:false})
+  cheap.colorNode=mix(horizon,deep,mix(float(.12),float(.94),far))
   const twilight=new T.Color(0xffa66b),blue=new T.Color(0xbbe6fc),dusk=new T.Color(0x495886)
-  const midday=new T.Color(0x1764ab),white=new T.Color(0xfff8e0),teal=new T.Color(0x65b9c6)
+  const midday=new T.Color(0x1764ab),white=new T.Color(0xfff8e0)
   const overcast=new T.Color()
   const simple=new T.PlaneGeometry(620,620).rotateX(-Math.PI/2)
   return (state,camera,tier)=>{
@@ -63,7 +88,7 @@ export function coast(scene){
     scene.fog.density=.005+mist*.032+rain*.006
     const low=tier==='Low'
     water.geometry=low?simple:plane;water.material=low?cheap:sea
-    cheap.color.copy(horizon.value).multiply(teal)
+    haze.value=scene.fog.density
     water.position.y=-9+(low?.12*Math.sin(seconds):0)
   }
 }

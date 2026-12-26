@@ -2,7 +2,8 @@ import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
 export function environment(scene,roof){
-  const sky=coast(scene),rain=rainfall(scene),advance=climate()
+  const sky=coast(scene),rain=rainfall(scene,roof.solids)
+  let advance=climate()
   const fill=new T.HemisphereLight(0xffeddf,0x9084ac,1.6)
   const sun=new T.DirectionalLight(0xffce92,2.5)
   scene.add(fill,sun)
@@ -15,20 +16,23 @@ export function environment(scene,roof){
   const warm=new T.Color(0xffe9d6),white=new T.Color(0xfffaf3)
   const moon=new T.Color(0x8db6ff),moonDirection=new T.Vector3(.21,.4,-1).normalize()
   scene.fog=new T.FogExp2()
-  return (dt,camera,tier,period,weather,occlude)=>{
+  const update=(dt,camera,tier,period,weather,occlude,shadows=true)=>{
     const s=advance(dt,period,weather)
     const {day,noon,rain:wet,mist,direction}=s
     sky(s,camera,tier);rain(camera,s,tier)
-    if(distant)distant.visible=tier!=='Low'&&mist<.85
+    if(distant)distant.visible=tier!=='Low'
     fill.color.set(0x849bd2).lerp(warm,day)
     fill.intensity=.54+day*1.09
     sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
     sun.intensity=(day*(2.9+noon)+.48*(1-day))* (1-.7*wet-.84*mist)
     sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
-    sun.shadow.autoUpdate=tier!=="Low"
-    sun.shadow.intensity=tier==='Low'?0:.84
+    sun.shadow.autoUpdate=shadows&&tier!=="Low"
+    sun.shadow.intensity=!shadows||tier==='Low'?0:.84
     roof.mat.aoMapIntensity=occlude?1:0
     roof.mat.roughness=1-.75*wet
+    roof.wet.value=wet
     return s
   }
+  update.reset=()=>{advance=climate()}
+  return update
 }

@@ -4,13 +4,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Production requirements and device protocol are in PRODUCTION.md. Phases 01 and 03 passed scoped repository and movement checks. Phase 02 and phases 04–10 remain open. Earlier captures below describe the prototype. Their timings do not establish production performance.
+Build ab52f42a66469eb2 passed the scoped gates for 01, 03, 08 and 09. See [production criteria](PRODUCTION.md) and [training evidence](evidence/training.md). The remaining phases through 10 are implemented and open for qualification. Earlier prototype results below are historical.
 
-Current build fcfd0e16eec46d75 includes bounded course movement, animated feet, world-relative rain, cloud and moon lighting, shoreline foam, adaptive detail and frame-time export. The movement soak completed two identical 72,000-tick passes. A previous run exposed the rooftop escape and led to the new railing and course boundary.
+The latest offline build passed 34 tests, two 72,000-tick movement runs, clean rebuild comparison, both renderer smoke tests and forced WebGL loss recovery. The operator now uses distance-based shoe placement and surface normals. Use Device test for three timed weather passes and a separate endurance run. The software renderer cannot establish real hardware performance.
 
-Next work prioritizes renderer lifecycle recovery, multi-touch handling, target hardware validation and replacing the stylized operator with a finished character. Record new evidence before advancing.
-
-On this build npm run qualify verified malformed preferences, narrow and wide viewport layout, defaults, pointer lock rejection, local report export and a forced WebGL context loss recovery screen. A short software-rendered capture measured 4.58 FPS over seven intervals. It establishes neither a steady-state rate nor device readiness. The earlier four-scene sweep on build cd46deab73b5eba2 preceded the rail and physics changes. Repeat visual comparisons for release.
+Next priorities are physical lifecycle and touch testing, frame and allocation measurements, grazing-angle shadow review and character art and contact review. Collect free device evidence as described in PRODUCTION.md. Keep hosted CI for the final gate.
 
 ## Foundation
 
@@ -24,8 +22,8 @@ On this build npm run qualify verified malformed preferences, narrow and wide vi
 
 - [ ] 06 Lighting, shadow maps and ambient occlusion. Compare quality tiers on the course with timings and screenshots.
 - [ ] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
-- [ ] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
-- [ ] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
+- [x] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
+- [x] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
 - [ ] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
 
 ## Lebanese world

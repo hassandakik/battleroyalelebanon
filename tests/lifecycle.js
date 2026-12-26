@@ -1,0 +1,75 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const gpu=process.env.GPU==='1'
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
+  '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])
+]})
+import {pathToFileURL} from 'node:url'
+import {readFile} from 'node:fs/promises'
+const url=pathToFileURL('dist/Lebanon-Training.html').href
+try{
+ const page=await browser.newPage({viewport:{width:360,height:410},hasTouch:true})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.addInitScript(()=>{
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+   const raf=window.requestAnimationFrame.bind(window)
+   const counts=new Map()
+   window.duplicate=false
+   window.requestAnimationFrame=fn=>raf(t=>{
+     if(counts.get(fn)===t)window.duplicate=true
+     counts.set(fn,t);fn(t)
+   })
+   window.touches=[]
+   document.addEventListener('pointerdown',e=>window.touches.push(e.target.closest('#stick,#jump,canvas')?.id||e.target.tagName),true)
+ })
+ await page.goto(url)
+ await page.waitForSelector('#start:enabled')
+ assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
+ const click=id=>page.evaluate(id=>document.getElementById(id).click(),id)
+ await click('start')
+ const cdp=await page.context().newCDPSession(page)
+ const points=await page.evaluate(()=>['stick','jump'].map((id,i)=>{
+   const r=document.getElementById(id).getBoundingClientRect()
+   return {x:r.x+r.width/2,y:r.y+r.height/2,id:i+1}
+ }))
+ points.push({x:175,y:110,id:3})
+ const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+ await touch('touchStart',points)
+ points[0].y-=38;points[2].x+=30
+ await touch('touchMove',points)
+ await page.waitForFunction(()=>document.querySelector('#stick i').style.transform.includes('-'))
+ assert.deepEqual(await page.evaluate(()=>window.touches.sort()),['CANVAS','jump','stick'])
+ await touch('touchEnd',[])
+ for(let i=0;i<20;i++){
+   if(i)await click('start')
+   await page.setViewportSize(i%2?{width:360,height:410}:{width:410,height:360})
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+   assert.ok((await page.screenshot()).length>6000)
+   await page.evaluate(i=>{
+     if(i%2){document.dispatchEvent(new Event('freeze'));document.dispatchEvent(new Event('resume'))}
+     else{dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))}
+   },i)
+   assert.equal(await page.textContent('#start'),'Resume')
+   assert.ok(!await page.evaluate(()=>window.duplicate))
+ }
+ await click('exit');await click('device');await click('quick')
+ await page.waitForFunction(()=>document.querySelector('#testStatus').textContent.includes('Clear'))
+ await click('pause')
+ const download=page.waitForEvent('download')
+ await click('export')
+ const report=JSON.parse(await readFile(await (await download).path(),'utf8'))
+ assert.equal(report.complete,false)
+ assert.ok(report.resources.length&&report.build)
+ assert.deepEqual(errors,[])
+ console.log(browser.version(),report.backend,'20 lifecycle passes, three touches, partial export',report.build)
+ const unsupported=await browser.newPage()
+ await unsupported.addInitScript(()=>{
+   const context=HTMLCanvasElement.prototype.getContext
+   HTMLCanvasElement.prototype.getContext=function(kind,...args){return kind==='webgl2'?null:context.call(this,kind,...args)}
+ })
+ await unsupported.goto(url+'#webgl')
+ await unsupported.waitForSelector('#start:enabled')
+ assert.equal(await unsupported.textContent('#start'),'Reload')
+ console.log('Unsupported startup handled')
+}finally{await browser.close()}

@@ -17,9 +17,11 @@
 <p id="summary" hidden></p>
 <button id="export" hidden>Save performance report</button>
 <button id="open">Settings &amp; controls</button>
+<button id="device" disabled>Device test</button>
 <button id="reset" hidden>Restart course</button>
 <button id="exit" hidden>Return to menu</button>
 </section>
+<section id="checks" hidden><h2>Device test</h2><p>Keep the game visible. Pause to stop early. Save a local report when the test ends. No data is sent.</p><button class="primary" id="quick">Clear, rain and fog · 6 min 30 s</button><button id="long">Endurance · 20 min 10 s</button><button id="cancel">Back</button></section>
 <section id="settings" hidden>
 <h2>Settings</h2>
 <label>Graphics<select id="quality"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></label>
@@ -27,6 +29,7 @@
 <label>Outfit<select id="outfit"><option>Cedar</option><option>Coast</option><option>Dune</option></select></label>
 <label>Time<select id="period"><option>Sunset</option><option>Dawn</option><option>Noon</option><option>Night</option><option>Cycle</option></select></label>
 <label>Weather<select id="weather"><option>Clear</option><option>Rain</option><option>Fog</option><option>Changing</option></select></label>
+<label>Shadows<select id="shadows"><option>On</option><option>Off</option></select></label>
 <label>Ambient occlusion<select id="ao"><option>On</option><option>Off</option></select></label>
 <label>Controls<select id="mode"><option>Auto</option><option>Touch</option><option>Keyboard</option></select></label>
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
@@ -41,6 +44,7 @@
 <div id="hud" hidden>
 <div id="reticle">+</div><button id="pause" aria-label="Pause">Ⅱ</button>
 <output id="metrics" hidden></output>
+<div id="testStatus" hidden role="status"></div>
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
 </div>
 <script type="module" src="/src/main.js"></script></body></html>

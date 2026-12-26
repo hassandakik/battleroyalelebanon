@@ -31,7 +31,7 @@ export function controls(canvas,active,sensitivity){
       look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
     }
   }
-  canvas.onlostpointercapture=()=>{lookId=null}
+  canvas.onlostpointercapture=e=>{if(e.pointerId===lookId)lookId=null}
   function drag(e){
     if(moveId!==e.pointerId)return
     const b=stick.getBoundingClientRect()
@@ -46,9 +46,9 @@ export function controls(canvas,active,sensitivity){
     moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
   }
   stick.onpointermove=drag
-  stick.onpointercancel=()=>stick.onlostpointercapture()
-  canvas.onpointercancel=()=>{lookId=null}
-  stick.onlostpointercapture=()=>{x=z=0;moveId=null;knob.style.transform=''}
+  stick.onpointercancel=e=>stick.onlostpointercapture(e)
+  canvas.onpointercancel=canvas.onlostpointercapture
+  stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
     prepareLock(){freshLock=true},

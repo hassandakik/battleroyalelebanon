@@ -21,6 +21,7 @@ export function simulation(boxes,bounds=null){
   const spawn={x:0,y:1,z:8}
   const body=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,1,8))
   const capsule=world.createCollider(R.ColliderDesc.capsule(.55,.32),body)
+  const probe=new R.Ray(spawn,{x:0,y:-1,z:0})
   const controller=world.createCharacterController(.015)
   controller.setMaxSlopeClimbAngle(Math.PI/4)
   controller.setMinSlopeSlideAngle(Math.PI/4)
@@ -32,6 +33,14 @@ export function simulation(boxes,bounds=null){
   return {
     position:()=>body.translation(),
     grounded:()=>ground,
+    support(){
+      if(!ground)return null
+      const p=body.translation()
+      probe.origin=p
+      const hit=world.castRayAndGetNormal(probe,1.2,false,undefined,undefined,capsule)
+      if(!hit||hit.normal.y<.7)return null
+      return {height:p.y-hit.timeOfImpact,normal:hit.normal}
+    },
     reset(){body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
     tick(x,z,jump){
       // Retain a tap through landing and tolerate a single short ledge step.

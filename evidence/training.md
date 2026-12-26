@@ -1,0 +1,29 @@
+# Training build · ab52f42a66469eb2
+
+2026-12-26 · Linux · Chromium 143.0.7499.0 · SwiftShader · Node 24.24.0
+
+Scope is the original rooftop training scene. The visual matrix is a loopback test of the source modules. Both backends ran with GPU=0 and GPU=1. No phone, desktop GPU, or thermal data is represented. The environment passes used the same shoreline and climate modules before the final character-only gait and ground-alignment edits. Repeat after changing any relevant module or scene geometry. Hardware and release gates remain separate.
+
+## Phase 08 · Sea and sky
+
+- Perimeter review passed. Run npm run matrix and npm run matrix -- --shore on each backend. Five rooftop views plus six edge and beacon views per tier at 480 × 300 showed continuous land and water at the bay, retaining walls and lighthouse base on High and Low. The side and rear views look across the fictional city. Railings partially obscure the near shore at eye height. No visible floating base or horizon break in these views.
+- Wave sequence passed. Eight consecutive views at 83 ms spacing changed with time. The sun path and highlights were consistent with the viewing direction in the inspected samples. A world-space analytic beacon reflection and sky reflection are used on detailed water. Low intentionally omits detailed reflections and uses a moving flat surface. The tests also cover geometry reuse. This review does not extend to future geographic shorelines.
+
+## Phase 09 · Time and weather
+
+- Cycle and pause passed. Each renderer ran 240 accelerated frames spanning two full days with changing weather. Zero-time renders during transitions held the same climate state. The final hour returned to noon. Geometry and texture counts ended at 18 and 8 after both passes. No shader or page errors. Counts are renderer objects, not GPU bytes. A separate 28,800-step check sampled each 60 Hz update with bounds on direction, light, rain and mist.
+- Cover and visibility passed. The automated rain test checked the displayed line endpoints over cover at three detail levels across 300 updates. Edge views plus day and night fog and rain captures retained visible near obstacles, roof markings and horizon haze. Heavy night fog intentionally obscures distant buildings. The cover grid represents the course's static boxes. Moving shelters and other maps need new tests.
+
+## Open work
+
+- Phase 02 and Phase 05. npm run lifecycle on each backend dispatches three concurrent touches, alternates 20 resize and page lifecycle event sequences, checks scene capture size and duplicate callbacks, validates a partial device report and disables WebGL 2 to test startup recovery. npm run qualify covers denied lock, preference reset and forced WebGL loss. Synthetic events do not reproduce real OS suspension, touch hardware, physical cutouts or a real WebGPU device reset. Run on iPhone Safari, Android Chrome and GPU-backed desktop Chromium.
+- Phase 04. The two timed modes are available in Device test. Unit tests exercise full-length simulated timestamps and a forced stall. Run the physical protocol in PRODUCTION.md. Slow software renderer timings cannot qualify the frame budget.
+- Phase 06. Daybreak, noon, sunset and night captures changed independently with shadows and baked AO disabled on both backends. Check grazing-angle stability and performance on hardware.
+- Phase 07. Reviewed dry, wet and compressed samples. The BC4 mip chain is 699,064 bytes. WebGL 2 used the R8 fallback. Driver allocations and physical-device comparisons are still missing.
+- Phase 10. The operator has profiled weighted clothing, articulated gloves and boots, three palettes, landing and camera blends, plus plane alignment from the physics surface normal. Tests cover both soles on a 15-degree plane, 1,080 pose updates and steady planted movement at 4.5 and 8 m/s. Check rapid direction changes, clipping at step edges and the final appearance in close-up before character sign-off.
+
+## Final rerun
+
+Both lifecycle suites passed on ab52f42a66469eb2, including interrupted report downloads and unsupported startup. The WebGL loss test reached the recovery screen. A short WebGL software sample returned 4.89 FPS across ten intervals under concurrent load. This is a pipeline diagnostic only. Both standalone smoke runs passed.
+
+The WebGPU motion review sampled 36 views across sprint, strafe, reverse, airborne, landing and idle poses. The model remains stylized. The previous sprint solve slid roughly 7 cm per grounded frame on average at 60 Hz. The updated regression requires less than 4 mm between adjacent samples during steady contact with the flat floor at 60 Hz. It covers five directions at both speeds. A separate test checks idle heel and toe heights within 2 mm on the ramp in four orientations. The motion studio holds the root in place and cannot certify complete moving contact or garment clearance.

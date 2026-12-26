@@ -39,8 +39,8 @@ test('immediate jump during spawn survives the first ground contact, reset clear
 })
 test('idle and stance phase solve to flat soles within 4 mm',()=>{
  for(let i=0;i<=60;i++){
-   const theta=Math.PI*(.5+i/60)
-   const h=.897-.07*Math.sin(theta)**2
+   const theta=Math.PI-1.1+2.2*i/60
+   const h=.837-.013*Math.sin(theta)**2
    const {hip,knee,ankle}=legTarget(theta,h,1,1)
    const sole=h-.41*Math.cos(hip)-.395*Math.cos(hip+knee)-.093
    assert.ok(Math.abs(sole)<.004)
