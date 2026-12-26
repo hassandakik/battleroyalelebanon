@@ -1,0 +1,58 @@
+export function controls(canvas,active,sensitivity){
+  const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
+  let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false
+  function look(dx,dy){
+    const k=.00055*sensitivity()
+    yaw-=dx*k
+    pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*k))
+  }
+  addEventListener('keydown',e=>{
+    if(!active())return
+    keys.add(e.code)
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump=true}
+  })
+  addEventListener('keyup',e=>keys.delete(e.code))
+  addEventListener('mousemove',e=>{
+    if(active()&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
+  })
+  canvas.onpointerdown=e=>{
+    if(!active()||lookId!=null||document.pointerLockElement)return
+    lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY
+    canvas.setPointerCapture(lookId)
+  }
+  canvas.onpointermove=e=>{
+    if(lookId===e.pointerId&&!document.pointerLockElement){
+      look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
+    }
+  }
+  canvas.onlostpointercapture=()=>{lookId=null}
+  function drag(e){
+    if(moveId!==e.pointerId)return
+    const b=stick.getBoundingClientRect()
+    x=e.clientX-b.x-60;z=e.clientY-b.y-60
+    const norm=Math.max(40,Math.hypot(x,z))
+    x/=norm;z/=norm
+    knob.style.transform='translate('+x*38+'px,'+z*38+'px)'
+  }
+  stick.onpointerdown=e=>{
+    if(moveId!=null)return
+    moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
+  }
+  stick.onpointermove=drag
+  stick.onlostpointercapture=()=>{x=z=0;moveId=null;knob.style.transform=''}
+  document.querySelector('#jump').onpointerdown=()=>{jump=true}
+  return {
+    clear(reset=false){
+      keys.clear();jump=false;lookId=null;stick.onlostpointercapture()
+      if(reset)yaw=pitch=0
+    },
+    orient(camera){camera.rotation.set(pitch,yaw,0,'YXZ')},
+    update(sim){
+      const a=x+keys.has('KeyD')-keys.has('KeyA'),b=z+keys.has('KeyS')-keys.has('KeyW')
+      const speed=(keys.has('ShiftLeft')||Math.hypot(x,z)>.94?8:4.5)/Math.max(1,Math.hypot(a,b))
+      const c=Math.cos(yaw),s=Math.sin(yaw)
+      sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
+      jump=false
+    }
+  }
+}

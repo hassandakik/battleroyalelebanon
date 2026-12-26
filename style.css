@@ -1,0 +1,29 @@
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#101824;color:#fff;font:16px Arial,sans-serif;overflow:hidden;user-select:none}
+#view,canvas,main,#hud{position:absolute;inset:0;width:100%;height:100%}
+canvas,#hud{touch-action:none}
+main{padding:5vh 7vw;display:flex;flex-direction:column;align-items:flex-start;gap:24px;overflow:auto;background:linear-gradient(90deg,#08121bf5,#08121baf 32%,transparent 78%)}
+header,.tag,footer,output{font:700 13px monospace;letter-spacing:2px}
+header{display:flex;align-items:center;gap:16px}
+section{margin:auto 0;width:min(360px,100%)}
+.tag{color:#ff9c67;letter-spacing:6px}
+h1{font:bold clamp(52px,10vw,148px)/.95 Arial;letter-spacing:-.065em;margin:10px 0 32px}
+h2{margin:0;font-size:24px}span{color:#ffac79;margin-left:14px}
+p{line-height:1.5;color:#e4e5e9;margin:6px 0 22px}
+button,select{cursor:pointer;font:bold 16px Arial;padding:14px 18px;color:white;background:#152333e8;border:1px solid #ffffff45;border-radius:4px}
+button{width:100%;margin:4px 0;text-align:left}
+button:hover,button:focus-visible{border-color:#ffb780;background:#324356}
+.primary{color:#170e09;background:#ff793d;border:none;text-transform:uppercase;letter-spacing:1px}
+.primary:hover,.primary:focus-visible{background:#ffad70}
+button:disabled{opacity:.72;cursor:wait}
+label{display:flex;align-items:center;justify-content:space-between;margin:16px 0}
+select{padding:8px}input{accent-color:coral}
+footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
+#hud{pointer-events:none}#hud button,#stick{pointer-events:auto;position:absolute;width:auto}
+#pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px #000;font-size:22px}
+#stick,#jump{bottom:10%;border:2px solid #fff8;background:#12203180;border-radius:50%;display:grid;place-items:center}
+#stick{left:7%;width:120px;height:120px}i{background:#fffe;width:44px;height:44px;border-radius:50%}
+#jump{right:7%;height:78px;width:78px}
+@media(max-width:640px){main{background:linear-gradient(0deg,#06111def,#06111d33);padding:6vh 7vw}h1{font-size:17vw}}
+@media(max-height:520px){header{display:none}main{padding:4vh 5vw;gap:8px}h1{font-size:48px;margin:4px 0 12px}button{padding:10px}p{margin-bottom:8px}h2{font-size:18px}}
