@@ -16,7 +16,7 @@ Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed
 Open **Rooftop battle** from the training menu. Select Royale, team deathmatch or free for all, set bot difficulty and pick a squad size. Offline play uses the largest number of complete Royale squads that fit ten slots. Change the mode and play again from the results screen.
 
 - Move with WASD or the left pad. Use Space or Chute for early deployment. The parachute opens automatically near the roof. White marks you, mint marks allies and orange marks opponents.
-- Hold J or Fire for automatic aim at a visible enemy. Aim with the mouse and click for manual fire. R reloads. Empty magazines reload automatically. These short matches use a separate loadout with unlimited reserve magazines.
+- Hold J or Fire for automatic aim at a visible enemy. Click or tap the roof to fire toward that spot. Hold and drag to track a moving opponent. Press R or tap Reload. The magazine bar turns orange at six rounds and shows progress while reloading. Empty magazines reload automatically. These short matches use a separate loadout with unlimited reserve magazines.
 - On the minimap the white arrow shows your heading. Teal diamonds mark teammates, orange dots mark opponents and a yellow pulse marks a squad ping. Red shading shows danger. A dashed line points back into the safe zone.
 - Stay inside the blue circle. The last squad wins Royale. Eliminated players spectate until the result. Deathmatch and free for all use respawns and finish at 12 points or two minutes. Ties are possible.
 - Escape pauses offline play. In a local room, Pause opens the roster while the server continues. Training gear, the district selector and vehicles are separate from the rooftop arena.
@@ -62,7 +62,7 @@ Settings includes a separate **Training and district sound** slider, initially m
 
 - Switch camera with V. C toggles crouch. Face a low barrier at arm’s length and press Q to vault. On touch, View is in the bag.
 - F collects supplies. B opens the bag. Use 1–5 or tap an item to drop it. G equips armor and H uses first aid. Z toggles the optic after pickup. The grip works automatically.
-- Fire with J, locked left mouse or Fire. R reloads. Orange drones turn red and return fire after a hit. Take cover or finish the target. Restart after elimination.
+- Fire with J, locked left mouse or Fire. R reloads. After a hit the drone ring contracts during the last half second before return fire. With training audio enabled a rising sound marks its direction. Red tracers stop at cover. Take cover or finish the target. Restart after elimination.
 - In a district, walk backward from the start toward the parked vehicles. T enters or exits. N changes seats while stopped. Drive with WASD or the touch stick, brake with Space or Brake and recover with X when stopped. Only the driver controls the vehicle. There are no network passengers yet.
 - From Downtown drive forward out of the parking area, turn onto the orange dashed lane heading west and follow it into Hamra. The lane is fictional. Choose the other 15 districts from the menu.
 - Run `npm run play` after `npm run preview:offline` for browser controls and `npm run stream` for three return trips on a local inspection server. Repeat with `GPU=1`. See [gameplay evidence](evidence/gameplay.md).

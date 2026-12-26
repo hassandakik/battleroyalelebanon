@@ -1,3 +1,5 @@
+import {arenaMotion} from './arena-motion.js'
+import {arenaInput} from './arena-input.js'
 import {callouts} from './callouts.js'
 import {effects} from './effects.js'
 import {practice} from './practice.js'
@@ -12,22 +14,9 @@ export function battle(scene,camera,render,restore,touch,fail){
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior
  const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
  const audio=effects($('battleVolume'),$('volumeReadout'))
- const keys=new Set()
- let dx=0,dz=0,mouse,held=false,tap=false,open=false
  const me=()=>state?.players.find(p=>p.id===id)
  const settings=()=>({size:$('format').value==='FFA'?1:+$('squad').value,mode:$('format').value,skill:$('skill').selectedIndex,cap:10})
- function clear(){
-   keys.clear();held=tap=open=false;dx=dz=0;mouse=null
-   $('movePad').firstChild.style.transform=''
- }
- function command(){
-   const p=me()
-   if(!p||!raf)return {dx:0,dz:0,yaw:p?.yaw||0}
-   const action={dx:dx+keys.has('KeyD')-keys.has('KeyA'),dz:dz+keys.has('KeyS')-keys.has('KeyW'),
-     fire:held||tap||keys.has('KeyJ'),open:open||keys.has('Space'),reload:keys.has('KeyR'),yaw:view.aim(p,keys.has('KeyJ')?null:mouse,state)}
-   tap=open=false
-   return action
- }
+ const {clear,command}=arenaInput(()=>!!raf,me,(p,mouse)=>view.aim(p,mouse,state),pause)
  function panel(title){
    coach.clear();audio.pause();cancelAnimationFrame(raf);raf=0;clear()
    $('panel').hidden=false;$('combatHUD').hidden=true
@@ -48,7 +37,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    restore()
  }
  function pause(){if(raf)panel(session?'Paused':'Room · match continues')}
- const radar=mapPainter($('zoneMap'))
+ const radar=mapPainter($('zoneMap')),motion=arenaMotion()
  function draw(now){
    try{frame(now)}catch(error){fail(error)}
  }
@@ -57,7 +46,10 @@ export function battle(scene,camera,render,restore,touch,fail){
    previous=now
    if(session){
      acc+=dt
-     while(acc>=.05){session.step({[id]:command()});acc-=.05}
+     while(acc>=.05){
+       if(acc<.10)motion.remember(state)
+       session.step({[id]:command()});acc-=.05
+     }
    }
    const p=me()
    if(!p)return panel('Player unavailable')
@@ -65,19 +57,8 @@ export function battle(scene,camera,render,restore,touch,fail){
    let alive=0
    if(royale)for(const q of state.players)if(q.hp)alive++
    if(ping&&ping.until<now)ping=null
-   // Interpolate remote motion for one network interval. Scores and hits always
-   // come directly from the latest authoritative frame.
-   const fraction=Math.min(1,(now-frameTime)/100)
-   let scene=state
-   if(!session&&prior&&fraction>=0&&fraction<1){
-     const players=state.players.map((q,i)=>{
-       const a=prior.players[i]
-       if(!a||!a.hp||!q.hp||a.id!==q.id||Math.hypot(q.x-a.x,q.z-a.z)>2)return q
-       const lerp=k=>a[k]+fraction*(q[k]-a[k])
-       return {...q,x:lerp('x'),z:lerp('z'),y:lerp('y')}
-     })
-     scene={...state,players}
-   }
+   const scene=session?motion.sample(state,p,acc/.05):
+     motion.sample(state,p,(now-frameTime)/100,prior?.players??null)
    view.draw(scene,scene.players.find(q=>q.id===id),dt,ping)
    const weather=render(dt)
    audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
@@ -85,6 +66,14 @@ export function battle(scene,camera,render,restore,touch,fail){
    const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):'First to 12 · '+Math.ceil((2400-state.t)/20)+'s'
    text('roundStatus',(royale?alive+' alive':'Score '+state.scores[p.team])+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
    text('ammo',!p.hp?royale?'Spectating':'Respawning':p.hp+' HP  /  '+(p.reload?'Reloading':p.ammo+' rounds'))
+   $('arenaReload').hidden=!!p.y||!p.hp||!touch()
+   $('arenaReload').disabled=!!p.reload||p.ammo===24
+   const bar=p.reload?100*(1-p.reload/34):100*p.ammo/24
+   const ammo=$('ammo')
+   const value=Math.round(bar)+'%'
+   if(ammo.style.getPropertyValue('--fill')!==value)ammo.style.setProperty('--fill',value)
+   ammo.classList.toggle('loading',!!p.reload)
+   ammo.classList.toggle('low',p.ammo<=6&&!p.reload)
    text('shoot',p.y?'Chute':'Fire')
    $('micLive').hidden=!$('voiceOpt').checked
    $('combatHUD').classList.toggle('danger',!!(p.hp&&royale&&Math.hypot(p.x,p.z)>state.radius))
@@ -102,6 +91,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  }
  function play(){
    if(raf)return
+   motion.reset();prior=null
    clear();audio.start(state.t);previous=performance.now();acc=0
    $('panel').hidden=true;$('combatHUD').hidden=false
    $('movePad').hidden=!touch()
@@ -133,40 +123,6 @@ export function battle(scene,camera,render,restore,touch,fail){
    if(fresh){ping=null;play()}
    else if(!raf&&s.winner!==null&&prior?.winner===null)finish()
  },()=>{session=state=null;view.hide();panel('Last squad standing');restore()},m=>{ping={...m,until:performance.now()+4000}})
- addEventListener('keydown',e=>{
-   if(!raf)return
-   if(e.code==='Escape')return pause()
-   if(e.code==='Space'){e.preventDefault();open=true}
-   if(e.code==='KeyJ'&&!e.repeat)tap=true
-   keys.add(e.code)
- })
- addEventListener('keyup',e=>keys.delete(e.code))
- addEventListener('blur',clear)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
- const pad=$('movePad'),trigger=$('shoot'),canvas=$('view').querySelector('canvas')
- let finger
- function move(e){
-   if(finger!==e.pointerId)return
-   const b=pad.getBoundingClientRect()
-   dx=e.clientX-b.x-b.width/2;dz=e.clientY-b.y-b.height/2
-   const length=Math.max(37,Math.hypot(dx,dz))
-   dx/=length;dz/=length
-   pad.firstChild.style.transform='translate('+dx*32+'px,'+dz*32+'px)'
- }
- pad.onpointerdown=e=>{finger=e.pointerId;pad.setPointerCapture(finger);move(e)}
- pad.onpointermove=move
- pad.onlostpointercapture=()=>{dx=dz=0;finger=null;pad.firstChild.style.transform=''}
- trigger.onpointerdown=e=>{
-   trigger.setPointerCapture(e.pointerId);mouse=null
-   if(me().y)open=true
-   else held=tap=true
- }
- trigger.onlostpointercapture=()=>{held=false}
- canvas.addEventListener('pointermove',e=>{
-   if(raf&&e.pointerType==='mouse')mouse={x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}
- })
- canvas.addEventListener('pointerdown',e=>{if(raf&&e.button===0)held=tap=true})
- addEventListener('pointerup',e=>{if(e.pointerType==='mouse')held=false})
  function shutdown(){
    cancelAnimationFrame(raf);raf=0
    net?.shutdown()

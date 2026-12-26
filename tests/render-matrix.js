@@ -17,7 +17,7 @@ try{
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const area=process.argv.includes('--stream')?-2:Number(process.env.AREA??-1)
- const backend=await page.evaluate(async opts=>(await import('/tests/studio.js')).inspect(...opts),[gpu,area])
+ const backend=await page.evaluate(async opts=>(await import('/tests/studio.js')).inspect(...opts),[gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
    const state=await page.evaluate(o=>window.inspectFrame(o),options)
@@ -83,6 +83,32 @@ try{
    }
    assert.deepEqual(errors,[])
    console.log('Motion sequence captured')
+ }else if(process.argv.includes('--deck')){
+   // Pan by 10 cm in 1 cm increments across an uncovered slab joint.
+   // The central strip excludes lane paint, props and lamp lenses.
+   const frames=[]
+   for(let i=0;i<=10;i++){
+     const x=8+i*.01
+     const {shot}=await capture('deck'+i,{eye:[x,16,-10],target:[x,0,-10.01],period:'Noon',tier:'Low'})
+     frames.push(await page.evaluate(async png=>{
+       const image=new Image()
+       image.src='data:image/png;base64,'+png
+       await image.decode()
+       const ctx=document.createElement('canvas').getContext('2d')
+       ctx.canvas.width=480;ctx.canvas.height=300;ctx.drawImage(image,0,0)
+       const values=ctx.getImageData(232,128,16,44).data
+       return Array.from(values).filter((_,j)=>j%4===1)
+     },shot.toString('base64')))
+   }
+   const pixels=frames[0].length
+   const changes=frames.slice(1).flatMap((frame,i)=>frame.map((v,j)=>Math.abs(v-frames[i][j])))
+   const peak=Math.max(...changes)
+   const column=x=>frames[0].reduce((sum,v,i)=>sum+(i%16===x?v:0),0)/44
+   const contrast=(column(6)+column(9)-column(7)-column(8))/2
+   assert.ok(contrast>4,'central seam should remain visible')
+   assert.ok(peak<20,'subpixel seam flicker')
+   console.log({pixels,peak,contrast,mean:changes.reduce((n,v)=>n+v,0)/changes.length})
+   assert.deepEqual(errors,[])
  }else if(process.argv.includes('--lights')){
    for(const period of ['Dawn','Noon','Sunset','Night']){
      const on=await capture(period,{period})

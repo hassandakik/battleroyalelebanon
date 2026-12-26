@@ -22,8 +22,6 @@ export function city(){
   // Roof surface, parapets and route markers
   box(0,-.5,0,36,1,44,0x947f78,true)
   const deck=parts.pop()
-  for(let i=-16;i<=16;i+=4)box(i,.002,0,.024,.004,44,ink)
-  for(let i=-20;i<=20;i+=4)box(0,.002,i,36,.004,.024,ink)
   for(const s of [-1,1]){
     solids.push([17.8*s,.74,0,.4,1.48,44],[0,.74,21.8*s,36,1.48,.4])
     box(17.8*s,.55,0,.4,1.1,44,stone)
@@ -34,7 +32,6 @@ export function city(){
       box(17.8*s,1.27,i,.075,.34,.075,ink)
       if(Math.abs(i)<18)box(i,1.27,21.8*s,.075,.34,.075,ink)
     }
-    box(2.4*s,.006,0,.08,.01,39,0xffda8d)
     for(let i=-18;i<=18;i+=3)box(s*2.15,.01,i,.45,.01,.12,paint)
   }
   for(const [x,z,h] of cover){

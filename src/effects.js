@@ -2,7 +2,7 @@ import {sight} from './round.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2}[kind]
+ const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -13,6 +13,7 @@ export function sample(kind,rate){
    const thud=Math.sin(2*Math.PI*t*(115-47*u))
    const x=kind==='engine'?.32*Math.sin(2*Math.PI*73*t)+.24*Math.sin(2*Math.PI*146*t)+.27*low:
      kind==='rain'?(noise*.23+low*.35)*(1+.3*Math.sin(t*58)):
+     kind==='charge'?(.24*low+.31*Math.sin(2*Math.PI*t*(460+420*u)))*Math.sin(Math.PI*u)**2:
      kind==='reload'?(noise-low)*.68*(Math.exp(-t*80)+Math.exp(-Math.abs(t-.18)*86)+Math.exp(-Math.abs(t-.26)*105)):
      kind==='hurt'?(thud*.65+low*.31)*Math.exp(-u*4):
      kind==='ring'?(low+.15*noise)*(.6+.4*Math.cos(t*24)):
@@ -91,7 +92,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -111,8 +112,10 @@ export function effects(slider,notice){
    if(!wind||!active)return
    shower=loop('rain',shower,rain>.02?rain*.22:0)
    windGain.gain.setTargetAtTime(p.y?.85:.10,context.currentTime,.1)
-   for(const {kind,pan,level} of events(s,p)){
-     if(sources.size>=24)break
+   for(const event of events(s,p))play(event,rain)
+ }
+ function play({kind,pan,level},rain=0){
+     if(sources.size>=24)return
      const voice=context.createBufferSource(),gain=context.createGain(),stereo=context.createStereoPanner()
      voice.buffer=buffers[kind==='step'&&rain>.35?'splash':kind]
      gain.gain.value=level*(kind==='step'?.36:1)
@@ -120,12 +123,24 @@ export function effects(slider,notice){
      voice.connect(gain).connect(stereo).connect(bus)
      voice.onended=()=>{sources.delete(voice);voice.disconnect();gain.disconnect();stereo.disconnect()}
      sources.add(voice);voice.start()
-   }
  }
- function explore(dt,speed,grounded,combat,vehicle,rain){
+ const charging=new Set()
+ function explore(dt,speed,grounded,combat,vehicle,rain,camera){
    if(!wind||!active)return
    driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,
      (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
+   // Camera-relative warning as the ring starts contracting. Do not
+   // repeat while a drone is already charging.
+   if(camera&&combat.targets)for(const target of combat.targets){
+     if(vehicle||!target.hp||target.timer<=0||target.timer>30){
+       charging.delete(target);continue
+     }
+     if(charging.has(target))continue
+     charging.add(target)
+     const p=target.root.position,c=camera.position,yaw=camera.rotation.y
+     const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)
+     if(d<32)play({kind:'charge',pan:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(2,d))),level:1/(1+d*.08)})
+   }
    const state=combat.state
    const t=(field?.t??0)+dt*20
    const player={id:'range',x:0,z:0,hp:state.hp,reload:state.reload,
@@ -134,5 +149,5 @@ export function effects(slider,notice){
    field={t,shots:state.shots}
    update({t,players:[player]},player,rain)
  }
- return {update,explore,start(t){field=null;active=true;events=cues(t);setup()},pause(){active=false;stop()}}
+ return {update,explore,start(t){charging.clear();field=null;active=true;events=cues(t);setup()},pause(){active=false;stop()}}
 }

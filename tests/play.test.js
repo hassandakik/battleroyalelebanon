@@ -220,3 +220,28 @@ test('drone ring counts down to retaliation and resets after a hit or restart',t
  combat.reset()
  assert.equal(draw(),1)
 })
+test('return tracer stops at cover and stays fixed until expiry',t=>{
+ const camera=new T.PerspectiveCamera()
+ for(const covered of [false,true]){
+   const sim=build(t,...covered?[[0,1,3,4,2,.4]]:[])
+   const scene=new T.Scene(),combat=range(scene,sim,false,()=>{})
+   const line=scene.getObjectByName('Drone return fire')
+   const drone=combat.targets[0]
+   drone.timer=1
+   combat.state.armor=50
+   combat.tick(camera,false,false);combat.render(camera,null,true)
+   assert.equal(line.visible,true)
+   assert.equal(line.geometry.drawRange.count,2)
+   const z=line.geometry.attributes.position.getZ(1)
+   assert.ok(Math.abs(z-(covered?2.8:8))<.01)
+   assert.equal(combat.state.hp,covered?100:95)
+   for(let i=0;i<8;i++){
+     sim.tick(2,0,false)
+     combat.tick(camera,false,false);combat.render(camera,null,true)
+     assert.equal(line.geometry.attributes.position.getZ(1),z)
+   }
+   assert.equal(line.visible,false)
+   combat.reset()
+   assert.equal(line.visible,false)
+ }
+})

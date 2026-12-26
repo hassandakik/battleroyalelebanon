@@ -8,7 +8,7 @@ try{
  const html=readFileSync('dist/Lebanon-Training.html','utf8')
  await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''))
  await page.evaluate(()=>{
-   for(const id of ['hud','playUI','mobile','stick','trigger','jump','zoom','footActions','actions'])
+   for(const id of ['hud','playUI','mobile','stick','trigger','jump','zoom','footActions','actions','quickRide','use'])
      document.getElementById(id).hidden=false
    document.querySelector('#panel').hidden=true
  })
@@ -17,7 +17,7 @@ try{
      await page.setViewportSize({width,height})
      const issues=await page.evaluate(()=>{
        const errors=[]
-       const list=Array.from(document.querySelectorAll('#zoom,#stick,#jump,#trigger,#footActions button'))
+       const list=Array.from(document.querySelectorAll('#zoom,#stick,#jump,#trigger,#footActions button,#pause,#quickRide,#use'))
        const rect=e=>e.getBoundingClientRect()
        for(const [i,el] of list.entries()){
          const a=rect(el),name=el.id||el.textContent

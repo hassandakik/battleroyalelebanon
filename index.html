@@ -27,7 +27,7 @@
 <section id="lobby" hidden>
 <div class="tag">BEIRUT / ROOFTOPS</div>
 <h2 id="headline">Last squad standing</h2>
-<p id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click to shoot manually. Space opens the chute early. Stay inside the blue ring.</p>
+<p id="rules">WASD or left stick to move. Aim with the mouse or use auto-aim. Hold J or Fire for auto-aim. Click or touch the roof to aim and fire. Press R or tap Reload. Space opens the chute early. Stay inside the blue ring.</p>
 <label>Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
 <label>Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label>Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p id="coachStatus"></p>
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
@@ -112,7 +112,7 @@
 <div id="roundStatus"></div><div id="feed"></div><div id="caption" dir="rtl" lang="ar-LB"></div>
 <button id="roundPause">Pause</button><button id="micLive" hidden>Mic on · Stop</button><button id="signal" hidden>Ping</button>
 <canvas id="zoneMap" width="280" height="328" aria-label="Arena map. White arrow is you, mint diamonds are allies, orange dots are rivals. The red area is outside the ring."></canvas>
-<div id="movePad"><i></i></div><button id="shoot">Fire</button>
+<div id="movePad"><i></i></div><button id="arenaReload" hidden>Reload</button><button id="shoot">Fire</button>
 <div id="ammo"></div>
 </div>
 <div id="hud" hidden>

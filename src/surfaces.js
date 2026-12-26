@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {texture,vertexColor,uniform,uv,vec3} from 'three/tsl'
+import {texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -70,6 +70,21 @@ export function guideLight(n=128){
   tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
   return tex
 }
+// Integrate a narrow strip over the projected pixel width. Subpixel
+// expansion joints and lane paint should fade, not blink as the camera pans.
+function deckColor(grain){
+  const metres=uv(1).sub(.5).mul(vec2(36,44))
+  const width=fwidth(metres).max(.0001)
+  const strip=(offset,pixel,half)=>{
+    const r=pixel.mul(.5)
+    return offset.add(r).min(half).sub(offset.sub(r).max(-half)).div(pixel).clamp()
+  }
+  const cell=metres.div(4).add(.5).fract().sub(.5).mul(4)
+  const seams=strip(cell.x,width.x,.012).max(strip(cell.y,width.y,.012))
+  const slab=vertexColor().rgb.mul(grain).mul(seams.mul(.72).oneMinus())
+  const lane=strip(metres.x.abs().sub(2.4),width.x,.04).mul(strip(metres.y,width.y,19.5))
+  return mix(slab,vec3(1,.70,.27).mul(grain.mul(.38).add(.62)),lane)
+}
 export function finishRoof(geometry,solids){
   const {packed,bump}=aggregate()
   const ao=exposure(solids)
@@ -81,7 +96,7 @@ export function finishRoof(geometry,solids){
   const wet=uniform(0)
   const grain=texture(packed)
   const puddles=grain.r.smoothstep(.35,.74).oneMinus().mul(wet)
-  mat.colorNode=vertexColor().rgb.mul(grain.r).mul(puddles.mul(.48).oneMinus())
+  mat.colorNode=deckColor(grain.r).mul(puddles.mul(.48).oneMinus())
   mat.roughnessNode=grain.g.mul(puddles.mul(.85).oneMinus()).mul(wet.mul(.4).oneMinus()).max(.08)
   const guides=guideLight(),night=uniform(0)
   const spill=texture(guides,uv(1)).r.mul(night).mul(grain.r).mul(wet.mul(.4).add(1))

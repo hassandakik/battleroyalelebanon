@@ -7,8 +7,8 @@ import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
 import {compressHeight} from '../src/compress.js'
 
-export async function inspect(gpu,area=-1){
- const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
+export async function inspect(gpu,area=-1,antialias=true){
+ const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias})
  renderer.shadowMap.enabled=true
  await renderer.init()
  renderer.setSize(480,300)

@@ -8,7 +8,11 @@ const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',Key
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 export function actions(level,sim,input,camera,active,touch){
- let held=false,tap=false,brake=false,notice=0
+ let tap=false,notice=0,touchId=null
+ const fire=new Set(),brakes=new Set()
+ function release(){
+   fire.clear();brakes.clear();touchId=null;tap=false
+ }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
  const stream=level.streaming?streamer(level,sim):null
@@ -19,7 +23,7 @@ export function actions(level,sim,input,camera,active,touch){
  const act=key=>{
    if(!enabled())return
    if(key==='ride'&&cars){
-     $('pack').hidden=true
+     release();$('pack').hidden=true
      if(driving())cars.exit()
      else {cars.enter();if(driving())input.face(driving().yaw)}
      return
@@ -31,7 +35,7 @@ export function actions(level,sim,input,camera,active,touch){
      view.value=view.value==='First person'?'Third person':'First person'
      view.dispatchEvent(new Event('change'))
    }
-   if(key==='pack'){held=tap=false;$('pack').hidden=!$('pack').hidden}
+   if(key==='pack'){release();$('pack').hidden=!$('pack').hidden}
    if(key==='take')combat.pickup()
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
    if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
@@ -49,27 +53,35 @@ export function actions(level,sim,input,camera,active,touch){
  addEventListener('keydown',e=>{
    if(!enabled()||e.repeat)return
    if(keys[e.code])act(keys[e.code])
-   if(e.code==='KeyJ'){tap=true;held=true}
-   if(e.code==='Space'&&driving())brake=true
+   if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){tap=true;fire.add('key')}
+   if(e.code==='Space'&&driving())brakes.add('key')
    if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')held=false;if(e.code==='Space')brake=false})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Space')brakes.delete('key')})
  const canvas=$('view').querySelector('canvas')
  canvas.addEventListener('pointerdown',e=>{
    if(!enabled()||e.pointerType!=='mouse')return
-   if(e.button===0&&document.pointerLockElement===canvas){held=true;tap=true}
+   if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
    if(e.button===2)act('aim')
  })
- addEventListener('pointerup',e=>{if(e.pointerType==='mouse')held=false})
+ function endPointer(e){
+   if(e.pointerType==='mouse')fire.delete('mouse')
+   if(e.pointerId!==touchId)return
+   touchId=null;fire.delete('trigger');brakes.delete('trigger')
+   if(e.type==='pointercancel'&&!fire.size)tap=false
+ }
+ addEventListener('pointerup',endPointer)
+ addEventListener('pointercancel',endPointer)
  canvas.oncontextmenu=e=>e.preventDefault()
  $('trigger').onpointerdown=e=>{
-   e.preventDefault()
+   if(!enabled()||touchId!=null||!$('pack').hidden)return
+   e.preventDefault();touchId=e.pointerId
    $('trigger').setPointerCapture(e.pointerId)
-   if(driving())brake=true
-   else {held=true;tap=true}
+   if(driving())brakes.add('trigger')
+   else {fire.add('trigger');tap=true}
  }
- $('trigger').onlostpointercapture=()=>{held=brake=false}
- function clear(){held=tap=brake=false;$('pack').hidden=true}
+ $('trigger').onlostpointercapture=endPointer
+ function clear(){release();$('pack').hidden=true}
  function reset(){
    clear();combat.reset();cars?.reset();notice=0
    $('message').textContent=''
@@ -82,12 +94,12 @@ export function actions(level,sim,input,camera,active,touch){
      if(combat.state.eliminated)return
      if(v){
        const {a,b}=input.axes()
-       cars.tick(-Math.max(-1,Math.min(1,b)),Math.max(-1,Math.min(1,a)),brake,combat.state)
+       cars.tick(-Math.max(-1,Math.min(1,b)),Math.max(-1,Math.min(1,a)),brakes.size>0,combat.state)
        input.follow(v.yaw)
      }else input.update(sim)
      stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
-     combat.tick(camera,(tap?lastStep:held)&&$('pack').hidden,!!v)
+     combat.tick(camera,(tap?lastStep:fire.size>0)&&$('pack').hidden,!!v)
      if(lastStep)tap=false
      if(notice&&!--notice)write($('message'),'')
    },

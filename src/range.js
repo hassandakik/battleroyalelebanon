@@ -26,6 +26,13 @@ export function range(scene,sim,district,notify){
     root.position.set(...xyz);root.add(body,halo,eye);scene.add(root)
     targets.push({root,halo,hp:100,sphere:new T.Sphere(root.position,.73),timer:0})
   }
+  // One short-lived batch for all incoming shots. Freeze the impact
+  // point on the firing tick so a moving player cannot pull it past cover.
+  const paths=new T.BufferGeometry()
+  const points=new T.BufferAttribute(new Float32Array(targets.length*6),3).setUsage(T.DynamicDrawUsage)
+  paths.setAttribute('position',points)
+  const incoming=new T.LineSegments(paths,new T.LineBasicMaterial({color:0xff4932}))
+  incoming.name='Drone return fire';incoming.frustumCulled=false;scene.add(incoming)
   const crateTemplate=supply()
   const traceGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()])
   const beam=new T.Line(traceGeo,new T.LineBasicMaterial({color:0xffbe69}))
@@ -40,10 +47,10 @@ export function range(scene,sim,district,notify){
   function reset(){
     for(const c of crates)scene.remove(c.object)
     crates.length=0;state=loadout();flash=hit=score=0
-    for(const t of targets){t.hp=100;t.timer=0;t.root.visible=true}
+    for(const t of targets){t.hp=100;t.timer=0;t.trace=0;t.root.visible=true}
     add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
     add(-3,0,4.5,{ammo:96,med:2,plate:2})
-    beam.visible=false
+    beam.visible=incoming.visible=false
   }
   reset()
   function nearby(){
@@ -96,17 +103,32 @@ export function range(scene,sim,district,notify){
     if(state.eliminated)return
     if(firing&&!driving&&!sim.vaulting())shot(camera)
     for(const t of targets){
+      if(t.trace)t.trace--
       if(!t.timer||--t.timer)continue
       if(!t.hp){t.root.visible=true;t.hp=100;continue}
       const aim=new T.Vector3().copy(sim.position()).sub(t.root.position),dist=aim.length()
-      if(!driving&&dist<32&&sim.ray(t.root.position,aim.normalize(),dist)>=dist){
-        state.hurt(16);notify('Return fire · −16')
+      if(!driving&&dist<32){
+        const stop=sim.ray(t.root.position,aim.normalize(),dist)
+        t.end=aim.multiplyScalar(Math.min(dist,stop)).add(t.root.position)
+        t.trace=8
+        if(stop>=dist){
+          const hp=state.hp
+          state.hurt(16);notify('Return fire · −'+(hp-state.hp)+' HP')
+        }
       }
       t.timer=100
     }
   }
   function render(camera,third,enabled){
     beam.visible=flash>0&&enabled
+    let n=0
+    if(enabled)for(const t of targets)if(t.trace){
+      const a=t.root.position,b=t.end
+      points.setXYZ(n++,a.x,a.y,a.z)
+      points.setXYZ(n++,b.x,b.y,b.z)
+    }
+    paths.setDrawRange(0,n);incoming.visible=n>0
+    if(n)points.needsUpdate=true
     for(const t of targets){
       t.root.visible=enabled&&t.hp>0
       t.root.quaternion.copy(camera.quaternion)
