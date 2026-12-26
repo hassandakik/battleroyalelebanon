@@ -16,6 +16,13 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024,1024)
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
+  // Match the shadow camera's orthographic basis. Quantizing world axes
+  // instead moves the projection by fractional texels as the player walks.
+  const right=new T.Vector3(),up=new T.Vector3()
+  function snap(axis,step){
+    const u=sun.target.position.dot(axis)
+    sun.target.position.addScaledVector(axis,Math.round(u/step)*step-u)
+  }
   const distant=scene.getObjectByName('Far balconies')
   const warm=new T.Color(0xffe9d6),white=new T.Color(0xfffaf3)
   const moon=new T.Color(0x8db6ff),moonDirection=new T.Vector3(.21,.4,-1).normalize()
@@ -37,7 +44,12 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     sun.intensity=(day*(2.9+noon)+.78*(1-day))* (1-.7*wet-.84*mist)
     sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
     if(roof.district){
-      sun.target.position.copy(camera.position).round()
+      const {camera:view,mapSize}=sun.shadow
+      right.crossVectors(view.up,sun.position).normalize()
+      up.crossVectors(sun.position,right).normalize()
+      sun.target.position.copy(camera.position)
+      snap(right,(view.right-view.left)/mapSize.x)
+      snap(up,(view.top-view.bottom)/mapSize.y)
       sun.position.add(sun.target.position)
     }
     sun.shadow.autoUpdate=shadows&&tier!=="Low"

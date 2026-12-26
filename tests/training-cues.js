@@ -10,6 +10,11 @@ try{
  await page.addInitScript(()=>{
    localStorage.setItem('brl.preferences.1',JSON.stringify({mode:'Touch',quality:'Low',viewMode:'First person',fieldVolume:'25'}))
    window.samples=[]
+   window.bearings=[]
+   new MutationObserver(()=>{
+     const marker=document.querySelector('.bearing:not([hidden])')
+     if(marker)window.bearings.push([marker.classList.contains('impact'),marker.style.transform])
+   }).observe(document,{subtree:true,attributes:true,attributeFilter:['hidden','class']})
    const start=AudioBufferSourceNode.prototype.start
    AudioBufferSourceNode.prototype.start=function(...args){
      window.samples.push(Math.round(this.buffer.duration*1000))
@@ -26,6 +31,10 @@ try{
  await page.screenshot({path:'/tmp/charging.png'})
  await text('health','HP 84')
  await page.screenshot({path:'/tmp/return.png'})
+ const marks=await page.evaluate(()=>window.bearings)
+ for(const impact of [false,true]){
+   assert.ok(marks.some(([hit,turn])=>hit===impact&&Math.abs(parseFloat(turn.split('rotate(')[1]))<.04))
+ }
  const sounds=await page.evaluate(()=>window.samples)
  assert.equal(sounds.filter(n=>n===380).length,1)
  assert.ok(sounds.includes(240))

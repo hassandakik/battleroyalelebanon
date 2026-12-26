@@ -43,6 +43,7 @@ export async function inspect(gpu,area=-1,antialias=true){
    renderer.render(scene,camera)
    return result
  }
+ const sun=scene.children.find(o=>o.isDirectionalLight)
  const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
@@ -54,9 +55,38 @@ export async function inspect(gpu,area=-1,antialias=true){
    }
    const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow)
    const {textures,geometries}=renderer.info.memory
-   return {rain,mist,hour,textures,geometries}
+   const probe=new T.Vector3(0,1,4).applyMatrix4(sun.shadow.matrix)
+   return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
  window.enableBC=()=>{if(bc){compressHeight(roof);roof.mat.needsUpdate=true}}
  return {gpu:!!renderer.backend.isWebGPUBackend,bc}
+}
+
+// Isolate the draw cost of three active sentries, excluding weapon, supplies and scenery.
+export async function sentries(gpu){
+ const {range}=await import('../src/range.js')
+ const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
+ await renderer.init()
+ renderer.setSize(480,300)
+ document.body.style.margin=0
+ document.body.append(renderer.domElement)
+ const camera=new T.PerspectiveCamera(60,1.6,.05,100)
+ const scene=new T.Scene(),key=new T.DirectionalLight(0xffe1bf,3)
+ scene.background=new T.Color(0x506376)
+ key.position.set(4,7,3)
+ scene.add(key,new T.HemisphereLight(0xfff6ed,0x8698de,1.6))
+ const combat=range(scene,{position:()=>({x:0,y:.885,z:8}),ray:()=>Infinity},false,()=>{})
+ combat.state.eliminated=true
+ window.inspectFrame=({eye,target,timer=0,down=false})=>{
+   camera.position.fromArray(eye);camera.lookAt(...target)
+   combat.targets[0].timer=timer
+   for(const t of combat.targets)t.hp=down?0:100
+   combat.render(camera,null,true)
+   for(const c of combat.crates)c.object.visible=false
+   renderer.render(scene,camera)
+   const {drawCalls,triangles}=renderer.info.render
+   return {drawCalls,triangles,...renderer.info.memory}
+ }
+ return {gpu:!!renderer.backend.isWebGPUBackend}
 }

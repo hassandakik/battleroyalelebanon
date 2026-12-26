@@ -61,6 +61,11 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #rounds{font-size:16px;color:#ffcc97}
 #message{top:22%;color:#fff1c6}
 #message:empty{display:none}
+/* Screen-relative threats sit outside the reticle and never intercept input. */
+.bearing{position:absolute;left:50%;top:50%;width:clamp(62px,19vmin,136px);aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+.bearing:before,.bearing.impact:after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:19px;height:9px;background:#ffe190;clip-path:polygon(0 100%,50% 0,100% 100%,50% 57%)}
+.bearing.impact:before{width:40px;height:8px;background:#ff4c32;clip-path:polygon(0 48%,50% 0,100% 48%,79% 100%,50% 77%,21% 100%)}
+.bearing.impact:after{top:8px;width:12px;height:6px;background:white;transform:translateX(-50%) rotate(180deg)}
 #reticle.hit{color:#ff762a;transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}
 #hud #trigger{bottom:calc(10% + 90px);right:max(6%,env(safe-area-inset-right));background:#ca4e1be0;color:white;width:74px;height:74px;padding:0;text-align:center;border-radius:50%;border:2px solid #ffe2c3}
 #hud #quickRide{top:34%;right:4%;background:#e67027}

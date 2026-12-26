@@ -17,7 +17,8 @@ try{
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const area=process.argv.includes('--stream')?-2:Number(process.env.AREA??-1)
- const backend=await page.evaluate(async opts=>(await import('/tests/studio.js')).inspect(...opts),[gpu,area,!process.argv.includes('--deck')])
+ const drones=process.argv.includes('--drones')
+ const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
    const state=await page.evaluate(o=>window.inspectFrame(o),options)
@@ -25,7 +26,23 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(area===-2){
+ if(drones){
+   const wide={eye:[0,1.56,8],target:[0,1.66,-5]}
+   const front={eye:[.3,1.66,-2.9],target:[.3,1.66,-5]}
+   const {state}=await capture('squad',wide)
+   const empty=await page.evaluate(opts=>window.inspectFrame(opts),{...wide,down:true})
+   const draws=state.drawCalls-empty.drawCalls,triangles=state.triangles-empty.triangles
+   console.log('Sentries',{draws,triangles,state,empty})
+   const idle=await capture('sentry',front)
+   const alert=await capture('alert',{...front,timer:23})
+   await capture('flank',{...front,eye:[1.85,2.58,-3.7]})
+   assert.ok(!idle.shot.equals(alert.shot))
+   const restored=await capture('restored',front)
+   assert.ok(idle.shot.equals(restored.shot))
+   assert.ok(draws>0&&draws<=2)
+   assert.ok(triangles>0&&triangles<=2556)
+   assert.deepEqual(errors,[])
+ }else if(area===-2){
    const ends=[]
    for(let trip=0;trip<3;trip++){
      for(let i=0;i<=36;i++){
@@ -42,6 +59,23 @@ try{
    assert.deepEqual(ends[1],ends[2])
    assert.deepEqual(errors,[])
  }else if(area>=0){
+   if(process.argv.includes('--shadow-pan')){
+     for(const period of ['Dawn','Noon','Sunset','Night']){
+       let previous,peak=0,slip=0
+       // Cross the old world-space snap boundary with a fixed heading.
+       for(let i=0;i<=6;i++){
+         const x=.44+.02*i
+         const {state:{uv}}=await capture('pan'+period+i,{eye:[x,2,13],target:[x,3,0],period})
+         if(previous)for(const delta of [uv[0]-previous[0],uv[1]-previous[1]]){
+           peak=Math.max(peak,Math.abs(delta))
+           slip=Math.max(slip,Math.abs(delta-Math.round(delta)))
+         }
+         previous=uv
+       }
+       console.log(period,{peak,slip})
+       assert.ok(peak>.99&&peak<1.001&&slip<1e-5,'unstable district shadow projection')
+     }
+   }
    const sights=await page.evaluate(()=>window.sights)
    for(const [i,[x,y,z]] of sights.entries()){
      const k=i?2.6:1

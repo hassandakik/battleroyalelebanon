@@ -16,6 +16,13 @@ export function actions(level,sim,input,camera,active,touch){
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
+ const bearings=combat.targets.map(()=>{
+   const arrow=document.createElement('div')
+   arrow.className='bearing';arrow.hidden=true
+   arrow.setAttribute('aria-hidden','true')
+   $('playUI').append(arrow)
+   return arrow
+ })
  const stream=level.streaming?streamer(level,sim):null
  stream?.(sim.position())
  const cars=level.site?fleet(level,sim,notify):null
@@ -152,6 +159,15 @@ export function actions(level,sim,input,camera,active,touch){
      $('playUI').hidden=!show
      combat.render(camera,third,show&&!v)
      if(!show)return
+     for(let i=0;i<bearings.length;i++){
+       const arrow=bearings[i],t=combat.targets[i]
+       const visible=!v&&$('pack').hidden&&(t.warning||t.wound>0)
+       if(arrow.hidden===visible)arrow.hidden=!visible
+       if(!visible)continue
+       arrow.classList.toggle('impact',!!t.wound)
+       arrow.style.transform='translate(-50%,-50%) rotate('+t.angle+'rad)'
+       arrow.style.opacity=t.wound?Math.min(1,t.wound/18):1
+     }
      if(v)cars.camera(camera)
      $('reticle').hidden=!!v
      $('reticle').classList.toggle('hit',combat.hit>0)

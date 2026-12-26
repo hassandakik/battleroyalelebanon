@@ -45,7 +45,7 @@ export function cues(last=-1){
      if(me===q&&previous&&q.hp){
        const outside=s.mode==='Royale'&&!q.y&&Math.hypot(q.x,q.z)>s.radius
        if(q.reload&&!previous.reload)events.push({kind:'reload',pan:0,level:.72})
-       if(q.hp<previous.hp)events.push({kind:outside?'ring':'hurt',pan:0,level:.82})
+       if(q.hp<previous.hp)events.push({kind:outside?'ring':'hurt',pan:outside?0:q.hurtPan??0,level:.82})
      }
      if(q.hp&&previous?.y&&!q.y)events.push({kind:'land',...direction(me,q)})
      let distance=q.hp&&!q.y&&q.speed>.2?(previous?.distance||0)+q.speed*elapsed:0
@@ -131,19 +131,22 @@ export function effects(slider,notice){
      (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
    // Camera-relative warning as the ring starts contracting. Do not
    // repeat while a drone is already charging.
+   let hurtPan=0,newest=0
    if(camera&&combat.targets)for(const target of combat.targets){
+     if(target.wound>newest){
+       newest=target.wound
+       hurtPan=Math.sin(target.angle)
+     }
      if(vehicle||!target.hp||target.timer<=0||target.timer>30){
        charging.delete(target);continue
      }
-     if(charging.has(target))continue
+     if(!target.warning||charging.has(target))continue
      charging.add(target)
-     const p=target.root.position,c=camera.position,yaw=camera.rotation.y
-     const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)
-     if(d<32)play({kind:'charge',pan:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(2,d))),level:1/(1+d*.08)})
+     play({kind:'charge',pan:Math.sin(target.angle),level:1/(1+target.distance*.08)})
    }
    const state=combat.state
    const t=(field?.t??0)+dt*20
-   const player={id:'range',x:0,z:0,hp:state.hp,reload:state.reload,
+   const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,
      y:!grounded&&!vehicle?1:0,speed:vehicle?0:speed}
    if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0}
    field={t,shots:state.shots}
