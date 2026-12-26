@@ -2,7 +2,7 @@ import {atmosphere} from './sky.js'
 import * as T from 'three/webgpu'
 import {uniform,positionLocal,positionWorld,cameraPosition,vec3,mix,float,sin,cos,reflect,normalize,dot,pow} from 'three/tsl'
 
-export function coast(scene){
+export function coast(scene,base){
   const time=uniform(0),sun=uniform(new T.Vector3()),zenith=uniform(new T.Color()),horizon=uniform(new T.Color())
   const light=uniform(new T.Color()),storm=uniform(0),glare=uniform(1)
   const daylight=uniform(1)
@@ -85,10 +85,10 @@ export function coast(scene){
     zenith.value.set(0x040920).lerp(dusk,day).lerp(midday,noon).lerp(overcast,cover*.8)
     light.value.set(0xffce80).lerp(white,noon)
     scene.fog.color.copy(horizon.value)
-    scene.fog.density=.005+mist*.032+rain*.006
+    scene.fog.density=(base===undefined?.005:.0075)+mist*.032+rain*.006
     const low=tier==='Low'
     water.geometry=low?simple:plane;water.material=low?cheap:sea
     haze.value=scene.fog.density
-    water.position.y=-9+(low?.12*Math.sin(seconds):0)
+    water.position.y=(base===undefined?-9:-base-.65)+(low?.12*Math.sin(seconds):0)
   }
 }

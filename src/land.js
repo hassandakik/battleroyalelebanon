@@ -1,0 +1,74 @@
+import * as T from 'three/webgpu'
+const size=512
+export function tiles(ground){
+  const parts=[]
+  for(let j=-2;j<2;j++)for(let i=-2;i<2;i++){
+    const positions=[],uv=[],faces=[]
+    for(let row=0;row<=32;row++)for(let col=0;col<=32;col++){
+      const x=i*128+col*4,z=j*128+row*4
+      positions.push(x,ground(x,z),z)
+      uv.push(.5+x/size,.5-z/size)
+      const k=col+row*33
+      if(row&&col)faces.push(k-34,k-1,k-33,k-1,k,k-33)
+    }
+    parts.push({vertices:new Float32Array(positions),uv:new Float32Array(uv),indices:new Uint32Array(faces)})
+  }
+  return parts
+}
+export function mapCanvas(site,n=1536,atlas=false){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=n
+  const g=canvas.getContext('2d')
+  g.scale(n/size,n/size);g.translate(256,256)
+  const {place,origin,ground,segments}=site
+  g.fillStyle=atlas?'#233d42':({ridge:'#86865a',valley:'#af975d',port:'#938e83'}[place.style]||'#b0a28c')
+  g.fillRect(-256,-256,size,size)
+  if(atlas){
+    for(let x=-256;x<256;x+=4)for(let z=-256;z<256;z+=4){
+      const h=ground(x,z),s=ground(x+6,z+6)-h
+      g.fillStyle='hsl(179 22% '+Math.min(55,Math.max(10,24+h*.13+s*3))+'%)'
+      g.fillRect(x,z,4.25,4.25)
+    }
+  }else{
+    let seed=73
+    const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
+    for(let i=0;i<50000;i++){
+      g.fillStyle=i%2?'#fff4d51a':'#32150512'
+      g.fillRect(rand()*512-256,rand()*512-256,rand()*2,.6)
+    }
+    g.fillStyle='#ccbca8';g.fillRect(-8,-11,16,24)
+    g.fillStyle='#a79d8c'
+    for(let i=-8;i<9;i++)g.fillRect(i,3,.075,10)
+  }
+  g.translate(-origin.x,-origin.z)
+  g.lineCap='round'
+  for(let pass=0;pass<3;pass++)for(const {a,b,width,type,grade} of segments){
+    if(grade<0&&!atlas||pass===2&&type>4)continue
+    g.lineWidth=[width+2,width,.21][pass]
+    g.strokeStyle=atlas?(type<3?'#f9b76b':'#cdddda'):['#d5c6af',type===8?'#a69780':'#323639','#ffdd97'][pass]
+    g.setLineDash(grade<0?[2,4]:pass===2?[3,4]:[])
+    g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+  }
+  if(atlas){
+    g.translate(origin.x,origin.z);g.setLineDash([])
+    g.fillStyle='#ff662e';g.beginPath();g.arc(0,8,10,0,Math.PI*2);g.fill()
+    g.fillStyle='white';g.beginPath();g.arc(0,8,4,0,7);g.fill()
+    for(const m of site.landmarks)g.fillRect(m.x-origin.x-6,m.z-origin.z-6,12,12)
+  }
+  return canvas
+}
+export function land(scene,site,geometry){
+  const map=new T.CanvasTexture(mapCanvas(site))
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  const mat=new T.MeshStandardMaterial({map,roughness:.96})
+  for(const {vertices,indices,uv} of geometry){
+    const mesh=new T.BufferGeometry()
+    mesh.setAttribute('position',new T.BufferAttribute(vertices,3))
+    mesh.setAttribute('uv',new T.BufferAttribute(uv,2))
+    mesh.setIndex(new T.BufferAttribute(indices,1));mesh.computeVertexNormals()
+    const tile=new T.Mesh(mesh,mat)
+    tile.receiveShadow=true;scene.add(tile)
+  }
+  return mat
+}

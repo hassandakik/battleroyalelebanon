@@ -1,3 +1,5 @@
+import {district} from './district.js'
+import {area,atlas,navigation,label} from './atlas.js'
 import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
 import {budget,samples} from './performance.js'
@@ -14,6 +16,8 @@ import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
+let navigate
+atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
 preferences(configure)
 function showSettings(visible){
@@ -78,12 +82,14 @@ function render(dt=0,speed=0){
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else input.orient(camera)
     const support=sim.support()
+    navigate?.(p,camera.rotation.y)
     avatar.rig.position.set(p.x,support?.height??p.y-.885,p.z)
     avatar.rig.rotation.y=camera.rotation.y
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance())
     avatar.rig.visible=(!!test||$('viewMode').value==='Third person')&&follow(camera)
   }else{
-    camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')
+    if(area>=0){camera.position.set(9,5.4,16);camera.lookAt(-3,3,0)}
+    else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
   light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On')
   renderer.render(scene,camera)
@@ -154,7 +160,7 @@ function menu(pause=true,complete=false){
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
-  $('device').hidden=pause
+  $('device').hidden=pause||area>=0;$('explore').hidden=pause;$('course').hidden=pause||area<0
   cancelAnimationFrame(loop)
   playing=false;paused=pause
   if(document.pointerLockElement)document.exitPointerLock()
@@ -176,7 +182,7 @@ function menu(pause=true,complete=false){
     $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
   }
   $('start').focus()
-  $('start').textContent=pause?'Resume':'Enter training  →'
+  $('start').textContent=pause?'Resume':label
   try{render()}catch(error){fail(error)}
 }
 function fail(error){
@@ -184,7 +190,7 @@ function fail(error){
   failed=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
-  $('checks').hidden=$('device').hidden=true
+  $('checks').hidden=$('device').hidden=$('atlas').hidden=$('explore').hidden=true
   $('open').hidden=$('export').hidden=$('summary').hidden=true
   playing=false;cancelAnimationFrame(loop)
   $('panel').hidden=false;$('hud').hidden=true
@@ -197,23 +203,24 @@ async function boot(){
   loader='course'
   await ready
   $('start').textContent='Building skyline…'
-  const level=city();scene=level.scene
+  const level=area<0?city():district(area);scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids);light=environment(scene,level.roof)
-  sim=simulation(level.solids,level.bounds)
+  sim=simulation(level.solids,level.bounds,level)
+  if(level.site)navigate=navigation(level.site,sim,()=>playing)
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
   renderer.shadowMap.enabled=true
   await renderer.init()
   backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
-  if(backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
+  if(area<0&&backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
   renderer.onDeviceLost=e=>{
     console.warn(e.message)
     if(backend==="WebGPU"&&location.hash!=="#webgl"){location.hash="webgl";location.reload()}
     else fail(e)
   }
   fit=display(renderer,camera)
-  compression=level.roof.bump.isCompressedTexture?'BC4':'R8'
+  compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>playing,()=>+$('speed').value)
   started=true;configure()
@@ -221,8 +228,8 @@ async function boot(){
   observeDisplay(()=>{if(playing)menu()},()=>{
     if(!failed)resize()
   })
-  $('device').disabled=false
-  $('start').disabled=false;$('start').textContent='Enter training  →'
+  $('device').disabled=false;$('explore').disabled=false
+  $('start').disabled=false;$('start').textContent=label
   $('start').onclick=enter
   $('reset').onclick=()=>{input.clear(true);sim.reset();previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)

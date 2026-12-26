@@ -1,0 +1,110 @@
+import * as T from 'three/webgpu'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+
+export function scenery(scene){
+ const chunks=new Map(),solids=[],doors=[]
+ function add(g,x,y,z,color){
+   const c=new T.Color(color),n=g.attributes.position.count,colors=new Float32Array(n*3)
+   for(let i=0;i<n;i++)c.toArray(colors,i*3)
+   g.setAttribute('color',new T.BufferAttribute(colors,3))
+   const cell=Math.floor((x+24)/48)+','+Math.floor((z+24)/48)
+   if(!chunks.has(cell))chunks.set(cell,[])
+   chunks.get(cell).push(g.translate(x,y,z))
+ }
+ function box(x,y,z,w,h,d,color,solid=false){
+   add(new T.BoxGeometry(w,h,d),x,y,z,color)
+   if(solid)solids.push([x,y,z,w,h,d])
+ }
+ function cone(x,y,z,r,top,h,color){
+   add(new T.CylinderGeometry(top,r,h,10),x,y,z,color)
+ }
+ function sign(label,x,y,z,w,h,color,angle=0){
+   const cv=document.createElement('canvas')
+   cv.width=512;cv.height=128
+   const g=cv.getContext('2d')
+   g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,512,128)
+   g.strokeStyle='#ffe4ad';g.lineWidth=4;g.strokeRect(7,7,498,114)
+   g.direction='rtl';g.textAlign='center';g.textBaseline='middle'
+   g.fillStyle='#fff3dc';g.font='bold 70px Arial, sans-serif'
+   g.fillText(label,256,60,455)
+   const map=new T.CanvasTexture(cv)
+   map.colorSpace=T.SRGBColorSpace
+   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}))
+   mesh.position.set(x,y,z);mesh.rotation.y=angle
+   scene.add(mesh)
+ }
+ function finish(){
+   for(const door of doors){
+     const [x,y,z,w,h,d]=door.shape
+     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x85462d}))
+     mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh)
+     door.mesh=mesh
+   }
+   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
+   for(const parts of chunks.values()){
+     const mesh=new T.Mesh(mergeGeometries(parts),mat)
+     mesh.castShadow=mesh.receiveShadow=true
+     scene.add(mesh)
+     for(const part of parts)part.dispose()
+   }
+ }
+ return {box,cone,sign,finish,add,solids,doors}
+}
+
+export function monument({box,cone,add,solids},m,x,y,z){
+ const sand=0xead6ab,bronze=0x3c4a42,blue=0x265697
+ if(m.r===5){
+   box(x,y+4,z,3.8,14,3.8,sand,true)
+   for(const h of [1,8,11,14])box(x,y+h,z,4.7,.42,4.7,bronze)
+   box(x,y+12.5,z,4.2,3,4.2,sand,true)
+   cone(x,y+15,z,2.9,.28,2,bronze)
+   for(const s of [-1,1])for(const t of [-1,1]){
+     box(x+1.82*s,y+5,z+1.82*t,.4,10,.4,0xffedc0)
+   }
+   for(const s of [-1,1]){
+     box(x,y+4.6,z+s*1.92,1.16,4.8,.08,bronze)
+     for(let j=0;j<9;j++)box(x,y+2.5+.5*j,z+s*2,1.2,.13,.11,sand)
+   }
+   for(const s of [-1,1]){
+     add(new T.CylinderGeometry(1.26,1.26,.2,32).rotateX(Math.PI/2),x,y+12.5,z+s*2.15,0xfff5ce)
+     for(let k=0;k<12;k++){
+       const a=k*Math.PI/6
+       box(x+Math.cos(a)*1.05,y+12.5+Math.sin(a)*1.05,z+s*2.26,.12,.12,.06,bronze)
+     }
+     box(x,y+12.91,z+s*2.28,.09,.85,.05,bronze)
+     box(x+.28,y+12.5,z+s*2.28,.65,.09,.05,bronze)
+   }
+ }else{
+   box(x,y+6,z,27,22,27,sand,true)
+   add(new T.SphereGeometry(9.6,24,14),x,y+16,z,blue)
+   cone(x,y+27,z,.24,0,4,0xffc163)
+   for(const s of [-1,1])for(const t of [-1,1]){
+     const a=x+14*s,b=z+14*t
+     cone(a,y+16,b,1.7,1,41,sand)
+     solids.push([a,y+16,b,3.1,41,3.1])
+     cone(a,y+40,b,1.45,0,8,blue)
+     for(const h of [21,28,35])cone(a,y+h,b,1.35,1.86,1.2,sand)
+     add(new T.SphereGeometry(4.1,16,8),x+9*s,y+17,z+9*t,blue)
+   }
+   for(let i=-2;i<=2;i++)for(const s of [-1,1]){
+     box(x+5*i,y+6,z+13.53*s,2.5,10,.1,bronze)
+     add(new T.CylinderGeometry(1.25,1.25,.14,16).rotateX(Math.PI/2),x+i*5,y+11,z+s*13.53,bronze)
+     box(x+5*i,y+6,z+s*13.62,.12,10,.13,sand)
+     for(const side of [-1,1])box(x+5*i+side*1.59,y+6,z+s*13.7,.31,12,.52,0xffe6af)
+     box(x+13.53*s,y+6,z+5*i,.1,10,2.5,bronze)
+   }
+ }
+}
+
+export function tree({box,cone,add},x,y,z,ridge){
+ box(x,y+1.65,z,.38,4.3,.38,0x704931,true)
+ if(ridge){
+   for(let k=0;k<4;k++)cone(x,y+2.6+1.06*k,z,2.65-.46*k,.2,1.55,k%2?0x274e3e:0x396349)
+ }else{
+   for(let k=0;k<7;k++){
+     const angle=k*Math.PI*2/7
+     const g=new T.SphereGeometry(1,8,5).scale(1.64,.24,.53).rotateZ(.24).rotateY(-angle)
+     add(g,x+Math.cos(angle)*1.09,y+3.82,z+Math.sin(angle)*1.09,k%2?0x587236:0x426437)
+   }
+ }
+}

@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "64c545bba251fe36",
+    "build": "f2439adf0dedb9bb",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "64c545bba251fe36",
+    "build": "f2439adf0dedb9bb",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -59,6 +59,46 @@
     "checks": [
       "Visual inspection passed",
       "Contact and camera tests passed"
+    ]
+  },
+  "11": {
+    "state": "verified",
+    "build": "f2439adf0dedb9bb",
+    "evidence": "evidence/districts.md",
+    "checks": [
+      "Terrain checks passed"
+    ]
+  },
+  "12": {
+    "state": "verified",
+    "build": "f2439adf0dedb9bb",
+    "evidence": "evidence/districts.md",
+    "checks": [
+      "Local road checks passed"
+    ]
+  },
+  "13": {
+    "state": "verified",
+    "build": "f2439adf0dedb9bb",
+    "evidence": "evidence/districts.md",
+    "checks": [
+      "Building checks passed"
+    ]
+  },
+  "14": {
+    "state": "verified",
+    "build": "f2439adf0dedb9bb",
+    "evidence": "evidence/districts.md",
+    "checks": [
+      "Interior checks passed"
+    ]
+  },
+  "15": {
+    "state": "verified",
+    "build": "f2439adf0dedb9bb",
+    "evidence": "evidence/districts.md",
+    "checks": [
+      "Regional review passed"
     ]
   }
 }

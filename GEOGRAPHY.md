@@ -1,0 +1,28 @@
+# Geographic inputs · 26 December 2026
+
+## Road network and landmarks
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the [Geofabrik Lebanon extract](https://download.geofabrik.de/asia/lebanon.html). The adapted OSM database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The offline district selector provides a machine-readable download. src/lebanon.json stores local samples. src/geo.js contains the two landmark centers. OSM IDs are retained. No live tile server is queried by the game.
+
+The input was lebanon-latest.osm.pbf. SHA-256 e26f213eaa3443e665c488fc1441e4eef5d9a4ce6e7127d9afffe5c00edb99d4. The latest download changes over time. The checked-in extract is sufficient to build, test and run the game.
+
+For the two Downtown anchors, extract named multipolygons from the same PBF with GDAL. Filter the Beirut core and take the WGS84 geometry centroids of الساعة (33.89668425, 35.5045628) and جامع محمد الأمين (33.8952519184452, 35.5060132270223). The silhouettes are original stylized models. District centers were selected by hand. The airport location is the public road approach, without airport interiors.
+
+Ways are arrays of OSM way ID, class, grade, then alternating east and south offsets in decimetres. Class order follows tools/districts.py. Link roads share their parent class. The grade field separates tagged bridges and tunnels from surface graph nodes. Only surface and bridge strokes appear on the playable ground. Tunnels appear dashed on the atlas. The graph represents undirected local adjacency, not turn restrictions or a driving network. Centerlines remain at source coordinates apart from decimetre rounding. Stroke widths are illustrative. Bridges have no elevated driving deck. Exterior blocks are generated around the roads, not imported building footprints.
+
+## Elevation
+
+[Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) via AWS Open Data. SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. See [Tilezen credits and data terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Download Skadi HGT gzip files under https://s3.amazonaws.com/elevation-tiles-prod/skadi/ using the first three characters for the folder. Original compressed SHA-256 values follow.
+
+| Input | SHA-256 |
+| --- | --- |
+| N33E035.hgt.gz | 0fa1708320d25ebc6b0ee7041892d40746071b983e68f774f715d70c90adac57 |
+| N33E036.hgt.gz | 76b26a3a890fa7411029b1916ba196af1a06a915fa86f9b823284ae34451dadd |
+| N34E035.hgt.gz | 7ae6a3ef6bab58db0648df3c7fa5f9e3543a62709d5754b8aed843da988cec65 |
+| N34E036.hgt.gz | 5b0fdfd8a563d772b270ad9537c3f9b59c1d90a8c9c4f607a5eb555920fa59b3 |
+
+Run `sh tools/prepare-roads.sh /path/to/inputs` in the repository with a fresh input directory. Then run `python3 tools/districts.py /path/to/inputs` with GDAL Python bindings. It replaces src/lebanon.json. Verify hashes before comparing to this snapshot.
+
+Each patch stores 19 × 19 terrain samples at 32 m spacing, north to south, west to east. Geographic conversion uses local equirectangular offsets. Negative bathymetry along the coast is clamped to sea level. The sea reference checks that conversion. The independent [Qurnat as Sawda reference](https://mapcarta.com/12881882) is 3,088 m. The sample at 34.30128, 36.11513 is 3,080 m. The summit is a control outside the playable patches.
+
+Mesh generation smooths local height spikes, interpolates to a 4 m grid and levels the spawn lot, feathering the pad over 45 m. Each scene has 16 tiles covering 512 × 512 m. Walkable bounds are 444 × 444 m around the selected lot. The districts are not a continuous national model. The location picker loads one area at a time. Only the featured building in each district has a full playable interior. Other buildings are scenery with solid exterior colliders.

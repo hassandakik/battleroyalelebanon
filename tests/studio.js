@@ -1,10 +1,11 @@
 import * as T from 'three/webgpu'
+import {district} from '../src/district.js'
 import {city} from '../src/world.js'
 import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
 import {compressHeight} from '../src/compress.js'
 
-export async function inspect(gpu){
+export async function inspect(gpu,area=-1){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
  renderer.shadowMap.enabled=true
  await renderer.init()
@@ -12,7 +13,11 @@ export async function inspect(gpu){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const {scene,roof,solids}=city()
+ const {scene,roof,solids,site}=area<0?city():district(area)
+ if(site)window.sights=site.landmarks.map(m=>{
+   const x=m.x-site.origin.x,z=m.z-site.origin.z
+   return [x,site.ground(x,z),z]
+ })
  const light=environment(scene,roof)
  const avatar=actor(solids)
  scene.add(avatar.rig)

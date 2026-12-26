@@ -28,7 +28,7 @@ try{
  await page.waitForSelector('#hud')
  await page.keyboard.down('w')
  await page.keyboard.press('Space')
- await page.waitForFunction(()=>document.querySelector('output').textContent.includes('FPS'))
+ await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('FPS'))
  await page.keyboard.up('w')
  if(!gpu){
    await page.waitForSelector('#stick')

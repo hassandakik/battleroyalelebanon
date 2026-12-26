@@ -1,6 +1,6 @@
 # Battle Royale Lebanon
 
-An original browser game in development. The first playable slice is a solo rooftop movement course, with an illustrative skyline. The actual geographic map, combat and multiplayer are future milestones.
+An original browser game in development. Play solo rooftop training or choose from 17 separate Lebanese districts. Continuous streaming, combat and multiplayer are future milestones.
 
 ## Run locally
 
@@ -43,3 +43,11 @@ The display module handles viewport and page lifecycle events. The device-test m
 - Run `npm run matrix` with GPU=0 and GPU=1 for a loopback lighting, texture, character and weather sweep. Use `npm run matrix -- --shore` for perimeter and weather views and `npm run matrix -- --motion` for an operator pose sequence. Inspect the captures in /tmp/BRL-gl or /tmp/BRL-gpu.
 
 Use `npm run matrix -- --operator` for close-ups of all three outfits and a moving inspection route. See [operator verification](evidence/operator.md) for thresholds, limitations and the separate physics-driven tests.
+
+## Exploring Lebanon
+
+Open **Lebanon districts**, choose a location, press **Load district** and enter with the orange button. The selection reloads the bundled page to release the previous world. The circle on the HUD is north-up. White marks locate the two Downtown landmarks. The arrow shows the player. The buildings are fictional. Coordinates and roads are for play only.
+
+Walk toward the brown shop door, press **E** or tap **Open**. Turn right inside. The first stairs climb north to the apartment landing. The second flight goes south toward the roof. Press Escape or Pause, then Return to menu to travel elsewhere. Rooftop training retains the device benchmark. The database download in the district selector works without a connection.
+
+Read [geographic sources and scope](GEOGRAPHY.md) and [district verification](evidence/districts.md). Run `npm run travel` and `GPU=1 npm run travel` after building the standalone file. Set AREA=0 or AREA=14 with `npm run matrix` to inspect Downtown and Bsharri respectively.

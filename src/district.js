@@ -1,0 +1,95 @@
+import * as T from 'three/webgpu'
+import {plan,places} from './geo.js'
+import {land,tiles} from './land.js'
+import {building} from './building.js'
+import {monument,scenery,tree} from './scenery.js'
+
+const palettes={
+ stone:[0xe1bb89,0x237169],urban:[0xe0ccae,0xa44737],
+ coast:[0xffe6c6,0x286995],ridge:[0xbba287,0x873e2c],
+ valley:[0xdcb47d,0x7a4934],port:[0xb2bab1,0x315978]
+}
+export function district(index){
+ const scene=new T.Scene(),site=plan(places[index])
+ const {origin,place,clear,ground,landmarks}=site
+ const tileset=tiles(ground),mat=land(scene,site,tileset)
+ const kit=scenery(scene),{solids,doors,box,sign}=kit
+ const palette=palettes[place.style],ridge=['ridge','valley'].includes(place.style)
+ building(kit,palette)
+ for(const m of landmarks){
+   const x=m.x-origin.x,z=m.z-origin.z
+   monument(kit,m,x,ground(x,z),z)
+ }
+ let seed=963+index
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const lots=[]
+ for(let i=-11;i<=11;i++)for(let j=-11;j<=11;j++){
+   const x=i*21+Math.floor(5*rnd()),z=j*21+Math.floor(5*rnd())
+   if(Math.hypot(x,z)<23)continue
+   const y=ground(x,z)
+   if(y+site.base<.5||!clear(x+origin.x,z+origin.z,10))continue
+   if(rnd()<(ridge?.51:.15)){
+     tree(kit,x,y,z,ridge);continue
+   }
+   lots.push([x,z])
+   const [stone,accent]=palette,glass=0x374959
+   const floors=2+Math.floor(rnd()*(ridge?2:place.style==='urban'?7:5))
+   const h=floors*3.25
+   const width=10+Math.floor(rnd()*4),deep=10
+   const color=rnd()<.55?stone:0xd1a48a
+   box(x,y+h/2-4,z,width,h+8,deep,color,true)
+   box(x,y+h,z,width+.46,.37,deep+.48,accent)
+   if(ridge){
+     const roof=new T.ConeGeometry(1,2.6,4).rotateY(Math.PI/4).scale(width*.78,1,7.7)
+     kit.add(roof,x,y+h+1.4,z,0x984534)
+   }else{
+     box(x+2,y+h+.93,z,3,1.86,3,stone)
+     kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,glass)
+   }
+   const side=z<0?1:-1
+   for(let f=0;f<floors;f++){
+     const cy=y+1.55+f*3.25,cz=z+side*5
+     if(Math.hypot(x,z)>120){
+       box(x,cy,cz,width*.8,1.45,.09,glass);continue
+     }
+     for(let k=-1;k<=1;k++){
+       box(x+k*3.2,cy,cz,2.01,1.96,.16,glass)
+       box(x+k*3.2,cy,cz+.09*side,.12,1.96,.15,stone)
+     }
+     box(x,cy-1.43,cz+side*.59,width,.23,1.45,stone)
+     if(f>0)box(x,cy-.94,cz+side*1.28,width,.78,.1,accent)
+     for(const s of [-1,1])box(x+s*width/2,cy,z,.1,1.5,7,glass)
+   }
+ }
+ // Place street furniture outside carriageways, including at curves.
+ const furniture=[]
+ for(const {a,b,width,type,grade} of site.segments){
+   const length=Math.hypot(a.x-b.x,a.z-b.z)
+   if(grade||length<9||type===8)continue
+   const margin=(width/2+1.72)/length
+   const x=(a.x+b.x)/2-origin.x+(b.z-a.z)*margin
+   const z=(a.z+b.z)/2-origin.z-(b.x-a.x)*margin
+   if(Math.hypot(x,z)<16||Math.hypot(x,z)>178||!clear(x+origin.x,z+origin.z,.55))continue
+   if(furniture.some(([u,v])=>Math.hypot(x-u,z-v)<14)||lots.some(([u,v])=>Math.hypot(x-u,z-v)<9))continue
+   furniture.push([x,z])
+   const y=ground(x,z)
+   if(furniture.length%3!==0)tree(kit,x,y,z,ridge)
+   else{
+     box(x,y+2,z,.17,4.8,.17,0x21353f,true)
+     box(x,y+4.38,z,.76,.42,.76,0xffcb85)
+     box(x,y+4.65,z,.86,.12,.86,0x273841)
+   }
+ }
+ for(const s of [-1,1]){
+   tree(kit,s*7.6,0,5.6,ridge)
+   box(s*5.65,1.98,7,.13,3.96,.13,0x27353e,true)
+   box(s*5.65,4,7,.55,.65,.55,0xffcf83)
+   box(s*5.65,4.37,7,.71,.1,.71,0x27353e)
+   box(s*6.36,.36,10,2.5,.72,.7,0x844b34,true)
+   box(s*6.36,.92,10.29,2.5,.55,.12,0xa4714c)
+ }
+ sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
+ kit.finish()
+ return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,
+   roof:{mat,solids,wet:{value:0},district:true,base:site.base}}
+}

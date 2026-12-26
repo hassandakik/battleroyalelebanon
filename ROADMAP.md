@@ -4,11 +4,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Build 64c545bba251fe36 passed the scoped gates for 01, 03 and [10](evidence/operator.md). The unchanged sea and weather systems retain their 08 and 09 results from ab52f42a66469eb2. See [production criteria](PRODUCTION.md) and [training evidence](evidence/training.md). The remaining phases through 10 are implemented and open for qualification. Earlier prototype results below are historical.
+Build f2439adf0dedb9bb passed 44 local tests, the 144,000-step soak, clean rebuild comparison, WebGL 2 and WebGPU smoke and district travel checks. The [district evidence](evidence/districts.md) covers 11–15 for 17 separate playable patches, one furnished building per district and an offline OSM road layer. [Geographic scope](GEOGRAPHY.md) describes data inputs, grade separation, disconnected road fragments and the limits of the terrain model. This is not a continuous playable country.
 
-The latest offline build passed 40 tests, two 72,000-tick movement runs, clean rebuild comparison, both renderer smoke tests and forced WebGL loss recovery. The operator now uses distance-based shoe placement and surface normals. Use Device test for three timed weather passes and a separate endurance run. The software renderer cannot establish real hardware performance.
+Scoped verification covers 01, 03, 08, 09, 10 and 11–15. The prior [training](evidence/training.md) and [operator](evidence/operator.md) records apply to the rooftop course. Phases 02, 04, 05, 06 and 07 remain open for real devices. See [production requirements](PRODUCTION.md). Earlier prototype notes below are historical.
 
-Next priorities are physical lifecycle and touch testing, frame and allocation measurements, and grazing-angle shadow review. Collect free device evidence as described in PRODUCTION.md. Keep hosted CI for the final gate.
+Next independent work is phase 16. Define streaming budgets, persistent tile identity, origin shifts, collider swaps and seam tests before implementing a continuous route. Use real source geometry for adjoining districts and track disconnected highway ramps before vehicle routing. Keep physical tests and hosted CI for the final gates.
 
 ## Foundation
 
@@ -28,11 +28,11 @@ Next priorities are physical lifecycle and touch testing, frame and allocation m
 
 ## Lebanese world
 
-- [ ] 11 Licensed elevation, geographic coordinates and terrain tiles. Validate known heights.
-- [ ] 12 OSM roads, intersections and highways. Check attribution, alignment and connectivity.
-- [ ] 13 Procedural regional architecture with balconies and accessible rooftops.
-- [ ] 14 Enterable apartments and shops with tested stairs, doors and collision.
-- [ ] 15 Beirut landmarks, Arabic signs, street props and vegetation. Extend regional coverage.
+- [x] 11 Licensed elevation, geographic coordinates and terrain tiles. Validate known heights.
+- [x] 12 OSM roads, intersections and highways. Check attribution, alignment and connectivity.
+- [x] 13 Procedural regional architecture with balconies and accessible rooftops.
+- [x] 14 Enterable apartments and shops with tested stairs, doors and collision.
+- [x] 15 Beirut landmarks, Arabic signs, street props and vegetation. Extend regional coverage.
 - [ ] 16 Stream terrain, props and LODs. Drive across tile boundaries with stable memory and no gaps.
 
 Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, Bourj Hammoud, Jounieh, Byblos, Tripoli, Sidon, Tyre, Zahle, Baalbek, Bekaa, mountain regions and Beirut airport. Verify coverage against source data.

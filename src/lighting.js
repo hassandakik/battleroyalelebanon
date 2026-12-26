@@ -2,11 +2,12 @@ import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
 export function environment(scene,roof){
-  const sky=coast(scene),rain=rainfall(scene,roof.solids)
+  const sky=coast(scene,roof.base),rain=rainfall(scene,roof.solids)
   let advance=climate()
   const fill=new T.HemisphereLight(0xffeddf,0x9084ac,1.6)
   const sun=new T.DirectionalLight(0xffce92,2.5)
   scene.add(fill,sun)
+  if(roof.district)scene.add(sun.target)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-30,right:30,bottom:-30,top:30,near:.5,far:145})
   sun.shadow.camera.updateProjectionMatrix()
@@ -26,6 +27,10 @@ export function environment(scene,roof){
     sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
     sun.intensity=(day*(2.9+noon)+.48*(1-day))* (1-.7*wet-.84*mist)
     sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
+    if(roof.district){
+      sun.target.position.copy(camera.position).round()
+      sun.position.add(sun.target.position)
+    }
     sun.shadow.autoUpdate=shadows&&tier!=="Low"
     sun.shadow.intensity=!shadows||tier==='Low'?0:.84
     roof.mat.aoMapIntensity=occlude?1:0

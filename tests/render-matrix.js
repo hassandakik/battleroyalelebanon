@@ -16,7 +16,8 @@ try{
  page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile/i.test(m.text()))errors.push(m.text())})
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
- const backend=await page.evaluate(async gpu=>(await import('/tests/studio.js')).inspect(gpu),gpu)
+ const area=Number(process.env.AREA??-1)
+ const backend=await page.evaluate(async opts=>(await import('/tests/studio.js')).inspect(...opts),[gpu,area])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
    const state=await page.evaluate(o=>window.inspectFrame(o),options)
@@ -24,7 +25,19 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(process.argv.includes('--operator')){
+ if(area>=0){
+   const sights=await page.evaluate(()=>window.sights)
+   for(const [i,[x,y,z]] of sights.entries()){
+     const k=i?2.6:1
+     await capture('sight'+i,{eye:[x+10*k,y+12*k,z+17*k],target:[x,y+7*k,z],period:'Noon'})
+   }
+   for(const [i,[eye,target]] of [
+      [[-1,7.95,0],[0,5,-42]],[[0,1.65,.1],[-4,1,-4]],[[0,5,-7],[-4,4.3,-4]],
+      [[0,100,50],[0,0,0]],[[0,2,13],[0,3,0]]
+   ].entries())await capture('region'+area+'-'+i,{eye,target,period:'Noon'})
+   assert.deepEqual(errors,[])
+   console.log('District review',area,browser.version())
+ }else if(process.argv.includes('--operator')){
    for(const [i,outfit] of ['Cedar','Coast','Dune'].entries()){
      for(const [j,eye] of [[.34,1.56,-.51],[-.26,1.51,.66],[1.1,1.31,-1.5]].entries()){
        await capture('detail'+i+j,{eye,target:[0,[1.52,1.31,.95][j],0],outfit,period:'Noon'})
