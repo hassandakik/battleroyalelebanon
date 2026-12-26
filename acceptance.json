@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "ab52f42a66469eb2",
+    "build": "64c545bba251fe36",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "ab52f42a66469eb2",
+    "build": "64c545bba251fe36",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -53,6 +53,12 @@
     ]
   },
   "10": {
-    "state": "implemented"
+    "state": "verified",
+    "build": "64c545bba251fe36",
+    "evidence": "evidence/operator.md",
+    "checks": [
+      "Visual inspection passed",
+      "Contact and camera tests passed"
+    ]
   }
 }

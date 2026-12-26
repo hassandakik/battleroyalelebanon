@@ -24,7 +24,26 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(process.argv.includes('--motion')){
+ if(process.argv.includes('--operator')){
+   for(const [i,outfit] of ['Cedar','Coast','Dune'].entries()){
+     for(const [j,eye] of [[.34,1.56,-.51],[-.26,1.51,.66],[1.1,1.31,-1.5]].entries()){
+       await capture('detail'+i+j,{eye,target:[0,[1.52,1.31,.95][j],0],outfit,period:'Noon'})
+     }
+   }
+   const options={outfit:'Cedar',period:'Noon',frameTime:1/60}
+   for(let i=0;i<24;i++){
+     const x=i<8?0:i<16?(i-8)*.15:1.2
+     const z=i<8?6-i*.3:i<16?3.6:3.6+(i-16)*.3
+     const air=i>=3&&i<=7
+     const y=air?.65*Math.sin(Math.PI*(i-2)/6):0
+     const state={...options,air,root:[x,y,z],speed:i<8?8:4.5,side:i>=8&&i<16?1:0,forward:i<8?1:i>=16?-1:0,
+       eye:[x+1.6,1.3+y,z+1.04],target:[x,y+.93,z],outfit:['Dune','Coast','Cedar'][Math.floor(i/8)]}
+     await page.evaluate(o=>window.inspectFrame({...o,frameTime:1/60}),state)
+     await capture('route'+String(i).padStart(2,'0'),state)
+   }
+   assert.deepEqual(errors,[])
+   console.log('Operator review captured',browser.version())
+ }else if(process.argv.includes('--motion')){
    for(const [index,[speed,forward,side,air]] of [[8,1,0,false],[4.5,0,1,false],[4.5,-1,0,false],[6,1,0,true],[4.5,1,0,false],[0,1,0,false]].entries()){
      const outfit=['Cedar','Coast','Dune'][index%3]
      for(let i=0;i<6;i++){

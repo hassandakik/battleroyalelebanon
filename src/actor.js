@@ -1,9 +1,10 @@
+import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
-import {alignSupport,legTarget} from './gait.js'
+import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function actor(){
+export function actor(solids=[]){
   const groups=new Map()
   const rig=new T.Group(),bones=[],parts=[]
   function joint(name,parent,x,y,z){
@@ -13,7 +14,7 @@ export function actor(){
     return bone
   }
   function piece(b,x,y,z,w,h,d,color,box=false,lower=null){
-    const g=Array.isArray(box)?garment(box):box?new T.BoxGeometry(w,h,d):new T.SphereGeometry(.5,12,10).scale(w,h,d)
+    const g=Array.isArray(box)?garment(box):box?(Math.min(w,h,d)>.038?padded(w,h,d):new T.BoxGeometry(w,h,d)):new T.SphereGeometry(.5,12,10).scale(w,h,d)
     b.updateWorldMatrix(true,false)
     const localY=lower?g.attributes.position.clone():null
     g.translate(x,y,z).applyMatrix4(b.matrixWorld)
@@ -41,8 +42,9 @@ export function actor(){
   piece(hips,0,.06,0,.38,.065,.27,boots,true)
   piece(spine,0,0,0,0,0,0,vest,[[.47,.117,.09,0],[.425,.209,.135,0],[.36,.212,.162,-.012],[.23,.203,.159,-.009],[.11,.187,.15,0],[.038,.174,.134,0]])
   for(let i=0;i<3;i++){
-    piece(spine,.102*(i-1),.186,-.153,.094,.171,.056,khaki,true)
-    piece(spine,.102*(i-1),.232,-.185,.089,.062,.014,vest,true)
+    const front=i===1?-.181:-.166
+    piece(spine,.086*(i-1),.365,front,.068,.031,.03,boots,true)
+    piece(spine,.086*(i-1),.365,front-.016,.044,.018,.005,khaki,true)
   }
   piece(spine,0,.235,.195,.315,.35,.16,khaki,true)
   piece(spine,0,.18,.28,.27,.14,.07,vest,true)
@@ -53,12 +55,14 @@ export function actor(){
     piece(spine,s*.176,.205,.17,.062,.165,.109,fabric,true)
     piece(hips,s*.18,.008,.033,.09,.154,.14,vest,true)
     piece(head,s*.117,0,.008,.077,.125,.114,vest)
-    piece(head,s*.145,0,.008,.032,.086,.071,khaki)
+    piece(spine,s*.111,.168,.32,.032,.051,.019,boots,true)
+    piece(spine,s*.111,.168,.331,.023,.021,.006,khaki,true)
+    for(let j=0;j<6;j++)piece(spine,s*.131,.32-j*.035,.293,.017,.005,.004,fabric,true)
   }
   for(let i=0;i<3;i++)piece(spine,0,.14+.04*i,.322,.245,.012,.013,fabric,true)
   piece(neck,0,0,0,.165,.18,.16,boots)
-  piece(head,0,.032,0,.285,.046,.31,khaki)
-  piece(head,0,-.018,-.09,.234,.078,.1,0x407285)
+  piece(head,0,.024,0,.29,.034,.321,khaki)
+  visor(head,piece,boots,vest,trim)
   const limbs=tailoring({joint,piece,hips,spine,head,fabric,vest,boots,trim,khaki})
   const model=new T.SkinnedMesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:.84}))
   parts.forEach(g=>g.dispose())
@@ -69,22 +73,40 @@ export function actor(){
     Coast:[0x42638b,0x17263b,0x91ddff,0x314766],
     Dune:[0xb5966d,0x715439,0xffd77b,0x5f6351]
   }
-  let selected='Cedar'
+  // Small variations in the dyed fabric remain stable across palette swaps.
+  const pos=model.geometry.attributes.position
+  const tone=new Float32Array(pos.count).fill(1)
+  for(const id of [fabric,khaki,vest]){
+    for(const [a,b] of groups.get(id))for(let i=a;i<b;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+      const noise=Math.sin(x*63+y*21)*Math.cos(z*67-y*39)+.4*Math.sin(y*121+x*80)
+      tone[i]=noise>.55?1.29:noise<-.42?.74:1
+
+    }
+  }
+  let selected
   function outfit(name){
     if(selected===name)return
     const colors=model.geometry.attributes.color
     palettes[name].forEach((value,k)=>{
       const c=new T.Color(value)
       for(const [start,end] of groups.get(palettes.Cedar[k]))
-        for(let i=start;i<end;i++)colors.setXYZ(i,c.r,c.g,c.b)
+        for(let i=start;i<end;i++)colors.setXYZ(i,c.r*tone[i],c.g*tone[i],c.b*tone[i])
     })
     selected=name
     colors.needsUpdate=true
   }
+  outfit('Cedar')
+  let facing=1,lateral=0
   let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null){
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
+    // Ease a reversal through neutral instead of teleporting a planted foot.
+    const turn=pace<.01?1:1-Math.exp(-dt*20)
+    facing+=(forward-facing)*turn
+    lateral+=(side-lateral)*turn
+    forward=facing;side=lateral
     pace+=(Math.min(speed/6,1)-pace)*blend
     if(wasAir&&!jumping)landing=Math.min(.09,.1*air)
     wasAir=jumping
@@ -95,6 +117,7 @@ export function actor(){
     const metresPerRad=Math.max(.25,speed/19)
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
+    const floating=jumping?air*T.MathUtils.smoothstep(clearance,0,.6):0
     hips.position.y=.897-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
     spine.rotation.x=-.045-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
@@ -105,19 +128,25 @@ export function actor(){
       const phase=s*Math.sin(stride)
       leg.position.x=s*(.105+.056*Math.abs(side)*walk)
       leg.rotation.order="ZXY"
-      const target=legTarget(stride+(s<0?Math.PI:0),hipHeight,pace,forward,side,metresPerRad)
-      leg.rotation.z=target.roll*(1-air)
-      leg.rotation.x=T.MathUtils.lerp(target.hip,s===1?.95:.25,air)
-      knee.rotation.x=T.MathUtils.lerp(target.knee,-.96,air)
-      foot.rotation.x=T.MathUtils.lerp(target.ankle,-.08,air)
+      const angle=stride+(s<0?Math.PI:0)
+      let target=legTarget(angle,hipHeight,pace,forward,side,metresPerRad)
+      if(!jumping&&(!normal||normal.y>.99999)&&solids.length){
+        const {rise,dx,dz}=bootClearance(solids,rig,leg.position.x+target.x,target.z)
+        if(rise||dx||dz)target=legTarget(angle,hipHeight,pace,forward,side,metresPerRad,rise,dx,dz)
+      }
+      leg.rotation.z=target.roll*(1-floating)
+      leg.rotation.x=T.MathUtils.lerp(target.hip,s===1?.95:.25,floating)
+      knee.rotation.x=T.MathUtils.lerp(target.knee,-.96,floating)
+      foot.rotation.x=T.MathUtils.lerp(target.ankle,-.08,floating)
       arm.rotation.x=-.62*phase*walk-.16*pace+.18*air
-      arm.rotation.z=s*(.11+.38*air)
+      arm.rotation.z=s*(.15+.13*pace+.29*air)
       foot.rotation.order="XYZ"
       foot.rotation.z=-leg.rotation.z
       elbow.rotation.x=.29+.78*pace+.4*air
     }
   }
   function reset(){
+    facing=1;lateral=0
     stride=pace=air=clock=lean=landing=0
     wasAir=false
     pose(0,0,false)
@@ -133,8 +162,10 @@ export function chase(solids){
     ray.origin.copy(camera.position)
     ray.direction.set(.54,.31,3.1).applyQuaternion(camera.quaternion).normalize()
     let distance=3.16
-    for(const bounds of boxes)if(ray.intersectBox(bounds,hit))
-      distance=Math.min(distance,ray.origin.distanceTo(hit))
+    for(const bounds of boxes){
+      if(bounds.containsPoint(ray.origin))return false
+      if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))
+    }
     if(distance<1)return false
     camera.position.addScaledVector(ray.direction,distance)
     return true

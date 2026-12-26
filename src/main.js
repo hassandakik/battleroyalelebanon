@@ -80,7 +80,7 @@ function render(dt=0,speed=0){
     const support=sim.support()
     avatar.rig.position.set(p.x,support?.height??p.y-.885,p.z)
     avatar.rig.rotation.y=camera.rotation.y
-    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance())
     avatar.rig.visible=(!!test||$('viewMode').value==='Third person')&&follow(camera)
   }else{
     camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')
@@ -198,7 +198,7 @@ async function boot(){
   await ready
   $('start').textContent='Building skyline…'
   const level=city();scene=level.scene
-  avatar=actor();scene.add(avatar.rig);follow=chase(level.solids);light=environment(scene,level.roof)
+  avatar=actor(level.solids);scene.add(avatar.rig);follow=chase(level.solids);light=environment(scene,level.roof)
   sim=simulation(level.solids,level.bounds)
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value

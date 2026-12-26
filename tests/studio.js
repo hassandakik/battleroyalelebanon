@@ -12,9 +12,9 @@ export async function inspect(gpu){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const {scene,roof}=city()
+ const {scene,roof,solids}=city()
  const light=environment(scene,roof)
- const avatar=actor()
+ const avatar=actor(solids)
  scene.add(avatar.rig)
  const bc=gpu&&renderer.hasFeature('texture-compression-bc')
  const animate=(dt,period,weather,tier,ao,shadow)=>{
@@ -22,13 +22,14 @@ export async function inspect(gpu){
    renderer.render(scene,camera)
    return result
  }
- const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,frameTime=.12})=>{
+ const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
    avatar.rig.visible=!!outfit
    if(outfit){
+     avatar.rig.position.fromArray(root)
      avatar.outfit(outfit)
-     avatar.pose(frameTime,speed,air,forward,side)
+     avatar.pose(frameTime,speed,air,forward,side,null,root[1]||1)
    }
    const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow)
    const {textures,geometries}=renderer.info.memory

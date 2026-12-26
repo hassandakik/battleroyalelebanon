@@ -1,6 +1,6 @@
 // Contact travel cancels world movement. During recovery the shoe
 // lifts and advances to the next strike with eased horizontal motion.
-export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25){
+export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25,rise=0,dx=0,dz=0){
   const thigh=.41,shin=.395
   const phase=angle%(2*Math.PI)-Math.PI
   const reach=.275*pace*(1-.68*Math.abs(side))
@@ -8,14 +8,14 @@ export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25){
   const t=Math.max(0,(Math.abs(phase)-contact)/(Math.PI-contact))
   const distance=t===0?-phase*metresPerRad:-Math.sign(phase)*reach*Math.cos(t*Math.PI/2)
   const lift=.19*pace*Math.sin(t*Math.PI/2)
-  const travel=distance*forward,lateral=distance*side
-  const vertical=hipHeight-.093-lift
+  const travel=distance*forward-dz,lateral=distance*side+dx
+  const vertical=hipHeight-.093-Math.max(lift,rise)
   const height=Math.hypot(vertical,lateral)
   const roll=Math.atan2(lateral,vertical)
   const length=Math.min(thigh+shin-.00001,Math.hypot(travel,height))
   const bend=Math.acos((length*length-thigh*thigh-shin*shin)/(2*thigh*shin))
   const hip=Math.atan2(travel,height)+Math.atan2(shin*Math.sin(bend),thigh+shin*Math.cos(bend))
-  return {roll,hip,knee:-bend,ankle:bend-hip}
+  return {x:lateral,z:-travel,roll,hip,knee:-bend,ankle:bend-hip}
 }
 
 // Orient the lower body in the support plane. Keep the upper body upright
@@ -31,4 +31,24 @@ export function alignSupport(rig,hips,spine,normal){
   hips.position.applyQuaternion(q)
   spine.quaternion.premultiply(q.invert())
   q.invert()
+}
+
+// The sole extends further in front of the ankle than behind it.
+// Use a conservative rotated footprint for the course's axis-aligned steps.
+export function bootClearance(solids,rig,x,z){
+  const c=Math.cos(rig.rotation.y),s=Math.sin(rig.rotation.y)
+  const cx=rig.position.x+c*x+s*(z-.054),cz=rig.position.z-s*x+c*(z-.054)
+  const rx=Math.abs(c)*.085+Math.abs(s)*.154,rz=Math.abs(s)*.085+Math.abs(c)*.154
+  let rise=0,xShift=0,zShift=0
+  for(const [bx,by,bz,w,h,d,pitch] of solids){
+    const top=by+h/2-rig.position.y
+    if(pitch||top<=0||by-h/2>rig.position.y+.35)continue
+    const vx=cx+xShift-bx,vz=cz+zShift-bz
+    const ox=w/2+rx-Math.abs(vx),oz=d/2+rz-Math.abs(vz)
+    if(ox<=0||oz<=0)continue
+    if(top<=.26)rise=Math.max(rise,top)
+    else if(ox<oz)xShift+=Math.sign(vx)*ox
+    else zShift+=Math.sign(vz)*oz
+  }
+  return {rise,dx:c*xShift-s*zShift,dz:s*xShift+c*zShift}
 }

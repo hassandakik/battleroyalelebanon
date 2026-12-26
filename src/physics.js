@@ -33,6 +33,12 @@ export function simulation(boxes,bounds=null){
   return {
     position:()=>body.translation(),
     grounded:()=>ground,
+    clearance(){
+      if(ground)return 0
+      probe.origin=body.translation()
+      const hit=world.castRay(probe,1.5,false,undefined,undefined,capsule)
+      return hit?Math.max(0,hit.timeOfImpact-.885):1
+    },
     support(){
       if(!ground)return null
       const p=body.translation()

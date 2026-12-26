@@ -4,11 +4,11 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-Build ab52f42a66469eb2 passed the scoped gates for 01, 03, 08 and 09. See [production criteria](PRODUCTION.md) and [training evidence](evidence/training.md). The remaining phases through 10 are implemented and open for qualification. Earlier prototype results below are historical.
+Build 64c545bba251fe36 passed the scoped gates for 01, 03 and [10](evidence/operator.md). The unchanged sea and weather systems retain their 08 and 09 results from ab52f42a66469eb2. See [production criteria](PRODUCTION.md) and [training evidence](evidence/training.md). The remaining phases through 10 are implemented and open for qualification. Earlier prototype results below are historical.
 
-The latest offline build passed 34 tests, two 72,000-tick movement runs, clean rebuild comparison, both renderer smoke tests and forced WebGL loss recovery. The operator now uses distance-based shoe placement and surface normals. Use Device test for three timed weather passes and a separate endurance run. The software renderer cannot establish real hardware performance.
+The latest offline build passed 40 tests, two 72,000-tick movement runs, clean rebuild comparison, both renderer smoke tests and forced WebGL loss recovery. The operator now uses distance-based shoe placement and surface normals. Use Device test for three timed weather passes and a separate endurance run. The software renderer cannot establish real hardware performance.
 
-Next priorities are physical lifecycle and touch testing, frame and allocation measurements, grazing-angle shadow review and character art and contact review. Collect free device evidence as described in PRODUCTION.md. Keep hosted CI for the final gate.
+Next priorities are physical lifecycle and touch testing, frame and allocation measurements, and grazing-angle shadow review. Collect free device evidence as described in PRODUCTION.md. Keep hosted CI for the final gate.
 
 ## Foundation
 
@@ -24,7 +24,7 @@ Next priorities are physical lifecycle and touch testing, frame and allocation m
 - [ ] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
 - [x] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
 - [x] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
-- [ ] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
+- [x] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
 
 ## Lebanese world
 

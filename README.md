@@ -41,3 +41,5 @@ The display module handles viewport and page lifecycle events. The device-test m
 
 - Build the offline version before running `npm run lifecycle`. Repeat with GPU=1. This checks browser event handling and simultaneous touch input.
 - Run `npm run matrix` with GPU=0 and GPU=1 for a loopback lighting, texture, character and weather sweep. Use `npm run matrix -- --shore` for perimeter and weather views and `npm run matrix -- --motion` for an operator pose sequence. Inspect the captures in /tmp/BRL-gl or /tmp/BRL-gpu.
+
+Use `npm run matrix -- --operator` for close-ups of all three outfits and a moving inspection route. See [operator verification](evidence/operator.md) for thresholds, limitations and the separate physics-driven tests.
