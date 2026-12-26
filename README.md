@@ -88,6 +88,12 @@ Start with [PRODUCTION.md](PRODUCTION.md) and [ROADMAP.md](ROADMAP.md). The trai
 
 The Vite config identifies builds. The performance module handles sampling and hardware budgets. Preferences and recovery isolate browser-specific behavior. Gait supplies the leg solve. Sky, coast, climate and lighting handle scene effects. Tests include offline packaging, repeatable physics replay, forced context loss and renderer smoke tests.
 
+### Windows laptop run
+
+Extract the repository ZIP first. With Node 24, npm and Edge installed, double-click `Test-Laptop.cmd`. A fresh checkout installs locked packages, builds the game and checks the bundle. Keep Edge in front, plugged in, with sleep off during testing. Budget 54 minutes for Auto on WebGPU and WebGL 2 combined. For the three manual presets on each backend run `.\Test-Laptop.cmd matrix` from PowerShell instead (about 160 minutes). For one pair after building, use `node tools/desktop.js High webgl`. CHROME can point to a local Chrome executable.
+
+A separate browser profile opens for each pair. Keep the window size unchanged. Each folder under test-results contains local system details, warmup screenshots, timed exports, JS heap samples and a budget review when successful. No automatic upload. Inspect the files before sharing. Interrupted runs, unsupported acceleration, renderer changes and budget failures return errors. Software detection is a prescreen only. Verify the physical device and review the pictures, thermal behavior, total memory and GPU usage separately.
+
 ### Reproduce the device checks
 
 From the main menu choose **Device test**. Run Clear, rain and fog to replay the same movement and camera path at noon. Each pass has 10 seconds of warm-up and 120 seconds of measurements. Endurance uses a changing day and weather for 20 minutes after warm-up. Choose **Save performance report** after the run. Pause or leave the tab to end early. The report flags incomplete runs. Resource counts are sampled every five seconds. They do not measure physical memory or thermal throttling. Keep the device and orientation fixed and record the hardware model alongside each JSON.

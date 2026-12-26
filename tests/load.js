@@ -41,11 +41,15 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
    const seconds=(performance.now()-start)/1000
    const stopped=once(server,'exit')
    server.send("end")
-   const [{times,costs,delays}]=await once(server,'message')
+   const [{times,costs,delays,startLate,endLate}]=await once(server,'message')
    assert.deepEqual(await stopped,[0,null],'load host must close cleanly')
    intervals=times
    assert.ok(times.length>0&&times.length===costs.length&&times.length===delays.length)
    const drift=intervals.reduce((sum,t)=>sum+t-50,0)
+   // Diagnose debt carried into the sample separately. Always judge raw drift.
+   assert.ok([startLate,endLate].every(Number.isFinite))
+   console.log({startLateMs:+startLate.toFixed(2),endLateMs:+endLate.toFixed(2),
+     scheduleShiftMs:+(drift+startLate-endLate).toFixed(2)})
    if(!(Math.abs(drift)<50))failures.push({cap,drift})
    const p95=a=>+a.sort((a,b)=>a-b)[Math.floor(a.length*.95)].toFixed(2)
    intervals.sort((a,b)=>a-b)

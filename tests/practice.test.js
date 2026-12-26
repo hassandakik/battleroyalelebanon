@@ -135,3 +135,25 @@ test('100-player camera reuses rigs without discarding a shot from beyond the sc
  assert.deepEqual(count(),{rigs:2,shots:0})
  console.log('Camera pool high water',count())
 })
+
+test('camera skips offscreen ground markers and keeps nearest eligible aim in roster order',async()=>{
+ const {PerspectiveCamera,Scene}=await import('three/webgpu')
+ const {arena}=await import('../src/arena.js')
+ const scene=new Scene(),camera=new PerspectiveCamera(70,1,.05,650)
+ const view=arena(scene,camera)
+ const players=Array.from({length:100},(_,id)=>({id,team:id,hp:100,x:id?80:0,y:0,z:0,yaw:.3,speed:0}))
+ const me=players[0],state={players,radius:10,t:1,mode:'FFA'}
+ Object.assign(players[1],{x:1,y:3,chute:true})
+ Object.assign(players[2],{x:1,team:0})
+ Object.assign(players[3],{x:1,hp:0})
+ players[4].x=2
+ players[5].x=-2
+ view.draw(state,me,.05)
+ const markers=[]
+ scene.traverse(m=>{if(m.isInstancedMesh&&['RingGeometry','CircleGeometry'].includes(m.geometry.type))markers.push(m.count)})
+ assert.deepEqual(markers.sort(),[4,5])
+ assert.equal(view.aim(me,null,state),Math.PI/2)
+ players[5].x=-1
+ assert.equal(view.aim(me,null,state),-Math.PI/2)
+ assert.equal(view.aim(me,null,{players:players.slice(0,4)}),me.yaw)
+})

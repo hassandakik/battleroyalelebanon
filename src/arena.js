@@ -43,10 +43,14 @@ export function indicators(){
    group.count=0
  }
  const transform=new T.Matrix4(),tint=new T.Color()
- function update(players,me){
+ const ground=new T.Sphere(new T.Vector3(),.8)
+ function update(players,me,frustum){
    rings.count=shadows.count=0
    for(const p of players){
      if(!p.hp)continue
+     // A parachute and its ground marker can occupy different screen areas.
+     ground.center.set(p.x,.08,p.z)
+     if(frustum&&!frustum.intersectsSphere(ground))continue
      rings.setColorAt(rings.count,tint.set(p===me?0xffffff:p.team===me.team?teal:amber))
      rings.setMatrixAt(rings.count++,transform.makeTranslation(p.x,.08,p.z))
      if(!p.y)shadows.setMatrixAt(shadows.count++,transform.makeScale(1,.98,.78).setPosition(p.x,.048,p.z+.07))
@@ -110,7 +114,7 @@ export function arena(scene,camera){
    }
    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
    const list=state.players
-   marks.update(list,me)
+   marks.update(list,me,frustum)
    // Trace shots independently so a shooter beyond the screen can still
    // leave a visible streak. Allocate rigs only for the current camera.
    visible.clear();spare.length=0
@@ -156,16 +160,21 @@ export function arena(scene,camera){
 
    }
  }
- const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-1.26)
+ const target=new T.Vector3(),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-1.26)
  function aim(p,mouse,state){
    if(mouse){
      ray.setFromCamera(mouse,camera)
-     const q=ray.ray.intersectPlane(plane,new T.Vector3())
+     const q=ray.ray.intersectPlane(plane,target)
      if(q)return Math.atan2(q.x-p.x,q.z-p.z)
    }
-   const d=q=>Math.hypot(q.x-p.x,q.z-p.z)
-   const q=state.players.filter(q=>q.hp&&q.team!==p.team&&!q.y&&sight(p,q)).sort((a,b)=>d(a)-d(b))[0]
-   return q?Math.atan2(q.x-p.x,q.z-p.z):p.yaw
+   let nearest=null,best=Infinity
+   for(const q of state.players){
+     if(!q.hp||q.team===p.team||q.y)continue
+     const dx=q.x-p.x,dz=q.z-p.z
+     const distance=dx*dx+dz*dz
+     if(distance<best&&sight(p,q)){nearest=q;best=distance}
+   }
+   return nearest?Math.atan2(nearest.x-p.x,nearest.z-p.z):p.yaw
  }
  return {draw,aim,hide(){root.visible=false}}
 }
