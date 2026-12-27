@@ -282,6 +282,8 @@ export function country(data,start){
  }
  level.viewer=(sim,moved=()=>{})=>{
    const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
+   const savedDoors=new Map()
+   level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors)d.open=false}
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
    level.roof.grounds=mats
@@ -423,6 +425,15 @@ export function country(data,start){
      for(const b of c.solids)b.gone=true
      chunks.delete(key)
    }
+   function retire(t,{level:l,show}){
+     // Only the tiny interactive records survive eviction, not their meshes.
+     savedDoors.set(t,l.doors)
+     sim.removeDoors(l.doors)
+     for(const d of l.doors)level.doors.splice(level.doors.indexOf(d),1)
+     for(const b of l.solids)b.gone=true
+     mats.delete(l.roof.mat);show.dispose();built.delete(t)
+     for(const d of l.doors)d.mesh=null
+   }
    function walls(){
      level.roof.coverRevision++
      level.solids.length=0
@@ -459,8 +470,18 @@ export function country(data,start){
        }
        queue.sort((a,b)=>b[0]-a[0])
        for(const [key,c] of chunks)if(!wanted.has(key)&&Math.max(Math.abs(c.tile.x-p.x),Math.abs(c.tile.z-p.z))>520){drop(key,c);changed=true}
+       // Leave a generous margin beyond the load radius. The home
+       // district and fixed-match door indices must remain stable.
+       if(!level.fixed)for(const [t,l] of built)if(t!==home&&Math.max(Math.abs(t.x-origin.x-p.x),Math.abs(t.z-origin.z-p.z))>1000){
+         retire(t,l);changed=true
+       }
        for(const t of spots)if(!built.has(t)&&Math.max(Math.abs(t.x-origin.x-p.x),Math.abs(t.z-origin.z-p.z))<edge+340){
          const l=town(t),objects=l.scene.children.slice()
+         const previous=savedDoors.get(t)
+         if(previous){
+           l.doors.forEach((d,i)=>Object.assign(previous[i],{shape:d.shape,mesh:d.mesh}))
+           l.doors=previous;savedDoors.delete(t)
+         }
          for(const o of objects)level.scene.add(o)
          built.set(t,{level:l,show:showcase(level.scene,l,objects)});addGround(l.roof.mat);level.doors.push(...l.doors);sim.addDoors(l.doors);changed=true
        }

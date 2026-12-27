@@ -200,6 +200,22 @@ export function showcase(scene,level,children=scene.children.slice()){
     }
     return wanted
   }
+  // District-owned resources, unlike shared countryside paint or the
+  // home district, can be retired completely and recreated from the seed.
+  update.dispose=()=>{
+    const materials=new Set(level.tiles.map(t=>t.material))
+    for(const t of active){scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null}
+    for(const part of props){
+      if(part.live){scene.remove(part.live);part.live.geometry.dispose()}
+      if(part.low!==part.g)part.low.dispose()
+    }
+    for(const o of children){
+      scene.remove(o);o.geometry?.dispose()
+      if(o.material)materials.add(o.material)
+    }
+    for(const m of materials){m.dispose();m.map?.dispose();m.aoMap?.dispose()}
+    active.clear();users.clear();props.length=children.length=0
+  }
   update.shift=(dx,dz)=>{
     for(const t of active){t.mesh.position.x-=dx;t.mesh.position.z-=dz}
     for(const part of props)for(const p of [part.center,part.obj.position,part.live?.position])if(p){p.x-=dx;p.z-=dz}

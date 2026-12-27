@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 84fc73e88c284e8f
+
+- Fresh main 9c7c52f and Windows integration 2b98a32 verified. The exact staged production files were exported via git checkout-index to two empty directories. Both independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. All three files (Training, South and lebanon.bin) were byte-identical across the working copy and both fresh builds. Test-only fixture extensions and evidence do not affect the shipped fingerprint.
+- Training 1,865,088 raw / 859,036 gzip bytes, SHA-256 1801df07daafc2c5e271ad5e7a7933b4873a5c00e42b786d65ab9c8b07132d81. South 1,695,402 raw / 1,251,562 gzip bytes, SHA-256 6c8f79bfddeab1d00913f27d5d9de8b63fb1186aba456081815d1fddd6525d53 (6,729 gzip bytes of headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map remains 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. No new project dependencies or assets; existing large-engine-chunk warning remains.
+- Dependency and local release gates passed (integrity metadata, notices, offline references, fingerprint, restored module and map). All eight packed-browser native/fallback startup cases passed on Chromium 143.0.7499.0 SwiftShader with GPU=0 and GPU=1; unchanged Rapier digest 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc, monotonic South progress, no HTTP requests. Both standalone smoke checks passed (keyboard and touch emulation). No hosted CI or publication.
+
+## Previous qualification · 61d47935f20ae6f7
+
 2026-12-27 · Linux · Node 24.24.0 · build 61d47935f20ae6f7
 
 - Clean rebuild passed. Started on fresh main 84d8c19, ancestor 2b98a32 verified. Exported the staged production sources to two empty directories, independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Both offline pages and lebanon.bin matched the working build byte for byte in both copies. The final strengthened seam test is test-only and does not affect the fingerprint.

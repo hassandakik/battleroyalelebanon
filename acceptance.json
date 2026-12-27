@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "61d47935f20ae6f7",
+    "build": "84fc73e88c284e8f",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "61d47935f20ae6f7",
+      "build": "84fc73e88c284e8f",
       "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental software terrain LOD and renderer triangle counts, not physical timing or memory acceptance."
+      "scope": "Supplemental software terrain LOD, bounded district residency and repeated renderer restoration; not physical timing, memory or thermal acceptance."
     }
   },
   "05": {
@@ -204,9 +204,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "61d47935f20ae6f7",
+      "build": "84fc73e88c284e8f",
       "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental national and South terrain LOD, seams and renderer restoration; earlier corridor verification retained."
+      "scope": "Supplemental national and South terrain residency, door restoration and collider accounting; earlier terrain LOD and corridor evidence retained."
     }
   },
   "17": {

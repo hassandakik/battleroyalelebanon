@@ -31,6 +31,7 @@ export function simulation(boxes,bounds=null,level={}){
   const entrance=d=>{
     const [x,y,z,w,h,depth]=d.shape
     const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y,z))
+    if(d.open){collider.setEnabled(false);if(d.mesh)d.mesh.visible=false}
     return {d,collider}
   }
   const doors=(level.doors||[]).map(entrance)
@@ -111,6 +112,13 @@ export function simulation(boxes,bounds=null,level={}){
       const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
     },
     addDoors(list){for(const d of list)doors.push(entrance(d))},
+    removeDoors(list){
+      const retired=new Set(list)
+      for(let i=doors.length-1;i>=0;i--)if(retired.has(doors[i].d)){
+        world.removeCollider(doors[i].collider,true);doors.splice(i,1)
+      }
+      stepWorld()
+    },
     counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
     vehicle(w,h,d){
       const c=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2))
@@ -198,7 +206,7 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()

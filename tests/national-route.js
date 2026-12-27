@@ -16,7 +16,7 @@ const next=new Uint32Array(nx*nz),parent=new Int32Array(nx*nz)
 const home=data.spots[8],remaining=new Map(data.spots.map(t=>[point(t),t]))
 assert.equal(remaining.size,27)
 const level=country(data,8),sim=simulation(level.solids,level.bounds,level)
-let cars,shifts=0,steps=0,tiles=0,chunks=0,distance=0,previous
+let cars,shifts=0,steps=0,tiles=0,chunks=0,doors=0,solids=0,distance=0,previous
 const view=level.viewer(sim,(dx,dz)=>{shifts++;cars.shift(dx,dz)})
 cars=fleet(level,sim,noop)
 function probe(east,south){
@@ -29,7 +29,12 @@ function probe(east,south){
  assert.ok(Math.hypot(p.x+at.x-east,p.z+at.z-south)<.01)
  const hit=sim.ray(p,{x:0,y:-1,z:0},120)
  assert.ok(Number.isFinite(hit),'missing collision at '+[east,south])
- tiles=Math.max(tiles,sim.counts().tiles)
+ const counts=sim.counts()
+ tiles=Math.max(tiles,counts.tiles)
+ doors=Math.max(doors,level.doors.length)
+ solids=Math.max(solids,level.solids.length)
+ assert.equal(counts.colliders,counts.tiles+counts.props+level.doors.length+cars.cars.length+1)
+ assert.ok(level.doors.length<=12,'remote town residency accumulated')
  if(previous)distance+=Math.hypot(east-previous[0],south-previous[1])
  previous=[east,south]
  steps++
@@ -76,7 +81,7 @@ try{
    remaining.delete(start)
    global.gc?.()
    const {heapUsed,arrayBuffers,rss}=process.memoryUsage()
-   console.log(JSON.stringify({town:t.place.name,steps,distance,shifts,tiles,chunks,heapUsed,arrayBuffers,rss}))
+   console.log(JSON.stringify({town:t.place.name,steps,distance,shifts,tiles,chunks,doors,solids,heapUsed,arrayBuffers,rss}))
  }
  assert.equal(start,point(home))
  assert.ok(shifts>=20&&tiles<40&&chunks<70)

@@ -24,6 +24,21 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    await ready
    const sim=simulation(solids,level.bounds,level)
    const stream=level.viewer(sim)
+   window.townView=async ({town,interact=false,reset=false})=>{
+     if(reset)sim.reset()
+     const t=site.region.spots[town],o=site.where()
+     const y=t.site.base-site.base
+     sim.teleport({x:t.x-o.x,y:y+1.27,z:t.z-o.z+4.3})
+     for(let n=0;n<60;n++)stream(sim.position(),'Low')
+     const d=sim.nearby()
+     if(!d||interact&&!sim.interact())throw Error('Door unavailable')
+     const [x,cy,z]=d.shape
+     const hit=sim.ray({x,y:cy,z:z+.4},{x:0,y:0,z:-1},.8)
+     const frame=window.inspectFrame({eye:[x,y+2,z+8],target:[x,y+1.7,z-2],period:'Noon',tier:'Low',contact:false})
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {open:!!d.open,visible:d.mesh.visible,blocked:hit<.8,doors:level.doors.length,
+       grounds:roof.grounds.size,...sim.counts(),...frame}
+   }
    // Aim down at a shared 256 m edge outside the town. Return after
    // unloading the first set of tiles and reusing its maps.
    window.border=async ({east,south,period,altitude,shore=false,tier='Low',dt=0,streamTier=tier,heading=null})=>{
