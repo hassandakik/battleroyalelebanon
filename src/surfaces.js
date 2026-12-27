@@ -135,6 +135,7 @@ export function streetSurface(roof){
   if(roof.mat?.map)roof.shade(roof.mat)
   for(const mat of roof.routeMats||[])roof.shade(mat)
   for(const mat of roof.grounds||[])roof.shade(mat)
+  return bump
 }
 export function finishRoof(geometry,solids){
   const {packed,bump}=aggregate()

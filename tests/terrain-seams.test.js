@@ -53,3 +53,49 @@ test('South skips hidden ground and shares shading across independently streamed
  assert.equal(peak,0)
  assert.equal(empty,0)
 })
+
+test('coast rendering leaves walkable ground and Rapier height buffers untouched',t=>{
+ const noop=()=>{}
+ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ t.after(()=>delete globalThis.document)
+ const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
+ t.after(()=>sim.dispose())
+ const tiles=new Set()
+ const stream=level.viewer({...sim,stream(batch,p){
+   for(const tile of batch)if(tile.i!=null)tiles.add(tile)
+   sim.stream(batch,p)
+ }})
+ for(let n=0;n<90;n++)stream({x:-990,z:730},'Low')
+ let wet=0,dry=0,physics=0,seams=0
+ const boundary=new Map()
+ const {x,z,site}=data.spots[0]
+ for(const tile of tiles){
+   for(let k=0;k<tile.vertices.length;k+=3){
+     const v=tile.vertices
+     assert.equal(v[k+1],Math.fround(level.ground(tile.ox+v[k],tile.oz+v[k+2])))
+     physics++
+   }
+ }
+ level.scene.traverse(o=>{
+   if(!o.isMesh||!level.roof.grounds.has(o.material)||o.geometry.attributes.position.count!==4225)return
+   const v=o.geometry.attributes.position
+   for(let k=0;k<v.count;k++){
+     const a=o.parent.position.x+v.getX(k),b=o.parent.position.z+v.getZ(k)
+     const h=Math.fround(level.ground(a,b)),y=v.getY(k)
+     if(level.inside(a,b)||h+site.base>.001){
+       assert.equal(y,h)
+       dry++
+     }else if(y<h){
+       assert.equal(y,Math.fround(-site.base-data.depth(a+x,b+z)))
+       wet++
+     }
+     if(k%65===0||k%65===64||k<65||k>=4160){
+       const key=a+','+b
+       if(boundary.has(key)){assert.equal(y,boundary.get(key));seams++}
+       boundary.set(key,y)
+     }
+   }
+ })
+ console.log({wet,dry,physics,seams})
+ assert.ok(wet>1000&&dry>1000&&physics>1000&&seams>500)
+})

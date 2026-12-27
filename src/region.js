@@ -74,7 +74,19 @@ export function decode(raw){
    const i=Math.floor(x/cell),j=Math.floor(z/cell)
    return i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1||spots.some(t=>Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)
  }
- return Object.assign(network,{head,heights,spots,height,inside})
+ // Distance to nearby land rounds the square corners of the coarse
+ // mask. Vary only the visual beach width, never the match boundary.
+ function depth(x,z){
+   const a=Math.floor(x/cell),b=Math.floor(z/cell)
+   let d=48
+   for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
+     if(i<0||j<0||i>=nx||j>=nz||!mask[i+j*nx])continue
+     d=Math.min(d,Math.hypot(Math.max(0,i*cell-x,x-(i+1)*cell),Math.max(0,j*cell-z,z-(j+1)*cell)))
+   }
+   const width=11+5*Math.sin(z*.047+x*.025)+3*Math.sin(z*.13-x*.09)
+   return Math.min(1.8,d/width)
+ }
+ return Object.assign(network,{head,heights,spots,height,inside,depth})
 }
 export async function fetchRegion(progress){
  const embedded=document.getElementById('region')
@@ -283,7 +295,7 @@ export function country(data,start){
        const patch=Math.sin(x*.042+Math.cos(z*.055))+Math.cos(z*.031+x*.019)+Math.sin(h*.32)
        const green=Math.max(0,Math.min(1,(patch+.6)*.48))
        const k=4*Math.sin(x*.13-z*.15)+Math.max(0,1-h/8)*22
-       tones.fillStyle=h<.4?'#4f7f8c':'rgb('+Math.round(187-46*t-34*green+k)+','+Math.round(169-26*t-10*green+k)+','+Math.round(137-46*t-30*green+k)+')'
+       tones.fillStyle=h<-.43?'#c4e1d8':h<-.04?'#ab906d':h<.4?(patch>.2?'#c4ab80':'#b69b72'):'rgb('+Math.round(187-46*t-34*green+k)+','+Math.round(169-26*t-10*green+k)+','+Math.round(137-46*t-30*green+k)+')'
        tones.fillRect(u,v,1,1)
      }
      g.drawImage(tint,.5,.5,32,32,0,0,512,512)
@@ -330,14 +342,27 @@ export function country(data,start){
      }
      return new T.BufferAttribute(out,3)
    }
+   // The DEM flattens open water to zero, above the animated sea.
+   // Lower only submerged render vertices outside the playable mask.
+   // Keep the physics buffer, walkable land and exported heights intact.
+   function seabed(tile){
+     const v=tile.vertices
+     let out
+     for(let k=0;k<v.length;k+=3){
+       if(v[k+1]+base>.001||data.inside(tile.i*size+v[k],tile.j*size+v[k+2]))continue
+       out??=v.slice()
+       out[k+1]=-base-data.depth(tile.i*size+v[k],tile.j*size+v[k+2])
+     }
+     return out||v
+   }
    function open(i,j){
-     const tile=plate(i,j),slot=paint(i,j,tile.vertices),root=new T.Group(),kit=scenery(root,dusk,128,shared)
+     const tile=plate(i,j),bed=seabed(tile),slot=paint(i,j,bed),root=new T.Group(),kit=scenery(root,dusk,128,shared)
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
      kit.finish()
      const g=new T.BufferGeometry()
-     g.setAttribute('position',new T.BufferAttribute(tile.vertices,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile))
+     g.setAttribute('position',new T.BufferAttribute(bed,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile))
      const mesh=new T.Mesh(g,slot.mat);mesh.receiveShadow=true;root.add(mesh)
      root.position.set(tile.ox,0,tile.oz);level.scene.add(root)
      for(const b of solids){b[0]+=tile.ox;b[2]+=tile.oz}

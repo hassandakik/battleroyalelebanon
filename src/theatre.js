@@ -1,6 +1,7 @@
 // Connects a district match to physics, drawing and the HUD. Offline it runs
 // the match here. Online it draws the server's match and sends commands.
 import * as T from 'three/webgpu'
+import {squadStatus} from './squad-status.js'
 import {actor} from './actor.js'
 import {canopy} from './arena.js'
 import {rifle} from './models.js'
@@ -232,10 +233,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
-   const mates=state.players.filter(p=>p.team===self.team&&p!==self)
-   const squad=mates.length?'\n'+mates.map(p=>p.id+' '+(p.hp>0?Math.ceil(p.hp):'out')).join(' · '):''
-   const text=state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')+'\n'+line+squad
-   if($('matchStatus').textContent!==text)$('matchStatus').textContent=text
+   squadStatus(state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')+'\n'+line,state.players,self)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
  $('matchStatus').hidden=false;$('hud').classList.add('fight')

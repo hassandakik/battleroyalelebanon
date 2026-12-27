@@ -1,3 +1,19 @@
+# Training build · b0c8ac16a1467ede
+
+2026-12-27 · Node 24.24.0 · Chromium 143.0.7499.0 on Linux · SwiftShader
+
+Repeat with CHROME set and GPU=0 for WebGL 2, then GPU=1 for WebGPU. Run `npm run matrix` and `npm run matrix -- --shore` on loopback. Inspect /tmp/BRL-gl and /tmp/BRL-gpu. Scope is the Training rooftop. South has separate spot checks in ROADMAP.md. These runs cannot qualify a physical GPU or confirm thermal performance.
+
+## Phase 08 · Sea and sky
+
+- Perimeter review passed. Reviewed five roof viewpoints and six closer shoreline and beacon views per preset on each backend. Low and High showed a continuous bay, horizon and joined lighthouse base. Near railings partly hide the shore. Side views show the built-up city. No visible breaks or floating structures in the inspected frames.
+- Wave sequence passed. Eight frames at 83 ms intervals changed on each backend. The inspected highlights and beacon reflection on High followed the water without visible jumps. Low uses simplified water. `node tests/sea-allocation.js` separately checks reuse on the travelling South surface.
+
+## Phase 09 · Time and weather
+
+- Cycle and pause passed. Both backends completed 240 accelerated frames across two days and returned to noon. Zero-time draws held climate state during transitions. No renderer errors. Both cycles ended at 19 geometries and 9 textures per renderer, one more of each than the preceding report. These are object counts. GPU bytes remain unmeasured.
+- Cover and visibility passed. `npm test` checked 28,800 simulation ticks and rain endpoints over static cover for 300 updates across the three tiers. Reviewed noon fog and night rain captures. Nearby obstacles and roof markings remained visible with haze reducing distant contrast. Moving shelters and other maps fall outside this test.
+
 # Training build · ab52f42a66469eb2
 
 2026-12-26 · Linux · Chromium 143.0.7499.0 · SwiftShader · Node 24.24.0

@@ -1,5 +1,6 @@
 // Exercise the combined district UI with and without simulated display cutouts.
 // The CSS is taken from the packaged game. No actual device is implied.
+import {squadStatus} from '../src/squad-status.js'
 import {chromium} from 'playwright'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ try{
  let count=0
  for(const inset of [false,true]){
    await p.setContent(html.replace(/env\(safe-area-inset-(\w+)\)/g,'var(--test-$1)'))
+   await p.evaluate('window.paintRoster='+squadStatus.toString())
    await p.evaluate(()=>{
      for(const id of ['hud','playUI','actions','trigger','mobile','radar','credit'])document.getElementById(id).hidden=false
      document.getElementById('panel').hidden=true
@@ -22,9 +24,9 @@ try{
    })
    for(const [width,height] of [[360,410],[410,360],[375,667],[360,540],[320,480],[390,844],[375,812],[812,375],[740,360],[540,960],[540,720],[720,540],[1024,540],[1280,720],[667,375],[800,600],[600,800],[640,480],[480,320],[568,300],[1024,600],[320,568],[360,640],[390,760],[430,932],[480,700],[768,1024],[480,300],[568,320],[640,360],[760,390],[844,390],[896,414],[1024,768],[600,480],[667,500]]){
      await p.setViewportSize({width,height})
-     for(const fight of [false,true])for(const stats of [false,true]){
+     for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false]){
        count++
-       const issues=await p.evaluate(({inset,fight,stats})=>{
+       const issues=await p.evaluate(({inset,fight,stats,badges})=>{
          const el=id=>document.getElementById(id)
          const x=inset&&innerWidth>innerHeight?36:0,y=inset&&!x?44:0,bottom=inset?21:0
          for(const [k,v] of Object.entries({left:x,right:x,top:y,bottom}))
@@ -40,6 +42,22 @@ try{
          el('use').hidden=el('quickRide').hidden=el('zoom').hidden=false
          const list=[...document.querySelectorAll('#metrics,#address,#message,#mark,#matchStatus,#radar,#pause,#zoom,#stick,#jump,#trigger,#footActions button,#use,#quickRide,#reticle,#credit,#vitals')].filter(e=>e.offsetWidth)
          const bad=[]
+         if(badges){
+           const panel=el('matchStatus')
+           const [alive,action,members]=panel.textContent.split('\n')
+           panel.replaceChildren()
+           const self={team:7}
+           const mates=members.split(' · ').map((entry,i)=>({team:7,id:entry.split(' ')[0],hp:stats?100:[100,31,0,93][i]}))
+           window.paintRoster('Before',[self,...mates.map(p=>({...p,hp:1}))],self)
+           const first=panel.children[0]
+           window.paintRoster(alive+'\n'+action,[self,...mates,{team:5,id:'AI',hp:100}],self)
+           if(first!==panel.children[0]||panel.children.length!==mates.length)bad.push('team')
+           for(const [i,b] of [...panel.children].entries()){
+             const p=mates[i]
+             if(b.style.getPropertyValue('--hp')!==p.hp+'%'||b.className!==(p.hp>35?'':p.hp?'hurt':'out'))bad.push('health')
+             if(b.textContent!==p.id+' '+(p.hp||'out')||b.offsetHeight>parseFloat(getComputedStyle(b).lineHeight)+3||b.getBoundingClientRect().right>panel.getBoundingClientRect().right)bad.push('split '+b.textContent)
+           }
+         }
          const label=a=>a.id||a.textContent
          for(const [i,node] of list.entries()){
            const a=node.getBoundingClientRect()
@@ -51,9 +69,14 @@ try{
              if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)bad.push(label(node)+'/'+label(other))
            }
          }
+         if(badges){
+           const self={team:7}
+           window.paintRoster('Solo',[self],self)
+           if(el('matchStatus').textContent!=='Solo'||el('matchStatus').children.length)bad.push('stale roster')
+         }
          return bad
-       },{inset,fight,stats})
-       if(issues.length)errors.push([width,height,inset,fight,stats,...issues])
+       },{inset,fight,stats,badges})
+       if(issues.length)errors.push([width,height,inset,fight,stats,badges,...issues])
      }
    }
  }

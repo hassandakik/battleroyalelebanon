@@ -1,8 +1,8 @@
 import {atmosphere} from './sky.js'
 import * as T from 'three/webgpu'
-import {uniform,positionLocal,positionWorld,cameraPosition,vec3,mix,float,sin,cos,reflect,normalize,dot,pow} from 'three/tsl'
+import {texture,vec2,uniform,positionLocal,positionWorld,cameraPosition,vec3,mix,float,sin,cos,reflect,normalize,dot,pow} from 'three/tsl'
 
-export function coast(scene,base,travels=false){
+export function coast(scene,base,travels=false,grain){
   const drift=uniform(new T.Vector2())
   const time=uniform(0),sun=uniform(new T.Vector3()),zenith=uniform(new T.Color()),horizon=uniform(new T.Color())
   const light=uniform(new T.Color()),storm=uniform(0),glare=uniform(1)
@@ -34,53 +34,75 @@ export function coast(scene,base,travels=false){
   // Normal from the exact derivatives of the two displacement waves.
   const slopeX=cos(a).mul(.42).sub(cos(b).mul(.0825)).mul(swell)
   const slopeZ=cos(a).mul(.22).add(cos(b).mul(.396)).mul(swell)
-  const normal=normalize(vec3(ripple.sub(slopeX),1,ripple.sub(slopeZ)))
+  // Two bands of the existing mipmapped street grain break up the
+  // repeated wave pattern. World periods divide a 256 m origin shift.
+  const wind=travels&&grain?texture(grain,positionWorld.xz.div(vec2(32,16)).add(vec2(t.mul(.014),0))).r.sub(.5):float(0)
+  const chop=travels&&grain?texture(grain,positionWorld.zx.div(vec2(8,32)).sub(vec2(t.mul(.055),t.mul(.006)))).r.sub(.5):float(0)
+  const normal=travels?normalize(vec3(wind.mul(.41).sub(slopeX),1,chop.mul(.55).sub(slopeZ))):
+    normalize(vec3(ripple.sub(slopeX),1,ripple.sub(slopeZ)))
   const ray=reflect(view,normal)
   const fresnel=float(1).sub(dot(view.negate(),normal).clamp()).pow(4).mul(.68).add(.23)
   const deep=vec3(.018,.24,.29).mul(horizon.add(.05))
-  // Distances to the three training harbour walls in world metres.
-  const wx=positionWorld.x,wz=positionWorld.z
-  const shore=wx.add(9).abs().min(wz.add(27).abs()).min(wx.add(wz.add(27).mul(1.059)).sub(20).abs().mul(.687))
-  const breakLine=shore.add(sin(wx.add(t)).mul(.23)).add(sin(wz.mul(1.6).add(t)).mul(.24))
-  const foam=breakLine.smoothstep(.3,2.7).oneMinus().mul(ripple.mul(3).add(.47))
-  // Intersect the reflected ray with the beacon at its world coordinates.
-  const dz=float(-37).sub(wz)
-  const distance=dz.div(ray.z.abs().max(.001)).abs()
-  const reflected=positionWorld.add(ray.mul(distance))
-  const by=reflected.y
-  const bx=reflected.x.sub(32).abs()
-  const toward=dz.mul(ray.z).smoothstep(0,.15)
-  const band=by.add(6).div(3).floor().mod(2)
-  const paint=mix(vec3(.92,.81,.65),vec3(.54,.09,.032),band)
-  const radius=float(2.42).sub(by.add(6).mul(.073))
-  const body=bx.sub(radius).smoothstep(-.08,.08).oneMinus().mul(by.smoothstep(-6.1,-6)).mul(by.smoothstep(9,9.15).oneMinus())
-  const lamp=bx.smoothstep(1.15,1.22).oneMinus().mul(by.smoothstep(9,9.2)).mul(by.smoothstep(10.9,11.1).oneMinus())
-  const glint=dot(ray,normalize(vec3(32,10,-37).sub(positionWorld))).clamp().pow(650)
-  const image=mix(sky(ray),paint.mul(daylight.mul(.72).add(.06)),body.mul(toward))
-  const surface=mix(deep,image,fresnel).add(glint.add(lamp.mul(toward)).mul(vec3(1,.46,.1)))
+  let waterColor
+  if(base===undefined){
+    // Distances to the three training harbour walls in world metres.
+    const wx=positionWorld.x,wz=positionWorld.z
+    const shore=wx.add(9).abs().min(wz.add(27).abs()).min(wx.add(wz.add(27).mul(1.059)).sub(20).abs().mul(.687))
+    const breakLine=shore.add(sin(wx.add(t)).mul(.23)).add(sin(wz.mul(1.6).add(t)).mul(.24))
+    const foam=breakLine.smoothstep(.3,2.7).oneMinus().mul(ripple.mul(3).add(.47))
+    // Intersect the reflected ray with the beacon at its world coordinates.
+    const dz=float(-37).sub(wz)
+    const distance=dz.div(ray.z.abs().max(.001)).abs()
+    const reflected=positionWorld.add(ray.mul(distance))
+    const by=reflected.y
+    const bx=reflected.x.sub(32).abs()
+    const toward=dz.mul(ray.z).smoothstep(0,.15)
+    const band=by.add(6).div(3).floor().mod(2)
+    const paint=mix(vec3(.92,.81,.65),vec3(.54,.09,.032),band)
+    const radius=float(2.42).sub(by.add(6).mul(.073))
+    const body=bx.sub(radius).smoothstep(-.08,.08).oneMinus().mul(by.smoothstep(-6.1,-6)).mul(by.smoothstep(9,9.15).oneMinus())
+    const lamp=bx.smoothstep(1.15,1.22).oneMinus().mul(by.smoothstep(9,9.2)).mul(by.smoothstep(10.9,11.1).oneMinus())
+    const glint=dot(ray,normalize(vec3(32,10,-37).sub(positionWorld))).clamp().pow(650)
+    const image=mix(sky(ray),paint.mul(daylight.mul(.72).add(.06)),body.mul(toward))
+    const surface=mix(deep,image,fresnel).add(glint.add(lamp.mul(toward)).mul(vec3(1,.46,.1)))
+    waterColor=mix(surface,horizon.add(.13),foam)
+  }else{
+    // A moving sun path replaces the rooftop beacon away from training.
+    const spec=dot(ray,sun).clamp().pow(180).mul(glare)
+    waterColor=mix(deep,sky(ray),fresnel).add(light.mul(spec))
+  }
   const haze=uniform(.005)
   const far=positionWorld.sub(cameraPosition).length().mul(haze).pow(2).negate().exp()
-  sea.colorNode=mix(horizon,mix(surface,horizon.add(.13),foam),far)
-  const plane=new T.PlaneGeometry(620,620,192,192).rotateX(-Math.PI/2)
-  // More vertices near the shore. Distant waves fade into atmospheric haze.
-  const pos=plane.attributes.position
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i)/310,z=pos.getZ(i)/310
-    pos.setXYZ(i,310*x*(.32+.68*x*x),0,310*z*(.32+.68*z*z))
+  sea.colorNode=mix(horizon,waterColor,far)
+  // Avoid allocating the detailed grid until a quality tier uses waves.
+  const half=travels?512:310
+  let plane
+  function waves(){
+    const grid=new T.PlaneGeometry(half*2,half*2,192,192).rotateX(-Math.PI/2)
+    const pos=grid.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i)/half,z=pos.getZ(i)/half
+      pos.setXYZ(i,half*x*(.32+.68*x*x),0,half*z*(.32+.68*z*z))
+    }
+    return grid
   }
-  const water=new T.Mesh(plane,sea)
-  water.name='Sea'
-  water.position.y=-9
-  scene.add(water)
   const cheap=new T.MeshBasicNodeMaterial({fog:false})
   cheap.colorNode=mix(horizon,deep,mix(float(.12),float(.94),far))
+  if(travels){
+    const wave=wind.add(chop)
+    const glitter=wave.smoothstep(.26,.55).mul(glare)
+    cheap.colorNode=mix(horizon,deep.mul(wave.mul(.28).add(1)).add(light.mul(glitter).mul(.15)),far)
+  }
   const twilight=new T.Color(0xffa66b),blue=new T.Color(0xbbe6fc),dusk=new T.Color(0x495886)
   const midday=new T.Color(0x1764ab),white=new T.Color(0xfff8e0)
   const overcast=new T.Color()
   // Two giant triangles can clip through inland terrain on low quality.
   // Subdivide the flat sheet while retaining the single cheap draw.
-  const divisions=travels?8:1
-  const simple=new T.PlaneGeometry(620,620,divisions,divisions).rotateX(-Math.PI/2)
+  const divisions=travels?16:1
+  const simple=new T.PlaneGeometry(half*2,half*2,divisions,divisions).rotateX(-Math.PI/2)
+  const water=new T.Mesh(simple,cheap)
+  water.name='Sea'
+  scene.add(water)
   return (state,camera,tier,descent=0)=>{
     const {day,noon,rain,mist,direction,seconds}=state
     daylight.value=day; sphere.position.copy(camera.position)
@@ -95,7 +117,7 @@ export function coast(scene,base,travels=false){
     const lift=.003*descent*(1-Math.max(mist,rain))
     scene.fog.density=(base===undefined?.005:.0075-lift)+mist*.032+rain*.006
     const low=tier==='Low'
-    water.geometry=low?simple:plane;water.material=low?cheap:sea
+    water.geometry=low?simple:(plane??=waves());water.material=low?cheap:sea
     haze.value=scene.fog.density
     if(travels){water.position.x=drift.value.x=Math.round(camera.position.x/64)*64;water.position.z=drift.value.y=Math.round(camera.position.z/64)*64}
     water.position.y=(base===undefined?-9:-base-.65)+(low?.12*Math.sin(seconds):0)

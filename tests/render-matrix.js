@@ -17,7 +17,7 @@ try{
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const road=process.argv.includes('--road')
- const south=process.argv.includes('--south')
+ const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const area=south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
@@ -28,7 +28,40 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(south){
+ if(coast){
+   for(const tier of ['Low','High'])for(const altitude of [152,68,12]){
+     const options={tier,altitude,east:-1050,south:730,period:'Noon',dt:.2}
+     const stats=await page.evaluate(o=>window.border(o),options)
+     const shot=await page.screenshot({path:out+'/coast'+tier+altitude+'.png'})
+     await page.evaluate(()=>window.withoutSea())
+     const land=await page.screenshot()
+     const changed=await page.evaluate(async images=>{
+       const buffers=await Promise.all(images.map(async b=>{
+         const img=new Image()
+         img.src='data:image/png;base64,'+b
+         await img.decode()
+         const c=document.createElement('canvas')
+         c.width=480;c.height=300
+         const g=c.getContext('2d')
+         g.drawImage(img,0,0)
+         return g.getImageData(120,80,240,120).data
+       }))
+       const [a,b]=buffers
+       let count=0
+       for(let k=0;k<a.length;k+=4)if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>12)count++
+       return count
+     },[shot,land].map(b=>b.toString('base64')))
+     console.log({tier,altitude,changed,calls:stats.calls})
+     assert.ok(changed>14400,'the sea must cover most of the offshore sample')
+     if(altitude===68){
+       await page.evaluate(o=>window.border(o),options)
+       assert.ok(!shot.equals(await page.screenshot()),'sea must move over time')
+       await page.evaluate(o=>window.border(o),{...options,east:-990})
+       await page.screenshot({path:out+'/beach'+tier+'.png'})
+     }
+   }
+   assert.deepEqual(errors,[])
+ }else if(south){
    const frames=[]
    for(const [east,south,period] of [[1100,730,'Noon'],[2210,960,'Sunset'],[1100,730,'Noon']]){
      const state=await page.evaluate(o=>window.border(o),{east,south,period})

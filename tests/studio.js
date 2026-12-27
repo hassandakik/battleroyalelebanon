@@ -3,6 +3,7 @@ import {country,fetchRegion} from '../src/region.js'
 import {district} from '../src/district.js'
 import {prepare,streamer} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
+import {dropView} from '../src/drill.js'
 import {city} from '../src/world.js'
 import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
@@ -25,12 +26,14 @@ export async function inspect(gpu,area=-1,antialias=true){
    const stream=level.viewer(sim)
    // Aim down at a shared 256 m edge outside the town. Return after
    // unloading the first set of tiles and reusing its maps.
-   window.border=async ({east,south,period})=>{
-     const origin=site.where(),x=Math.round((origin.x+east)/256)*256-origin.x,z=south
+   window.border=async ({east,south,period,altitude,tier='Low',dt=0})=>{
+     const origin=site.where(),x=altitude?east:Math.round((origin.x+east)/256)*256-origin.x,z=south
      const y=level.ground(x,z)
      let count
-     for(let n=0;n<100;n++)count=stream({x,z},'Low')
-     const frame=window.inspectFrame({eye:[x,y+68,z+45],target:[x,y,z],period,tier:'Low',contact:false})
+     for(let n=0;n<100;n++)count=stream({x,z},tier)
+     const eye=altitude?[x,y+altitude,z]:[x,y+68,z+45]
+     const target=altitude?[x-altitude*.9,y,z]:[x,y,z]
+     const frame=window.inspectFrame({eye,target,period,tier,dt,contact:false,descent:altitude?dropView(altitude):0})
      const calls=renderer.info.render.drawCalls
      // Both fixtures point inland and the sea must be fully occluded.
      window.withoutSea=async ()=>{
@@ -115,13 +118,13 @@ export async function inspect(gpu,area=-1,antialias=true){
  const avatar=actor(solids)
  scene.add(avatar.rig)
  const bc=gpu&&renderer.hasFeature('texture-compression-bc')
- const animate=(dt,period,weather,tier,ao,shadow,contact)=>{
-   const result=light(dt,camera,tier,period,weather,ao,shadow,0,contact?avatar:null)
+ const animate=(dt,period,weather,tier,ao,shadow,contact,descent)=>{
+   const result=light(dt,camera,tier,period,weather,ao,shadow,descent,contact?avatar:null)
    renderer.render(scene,camera)
    return result
  }
  const sun=scene.children.find(o=>o.isDirectionalLight)
- const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,support=null})=>{
+ const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,support=null})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
    avatar.rig.visible=!!outfit
@@ -130,7 +133,7 @@ export async function inspect(gpu,area=-1,antialias=true){
      avatar.outfit(outfit)
      avatar.pose(frameTime,speed,air,forward,side,support?new T.Vector3(...support):null,root[1]||1)
    }
-   const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact)
+   const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact,descent)
    const {textures,geometries}=renderer.info.memory
    const probe=new T.Vector3(0,1,4).applyMatrix4(sun.shadow.matrix)
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}

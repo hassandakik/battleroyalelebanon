@@ -25,6 +25,17 @@ try{
    if(process.env.SQUAD)await page.selectOption('#royaleSquad',process.env.SQUAD)
    await page.click('#royale')
    await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),crowd)
+   if(process.env.SQUAD==='4'){
+     const counts=await page.locator('#matchStatus b').evaluateAll(badges=>badges.map(b=>({
+       hp:b.style.getPropertyValue('--hp'),text:b.textContent,lines:b.getClientRects().length
+     })))
+     assert.equal(counts.length,3)
+     for(const b of counts){
+       assert.equal(b.hp,'100%')
+       assert.match(b.text,/ 100$/)
+       assert.equal(b.lines,1)
+     }
+   }
    await shot('fall')
    await page.waitForFunction(()=>/Parachute/.test(document.querySelector('#matchStatus').textContent),null,{timeout:120000})
    await shot('chute')

@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "7f34b103300311d4",
+    "build": "b0c8ac16a1467ede",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "7f34b103300311d4",
+    "build": "b0c8ac16a1467ede",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -36,7 +36,7 @@
   },
   "08": {
     "state": "verified",
-    "build": "ab52f42a66469eb2",
+    "build": "b0c8ac16a1467ede",
     "evidence": "evidence/training.md",
     "checks": [
       "Perimeter review passed",
@@ -45,7 +45,7 @@
   },
   "09": {
     "state": "verified",
-    "build": "ab52f42a66469eb2",
+    "build": "b0c8ac16a1467ede",
     "evidence": "evidence/training.md",
     "checks": [
       "Cycle and pause passed",

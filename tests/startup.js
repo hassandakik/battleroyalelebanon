@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 
 // Supply an earlier trusted South HTML to compare builds in alternating order.
+const sampleMs=Number(process.env.SAMPLE_MS??40)
+assert.ok(Number.isInteger(sampleMs)&&sampleMs>=5&&sampleMs<=1000)
 const files=['dist/Lebanon-South.html']
 if(process.argv[2]){
  files.push(process.argv[2])
@@ -40,14 +42,17 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
      observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']})
    })
    const session=await page.context().newCDPSession(page)
-   let done=false,peak=0,samples=0
+   let done=false,peak=0,samples=0,longestGap=0,previousSample=performance.now()
    async function sample(){
      while(!done){
        const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
        assert.ok(Number.isFinite(usedSize+backingStorageSize))
        peak=Math.max(peak,usedSize+backingStorageSize)
+       const now=performance.now()
+       longestGap=Math.max(longestGap,now-previousSample)
+       previousSample=now
        samples++
-       await wait(40)
+       await wait(sampleMs)
      }
    }
    async function boot(){
@@ -75,6 +80,12 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
        previous=stages[stage]
      }
    }
-   console.log(JSON.stringify({build,marks,stages,version:browser.version(),gpu,run,readyMs,samples,peakSampleBytes:peak}))
+   // CDP can stall while the main thread constructs the scene. Report
+   // the actual blind interval. Collect only after the timed measurement.
+   await session.send('HeapProfiler.collectGarbage')
+   const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
+   assert.ok(usedSize>0&&backingStorageSize>0)
+   console.log(JSON.stringify({build,marks,stages,version:browser.version(),gpu,run,readyMs,samples,
+     sampleMs,longestGapMs:Math.round(longestGap),peakSampleBytes:peak,afterGC:{usedSize,backingStorageSize}}))
  }finally{await browser.close()}
 }
