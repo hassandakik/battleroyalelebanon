@@ -1,6 +1,6 @@
 // Reuse the live region. Altitude and the ring timer change much more
 // frequently than individual teammates' health.
-export function squadStatus(line,players,self){
+export function squadStatus(line,players,self,watch){
  const panel=document.getElementById('matchStatus')
  if(!panel.firstChild)panel.append(document.createTextNode(''))
  const header=panel.firstChild
@@ -14,6 +14,9 @@ export function squadStatus(line,players,self){
      if(i>1)panel.append(' ')
      panel.append(badge)
    }
+   if(p===watch){
+     if(!badge.hasAttribute('aria-current'))badge.setAttribute('aria-current','true')
+   }else if(badge.hasAttribute('aria-current'))badge.removeAttribute('aria-current')
    const name=p.id+' '+(hp||'out')
    if(badge.textContent!==name){
      badge.textContent=name

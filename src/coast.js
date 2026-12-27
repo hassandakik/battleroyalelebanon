@@ -25,15 +25,22 @@ export function coast(scene,base,travels=false,grain){
   const t=time
   const p=positionLocal
   const px=p.x.add(drift.x),pz=p.z.add(drift.y)
-  const a=px.mul(.42).add(pz.mul(.22)).add(t.mul(1.3))
-  const b=pz.mul(.72).sub(px.mul(.15)).sub(t.mul(1.6))
+  // South rebases the world by multiples of 256 m. Whole wave cycles
+  // per tile keep crests continuous. Bend the fronts with a long swell.
+  const unit=2*Math.PI/256
+  const ax=travels?17*unit:.42,az=travels?9*unit:.22
+  const bx=travels?6*unit:.15,bz=travels?29*unit:.72
+  const long=px.mul(3*unit).sub(pz.mul(5*unit)).add(t.mul(.48))
+  const a=px.mul(ax).add(pz.mul(az)).add(t.mul(1.3)).add(travels?sin(long).mul(1.8):0)
+  const b=pz.mul(bz).sub(px.mul(bx)).sub(t.mul(1.6))
   const swell=storm.mul(.22).add(.16)
   sea.positionNode=p.add(vec3(0,sin(a).add(sin(b).mul(.55)).mul(swell),0))
   const view=normalize(positionWorld.sub(cameraPosition))
   const ripple=sin(positionWorld.z.mul(3.8).add(t.mul(3)).add(sin(positionWorld.x.mul(2)))).mul(.07)
   // Normal from the exact derivatives of the two displacement waves.
-  const slopeX=cos(a).mul(.42).sub(cos(b).mul(.0825)).mul(swell)
-  const slopeZ=cos(a).mul(.22).add(cos(b).mul(.396)).mul(swell)
+  const bend=travels?cos(long).mul(1.8*unit):float(0)
+  const slopeX=cos(a).mul(bend.mul(3).add(ax)).sub(cos(b).mul(bx*.55)).mul(swell)
+  const slopeZ=cos(a).mul(float(az).sub(bend.mul(5))).add(cos(b).mul(bz*.55)).mul(swell)
   // Two bands of the existing mipmapped street grain break up the
   // repeated wave pattern. World periods divide a 256 m origin shift.
   const wind=travels&&grain?texture(grain,positionWorld.xz.div(vec2(32,16)).add(vec2(t.mul(.014),0))).r.sub(.5):float(0)
@@ -119,7 +126,11 @@ export function coast(scene,base,travels=false,grain){
     const low=tier==='Low'
     water.geometry=low?simple:(plane??=waves());water.material=low?cheap:sea
     haze.value=scene.fog.density
-    if(travels){water.position.x=drift.value.x=Math.round(camera.position.x/64)*64;water.position.z=drift.value.y=Math.round(camera.position.z/64)*64}
+    if(travels){
+      water.position.x=Math.round(camera.position.x/64)*64
+      water.position.z=Math.round(camera.position.z/64)*64
+      drift.value.set(water.position.x&255,water.position.z&255)
+    }
     water.position.y=(base===undefined?-9:-base-.65)+(low?.12*Math.sin(seconds):0)
   }
 }

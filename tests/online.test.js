@@ -226,3 +226,35 @@ test('threaded matches report, accept orders, credit results and free their slot
  game.close();game.close()
  host.start({ids:['P1'],teams:[0],size:1,area:22,seed:6}).close()
 })
+
+test('elimination while input is unacknowledged immediately stops prediction and clears pending fire',()=>{
+ const game=districtGame({ids:['P1','P2'],teams:[0,0],size:2,area:9,seed:4})
+ const first=game.report('P1'),c=browser(9,'P1',first)
+ try{
+   c.net.act("door")
+   assert.equal(c.net.doorsSettled(),false)
+   c.tick({b:-1},[],{x:0,y:0,z:-1})
+   assert.equal(c.net.outgoing().commands.length,1)
+   assert.equal(c.net.outgoing().commands[0].f&4,4)
+   const report=structuredClone(first)
+   report.t++
+   report.players.find(row=>row[0]==='P1')[2]=0
+   report.me.hp=0
+   c.net.receive(report)
+   assert.ok(c.net.doorsSettled())
+   assert.deepEqual(c.net.outgoing().commands,[])
+   c.net.receive(first)
+   c.tick()
+   assert.equal(c.fight.falling,false)
+   const resumed=browser(9,'P1',report)
+   try{
+     resumed.tick()
+     assert.ok(resumed.combat.state.eliminated)
+     assert.deepEqual(resumed.net.outgoing().commands,[])
+   }finally{resumed.close()}
+   assert.equal(c.combat.state.hp,0)
+   assert.ok(c.combat.state.eliminated)
+   assert.equal(c.net.outgoing().commands.length,0)
+   assert.equal(c.net.state.players.find(p=>p.id==='P2').hp,100)
+ }finally{c.close();game.close()}
+})

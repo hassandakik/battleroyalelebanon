@@ -18,7 +18,8 @@ try{
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const road=process.argv.includes('--road')
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
- const area=south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
+ const headland=process.argv.includes('--headland')
+ const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -28,14 +29,8 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(coast){
-   for(const tier of ['Low','High'])for(const altitude of [152,68,12]){
-     const options={tier,altitude,east:-1050,south:730,period:'Noon',dt:.2}
-     const stats=await page.evaluate(o=>window.border(o),options)
-     const shot=await page.screenshot({path:out+'/coast'+tier+altitude+'.png'})
-     await page.evaluate(()=>window.withoutSea())
-     const land=await page.screenshot()
-     const changed=await page.evaluate(async images=>{
+ async function difference(shot,land){
+   return await page.evaluate(async images=>{
        const buffers=await Promise.all(images.map(async b=>{
          const img=new Image()
          img.src='data:image/png;base64,'+b
@@ -51,6 +46,39 @@ try{
        for(let k=0;k<a.length;k+=4)if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>12)count++
        return count
      },[shot,land].map(b=>b.toString('base64')))
+ }
+ if(headland){
+   const [town,east,south]=({1:['Tyre',-760,56],8:['Naqoura',-828,32]})[process.env.TOWN]
+   const counts=[]
+   for(const tier of ['Low','High'])for(const altitude of [1.6,42]){
+     const state=await page.evaluate(o=>window.border(o),{tier,altitude,east,south,shore:true,period:'Noon'})
+     assert.ok(state.inside&&state.tiles&&state.calls)
+     const shot=await page.screenshot({path:out+'/'+town+tier+altitude+'.png'})
+     await page.evaluate(()=>window.withoutSea())
+     const land=await page.screenshot()
+     const pixels=await difference(shot,land)
+     console.log({town,tier,altitude,pixels,calls:state.calls})
+     counts.push(pixels)
+   }
+   // Same sea patch on either side of a 24-tile floating origin shift.
+   // The dry geometry stays out of view. Hold time and pose fixed.
+   for(const tier of ['High','Low']){
+     const sample=async x=>(await capture('shift'+tier+x,{tier,period:'Noon',eye:[x,4,0],target:[x-40,-12,0],contact:false})).shot
+     const before=await sample(-1024),after=await sample(-7168)
+     const delta=await difference(before,after)
+     console.log({tier,delta})
+     assert.ok(delta<288,'wave phase changed across the floating origin')
+   }
+   assert.deepEqual(errors,[])
+   assert.ok(counts.every(n=>n>3000),'visible water at eye level and above')
+ }else if(coast){
+   for(const tier of ['Low','High'])for(const altitude of [152,68,12]){
+     const options={tier,altitude,east:-1050,south:730,period:'Noon',dt:.2}
+     const stats=await page.evaluate(o=>window.border(o),options)
+     const shot=await page.screenshot({path:out+'/coast'+tier+altitude+'.png'})
+     await page.evaluate(()=>window.withoutSea())
+     const land=await page.screenshot()
+     const changed=await difference(shot,land)
      console.log({tier,altitude,changed,calls:stats.calls})
      assert.ok(changed>14400,'the sea must cover most of the offshore sample')
      if(altitude===68){

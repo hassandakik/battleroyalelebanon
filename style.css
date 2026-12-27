@@ -257,3 +257,4 @@ body.district .arena{display:none!important}
 #matchStatus b{display:inline-block;white-space:nowrap;vertical-align:top;color:#8bffe2;background:linear-gradient(to right,currentColor var(--hp),#ffffff38 0) left bottom/100% 2px no-repeat;padding-bottom:2px}
 #matchStatus .hurt{color:#ffb27d}
 #matchStatus .out{color:#bdc6cf}
+#matchStatus b[aria-current]{background-color:#245566;outline:1px solid #91f4ff;border-radius:2px}

@@ -8,7 +8,7 @@ export function link(id,first){
  const state=blankState()
  restore(state,first,id)
  // Commands from before a page reload may still be queued on the server.
- let n=first.me.ack+1000,acts=[],aim=null,pending=[],history=[],latest=null,hits=first.me.hits,noted=first.me.notes.at(-1)?.[0]??0,door=0
+ let n=first.me.ack+1000,acts=[],aim=null,pending=[],history=[],latest=first.me,applied=first.me.hp>0,hits=first.me.hits,noted=first.me.notes.at(-1)?.[0]??0,door=0
  const [x,y,z]=first.me.at
  return {
    id,state,start:{x,y,z},falling:first.me.falling,first:first.me,
@@ -26,18 +26,22 @@ export function link(id,first){
    outgoing:()=>({commands:pending.slice(0,100),view:state.t,loot:state.lootVersion}),
    receive(s){
      if(s.t<state.t||latest&&s.me.ack<latest.ack)return
-     restore(state,s,id);latest=s.me
-     pending=pending.filter(c=>c.n>latest.ack)
+     restore(state,s,id);latest=s.me;applied=false
+     // Elimination is final for this round, even if the command that
+     // preceded it was lost. Never resend fire while watching a teammate.
+     if(latest.hp<=0){pending=[];history=[];acts=[];aim=null;door=0}
+     else pending=pending.filter(c=>c.n>latest.ack)
    },
    doorsSettled:()=>!latest||latest.ack>=door,
    // Bring the local prediction in line with the server's latest answer.
    reconcile({sim,cars,combat,fight,notify}){
      const m=latest
-     if(!m||m.done)return
-     m.done=true
+     if(applied)return
+     applied=true
      for(const [k,text] of m.notes)if(k>noted){noted=k;notify(text)}
      if(m.hits>hits){hits=m.hits;combat.mark()}
      const s=combat.state
+     if(m.hp<=0){s.hp=0;s.eliminated=true;s.aim=false;fight.falling=false;if(cars.current)cars.release();return}
      while(history.length&&history[0].n<m.ack)history.shift()
      const known=history[0]?.n===m.ack
      if(!known&&history.length)return
@@ -53,7 +57,6 @@ export function link(id,first){
        for(const q of later)if(timer)q.load[k]=server[k];else q.load[k]+=d
      }
      if(!s.bag.optic)s.aim=false
-     if(m.hp<=0){s.hp=0;s.eliminated=true;if(cars.current)cars.release();return}
      s.eliminated=false
      const same=String(h.ride)===String(m.ride)&&h.falling===m.falling&&h.duck===m.duck
      const at=m.car?{x:m.car[0],y:m.car[1],z:m.car[2]}:{x:m.at[0],y:m.at[1],z:m.at[2]},was=m.car&&h.car||h

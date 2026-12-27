@@ -1,3 +1,17 @@
+# Training build · fe35535c92c202af
+
+2026-12-27 · Linux, Node 24.24.0, Chromium 143.0.7499.0, SwiftShader. Set CHROME to the executable. Run `npm run matrix -- --shore` and `npm run matrix` on loopback with GPU=0 then GPU=1. Review the captures under /tmp/BRL-gl and /tmp/BRL-gpu. These checks cover the rooftop course. See ROADMAP.md for South. Physical GPU and sustained frame budgets remain open.
+
+## Phase 08 · Sea and sky
+
+- Perimeter review passed. The five roof and six shore views per tier per backend showed the bay extending to the horizon, with no visible gap at the retaining wall or lighthouse. At eye height the railing blocks part of the foreground. Detailed reflections were visible on High. The flat Low surface retained the horizon.
+- Wave sequence passed. Eight captures per backend at 83 ms spacing changed over time. Inspected early, middle and end frames for highlights and reflection alignment at the beacon. No visible jump in those views. South has a separate regression check for wave phase across origin shifts.
+
+## Phase 09 · Time and weather
+
+- Cycle and pause passed. Each renderer completed 240 accelerated frames over two days, held state at zero time and returned to noon. The two cycle endpoints on each renderer retained 19 geometries and 9 textures. These counts do not measure physical GPU memory.
+- Cover and visibility passed. `npm test` checked the 28,800-tick climate sequence and 300 updates of rain against static cover across three presets. Rain and fog reviews at noon and night showed the near targets, barriers and lane markings. Distant buildings faded into fog. The checks exclude moving cover.
+
 # Training build · b0c8ac16a1467ede
 
 2026-12-27 · Node 24.24.0 · Chromium 143.0.7499.0 on Linux · SwiftShader

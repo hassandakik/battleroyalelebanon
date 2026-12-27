@@ -74,6 +74,15 @@ export function decode(raw){
    const i=Math.floor(x/cell),j=Math.floor(z/cell)
    return i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1||spots.some(t=>Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)
  }
+ // In this map the western border follows the Mediterranean until it
+ // turns inland south of Naqoura. Keep other borders and holes intact.
+ const west=new Int32Array(nz)
+ for(let j=0;j<nz;j++){
+   let i=0
+   while(i<nx&&!mask[j*nx+i])i++
+   if(i<nx)west[j]=i*cell
+ }
+ const offshore=(x,z)=>x<west[Math.floor(z/cell)]&&z<56000
  // Distance to nearby land rounds the square corners of the coarse
  // mask. Vary only the visual beach width, never the match boundary.
  function depth(x,z){
@@ -83,10 +92,12 @@ export function decode(raw){
      if(i<0||j<0||i>=nx||j>=nz||!mask[i+j*nx])continue
      d=Math.min(d,Math.hypot(Math.max(0,i*cell-x,x-(i+1)*cell),Math.max(0,j*cell-z,z-(j+1)*cell)))
    }
+   // Leave room for the district meshes, including their shared edges.
+   for(const t of spots)d=Math.min(d,Math.max(0,Math.abs(x-t.x)-edge,Math.abs(z-t.z)-edge))
    const width=11+5*Math.sin(z*.047+x*.025)+3*Math.sin(z*.13-x*.09)
    return Math.min(1.8,d/width)
  }
- return Object.assign(network,{head,heights,spots,height,inside,depth})
+ return Object.assign(network,{head,heights,spots,height,inside,depth,offshore})
 }
 export async function fetchRegion(progress){
  const embedded=document.getElementById('region')
@@ -331,10 +342,10 @@ export function country(data,start){
    }
    // Central differences use the same four samples on both sides of
    // a seam, even before a neighbouring terrain tile has streamed in.
-   function normals({vertices,i,j}){
+   function normals({i,j},vertices){
      const out=new Float32Array(vertices.length)
      const h=(u,v)=>u<0||v<0||u>64||v>64?
-       Math.fround(lift(i*size+4*u,j*size+4*v)):vertices[(65*v+u)*3+1]
+       sample(i*size+4*u,j*size+4*v):vertices[(65*v+u)*3+1]
      for(let v=0,k=0;v<=64;v++)for(let u=0;u<=64;u++){
        const x=h(u-1,v)-h(u+1,v),z=h(u,v-1)-h(u,v+1)
        const inv=1/Math.sqrt(x*x+64+z*z)
@@ -342,16 +353,25 @@ export function country(data,start){
      }
      return new T.BufferAttribute(out,3)
    }
-   // The DEM flattens open water to zero, above the animated sea.
-   // Lower only submerged render vertices outside the playable mask.
-   // Keep the physics buffer, walkable land and exported heights intact.
+   // The height map includes raised ground offshore. Taper only the
+   // visible mesh. Use the same function for normal samples beyond
+   // the tile so loading the next patch never changes edge lighting.
+   function sample(x,z,y=Math.fround(lift(x,z))){
+     const flat=y+base<=.001
+     if(!flat&&!data.offshore(x,z)||data.inside(x,z))return y
+     const d=data.depth(x,z)
+     if(flat)return Math.fround(-base-d)
+     const k=Math.min(1,d*.6,(56000-z)/480)
+     return Math.fround(y-(y+base+d)*k*k*(3-2*k))
+   }
    function seabed(tile){
      const v=tile.vertices
      let out
      for(let k=0;k<v.length;k+=3){
-       if(v[k+1]+base>.001||data.inside(tile.i*size+v[k],tile.j*size+v[k+2]))continue
+       const y=sample(tile.i*size+v[k],tile.j*size+v[k+2],v[k+1])
+       if(y===v[k+1])continue
        out??=v.slice()
-       out[k+1]=-base-data.depth(tile.i*size+v[k],tile.j*size+v[k+2])
+       out[k+1]=y
      }
      return out||v
    }
@@ -362,7 +382,7 @@ export function country(data,start){
      const solids=kit.solids
      kit.finish()
      const g=new T.BufferGeometry()
-     g.setAttribute('position',new T.BufferAttribute(bed,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile))
+     g.setAttribute('position',new T.BufferAttribute(bed,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile,bed))
      const mesh=new T.Mesh(g,slot.mat);mesh.receiveShadow=true;root.add(mesh)
      root.position.set(tile.ox,0,tile.oz);level.scene.add(root)
      for(const b of solids){b[0]+=tile.ox;b[2]+=tile.oz}

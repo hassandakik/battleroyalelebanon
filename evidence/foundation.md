@@ -1,5 +1,15 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build fe35535c92c202af
+
+- Clean rebuild passed. Exported the staged sources twice with git checkout-index into empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently in both. All four cmp comparisons against the working build passed.
+- Both standalone pages within the production budget. Both are strictly below 3.5 MiB raw and 1.2 MiB gzip. The larger gzip leaves 2,763 bytes to the largest allowed integer size.
+- Training 1,856,754 raw / 855,728 gzip. SHA-256 `19d05b877e08016fa46c3bfd4776958713e8cd5e4d9aded7e5bba5bab1353076`.
+- South 1,700,134 raw / 1,255,528 gzip. SHA-256 `5c95ac09e4fca0e48e081d3a79d5acea3b04463b793c3668fa7805b121932b0e`.
+- Dependency checks passed. The included tests/release.js covers pins, lock integrity, offline references, vendor notices, build fingerprint, loader, physics, district payload and the rebuilt BRL5 archive. Module ownership is in README.md. With CHROME pointing to Chromium 143.0.7499.0, node tests/packed-browser.js entered both pages with native and fallback decoding on GPU=0 and GPU=1. This was SwiftShader on Linux. Keep physical performance gates separate.
+
+## Previous pair for local rollback
+
 2026-12-27 · Linux · Node 24.24.0 · build b0c8ac16a1467ede
 
 - Clean rebuild passed. Exported the staged sources twice with git checkout-index into empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently in both. All four cmp comparisons against the working build passed.
@@ -8,7 +18,7 @@
 - South 1,699,356 raw / 1,254,989 gzip. SHA-256 `3f12945e19b70831911e4c5f93757bcc100615810959d7c82fcccfe8cf8a7b25`.
 - Dependency checks passed. The included tests/release.js covers pins, lock integrity, offline references, vendor notices, build fingerprint, loader, physics, district payload and the rebuilt BRL5 archive. Module ownership is in README.md. With CHROME pointing to Chromium 143.0.7499.0, node tests/packed-browser.js entered both pages with native and fallback decoding on GPU=0 and GPU=1. This was SwiftShader on Linux. Keep physical performance gates separate.
 
-## Previous pair for local rollback
+## Earlier rollback pair · 7f34b103300311d4
 
 2026-12-27 · Linux · Node 24.24.0 · build 7f34b103300311d4
 

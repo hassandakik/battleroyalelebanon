@@ -147,6 +147,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
  }
+ const back=new T.Vector3()
  let watched=null,clock=0
  // After elimination follow a living squad mate until the squad is out.
  function spectate(){
@@ -175,12 +176,22 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      q.yaw+=Math.atan2(Math.sin(p.yaw-q.yaw),Math.cos(p.yaw-q.yaw))*k
    }
    const mate=spectate()
+   let close=false
    if(mate){
      const q=mate.view
      avatar.visible=false
-     camera.position.set(q.x,q.y+1.7,q.z)
-     const back=new T.Vector3(.5,.7,4).applyQuaternion(camera.quaternion),n=back.length()
-     camera.position.addScaledVector(back.normalize(),Math.max(.5,Math.min(n,sim.ray(camera.position,back,n)-.2)))
+     // The parachute sits above the shoulders. A steep chase angle
+     // puts its cloth between the lens and the survivor. Ease back in
+     // near touchdown and guard the whole lens against neighbouring walls.
+     const air=mate.air?Math.min(1,Math.max(0,(q.y-grid.ground(q.x,q.z))/9)):0
+     if(mate.chute)camera.rotation.x=Math.max(-.3,camera.rotation.x)
+     camera.position.set(q.x,q.y+1.7+.5*air,q.z)
+     back.set(.5,.7-.7*air,4+3.6*air).applyQuaternion(camera.quaternion)
+     const n=back.length()
+     back.normalize()
+     const space=Math.max(0,Math.min(n,sim.cameraSweep(camera.position,back,n+.02)-.02))
+     close=space<1
+     camera.position.addScaledVector(back,space)
    }
    edge.visible=zone.r>.2
    edge.scale.set(Math.max(.01,zone.r),1,Math.max(.01,zone.r));edge.position.set(zone.x,0,zone.z)
@@ -192,7 +203,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const spare=[]
    for(const p of state.players){
      const q=p.view
-     if(p===self||p.hidden||!q){p.shown=false;continue}
+     if(p===self||p.hidden||!q||p===mate&&close){p.shown=false;continue}
      if(p.shot&&state.t-p.shot.t<=3){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
@@ -233,12 +244,16 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
-   squadStatus(state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')+'\n'+line,state.players,self)
+   squadStatus(state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')+'\n'+line,state.players,self,mate)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
  $('matchStatus').hidden=false;$('hud').classList.add('fight')
  return {
-   descent(p){return falling?dropView(p.y-grid.ground(p.x,p.z)):0},
+   descent(p){
+     const mate=spectate()
+     if(mate)return mate.air?dropView(mate.y-grid.ground(mate.x,mate.z)):0
+     return falling?dropView(p.y-grid.ground(p.x,p.z)):0
+   },
    get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    result(){

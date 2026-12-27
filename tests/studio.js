@@ -17,22 +17,22 @@ export async function inspect(gpu,area=-1,antialias=true){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const level=area===-3?country(await fetchRegion(),0):area===-2?prepare(district(0),0):area<0?city():district(area)
+ const level=area<=-3?country(await fetchRegion(),-3-area):area===-2?prepare(district(0),0):area<0?city():district(area)
  const {scene,roof,solids,site}=level
  let update
- if(area===-3){
+ if(area<=-3){
    await ready
    const sim=simulation(solids,level.bounds,level)
    const stream=level.viewer(sim)
    // Aim down at a shared 256 m edge outside the town. Return after
    // unloading the first set of tiles and reusing its maps.
-   window.border=async ({east,south,period,altitude,tier='Low',dt=0})=>{
+   window.border=async ({east,south,period,altitude,shore=false,tier='Low',dt=0})=>{
      const origin=site.where(),x=altitude?east:Math.round((origin.x+east)/256)*256-origin.x,z=south
      const y=level.ground(x,z)
      let count
      for(let n=0;n<100;n++)count=stream({x,z},tier)
      const eye=altitude?[x,y+altitude,z]:[x,y+68,z+45]
-     const target=altitude?[x-altitude*.9,y,z]:[x,y,z]
+     const target=shore?[x-65,y+altitude-13,z]:altitude?[x-altitude*.9,y,z]:[x,y,z]
      const frame=window.inspectFrame({eye,target,period,tier,dt,contact:false,descent:altitude?dropView(altitude):0})
      const calls=renderer.info.render.drawCalls
      // Both fixtures point inland and the sea must be fully occluded.
@@ -45,7 +45,7 @@ export async function inspect(gpu,area=-1,antialias=true){
        }finally{water.visible=true}
      }
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
-     return {x,y,z,count,tiles:sim.counts().tiles,calls,...frame}
+     return {x,y,z,inside:level.inside(x,z),count,tiles:sim.counts().tiles,calls,...frame}
    }
  }
  if(area===-2){

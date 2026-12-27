@@ -166,6 +166,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    notify,begin,opened:()=>fight?.link?.act('door'),fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
    combat,cars,clear,reset,driving,inventoryUnlock,
    tick(lastStep=true){
+     if(notice&&!--notice)write($('message'),'')
      const link=fight?.link,brake=brakes.size>0
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
@@ -195,7 +196,6 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      fight?.tick(v)
      if(lastStep)tap=false
-     if(notice&&!--notice)write($('message'),'')
    },
    draw(show,third,dt=0,avatar=null){
      // Quality can change while paused, when no tick runs.

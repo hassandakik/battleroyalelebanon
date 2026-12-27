@@ -99,3 +99,50 @@ test('coast rendering leaves walkable ground and Rapier height buffers untouched
  console.log({wet,dry,physics,seams})
  assert.ok(wet>1000&&dry>1000&&physics>1000&&seams>500)
 })
+
+for(const [town,x,z] of [[1,-760,56],[8,-828,32]]){
+ const home=data.spots[town]
+ test(home.place.name+' keeps coastal normals continuous and preserves raised playable land',t=>{
+   const noop=()=>{}
+   globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+   t.after(()=>delete globalThis.document)
+   const level=country(data,town),sim=simulation(level.solids,level.bounds,level)
+   t.after(()=>sim.dispose())
+   const tiles=new Set(),edges=new Map()
+   const stream=level.viewer({...sim,stream(batch,p){
+     for(const tile of batch)if(tile.i!=null)tiles.add(tile)
+     sim.stream(batch,p)
+   }})
+   for(let i=0;i<90;i++)stream({x,z},'Low')
+   let physics=0,land=0,submerged=0,joins=0
+   for(const tile of tiles){
+     const v=tile.vertices
+     for(let i=0;i<v.length;i+=3){
+       assert.equal(v[i+1],Math.fround(level.ground(tile.ox+v[i],tile.oz+v[i+2])))
+       physics++
+     }
+   }
+   level.scene.traverse(o=>{
+     if(!o.isMesh||o.geometry.attributes.position.count!==4225||!level.roof.grounds.has(o.material))return
+     const {position:v,normal:n}=o.geometry.attributes
+     for(let k=0;k<v.count;k++){
+       const a=v.getX(k)+o.parent.position.x,b=v.getZ(k)+o.parent.position.z
+       const h=Math.fround(level.ground(a,b)),y=v.getY(k)
+       if(level.inside(a,b)){
+         assert.equal(y,h)
+         land++
+       }else if(h+home.site.base>1&&y+home.site.base<-1){
+         assert.ok(data.offshore(a+home.x,b+home.z))
+         submerged++
+       }
+       if(k%65===0||k%65===64||k<65||k>=4160){
+         const key=a+','+b,values=[y,n.getX(k),n.getY(k),n.getZ(k)]
+         if(edges.has(key)){assert.deepEqual(values,edges.get(key));joins++}
+         edges.set(key,values)
+       }
+     }
+   })
+   console.log(home.place.name,{physics,land,submerged,joins})
+   assert.ok(physics>10000&&land>5000&&submerged>5000&&joins>500)
+ })
+}
