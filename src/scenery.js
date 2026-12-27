@@ -11,30 +11,44 @@ export function paintwork(dusk){
 export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  const chunks=new Map(),solids=[],doors=[]
  function add(g,x,y,z,color,glow=0){
-   const c=new T.Color(color),n=g.attributes.position.count,colors=new Float32Array(n*3)
-   for(let i=0;i<n;i++)c.toArray(colors,i*3)
+   const n=g.attributes.position.count
+   if(!g.hasAttribute('color')){
+     const c=new T.Color(color),colors=new Float32Array(n*3)
+     for(let i=0;i<n;i++)c.toArray(colors,i*3)
+     g.setAttribute('color',new T.BufferAttribute(colors,3))
+   }
    // District props use vertex paint and a lamp mask, no UV sampler.
    g.deleteAttribute('uv')
    g.setAttribute('glow',new T.BufferAttribute(glow instanceof Float32Array?glow:new Float32Array(n).fill(glow),1))
-   g.setAttribute('color',new T.BufferAttribute(colors,3))
    const cell=Math.floor((x+grain/2)/grain)+','+Math.floor((z+grain/2)/grain)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(g.translate(x,y,z))
  }
- function box(x,y,z,w,h,d,color,solid=false,glow=0){
-   add(new T.BoxGeometry(w,h,d),x,y,z,color,glow)
+ function box(x,y,z,w,h,d,color,solid=false,glow=0,sky=null){
+   const g=new T.BoxGeometry(w,h,d)
+   if(sky!==null){
+     const top=new T.Color(sky),bottom=new T.Color(color),p=g.attributes.position
+     const colors=new Float32Array(p.count*3)
+     for(let i=0;i<p.count;i++)(p.getY(i)>0?top:bottom).toArray(colors,3*i)
+     g.setAttribute('color',new T.BufferAttribute(colors,3))
+   }
+   add(g,x,y,z,color,glow)
    if(solid)solids.push([x,y,z,w,h,d])
  }
  // One indexed set of outward-facing panes per building. Six quads
  // cover all four elevations for the cost of one old strip box per floor.
  function windows(x,y,z,width,floors,front=0){
-   const positions=[],normals=[],indices=[],lights=[]
+   const positions=[],normals=[],indices=[],lights=[],colors=[]
+   const sky=new T.Color(0x7597a6),sill=new T.Color(0x172f39)
    function pane(nx,nz,distance,offset,cy,w,h,lit){
      const k=lights.length
      for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
        const along=offset+u*w/2
        positions.push(nx*distance+nz*along,cy+v*h/2,nz*distance-nx*along)
        normals.push(nx,0,nz)
+       const shade=v>0?sky:sill
+       const light=1+u*.13+nx*.08
+       colors.push(shade.r*light,shade.g*light,shade.b*light)
        lights.push(lit?.22:0)
      }
      indices.push(k,k+1,k+2,k,k+2,k+3)
@@ -53,6 +67,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
    g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
    g.setIndex(indices)
    add(g,x,y,z,0x374959,new Float32Array(lights))
  }
@@ -167,10 +182,40 @@ function frond(k){
  g.userData.crown=true
  return g.rotateY(-k*Math.PI*2/7)
 }
-export function tree({box,cone,add},x,y,z,ridge){
+// A stepped cedar silhouette. Each tier keeps ten uneven tips, a
+// shallow top and a shaded underside inside the former 40-face budget.
+function cedar(phase){
+ const vertices=[],indices=[],colors=[]
+ const tip=new T.Color(0x50774b),shade=new T.Color(0x193c34)
+ for(let k=0;k<4;k++){
+   const start=vertices.length/3,y=2.44+k,spread=2.65-.44*k
+   const vertex=(x,h,z,c)=>{vertices.push(x,h,z);colors.push(c.r,c.g,c.b)}
+   vertex(0,y+.98,0,tip)
+   vertex(0,y-.64,0,shade)
+   for(let i=0;i<10;i++){
+     const a=i*Math.PI/5+k*.45+phase
+     const r=spread*(.87+.13*Math.sin(3*a+phase+k))
+     const x=r*Math.cos(a),z=r*Math.sin(a),h=y+.18*Math.sin(4*a+k)
+     vertex(x*.49,y+.87,z*.49,tip)
+     vertex(x,h,z,i%2?tip:shade)
+     vertex(x,h,z,shade)
+     const p=start+2+3*i,q=start+2+3*((i+1)%10)
+     indices.push(start,q,p,p,q,q+1,p,q+1,p+1,start+1,p+2,q+2)
+   }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(indices)
+ g.computeVertexNormals()
+ g.userData.crown=true
+ return g
+}
+export function tree({box,add,finish},x,y,z,ridge){
  box(x,y+1.65,z,.38,4.3,.38,0x704931,true)
+ if(!finish)return // The server only requests collision boxes.
  if(ridge){
-   for(let k=0;k<4;k++)cone(x,y+2.6+1.06*k,z,2.65-.46*k,.2,1.55,k%2?0x274e3e:0x396349)
+   add(cedar(x*.63+z*.37),x,y,z)
  }else{
    for(let k=0;k<7;k++){
      add(frond(k),x,y+3.62,z,k%2?0x658337:0x426437)

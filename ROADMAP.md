@@ -4,8 +4,19 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-20 of 30 phases have documented verification in their stated scope. 01, 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Build fe40e54f0271b036 meets both package limits. Recheck the next gameplay build before updating the register. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+21 of 30 phases have documented verification in their stated scope. 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Phase 01 passed on build 3305a6bdcce35e19. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Independent mouse buttons, mountain scenery and offline rollback · 2026-12-27
+
+- Based on 1e65ed3, Node 24.24.0, build 3305a6bdcce35e19. Phase 01 passed on two independent npm ci installs. Both pages matched byte for byte. Training measured 1,849,222 bytes raw and 853,060 gzip. South measured 1,697,392 raw and 1,255,005 gzip, down 198,499 gzip bytes from dff673de2abbcc3d. Only 3,286 more compressed bytes fit. See [checks and hashes](evidence/foundation.md). Keep the unchanged production limit on every graphics change.
+- npm test and node tests/physics-size.js --suite passed 174 tests each with full and reduced physics, with no skips. The engines matched over 169,200 ticks. Each passed both 72,000-step runs of npm run soak. See [movement](evidence/movement.md). node tests/region-cost.js preserved the 33,702-box digest.
+- On Chromium 143.0.7499.0 Linux SwiftShader, node tests/mouse-chord.js reproduced zero shots with aim held on the earlier build. The mouse handler now reacts to each button transition. Both orders and independent releases passed under pointer lock. npm run play covered touch, reload, vehicle seats and audio signals. npm run online passed with default towns and AREAS=100,101 over loopback through drop, shot, ping, pause and leave. These were partial matches.
+- Mountain cedars now have four irregular tiers with shaded undersides at the same 160 canopy triangles. Added shop glazing gradients, sills and crossbars. With CHROME and URL set to Chromium and the Training file URL, ran node tests/render-matrix.js separately with AREA=14 --cedar and --contact, then --streets and --lights at defaults on GPU=0 and GPU=1. Reviewed stepped crowns, blue daytime panes and warm night windows with readable Arabic signage. Crowns still look angular up close. Across four times and both paths the facade contact pass darkened 9,485–12,857 pixels and brightened zero. Rooftop lighting restored correctly with 9 textures and 16 geometries. WebGPU BC4 versus R8 mean difference 0.000236, peak 1.
+- Both software paths passed npm run smoke, npm run lifecycle (20 cycles each), node tests/packed-browser.js and node tests/device-loss.js. WebGPU fell back to WebGL and WebGL reloaded, both restarting with microphone off. npm run qualify passed. node tests/map-recovery.js reached playable Training in five damage cases.
+- Phase 30 local drill only. Rebuild fe40e54f0271b036 from 1e65ed3 in OLD_DIST and keep the current pair in dist. Use the hashes below for the older pair and the foundation report for the newer one. Ran `node tests/pair-rollback.js OLD_DIST OLD_TRAINING_SHA OLD_SOUTH_SHA NEW_TRAINING_SHA NEW_SOUTH_SHA` and `node tests/rollback.js OLD_DIST/Lebanon-Training.html`. Rejected stale hashes, entered South and Training offline on old → new → old and exercised profile restore and damaged archives in temporary storage.
+- npm run visual passed on both backends. Reviewed the eight rooftop frames, including the target rings in night fog, the rain silhouette and clear sunset cover. With CHROME set, GPU=0 and GPU=1 node tests/startup.js launched South offline in three fresh Chromium processes each. Navigation to Start enabled took 1697/1796/1870 ms for WebGL and 2400/2433/2342 ms for WebGPU. Largest sampled V8 used heap plus backing storage was 68,080,755 and 59,463,252 bytes respectively (7–12 samples per launch, through menu checks). Software diagnostics only. Short peaks can be missed. This excludes total process and GPU memory.
+- Next reduce South startup cost and preserve more package headroom. Physical desktop, Android and iOS still need input, recovery, lighting, texture allocation and paired weather and 20-minute thermal tests. Actual listening and independent security review remain open. No hosted CI, deployment or publication.
 
 ### South standalone packaging · 2026-12-27
 
@@ -173,7 +184,7 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Foundation
 
-- [ ] 01 Repository, pinned dependencies, isolated modules, local scripts and contribution rules.
+- [x] 01 Repository, pinned dependencies, isolated modules, local scripts and contribution rules.
 - [ ] 02 Three.js WebGPU scene, WebGL 2 fallback, perspective camera, resize and device-loss handling.
 - [x] 03 Rapier fixed-step capsule, gravity, grounded jump, solid roof, barriers, sprint and reset.
 - [ ] 04 Touch and hardware detection, three quality budgets, adaptive resolution, overrides and FPS readout.

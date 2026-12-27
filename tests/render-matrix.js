@@ -203,6 +203,15 @@ try{
    }
    assert.deepEqual(errors,[])
  }else if(area>=0&&!process.argv.includes('--contact')){
+   if(process.argv.includes('--cedar')){
+     assert.equal(area,14)
+     const view={eye:[5,2,13],target:[7.6,3.6,5.6],tier:'Low'}
+     const noon=await capture('cedarNoon',{...view,period:'Noon'})
+     const dusk=await capture('cedarSunset',{...view,period:'Sunset'})
+     assert.ok(!noon.shot.equals(dusk.shot))
+     const back=await capture('cedarBack',{...view,period:'Noon'})
+     assert.ok(noon.shot.equals(back.shot),'tree moved after lighting change')
+   }
    if(process.argv.includes('--shadow-pan')){
      for(const period of ['Dawn','Noon','Sunset','Night']){
        let previous,peak=0,slip=0

@@ -242,3 +242,32 @@ test('district AO follows terrain, north-facing UVs and grounded footprints only
  assert.ok(read(0,10)<read(2,10)&&read(2,10)<read(3,10)&&read(3,10)<255)
  for(const [x,z] of [[0,-10],[0,0],[12,10],[7,10]])assert.equal(read(x,z),255)
 })
+
+test('ridge cedars retain every tier on Low with the original trunk and face budget',()=>{
+ const build=x=>{
+   const scene=new Scene(),kit=scenery(scene)
+   tree(kit,x,0,0,true)
+   kit.finish()
+   assert.deepEqual(kit.solids,[[x,1.65,0,.38,4.3,.38]])
+   assert.equal(scene.children.length,1)
+   const mesh=scene.children[0],g=mesh.geometry
+   assert.equal(mesh.userData.chunk.indices,g.index.count)
+   assert.equal(g.index.count/3,12+4*40)
+   assert.ok(g.attributes.position.count<=24+4*64)
+   const {position,normal,color}=g.attributes
+   assert.equal(position.count,color.count)
+   for(let i=24;i<position.count;i++){
+     assert.ok(Math.hypot(position.getX(i)-x,position.getZ(i))<=2.651)
+     assert.ok(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))-1)<1e-5)
+   }
+   for(let i=24;i<position.count;i+=32){
+     assert.ok(normal.getY(i)>.95&&normal.getY(i+1)<-.95)
+     assert.ok(color.getY(i)>color.getY(i+1))
+   }
+   const crown=position.array.slice(72)
+   mesh.material.dispose();g.dispose()
+   return crown
+ }
+ assert.deepEqual(build(120),build(120))
+ assert.notEqual(build(120)[8],build(105)[8])
+})

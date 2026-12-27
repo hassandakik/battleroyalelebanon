@@ -121,11 +121,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
  })
  addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Space')brakes.delete('key')})
- canvas.addEventListener('pointerdown',e=>{
-   if(!enabled()||e.pointerType!=='mouse')return
+ // Mouse events report every button change. Pointer events only
+ // report the first press and last release of a multi-button chord.
+ canvas.addEventListener('mousedown',e=>{
+   if(!enabled()||e.sourceCapabilities?.firesTouchEvents)return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
    if(e.button===2)act('aim')
  })
+ addEventListener('mouseup',e=>{if(e.button===0)fire.delete('mouse')})
  function endPointer(e){
    if(e.pointerType==='mouse')fire.delete('mouse')
    if(e.pointerId!==touchId)return

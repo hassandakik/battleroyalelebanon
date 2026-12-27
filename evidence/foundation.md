@@ -1,5 +1,16 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 3305a6bdcce35e19
+
+- Clean rebuild passed. Export the same tracked tree to two empty directories. In each, run npm ci --no-audit --no-fund, npm run preview:offline and node tests/production-package.js. Both clean installs produced byte-identical standalone files, also matching the working build with cmp.
+- Dependency checks passed. tests/release.js checked exact direct versions, lockfile integrity metadata, embedded notices, no external asset references and the build fingerprint. README.md documents module ownership. The encoder and browser decoder use lzma1 0.8.0. No Python, external server or downloaded library is required at play time.
+- Both standalone pages within the production budget. Both HTML files are strictly smaller than 3.5 MiB raw and 1.2 MiB after Node gzip. South has 3,286 bytes of gzip headroom to the largest permitted integer size. Reopen on drift or a broken offline boot.
+- Training 1,849,222 raw / 853,060 gzip. SHA-256 `4c581005fdaa91f61ba1e88ef9b5fbf501475632d19a4a2a28f668e9e5c70e19`.
+- South 1,697,392 raw / 1,255,005 gzip. SHA-256 `c10a16b07247f610f0e39e0434851efb9e7329a9afe785d32a57ff7bc83f5a8c`.
+- The release test decodes the actual archive, checks district and physics bytes independently, compares the wrapped module against the common Vite output, verifies the exact loader, repacks the entire South page and restores every original map byte. node tests/packed-browser.js passed offline on Chromium 143.0.7499.0 SwiftShader with GPU=0 and GPU=1. Each backend loaded both pages with native and fallback decompression, instantiated the pinned physics digest and entered play. This qualifies packaging only. Hardware performance, supported device matrix and release approval remain separate.
+
+## Earlier result before packing the common module
+
 2026-12-27 · Node 24.24.0 · build dff673de2abbcc3d · reopened
 
 - Clean rebuild passed. Installed pinned dependencies with npm ci --no-fund --no-audit in an independent directory from the tracked tree. Ran npm run preview:offline and node tests/release.js and compared each HTML file with cmp against the working tree output from npm run preview:offline. Both matched. Dependency checks passed. 172 tests passed.
