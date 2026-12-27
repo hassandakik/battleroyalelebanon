@@ -117,14 +117,13 @@ function render(dt=0,speed=0){
     const support=sim.support()
     position=p
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
-    avatar.rig.rotation.y=camera.rotation.y
+    avatar.rig.rotation.set(0,camera.rotation.y,0)
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt)
     if(game.driving()?.kind==='Bike'){
       const bike=game.driving()
       avatar.rig.visible=true
-      avatar.rig.position.set(bike.x,bike.y+.28,bike.z)
-      avatar.rig.rotation.y=bike.yaw
+      bike.model.rider(avatar.rig)
       avatar.pose(0,0,false,1,0,null,0,true,null,true)
     }
   }else{

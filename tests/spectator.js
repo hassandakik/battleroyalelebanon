@@ -174,6 +174,31 @@ try{
    return {clear,blocked,easing,again:c.position.z}
  })
  console.log('clearance',clearance)
+ // Both directions of a sloping 9 m Downtown road, using the district terrain.
+ // The seeded match parks a car at the segment midpoint. Keep the
+ // test vehicle and its chase lens clear of that car in each direction.
+ for(const [name,yaw,index] of [['climb',2.91254346,1],['descent',2.91254346-Math.PI,2]]){
+   const d=index===1?10:14,x=146.45-d*Math.sin(yaw),z=89.75-d*Math.cos(yaw)
+   const y=await p.evaluate(async([x,z])=>{
+     const {places,plan}=await import('/src/geo.js')
+     return plan(places[0]).ground(x,z)
+   },[x,z])
+   const shot=await watch(name,x,y,z,yaw,index)
+   const stats=await p.evaluate(async i=>{
+     const {places,plan}=await import('/src/geo.js')
+     const {ground}=plan(places[0]),eye=getCamera().position,v=getGame().cars.cars[i]
+     const wheels=v.model.root.children.slice(1).map(w=>{
+       const pos=w.getWorldPosition(eye.clone())
+       return pos.y-ground(pos.x,pos.z)-.355
+     })
+     const clear=getGame().cars.cars.every(o=>o===v||Math.hypot(o.x-v.x,o.z-v.z)>5)
+     return {pitch:v.model.root.rotation.x,height:eye.y-ground(eye.x,eye.z),wheels,clear}
+   },index)
+   console.log(name,stats)
+   assert.ok(stats.clear&&shot.back>3&&Math.abs(shot.centre[1])<.9)
+   assert.ok(stats.height>2&&stats.wheels.every(d=>Math.abs(d)<.08))
+   assert.ok(index===1?stats.pitch>.14:stats.pitch<-.14)
+ }
  const room=await watch('room',-4.9,3.2,1.6,0)
  const wall=await watch('wall',-4.9,3.2,2.55,0,-1,true)
  for(const v of [truck,car,bike]){

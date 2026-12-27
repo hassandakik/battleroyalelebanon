@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "ae75096b0d50ea95",
+    "build": "3636a6549e6d8199",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -25,7 +25,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "ae75096b0d50ea95",
+    "build": "3636a6549e6d8199",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -197,7 +197,7 @@
   },
   "17": {
     "state": "verified",
-    "build": "ae75096b0d50ea95",
+    "build": "3636a6549e6d8199",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Movement checks passed",
@@ -210,8 +210,8 @@
     }
   },
   "18": {
-    "state": "verified",
-    "build": "ae75096b0d50ea95",
+    "state": "implemented",
+    "build": "3636a6549e6d8199",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Range checks passed",
@@ -239,7 +239,7 @@
   },
   "20": {
     "state": "verified",
-    "build": "ae75096b0d50ea95",
+    "build": "3636a6549e6d8199",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Fleet checks passed",

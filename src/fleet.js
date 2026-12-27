@@ -9,7 +9,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  const places=new Map()
  function adopt(v){
    places.set(v,sim.vehicle(v.w,v.h,v.l))
-   if(!shared){v.model=motorModel(v);level.scene.add(v.model.root)}
+   if(!shared){v.model=motorModel(v,level.site?.ground);level.scene.add(v.model.root)}
    return v
  }
  const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%3],p.x,p.y,p.z,p.yaw)):kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
@@ -71,11 +71,8 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  }
  function exit(){
    const p=exitPoint(current,(x,z)=>{
-     const y=ground(x,z)+.885
-     if(!Number.isFinite(y)||Math.abs(y-.885-current.y)>.6)return null
-     const q={x,y,z}
-     if(!sim.free(q))return null
-     return q
+     if(level.canExit&&!level.canExit(x,z))return null
+     return sim.dismount(x,current.y,z)
    })
    if(!p)return notify('Stop beside a clear exit')
    release();sim.teleport(p)
@@ -104,6 +101,8 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  function camera(view,v=current,dt){
    pos.set(v.x,v.y+v.h+.52,v.z)
    delta.set(0,1.18,v.l+3.6).applyQuaternion(view.quaternion)
+   const x=-Math.sin(v.yaw)*3,z=-Math.cos(v.yaw)*3
+   delta.y+=v.model.rise(delta.x,delta.z)
    const length=delta.length()
    let space=Math.min(length,sim.cameraSweep(pos,delta.normalize(),length+.08)-.08)
    // Under a low span the high pivot itself can be in the deck. Try a
@@ -116,7 +115,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
      else pos.y=v.y+v.h+.52
    }
    view.position.copy(pos).addScaledVector(delta,arm(v,space,dt))
-   view.lookAt(v.x-Math.sin(v.yaw)*3,v.y+v.h*.67,v.z-Math.cos(v.yaw)*3)
+   view.lookAt(v.x+x,v.y+v.h*.67+v.model.rise(x,z),v.z+z)
  }
  return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,
    identify(id='You',friend=()=>false){me=id;ally=friend},

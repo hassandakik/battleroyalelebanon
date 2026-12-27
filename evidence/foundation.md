@@ -1,5 +1,17 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 3636a6549e6d8199
+
+- Clean rebuild passed. From the integrated tree based on 2b98a32, export twice with git checkout-index into empty directories. Run npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js in each. Both HTML files and the national map matched the working build byte for byte in both copies.
+- Both standalone pages within the production budget. Each is below 3.5 MiB raw and 1.2 MiB gzip. South has 1,089 bytes to the largest allowed integer gzip size.
+- Training 1,861,374 raw / 857,623 gzip. SHA-256 `519852faf47dc5150730193d30f438dca8b7dd367f4dbc8a1b49ebd2ef7205dc`.
+- South 1,702,338 raw / 1,257,202 gzip. SHA-256 `07323f72540552be0d247c7bcf042a8dfcc5eb36d7f595a6808e64cec092c21e`.
+- Dependency checks passed. The package test runs tests/release.js for pins, lock integrity, embedded notices, offline references, source fingerprint, physics and map payloads. Vite still warns about the large engine chunk.
+- The separate on-demand lebanon.bin remains 2,758,290 bytes. SHA-256 `3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107`. Ran node tools/recovery.js pair with the three expected hashes for each version into one private temporary directory. Verified staging of the unmodified 2b98a32 build 74487a0a2e663c42 and the new build. The older pair hashes in Training then South order are `b16bda58facb1a69280fec74350ac7479862cae2e25583dfdec82c4c04aa084e` and `a46fd3115b8cc2509ea03f4b9d3777f10ebee53ae0cb8600b1063a9c49436cc8`.
+- With CHROME set to Chromium 143.0.7499.0, node tests/packed-browser.js passed both pages with native and fallback decoding under both SwiftShader backends. With PREVIOUS_DIST set to the 2b98a32 build directory and PAIR_HASHES set to the four HTML hashes in old Training, old South, new Training, new South order, node tests/rollback-both.js passed the damaged archive and database restoration tests. The paired browser drill loaded Training → South → Training on the old, new and then old build. No deployed installation or live profile store was used.
+
+## Earlier South and Training pair
+
 2026-12-27 · Linux · Node 24.24.0 · build ae75096b0d50ea95
 
 - Clean rebuild passed. Exported the staged sources twice with git checkout-index into empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently in both. All four cmp comparisons against the working build passed.

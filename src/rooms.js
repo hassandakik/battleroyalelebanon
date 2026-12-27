@@ -23,10 +23,23 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
    $('signal').hidden=true;show('reports','');show('roomError','')
  }
- async function post(data){
-   const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(3000)})
-   const result=await r.json()
+ async function post(data,attempt=0){
+   let result
+   try{
+     const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(3000)})
+     result=await r.json()
+   }catch(error){
+     // After changing districts the first poll has no local room code yet.
+     // Normal polling cannot restart until it succeeds. Never replay actions.
+     if(closed||code||data.op!=='poll'||attempt>=2||
+       !['AbortError','TimeoutError','TypeError'].includes(error.name))throw error
+     show('roomError','Reconnecting…')
+     await new Promise(done=>setTimeout(done,300*(attempt+1)))
+     if(closed||pending.length||data.key!==key)throw error
+     return post(data,attempt+1)
+   }
    if(result.error)throw Error(result.error)
+   if(attempt&&!closed)show('roomError','')
    return result
  }
  function send(op,data={}){

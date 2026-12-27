@@ -245,9 +245,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        slot.body.outfit(p.team===self.team?'Coast':'Dune')
      }
      const {body,gun,chute,hand}=slot,q=p.view
-     body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.y=q.yaw+Math.PI
+     body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
-       body.rig.position.y+=.28
+       ride.model.rider(body.rig)
        body.pose(0,0,false,1,0,null,0,true,null,true)
        gun.visible=chute.visible=false
        continue

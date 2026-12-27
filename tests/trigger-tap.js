@@ -42,14 +42,18 @@ try{
    await settle()
    const after=await rounds()
    await settle()
-   assert.equal(await rounds(),after)
+   const settled=await rounds()
    const events=await page.evaluate(()=>window.events.splice(0))
    const down=events.findLastIndex(([name])=>name==='keydown')
    const up=events.findLastIndex(([name])=>name==='keyup')
    assert.ok(down>=0&&up>down)
    const shots=before-parseInt(after)
    const held=events.slice(down+1,up).filter(([name])=>/^\d+ \//.test(name))
-   console.log({gpu,delay,heldMs:events[up][1]-events[down][1],shots,updatesWhileHeld:held.length})
+   // Preserve evidence even if the automatic reload completes during the
+   // second observation window on a saturated software renderer.
+   console.log({gpu,delay,heldMs:events[up][1]-events[down][1],shots,updatesWhileHeld:held.length,
+     after,settled,atRelease:events[up-1][0],afterRelease:events.slice(up+1)})
+   assert.equal(settled,after)
    // No tick yet at keyup means exactly one buffered shot. Once the
    // first shot was visible no additional round may fire after keyup.
    assert.ok(shots>=1)

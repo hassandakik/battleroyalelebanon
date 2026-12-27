@@ -54,9 +54,22 @@ try{
  await a.waitForSelector('#members:visible')
  const code=(await a.textContent('#roomCode')).split(' ').at(-1)
  assert.ok((await a.textContent('#roomCode')).startsWith(placeOf(host).name))
+ // Optional one-shot fault on the destination page, after the join succeeded.
+ if(process.env.DROP_RESUME==='1')await b.addInitScript(()=>{
+   const request=window.fetch
+   window.fetch=(url,opts)=>{
+     if(url==='/match'&&JSON.parse(opts.body).op==='poll'){
+       window.fetch=request
+       window.droppedResume=true
+       return Promise.reject(new DOMException('test interruption','TimeoutError'))
+     }
+     return request(url,opts)
+   }
+ })
  await b.fill('#invite',code);await b.click('#join')
  await b.waitForURL(new RegExp('area='+host+'$'),{timeout:20000})
  await b.waitForSelector('#members:visible',{timeout:60000})
+ if(process.env.DROP_RESUME==='1')assert.ok(await b.evaluate(()=>window.droppedResume))
  assert.ok((await b.textContent('#roomCode')).endsWith(code))
  await a.check('#pingOpt');await b.check('#pingOpt')
  await a.click('#launch')

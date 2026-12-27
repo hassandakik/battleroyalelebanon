@@ -245,10 +245,12 @@ export function country(data,start){
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
  // Slide along the border instead of crossing it. Matches also end at the edge
  // of their area. Each walker needs its own guard, since it keeps a last position.
+ // Candidate exits must not update the walker's last safe position.
+ level.canExit=(x,z)=>inside(x,z)&&(!level.fixed||Math.max(Math.abs(x),Math.abs(z))<=reach)
  level.guard=()=>{
    let safe={x:0,z:8}
    function limit(p){
-     if(level.fixed){p.x=Math.max(-half-40,Math.min(half+40,p.x));p.z=Math.max(-half-40,Math.min(half+40,p.z))}
+     if(level.fixed){p.x=Math.max(-reach,Math.min(reach,p.x));p.z=Math.max(-reach,Math.min(reach,p.z))}
      if(inside(p.x,p.z)){safe={x:p.x,z:p.z};return p}
      // A drop or teleport can start a new stretch far from the last position.
      if(!inside(safe.x,safe.z)||Math.hypot(safe.x-p.x,safe.z-p.z)>40)return p

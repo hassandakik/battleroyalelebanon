@@ -126,6 +126,15 @@ export function simulation(boxes,bounds=null,level={}){
       }
     },
     ray,cameraSweep,free,teleport,
+    dismount(x,y,z){
+      if(vehiclesMoved)stepWorld()
+      probe.origin={x,y:y+1.4,z}
+      const hit=world.castRayAndGetNormal(probe,3.2,true,undefined,undefined,capsule)
+      if(!hit||hit.normal.y<Math.SQRT1_2||Math.abs(1.4-hit.timeOfImpact)>.6)return null
+      // Maintain the controller gap along the normal at the lower hemisphere.
+      const p={x,y:y+1.4-hit.timeOfImpact+.55+.335/hit.normal.y,z}
+      return free(p)?p:null
+    },
     // Small network corrections keep the current fall or jump.
     nudge(d){
       const p=body.translation(),q={x:p.x+d.x,y:p.y+d.y,z:p.z+d.z}

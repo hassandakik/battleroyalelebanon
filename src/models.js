@@ -18,7 +18,7 @@ function builder(){
   return {part,finish}
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
-export function motorModel(v){
+export function motorModel(v,ground){
   const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike'
   const paint=bike?0xe4aa3c:truck?0x47746d:0xc5482d
   const {part,finish}=builder(),wheels=[]
@@ -76,7 +76,7 @@ export function motorModel(v){
     }
     for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
   }
-  const root=new T.Group()
+  const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324)
   root.add(finish())
   for(const side of bike?[0]:[-1,1])for(const end of [-1,1]){
     const tire=builder()
@@ -84,11 +84,42 @@ export function motorModel(v){
     tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
     tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
     const wheel=tire.finish()
-    wheel.position.set(side*w*.46,.355,end*l*(bike?.33:.324))
+    wheel.position.set(side*track,.355,end*axle)
     wheels.push(wheel);root.add(wheel)
   }
-  return {root,draw(){
-    root.position.set(v.x,v.y,v.z);root.rotation.set(v.slope,v.yaw,v.bank,'YXZ')
+  // Fit a plane through the axle samples, independent of speed and network
+  // updates. Cache stationary cars. Never move the authoritative chassis.
+  let x,y,z,yaw,pitch,roll=0,dx=0,dz=0,lift=0
+  // The physics and land meshes share the same four-metre triangles.
+  function road(x,z){
+    const i=Math.floor(x/4)*4,j=Math.floor(z/4)*4,a=(x-i)/4,b=(z-j)/4
+    const u=ground(i+4,j),w=ground(i,j+4)
+    return a+b<=1?ground(i,j)*(1-a-b)+u*a+w*b:
+      ground(i+4,j+4)*(a+b-1)+u*(1-b)+w*(1-a)
+  }
+  function align(){
+    x=v.x;y=v.y;z=v.z;yaw=v.yaw
+    const c=Math.cos(yaw),s=Math.sin(yaw)
+    const height=(u,a)=>road(x+c*u+s*a,z-s*u+c*a)
+    const left=height(-track,-axle),right=height(track,-axle)
+    const back=height(-track,axle),far=height(track,axle)
+    const forward=(left+right-back-far)/(4*axle),side=(right+far-left-back)/(4*track)
+    // Ignore missing terrain, cliffs and roads on a different level.
+    lift=(left+right+back+far)/4-y
+    if(!(Math.hypot(forward,side)<=1&&Math.abs(lift)<.6)){
+      pitch=undefined;roll=dx=dz=lift=0
+      return
+    }
+    pitch=Math.atan(forward)
+    roll=bike?0:Math.atan(side*Math.cos(pitch))
+    dx=side*c-forward*s;dz=-side*s-forward*c
+  }
+  return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
+    rig.position.set(0,.28,0).applyQuaternion(root.quaternion).add(root.position)
+    rig.quaternion.copy(root.quaternion)
+  },draw(){
+    if(ground&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
+    root.position.set(v.x,v.y+lift,v.z);root.rotation.set(pitch??v.slope,v.yaw,roll+v.bank,'YXZ')
     for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
   }}
 }
