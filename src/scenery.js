@@ -8,6 +8,9 @@ export function paintwork(dusk){
  mat.emissiveNode=vec3(1,.52,.18).mul(attribute('glow','float')).mul(dusk)
  return mat
 }
+// Scenery has direct chunk meshes, or one streamed terrain group containing
+// them. The shadow pass need not descend into rigs, vehicles or other props.
+export const sceneryRoots=new WeakSet()
 export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  const chunks=new Map(),solids=[],doors=[]
  function add(g,x,y,z,color,glow=0){
@@ -90,6 +93,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
    scene.add(mesh)
  }
  function finish(){
+   sceneryRoots.add(scene)
    for(const door of doors){
      const [x,y,z,w,h,d]=door.shape
      const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x85462d}))

@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "3ba97c0bfa23b7a1",
+    "build": "e27cff2260153c6e",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "3ba97c0bfa23b7a1",
+      "build": "e27cff2260153c6e",
       "evidence": "evidence/training.md",
-      "scope": "Supplemental software static shadow submission reduction and exact sampled visual comparisons. Earlier vehicle/terrain/district evidence retained in evidence/gameplay.md. Not physical timing, memory or thermal acceptance."
+      "scope": "Supplemental software static shadow bounds CPU work and identical sampled images/submissions. Prior culling, vehicle/terrain/district evidence retained in training.md and gameplay.md. Not physical timing, memory or thermal acceptance."
     }
   },
   "05": {
@@ -70,9 +70,9 @@
       "remaining": "Hardware shadow and AO comparison, frame budget and visual review."
     },
     "local": {
-      "build": "3ba97c0bfa23b7a1",
+      "build": "e27cff2260153c6e",
       "evidence": "evidence/training.md",
-      "scope": "Supplemental software shadow bounds and both renderer matrix checks. Hardware timing, shadow/AO comparison and independent visual review remain open."
+      "scope": "Supplemental software static shadow bounds caching and sampled comparisons. Hardware timing, shadow/AO comparison and independent visual review remain open."
     }
   },
   "07": {

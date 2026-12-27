@@ -205,6 +205,46 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      return {calls,triangles,chunkCalls,chunkTriangles,...frame}
    }finally{for(const [o,fn] of original)o.onBeforeShadow=fn}
  }
+ // Count the actual scene-tree and box-transform work in environment()
+ // with forty articulated operators present. No renderer is invoked in this
+ // microbenchmark: timings are CPU diagnostics, not frame measurements.
+ window.shadowWork=()=>{
+   const bodies=Array.from({length:39},()=>actor([],true))
+   const eye=camera.position.clone(),visible=avatar.rig.visible
+   avatar.rig.visible=true
+   bodies.forEach((body,i)=>{
+     body.rig.position.set(eye.x+i%8,eye.y-2,eye.z-4-Math.floor(i/8)*2)
+     scene.add(body.rig)
+   })
+   const frames=120
+   function run(){
+     for(let i=0;i<frames;i++){
+       camera.position.x=eye.x+i*.015
+       light(0,camera,'High','Noon','Clear',true,true)
+     }
+   }
+   try{
+     run();run()
+     let visits=0,transforms=0
+     const walk=T.Object3D.prototype.traverseVisible,box=T.Box3.prototype.applyMatrix4
+     T.Object3D.prototype.traverseVisible=function(fn){visits++;return walk.call(this,fn)}
+     T.Box3.prototype.applyMatrix4=function(matrix){transforms++;return box.call(this,matrix)}
+     try{run()}finally{
+       T.Object3D.prototype.traverseVisible=walk;T.Box3.prototype.applyMatrix4=box
+     }
+     const ms=[]
+     for(let i=0;i<7;i++){
+       const t=performance.now();run();ms.push((performance.now()-t)/frames)
+     }
+     ms.sort((a,b)=>a-b)
+     let sceneNodes=0,chunks=0
+     scene.traverse(o=>{sceneNodes++;if(o.userData.chunk)chunks++})
+     return {frames,sceneNodes,chunks,visits,transforms,medianMs:ms[3],ms}
+   }finally{
+     camera.position.copy(eye);avatar.rig.visible=visible
+     for(const body of bodies){scene.remove(body.rig);body.model.geometry.dispose();body.model.material.dispose();body.model.skeleton.dispose()}
+   }
+ }
  // Decode BC4 blocks on the CPU to compare visible error on WebGL systems
  // without a compressed texture backend. This does not measure GPU memory.
  window.reviewBC=()=>{

@@ -44,3 +44,67 @@ test('shadow pass retires nonintersecting static chunk boxes, not visible geomet
    assert.ok(door.castShadow)
  }
 })
+
+test('shadow bounds skip unrelated rigs and still follow streamed static scenery',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ camera.position.set(0,2,0)
+ const light=environment(scene,{district:true,solids:[],mat:{},wet:{}})
+ // Stand-ins for the real nested vehicle/operator transform hierarchy.
+ const rig=new T.Group()
+ let parent=rig,visits=0
+ for(let i=0;i<20;i++){
+   const joint=new T.Group()
+   const next=joint.traverseVisible
+   joint.traverseVisible=function(fn){visits++;return next.call(this,fn)}
+   parent.add(joint);parent=joint
+ }
+ scene.add(rig)
+ const group=new T.Group()
+ const kit=scenery(group)
+ kit.box(40,2,0,2,4,50,0xffffff);kit.finish()
+ const caster=group.children[0]
+ const update=()=>light(0,camera,'High','Noon','Clear',true)
+ scene.add(group)
+ update()
+ assert.equal(caster.castShadow,false)
+ assert.equal(visits,0,'shadow bounds should not traverse unrelated dynamic descendants')
+ // A removed chunk must not be refreshed while detached; reattachment
+ // and a changed parent transform must take effect in the next update.
+ scene.remove(group)
+ camera.position.x=40;update()
+ assert.equal(caster.castShadow,false)
+ scene.add(group);update()
+ assert.equal(caster.castShadow,true)
+ group.visible=false;camera.position.x=0;update()
+ assert.equal(caster.castShadow,true)
+ group.visible=true;update()
+ assert.equal(caster.castShadow,false)
+})
+
+test('unchanged static shadow bounds reuse the transformed boxes until scenery moves',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ const group=new T.Group(),kit=scenery(group)
+ kit.box(40,2,0,2,4,50,0xffffff);kit.finish();scene.add(group)
+ const mesh=group.children[0]
+ const light=environment(scene,{district:true,solids:[],mat:{},wet:{}})
+ camera.position.set(0,2,0)
+ const original=T.Box3.prototype.applyMatrix4
+ let transforms=0
+ T.Box3.prototype.applyMatrix4=function(matrix){transforms++;return original.call(this,matrix)}
+ try{
+   const update=()=>light(0,camera,'High','Noon','Clear',true)
+   update()
+   assert.equal(transforms,1);assert.equal(mesh.castShadow,false)
+   camera.position.x=40
+   for(let n=0;n<10;n++)update()
+   assert.equal(mesh.castShadow,true,'camera movement still changes intersection')
+   assert.equal(transforms,1,'unchanged scenery should not rebuild world bounds each frame')
+   group.position.x=100
+   update()
+   assert.equal(transforms,2);assert.equal(mesh.castShadow,false)
+   // Replacing an immutable source is also valid even if its transform stays fixed.
+   mesh.geometry=new T.BoxGeometry(2,4,6).translate(-60,2,0)
+   update()
+   assert.equal(transforms,3);assert.equal(mesh.castShadow,true)
+ }finally{T.Box3.prototype.applyMatrix4=original}
+})

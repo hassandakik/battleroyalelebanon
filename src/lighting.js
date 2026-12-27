@@ -2,6 +2,7 @@ import {streetSurface} from './surfaces.js'
 import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
+import {sceneryRoots} from './scenery.js'
 export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem){
   const grain=roof.district?streetSurface(roof):null
   const sky=coast(scene,roof.base,roof.travels,grain),rain=rainfall(scene,roof.solids,roof.district,roof.origin)
@@ -23,22 +24,34 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
-  const right=new T.Vector3(),up=new T.Vector3(),box=new T.Box3(),staticCasters=new WeakSet()
+  const right=new T.Vector3(),up=new T.Vector3(),staticCasters=new WeakMap()
   // Chunk spheres overlap the narrow shadow volume even when all their
   // geometry is safely outside it. Keep color/receive passes untouched.
   function shadowBounds(){
     sun.updateWorldMatrix(true,false);sun.target.updateWorldMatrix(true,false)
     sun.shadow.updateMatrices(sun)
     const frustum=sun.shadow.getFrustum()
-    scene.traverseVisible(o=>{
-      if(!o.userData.chunk||!o.castShadow&&!staticCasters.has(o))return
-      staticCasters.add(o)
+    function check(o){
+      if(!o.userData.chunk)return
+      let entry=staticCasters.get(o)
+      if(!o.castShadow&&!entry)return
       const g=o.geometry
       if(!g.boundingBox)g.computeBoundingBox()
       o.updateWorldMatrix(true,false)
-      box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.25)
-      o.castShadow=frustum.intersectsBox(box)
-    })
+      if(!entry){
+        entry={g:null,matrix:new T.Matrix4(),box:new T.Box3()}
+        staticCasters.set(o,entry)
+      }
+      if(entry.g!==g||!entry.matrix.equals(o.matrixWorld)){
+        entry.g=g;entry.matrix.copy(o.matrixWorld)
+        entry.box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.25)
+      }
+      o.castShadow=frustum.intersectsBox(entry.box)
+    }
+    for(const o of scene.children)if(o.visible){
+      if(sceneryRoots.has(o))o.traverseVisible(check)
+      else check(o)
+    }
   }
   function snap(axis,step){
     const u=sun.target.position.dot(axis)
