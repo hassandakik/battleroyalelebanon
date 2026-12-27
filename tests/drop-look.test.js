@@ -3,9 +3,15 @@ import assert from 'node:assert/strict'
 import {controls} from '../src/input.js'
 import {dropView} from '../src/drill.js'
 
+function surface(){
+ return Object.assign(new EventTarget(),{
+   firstElementChild:{style:{}},
+   setPointerCapture(id){this.captured=id}
+ })
+}
 test('drop view levels smoothly, hands pitch to the player on drag and resets on a new approach',t=>{
  const canvas={setPointerCapture(){}},camera={rotation:{set(p,y){this.x=p;this.y=y}}}
- globalThis.document={querySelector:()=>({firstElementChild:{style:{}}})}
+ globalThis.document={querySelector:surface}
  globalThis.addEventListener=()=>{}
  t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
  const input=controls(canvas,()=>true,()=>2)
@@ -21,7 +27,7 @@ test('drop view levels smoothly, hands pitch to the player on drag and resets on
  assert.equal(last,-.19)
  input.face(2)
  const initial=angle(150)
- canvas.onpointerdown({pointerId:1,clientX:10,clientY:50})
+ canvas.onpointerdown({currentTarget:canvas,pointerId:1,clientX:10,clientY:50})
  canvas.onpointermove({pointerId:1,clientX:10,clientY:30})
  const manual=angle(110)
  assert.ok(manual>initial&&manual-initial<.03)
@@ -36,7 +42,7 @@ test('drop view levels smoothly, hands pitch to the player on drag and resets on
 test('scoped mouse and touch corrections preserve centre-screen travel on both axes',async t=>{
  const {normalFov,opticFov,lookScale}=await import('../src/sight.js')
  const events={}
- globalThis.document={querySelector:()=>({firstElementChild:{style:{}}})}
+ globalThis.document={querySelector:surface}
  globalThis.addEventListener=(name,fn)=>events[name]=fn
  t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
  assert.equal(lookScale(normalFov),1)
@@ -49,7 +55,7 @@ test('scoped mouse and touch corrections preserve centre-screen travel on both a
      camera.fov=fov
      if(locked)events.mousemove({movementX:10,movementY:-10})
      else{
-       canvas.onpointerdown({pointerId:1,clientX:0,clientY:0})
+       canvas.onpointerdown({currentTarget:canvas,pointerId:1,clientX:0,clientY:0})
        canvas.onpointermove({pointerId:1,clientX:10,clientY:-10})
      }
      input.orient(camera)
@@ -58,4 +64,27 @@ test('scoped mouse and touch corrections preserve centre-screen travel on both a
      assert.equal(camera.rotation.x,-camera.rotation.y)
    }
  }
+})
+
+test('trigger drag follows the first owner and releases on cancellation or lost capture',t=>{
+ const canvas=surface(),fire=surface()
+ globalThis.document={querySelector:id=>id==='#trigger'?fire:surface()}
+ globalThis.addEventListener=()=>{}
+ t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
+ const input=controls(canvas,()=>true,()=>2)
+ const press=id=>input.beginLook({currentTarget:fire,pointerId:id,clientX:40,clientY:0})
+ const drag=id=>fire.onpointermove({pointerId:id,clientX:50,clientY:0})
+ press(1);press(2)
+ assert.equal(fire.captured,1)
+ drag(2)
+ assert.equal(input.yaw(),0)
+ drag(1)
+ assert.equal(input.yaw(),-.011)
+ fire.onpointercancel({pointerId:1})
+ press(3);drag(3)
+ assert.equal(input.yaw(),-.022)
+ fire.dispatchEvent(Object.assign(new Event('lostpointercapture'),{pointerId:3}))
+ canvas.onpointerdown({currentTarget:canvas,pointerId:4,clientX:40,clientY:0})
+ canvas.onpointermove({pointerId:4,clientX:50,clientY:0})
+ assert.equal(input.yaw(),-.033)
 })

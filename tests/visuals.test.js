@@ -80,7 +80,7 @@ test('outfit swaps preserve weights and restore the original palette',()=>{
 test('first cursor warp before pointerlockchange is ignored, deliberate motion remains',async t=>{
  const {controls}=await import('../src/input.js')
  const canvas={},events={},camera=new T.PerspectiveCamera()
- const documentStub={pointerLockElement:canvas,querySelector:()=>({style:{},firstElementChild:{style:{}}})}
+ const documentStub={pointerLockElement:canvas,querySelector:id=>id==="#trigger"?new EventTarget():({style:{},firstElementChild:{style:{}}})}
  globalThis.document=documentStub
  globalThis.addEventListener=(key,fn)=>events[key]=fn
  t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})

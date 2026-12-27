@@ -25,25 +25,29 @@ export function controls(canvas,active,sensitivity){
     }
     if(active()&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
   })
-  canvas.onpointerdown=e=>{
+  function beginLook(e){
     if(!active()||lookId!=null||document.pointerLockElement)return
     lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY
-    canvas.setPointerCapture(lookId)
+    e.currentTarget.setPointerCapture(lookId)
   }
-  canvas.onpointermove=e=>{
+  canvas.onpointerdown=beginLook
+  const trigger=document.querySelector('#trigger')
+  trigger.onpointermove=canvas.onpointermove=e=>{
     if(lookId===e.pointerId&&!document.pointerLockElement){
       look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
     }
   }
-  canvas.onlostpointercapture=e=>{if(e.pointerId===lookId)lookId=null}
+  function endLook(e){if(e.pointerId===lookId)lookId=null}
+  trigger.onpointercancel=canvas.onpointercancel=canvas.onlostpointercapture=endLook
+  trigger.addEventListener('lostpointercapture',endLook)
   function drag(e){
     if(moveId!==e.pointerId)return
     const b=stick.getBoundingClientRect()
-    x=e.clientX-b.x-60;z=e.clientY-b.y-60
-    const norm=Math.max(40,Math.hypot(x,z))
+    x=e.clientX-b.x-b.width/2;z=e.clientY-b.y-b.height/2
+    const travel=b.width/3,norm=Math.max(travel,Math.hypot(x,z))
     if(Math.hypot(x,z)<5)x=z=0
     x/=norm;z/=norm
-    knob.style.transform='translate('+x*38+'px,'+z*38+'px)'
+    knob.style.transform='translate('+x*(travel-2)+'px,'+z*(travel-2)+'px)'
   }
   stick.onpointerdown=e=>{
     if(moveId!=null)return
@@ -51,11 +55,10 @@ export function controls(canvas,active,sensitivity){
   }
   stick.onpointermove=drag
   stick.onpointercancel=e=>stick.onlostpointercapture(e)
-  canvas.onpointercancel=canvas.onlostpointercapture
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
-    yaw:heading,
+    beginLook,yaw:heading,
     face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},

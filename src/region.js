@@ -30,10 +30,10 @@ export function decode(raw){
  // A short read must never turn into a zero-length coastline run.
  const get=()=>{
    let n=0
-   for(let k=0;k<35;k+=7){
+   for(let factor=1;factor<=2**28;factor*=128){
      if(at>=raw.length)invalid()
      const b=raw[at++]
-     n+=(b&127)*2**k
+     n+=(b&127)*factor
      if(b<128)return n
    }
    invalid()

@@ -130,8 +130,9 @@ export function navigation(site,sim,active,opened=()=>{}){
   }
   return (p,yaw,zone,marks=[],watching=false)=>{
     const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
-    if(state!==previous||use.textContent==='Step clear'&&!d){
-      use.hidden=!state;use.textContent=state+' · E';previous=state
+    const hint=state&&state+($('mobile').hidden?' · E':'')
+    if(hint!==previous||use.textContent==='Step clear'&&!d){
+      use.hidden=!state;use.textContent=hint||'';previous=hint
     }
     if(site.region)return regional(p,yaw,zone,marks)
     const [lat,lon]=geographic(site.place,p.x+site.origin.x,p.z+site.origin.z)

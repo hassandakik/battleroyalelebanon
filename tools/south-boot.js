@@ -13,7 +13,8 @@ async function launch(){
    parts.push(await expand(streams[i],manifest[i],async({progress})=>{
      if(performance.now()-last<10)return
      button.textContent='Loading engine… '+Math.floor((i+progress)*100/3)+'%'
-     await new Promise(resolve=>setTimeout(resolve,0))
+     if(globalThis.scheduler?.yield)await scheduler.yield()
+     else await new Promise(resolve=>setTimeout(resolve,0))
      last=performance.now()
    }))
    streams[i]=''

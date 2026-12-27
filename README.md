@@ -7,7 +7,7 @@ An original browser game in development. Play solo rooftop training or choose fr
 Use Node 22.12+ or Node 24. Run `npm ci` then `npm run dev` and open the printed localhost URL. Use HTTPS for WebGPU on remote devices. The renderer falls back to WebGL 2. A WebGPU device loss reloads the course with #webgl. No credentials, server account, external CDN or paid API required.
 
 - WASD moves, Shift sprints, Space jumps. Move the mouse to look, or drag when pointer lock is unavailable. Escape pauses.
-- Touch uses a left pad and right drag. Full deflection sprints. Tap Jump or the pause icon. Change input mode, sensitivity, resolution preset or FPS display in Settings.
+- Touch uses a left pad and right drag. In training and district play, hold Fire and slide the same thumb to aim while shooting. If another finger is already aiming, it keeps control. Full deflection sprints. Tap Jump or the pause icon. Change input mode, sensitivity, resolution preset or FPS display in Settings.
 - `npm test` runs deterministic physics and quality tests. `npm run build` emits the site in dist. `npm run preview:offline` also builds both standalone HTML files with bundled runtime notices.
 - With the site running, set CHROME to a Chromium executable and URL to the local page. Run `npm run smoke` for WebGL 2 with touch emulation and `GPU=1 npm run smoke` for WebGPU. Headless Linux may need VK_ICD_FILENAMES pointing to the SwiftShader Vulkan JSON. These switches are for local test processes only.
 
@@ -117,7 +117,7 @@ Keep scene construction in src/world.js, fixed-step movement in physics.js, inpu
 
 The South packer in tools/south-pack.js separates the module, district data and physics before LZMA compression. tools/south-stream.js bounds each stream and verifies checksums. tools/south-boot.js loads the checked module through a temporary blob URL, releases it and offers Training on failure. The standalone page needs local blob module support and uses no remote script. Run node tests/map-recovery.js and node tests/packed-browser.js to exercise startup.
 
-The offline South page uses src/map-codec.js to compress height differences and road junctions at build time. It reports progress during decoding and checks the reconstructed bytes before loading the map. The original public/south.bin remains available for the local server.
+The offline South page uses src/map-codec.js to compress height differences and road junctions at build time. BRL5 also predicts each road axis from the previous step. Older BRL3 and BRL4 streams remain readable. It reports progress during decoding and checks the reconstructed bytes before loading the map. The original public/south.bin remains available for the local server.
 
 The district and corridor JSON enter through src/district-data.js. Vite packs them with src/district-pack.js for offline use. Run `npm run travel` after building to compare the downloadable map with its source, and `node tests/district-radar.js` for ring and marker placement. With local Chromium, run `npm run matrix -- --contact` for the rooftop and `AREA=0 npm run matrix -- --contact` for the shop. Repeat with `GPU=1` for WebGPU.
 
@@ -155,6 +155,8 @@ From the main menu choose **Device test**. Run Clear, rain and fog to replay the
 
 The display module handles viewport and page lifecycle events. The device-test module supplies the timed sequence. Tailoring builds the operator's skinned clothing. The local tests use Chromium with SwiftShader and require no external services.
 
+- Run `node tests/startup.js` to measure South in three fresh Chromium processes. Pass an earlier trusted Lebanon-South.html as the argument for four alternating pairs per renderer. Set CHROME and run separately with GPU=0 and GPU=1. The marks report milliseconds from navigation until the map prompt, last progress observation and canvas detection. Use the Start button time for comparison. Browser sampling misses short allocation peaks.
+- After building, run `node tests/field-layout.js` for the combined district HUD across 36 viewports, two modes and simulated safe areas. Run `node tests/field-input.js` with GPU=0 and GPU=1 to track touch heading, ammunition, cancellation and rotation in Sidon. These tests use browser emulation.
 - Build the offline version before running `npm run lifecycle`. Repeat with GPU=1. This checks browser event handling and simultaneous touch input.
 - Run `npm run matrix` with GPU=0 and GPU=1 for a loopback lighting, texture, character and weather sweep. Use `npm run matrix -- --shore` for perimeter and weather views and `npm run matrix -- --motion` for an operator pose sequence. Inspect the captures in /tmp/BRL-gl or /tmp/BRL-gpu.
 

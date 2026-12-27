@@ -1,5 +1,15 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 1d84fc3c193a83b8
+
+- Clean rebuild passed. Exported the staged game sources with git checkout-index into two empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js in both. All four cmp comparisons against the working build passed.
+- Both standalone pages within the production budget. Raw limit 3.5 MiB and gzip limit 1.2 MiB, strict. South has 4,624 bytes left to the largest permitted compressed size.
+- Training 1,851,402 raw / 853,649 gzip. SHA-256 `77146672e569ae2441210cab59c2038b05a095218fe6be71ee38093eaafd32a5`.
+- South 1,696,985 raw / 1,253,667 gzip. SHA-256 `c4eac9ae0da44a25412dceeff0683305d62242bbf9ab11f967e92e3060e300d7`.
+- Dependency checks passed. The included tests/release.js checked the pins, integrity records, offline references, notices, build fingerprint, exact loader, physics, district payload and rebuilt BRL5 archive. With CHROME set to Chromium 143.0.7499.0, GPU=0 and GPU=1 node tests/packed-browser.js entered play offline on both pages using native and fallback decoding on SwiftShader. Hardware gates remain separate.
+
+## Previous pair for local rollback
+
 2026-12-27 · Linux · Node 24.24.0 · build 3305a6bdcce35e19
 
 - Clean rebuild passed. Export the same tracked tree to two empty directories. In each, run npm ci --no-audit --no-fund, npm run preview:offline and node tests/production-package.js. Both clean installs produced byte-identical standalone files, also matching the working build with cmp.

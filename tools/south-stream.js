@@ -1,3 +1,4 @@
+import {fromBase64} from '../src/unpack.js'
 import {decompressAsync} from 'lzma1'
 
 // Detect damaged downloads before importing code. The release manifest
@@ -11,8 +12,7 @@ export function checksum(data){
 export async function expand(text,[lc,size,packedHash,plainHash],onProgressAsync){
  const invalid=()=>{throw Error('Damaged game package')}
  if(text.length>2000000||size<1||size>1500000||lc<2||lc>4)invalid()
- const s=atob(text),bytes=new Uint8Array(s.length)
- for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i)
+ const bytes=fromBase64(text)
  if(bytes.length<13||checksum(bytes)!==packedHash)invalid()
  const h=new DataView(bytes.buffer)
  if(bytes[0]!==lc||h.getUint32(1,true)>2097152||

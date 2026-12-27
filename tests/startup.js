@@ -6,12 +6,17 @@ import {inspect} from '../tools/recovery.js'
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 
-const path='dist/Lebanon-South.html'
-const {build}=inspect(path)
+// Supply an earlier trusted South HTML to compare builds in alternating order.
+const files=['dist/Lebanon-South.html']
+if(process.argv[2]){
+ files.push(process.argv[2])
+ assert.notEqual(inspect(files[0]).build,inspect(files[1]).build)
+}
 const gpu=process.env.GPU==='1'
 const args=['--no-sandbox','--enable-unsafe-swiftshader',...(gpu?
  ['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]
-for(let run=1;run<=3;run++){
+for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...files].reverse():files){
+ const {build}=inspect(path)
  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args})
  try{
    const page=await browser.newPage({offline:true,viewport:{width:720,height:440}})
@@ -20,7 +25,13 @@ for(let run=1;run<=3;run++){
    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
    await page.addInitScript(()=>{
      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'}))
+     // DOM milestones are cumulative elapsed times, not CPU or GPU durations.
+     const marks=window.marks={}
      const observer=new MutationObserver(()=>{
+       const label=document.getElementById('start')?.textContent
+       if(label?.startsWith('Unpacking South'))marks.mapStart??=Math.round(performance.now())
+       if(label?.startsWith('Unpacking South')&&label.endsWith('%'))marks.lastProgress=Math.round(performance.now())
+       if(document.querySelector('#view canvas'))marks.canvas??=Math.round(performance.now())
        if(document.querySelector('#start:enabled')){
          window.readyMs=performance.now()
          observer.disconnect()
@@ -53,6 +64,8 @@ for(let run=1;run<=3;run++){
    }
    const [readyMs]=await Promise.all([boot(),sample()])
    assert.deepEqual(errors,[])
-   console.log(JSON.stringify({build,version:browser.version(),gpu,run,readyMs,samples,peakSampleBytes:peak}))
+   const marks=await page.evaluate(()=>window.marks)
+   assert.ok(marks.mapStart<=marks.lastProgress&&marks.lastProgress<=marks.canvas&&marks.canvas<=readyMs)
+   console.log(JSON.stringify({build,marks,version:browser.version(),gpu,run,readyMs,samples,peakSampleBytes:peak}))
  }finally{await browser.close()}
 }

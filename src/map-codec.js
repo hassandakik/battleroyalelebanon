@@ -1,7 +1,7 @@
 // Byte-normalized range asymmetric numeral systems (rANS). Encoding
 // records probabilities at build time, then pushes the bits in reverse.
 // The browser only needs the running counts and one decoded map.
-const base=1<<23,scale=4096,legacy=0x334c5242,magic=0x344c5242
+const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,magic=0x354c5242
 function invalid(){throw Error('Invalid packed South map')}
 function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.length)}
 function checksum(bytes){
@@ -12,8 +12,8 @@ function checksum(bytes){
 
 // Each context has its own bit tree. Rescale the counts before the
 // smaller branch could receive a zero-width interval.
-function* model(raw,bit,lookup,signedRelief=true){
- const counts=new Uint16Array(512*110).fill(1)
+function* model(raw,bit,lookup,version=magic){
+ const counts=new Uint16Array(512*140).fill(1)
  const size=view(raw).getUint32(0,true)+4
  if(size>raw.length||size>65536)invalid()
  const {nx,nz,ways}=JSON.parse(new TextDecoder().decode(raw.subarray(4,size)))
@@ -38,11 +38,11 @@ function* model(raw,bit,lookup,signedRelief=true){
  }
  function field(context,extra,flip=0){
    let value=0
-   for(let shift=0;shift<=28;shift+=7){
+   for(let factor=1;factor<=2**28;factor*=128){
      if(at>=raw.length)invalid()
      const byte=code(context,raw[at]^flip)^flip
      raw[at++]=byte
-     value+=(byte&127)*2**shift
+     value+=(byte&127)*factor
      if(byte<128)return value
      flip=0;context=extra
    }
@@ -57,7 +57,7 @@ function* model(raw,bit,lookup,signedRelief=true){
      const group=32-Math.clz32(left+row[i])
      // Neighbouring signed residuals also predict the next turn of the slope.
      const l=(left>>1)^-(left&1),u=(row[i]>>1)^-(row[i]&1)
-     const context=signedRelief?80+group*3+Math.sign(l+u)+1:group
+     const context=version!==legacy?80+group*3+Math.sign(l+u)+1:group
      left=row[i]=Math.min(255,field(context,10))
    }
  }
@@ -118,11 +118,14 @@ function* model(raw,bit,lookup,signedRelief=true){
        x=field(34,35)
        z=field(36+Math.min(12,32-Math.clz32(x)),49)
      }else{
-       const major=x>=z
-       const s=Math.min(9,32-Math.clz32(Math.max(x,z)))
-       const along=j===1?50:52+s,across=j===1?51:62+s
-       x=field(major?along:across,72,x&1)
-       z=field(major?across:along,73,z&1)
+       // Each axis tends to keep its step length along the same road.
+       // Share the model across horizontal and vertical road segments.
+       const a=Math.min(9,32-Math.clz32(x)),b=Math.min(9,32-Math.clz32(z))
+       const s=Math.max(a,b)
+       const cx=version===magic?110+3*a+Math.min(2,s-a):(x>=z?52:62)+s
+       const cz=version===magic?110+3*b+Math.min(2,s-b):(x>=z?62:52)+s
+       x=field(j===1?50:cx,72,x&1)
+       z=field(j===1?51:cz,73,z&1)
      }
      if(x>131070||z>131070)invalid()
      u+=signed(x);v+=signed(z)
@@ -166,7 +169,7 @@ export async function decodeMap(input,progress){
  const v=view(input)
  if(input.length<4)return input
  const version=v.getUint32(0,true)
- if(version!==magic&&version!==legacy)return input
+ if(version!==magic&&version!==v4&&version!==legacy)return input
  if(input.length<20)invalid()
  const n=v.getUint32(4,true),header=4+v.getUint32(16,true)
  let at=16+header,state=v.getUint32(12,true)
@@ -181,7 +184,7 @@ export async function decodeMap(input,progress){
      state=state*256+input[at++]
    }
    return one
- },null,version===magic)
+ },null,version)
  // Bound main-thread work during offline startup, even without workers.
  let start=performance.now()
  for(const offset of steps){
