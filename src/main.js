@@ -97,7 +97,7 @@ function marks(mate){
   return list
 }
 function render(dt=0,speed=0){
-  let position,yaw,descent=0
+  let position,descent=0
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
@@ -109,7 +109,7 @@ function render(dt=0,speed=0){
     }
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
-    position=p;yaw=camera.rotation.y
+    position=p
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.y=camera.rotation.y
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
@@ -127,7 +127,7 @@ function render(dt=0,speed=0){
   }
   online?.draw()
   const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
-  if(navigate&&position)navigate(mate?.view||position,yaw,game.fight()?.state.zone,marks(mate),!!mate)
+  if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar)
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
   renderer.render(scene,camera)
@@ -183,7 +183,9 @@ function draw(now){
   if(now-since>=1500){
     const fps=Math.round(frames*1000/(now-since))
     frames=0;since=now
-    $('metrics').textContent=backend+' · '+tier+' · '+fps+' FPS · '+Math.round(scale*100)+'%'
+    const stats=backend+' · '+tier+' · '+fps+' FPS · '+Math.round(scale*100)+'%'
+    $('metrics').textContent=area>=0?fps+' FPS':stats
+    $('metrics').title=stats
     const next=adapt(fps)
     if($('quality').value==='Auto'&&(next.scale!==scale||next.tier!==tier)){
       tier=next.tier;scale=next.scale;resize()
@@ -281,6 +283,7 @@ function fail(error){
 async function boot(){
   loader='course'
   await ready
+  performance.mark('brl-physics')
   $('start').textContent='Building skyline…'
   let level
   if(area>=connected){
@@ -288,7 +291,9 @@ async function boot(){
     loader='map'
     const data=await fetchRegion(p=>{$('start').textContent='Unpacking South Lebanon… '+p+'%'})
     loader='course'
+    performance.mark('brl-indexed')
     provide(data);level=country(data,area-connected)
+    performance.mark('brl-town')
     $('royale').textContent='Big battle · 40 players →'
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
@@ -302,6 +307,7 @@ async function boot(){
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
   renderer.shadowMap.enabled=true
   await renderer.init()
+  performance.mark('brl-renderer')
   light=environment(scene,level.roof,renderer.coordinateSystem)
   backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
   if(area<0&&backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
@@ -341,7 +347,9 @@ async function boot(){
     },()=>{windowStart=0;configure()},touch,fail)
     $('battle').disabled=false
   }
+  performance.mark('brl-scene')
   started=true;configure()
+  performance.mark('brl-submitted')
   if(failed)return
   observeDisplay(()=>{if(playing)menu()},()=>{
     if(!failed)resize()

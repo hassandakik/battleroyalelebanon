@@ -69,6 +69,7 @@ export function coast(scene,base,travels=false){
     pos.setXYZ(i,310*x*(.32+.68*x*x),0,310*z*(.32+.68*z*z))
   }
   const water=new T.Mesh(plane,sea)
+  water.name='Sea'
   water.position.y=-9
   scene.add(water)
   const cheap=new T.MeshBasicNodeMaterial({fog:false})
@@ -76,7 +77,10 @@ export function coast(scene,base,travels=false){
   const twilight=new T.Color(0xffa66b),blue=new T.Color(0xbbe6fc),dusk=new T.Color(0x495886)
   const midday=new T.Color(0x1764ab),white=new T.Color(0xfff8e0)
   const overcast=new T.Color()
-  const simple=new T.PlaneGeometry(620,620).rotateX(-Math.PI/2)
+  // Two giant triangles can clip through inland terrain on low quality.
+  // Subdivide the flat sheet while retaining the single cheap draw.
+  const divisions=travels?8:1
+  const simple=new T.PlaneGeometry(620,620,divisions,divisions).rotateX(-Math.PI/2)
   return (state,camera,tier,descent=0)=>{
     const {day,noon,rain,mist,direction,seconds}=state
     daylight.value=day; sphere.position.copy(camera.position)

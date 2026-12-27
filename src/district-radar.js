@@ -1,7 +1,7 @@
 // The district camera looks down -Z at yaw zero. The player (or watched
 // survivor) stays at the centre of the circular viewport, even at corners.
 const turn=Math.PI*2
-export function districtRadar(g,p,yaw,zone,marks,scale){
+export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6){
   g.save()
   g.translate(128,128)
   const x=c=>(c.x-p.x)/scale,z=c=>(c.z-p.z)/scale
@@ -9,6 +9,25 @@ export function districtRadar(g,p,yaw,zone,marks,scale){
     g.moveTo(x(c)+c.r/scale,z(c))
     g.arc(x(c),z(c),c.r/scale,0,turn)
   }
+  // North stays fixed. The sector reflects the horizontal lens angle,
+  // even when the optic or an aspect change modifies the projection.
+  const forward=-Math.PI/2-yaw
+  g.save()
+  g.beginPath();g.moveTo(0,0);g.arc(0,0,86,forward-halfView,forward+halfView)
+  g.closePath()
+  g.fillStyle='rgba(255,193,105,.24)';g.fill()
+  g.strokeStyle='#ffe3ab99';g.lineWidth=2;g.stroke()
+  g.lineWidth=4;g.strokeStyle='#112a35';g.beginPath();g.arc(0,0,125,0,turn);g.stroke()
+  for(let i=0;i<16;i++){
+    const a=i*turn/16,u=Math.sin(a),v=-Math.cos(a)
+    const r=i%4?118:110
+    g.beginPath();g.moveTo(126*u,126*v);g.lineTo(r*u,r*v)
+    g.lineWidth=i%4?2:5;g.strokeStyle=i?'#fff9':'#ff862e';g.stroke()
+  }
+  g.font='bold 24px sans-serif';g.textAlign='center'
+  g.lineWidth=6;g.strokeStyle='#102332';g.fillStyle='#fff'
+  g.strokeText('N',0,-87);g.fillText('N',0,-87)
+  g.restore()
   if(zone){
     g.beginPath();g.rect(-128,-128,256,256);ring(zone)
     g.fillStyle='rgba(188,31,42,.35)';g.fill('evenodd')

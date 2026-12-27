@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {country,fetchRegion} from '../src/region.js'
 import {district} from '../src/district.js'
 import {prepare,streamer} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
@@ -15,9 +16,35 @@ export async function inspect(gpu,area=-1,antialias=true){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const level=area===-2?prepare(district(0),0):area<0?city():district(area)
+ const level=area===-3?country(await fetchRegion(),0):area===-2?prepare(district(0),0):area<0?city():district(area)
  const {scene,roof,solids,site}=level
  let update
+ if(area===-3){
+   await ready
+   const sim=simulation(solids,level.bounds,level)
+   const stream=level.viewer(sim)
+   // Aim down at a shared 256 m edge outside the town. Return after
+   // unloading the first set of tiles and reusing its maps.
+   window.border=async ({east,south,period})=>{
+     const origin=site.where(),x=Math.round((origin.x+east)/256)*256-origin.x,z=south
+     const y=level.ground(x,z)
+     let count
+     for(let n=0;n<100;n++)count=stream({x,z},'Low')
+     const frame=window.inspectFrame({eye:[x,y+68,z+45],target:[x,y,z],period,tier:'Low',contact:false})
+     const calls=renderer.info.render.drawCalls
+     // Both fixtures point inland and the sea must be fully occluded.
+     window.withoutSea=async ()=>{
+       const water=scene.getObjectByName('Sea')
+       water.visible=false
+       try{
+         renderer.render(scene,camera)
+         if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+       }finally{water.visible=true}
+     }
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {x,y,z,count,tiles:sim.counts().tiles,calls,...frame}
+   }
+ }
  if(area===-2){
    await ready
    const sim=simulation(solids,level.bounds,level)

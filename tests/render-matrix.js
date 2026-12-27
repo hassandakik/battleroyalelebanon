@@ -17,7 +17,8 @@ try{
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const road=process.argv.includes('--road')
- const area=road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
+ const south=process.argv.includes('--south')
+ const area=south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -27,7 +28,23 @@ try{
    assert.ok(shot.length>1700,label)
    return {shot,state}
  }
- if(road){
+ if(south){
+   const frames=[]
+   for(const [east,south,period] of [[1100,730,'Noon'],[2210,960,'Sunset'],[1100,730,'Noon']]){
+     const state=await page.evaluate(o=>window.border(o),{east,south,period})
+     console.log(state)
+     assert.ok(state.count>0&&state.tiles>0&&state.calls>0)
+     const image=await page.screenshot({path:out+'/border'+frames.length+'.png'})
+     assert.ok(image.length>5000)
+     await page.evaluate(()=>window.withoutSea())
+     const land=await page.screenshot()
+     assert.ok(image.equals(land),'sea occluded inland terrain at '+state.x+','+state.z)
+     frames.push(image)
+   }
+   assert.ok(!frames[0].equals(frames[1]))
+   assert.ok(frames[0].equals(frames[2]),'return trip should restore the original view')
+   assert.deepEqual(errors,[])
+ }else if(road){
    async function drive(o,label){
      const frame=await page.evaluate(o=>window.drive(o),o)
      assert.ok(frame.tiles===frame.count&&frame.tiles<=24)

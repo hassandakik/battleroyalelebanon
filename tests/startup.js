@@ -66,6 +66,15 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
    assert.deepEqual(errors,[])
    const marks=await page.evaluate(()=>window.marks)
    assert.ok(marks.mapStart<=marks.lastProgress&&marks.lastProgress<=marks.canvas&&marks.canvas<=readyMs)
-   console.log(JSON.stringify({build,marks,version:browser.version(),gpu,run,readyMs,samples,peakSampleBytes:peak}))
+   const stages=await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('mark')
+     .filter(e=>e.name.startsWith('brl-')).map(e=>[e.name.slice(4),Math.round(e.startTime*10)/10])))
+   if(path===files[0]||stages.physics!==undefined){
+     let previous=0
+     for(const stage of ['physics','inflated','decoded','indexed','town','renderer','scene','submitted']){
+       assert.ok(stages[stage]>=previous&&stages[stage]<=readyMs+.51,stage+' '+JSON.stringify(stages))
+       previous=stages[stage]
+     }
+   }
+   console.log(JSON.stringify({build,marks,stages,version:browser.version(),gpu,run,readyMs,samples,peakSampleBytes:peak}))
  }finally{await browser.close()}
 }

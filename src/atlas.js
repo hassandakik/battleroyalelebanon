@@ -118,7 +118,7 @@ export function navigation(site,sim,active,opened=()=>{}){
         c.beginPath();c.moveTo(s.a.x,s.a.z);c.lineTo(s.b.x,s.b.z);c.stroke()
       }
   }
-  function regional(p,yaw,zone,marks){
+  function regional(p,yaw,zone,marks,halfView){
     const o=site.where(),x=p.x+o.x,z=p.z+o.z
     if(!mid||Math.hypot(x-mid.x,z-mid.z)>380)chart(x,z)
     const {mx,mz,north,west}=site.region.head,town=site.nearest(p)
@@ -126,15 +126,23 @@ export function navigation(site,sim,active,opened=()=>{}){
     const address=(town.d<300?town.place.name:town.place.name+' '+(town.d/1000).toFixed(1)+' km '+way)+' · '+(north-z/mz).toFixed(4)+' / '+(west+x/mx).toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
     g.clearRect(0,0,256,256);g.drawImage(wide,(mid.x-x)/4-128,(mid.z-z)/4-128)
-    districtRadar(g,p,yaw,zone,marks,4)
+    districtRadar(g,p,yaw,zone,marks,4,halfView)
   }
-  return (p,yaw,zone,marks=[],watching=false)=>{
+  let last
+  return (p,camera,zone,marks=[],watching=false)=>{
+    const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0])
     const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
     const hint=state&&state+($('mobile').hidden?' · E':'')
     if(hint!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=hint||'';previous=hint
     }
-    if(site.region)return regional(p,yaw,zone,marks)
+    // Keep door interaction live but avoid repainting the static map
+    // for sub-centimetre physics jitter. Moving rings and pings always draw.
+    if(!zone&&!marks.length){
+      if(last&&Math.abs(last.x-p.x)<.01&&Math.abs(last.z-p.z)<.01&&last.yaw===yaw&&last.halfView===halfView)return
+      last={x:p.x,z:p.z,yaw,halfView}
+    }else last=null
+    if(site.region)return regional(p,yaw,zone,marks,halfView)
     const [lat,lon]=geographic(site.place,p.x+site.origin.x,p.z+site.origin.z)
     const west=route&&p.x-route.ox<-strip.width+256
     const region=route?(west?'Hamra':p.x-route.ox< -256?'Beirut': 'Downtown'):site.place.name
@@ -152,6 +160,6 @@ export function navigation(site,sim,active,opened=()=>{}){
       g.drawImage(route.map,0,0,(strip.width-512)/2,256)
     }else g.drawImage(base,-p.x/2,-p.z/2)
     g.restore()
-    districtRadar(g,p,yaw,zone,marks,2)
+    districtRadar(g,p,yaw,zone,marks,2,halfView)
   }
 }

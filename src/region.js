@@ -82,14 +82,22 @@ export async function fetchRegion(progress){
  embedded?.remove()
  // Some servers already unpack gzip in transit.
  const raw=bytes[0]===31&&bytes[1]===139?new Uint8Array(await unpack(bytes)):bytes
- return decode(restoreRoads(await decodeMap(raw,progress)))
+ performance.mark('brl-inflated')
+ const restored=restoreRoads(await decodeMap(raw,progress))
+ performance.mark('brl-decoded')
+ return decode(restored)
 }
-const indices=(()=>{
- const all=[]
- for(let r=1;r<=64;r++)for(let c=1;c<=64;c++){const k=r*65+c;all.push([k-66,k-1,k-65,k-1,k,k-65])}
- return all
-})()
-const whole=new Uint32Array(indices.flat())
+// Keep one contiguous template for the physics and render index buffers.
+const whole=new Uint32Array(64*64*6),uv=new Float32Array(65*65*2)
+for(let k=0;k<65*65;k++){
+ uv[2*k]=(k%65)/64
+ uv[2*k+1]=1-Math.floor(k/65)/64
+}
+for(let n=0;n<4096;n++){
+ const k=n+Math.floor(n/64),a=n*6
+ whole[a]=k;whole[a+1]=whole[a+3]=k+65
+ whole[a+2]=whole[a+5]=k+1;whole[a+4]=k+66
+}
 const quiet=()=>{const solids=[];return {solids,box(x,y,z,w,h,d,c,solid){if(solid)solids.push([x,y,z,w,h,d])},cone(){},add(){}}}
 export function country(data,start){
  const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
@@ -140,18 +148,23 @@ export function country(data,start){
    }
  }
  function relief(i,j){
-   const vertices=new Float32Array(65*65*3),uv=new Float32Array(65*65*2)
+   const vertices=new Float32Array(65*65*3)
    for(let r=0,k=0;r<=64;r++)for(let c=0;c<=64;c++,k++){
      vertices[k*3]=c*4;vertices[k*3+1]=lift(i*size+c*4,j*size+r*4);vertices[k*3+2]=r*4
-     uv[k*2]=c/64;uv[k*2+1]=1-r/64
    }
    // The districts draw their own ground. Leave exact openings for them.
    const cuts=spots.filter(t=>Math.abs((i+.5)*size-t.x)<edge+size/2&&Math.abs((j+.5)*size-t.z)<edge+size/2)
    let faces=whole
-   if(cuts.length)faces=new Uint32Array(indices.filter((_,n)=>{
-     const x=i*size+n%64*4+2,z=j*size+Math.floor(n/64)*4+2
-     return !cuts.some(t=>Math.abs(x-t.x)<edge&&Math.abs(z-t.z)<edge)
-   }).flat())
+   if(cuts.length){
+     const scratch=new Uint32Array(whole.length)
+     let length=0
+     for(let n=0;n<4096;n++){
+       const x=i*size+n%64*4+2,z=j*size+Math.floor(n/64)*4+2
+       if(cuts.some(t=>Math.abs(x-t.x)<edge&&Math.abs(z-t.z)<edge))continue
+       for(let a=n*6;a<n*6+6;a++)scratch[length++]=whole[a]
+     }
+     faces=scratch.slice(0,length)
+   }
    return {vertices,uv,indices:faces}
  }
  // Physics tile with vertices made on first use.
@@ -304,6 +317,19 @@ export function country(data,start){
      slot.map.needsUpdate=true
      return slot
    }
+   // Central differences use the same four samples on both sides of
+   // a seam, even before a neighbouring terrain tile has streamed in.
+   function normals({vertices,i,j}){
+     const out=new Float32Array(vertices.length)
+     const h=(u,v)=>u<0||v<0||u>64||v>64?
+       Math.fround(lift(i*size+4*u,j*size+4*v)):vertices[(65*v+u)*3+1]
+     for(let v=0,k=0;v<=64;v++)for(let u=0;u<=64;u++){
+       const x=h(u-1,v)-h(u+1,v),z=h(u,v-1)-h(u,v+1)
+       const inv=1/Math.sqrt(x*x+64+z*z)
+       out[k++]=x*inv;out[k++]=8*inv;out[k++]=z*inv
+     }
+     return new T.BufferAttribute(out,3)
+   }
    function open(i,j){
      const tile=plate(i,j),slot=paint(i,j,tile.vertices),root=new T.Group(),kit=scenery(root,dusk,128,shared)
      furnish(kit,i,j)
@@ -311,7 +337,7 @@ export function country(data,start){
      const solids=kit.solids
      kit.finish()
      const g=new T.BufferGeometry()
-     g.setAttribute('position',new T.BufferAttribute(tile.vertices,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.computeVertexNormals()
+     g.setAttribute('position',new T.BufferAttribute(tile.vertices,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile))
      const mesh=new T.Mesh(g,slot.mat);mesh.receiveShadow=true;root.add(mesh)
      root.position.set(tile.ox,0,tile.oz);level.scene.add(root)
      for(const b of solids){b[0]+=tile.ox;b[2]+=tile.oz}
@@ -350,6 +376,7 @@ export function country(data,start){
      if(Math.hypot(x-p.x,z-p.z)>=9){
        x=p.x;z=p.z;wanted=new Set();queue=[]
        for(const [i,j] of range(p,300)){
+         if(covered(i,j))continue
          const key=i*4096+j;wanted.add(key)
          if(!chunks.has(key))queue.push([Math.hypot((i+.5)*size-origin.x-p.x,(j+.5)*size-origin.z-p.z),i,j])
        }

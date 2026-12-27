@@ -1,5 +1,15 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 7f34b103300311d4
+
+- Clean rebuild passed. Exported the staged sources twice with git checkout-index into empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently in both. All four cmp comparisons against the working build passed.
+- Both standalone pages within the production budget. Both are strictly below 3.5 MiB raw and 1.2 MiB gzip. The larger gzip leaves 3,889 bytes to the largest allowed integer size.
+- Training 1,853,691 raw / 854,455 gzip. SHA-256 `da7ce95b5733a605e68d4dbb06edb2e8bcf1b8c587b3cab76ccf772d560bd1d3`.
+- South 1,698,441 raw / 1,254,402 gzip. SHA-256 `fc9cc545aae1f85e811fe98b203f9049b6e502d00935c5c9f9613a772b4d3ad6`.
+- Dependency checks passed. The included tests/release.js covers pins, lock integrity, offline references, vendor notices, build fingerprint, loader, physics, district payload and the rebuilt BRL5 archive. Module ownership is in README.md. With CHROME pointing to Chromium 143.0.7499.0, node tests/packed-browser.js entered both pages with native and fallback decoding on GPU=0 and GPU=1. This was SwiftShader on Linux. Keep physical performance gates separate.
+
+## Previous pair for local rollback
+
 2026-12-27 · Linux · Node 24.24.0 · build 1d84fc3c193a83b8
 
 - Clean rebuild passed. Exported the staged game sources with git checkout-index into two empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js in both. All four cmp comparisons against the working build passed.
@@ -8,7 +18,7 @@
 - South 1,696,985 raw / 1,253,667 gzip. SHA-256 `c4eac9ae0da44a25412dceeff0683305d62242bbf9ab11f967e92e3060e300d7`.
 - Dependency checks passed. The included tests/release.js checked the pins, integrity records, offline references, notices, build fingerprint, exact loader, physics, district payload and rebuilt BRL5 archive. With CHROME set to Chromium 143.0.7499.0, GPU=0 and GPU=1 node tests/packed-browser.js entered play offline on both pages using native and fallback decoding on SwiftShader. Hardware gates remain separate.
 
-## Previous pair for local rollback
+## Earlier rollback pair
 
 2026-12-27 · Linux · Node 24.24.0 · build 3305a6bdcce35e19
 
