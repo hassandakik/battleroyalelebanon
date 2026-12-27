@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "fe35535c92c202af",
+    "build": "cddb242f16c69ecd",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "fe35535c92c202af",
+    "build": "cddb242f16c69ecd",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",

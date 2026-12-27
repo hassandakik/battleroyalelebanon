@@ -99,8 +99,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    }
    sync(v);sim.teleport({x:v.x,y:v.y+1,z:v.z})
  }
- function camera(view){
-   const v=current
+ function camera(view,v=current){
    const pos=new T.Vector3(v.x,v.y+v.h+.52,v.z)
    const delta=new T.Vector3(0,1.18,v.l+3.6).applyQuaternion(view.quaternion)
    const length=delta.length()

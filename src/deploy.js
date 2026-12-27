@@ -5,7 +5,7 @@ import {placeOf,connected} from './region.js'
 import {address} from './atlas.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'||['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'
-export function deploy(area,{begin,playing,stop,notify}){
+export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
  let live=null,round=null,ping=null
  document.body.classList.add('district')
  $('servers').hidden=false;$('localInfo').hidden=true
@@ -25,6 +25,7 @@ export function deploy(area,{begin,playing,stop,notify}){
        round=code;ping=null;live=link(id,s)
        if(s.winner===null)$('lobby').hidden=true,$('home').hidden=false,begin(live)
      }else live?.receive(s)
+     if(!playing())pausedUpdate()
    },
    // An invite can point at another town. Keep the session across the page load.
    move(to,session){
@@ -48,7 +49,7 @@ export function deploy(area,{begin,playing,stop,notify}){
    panel,shutdown:net.shutdown,connected:net.connected,
    ping:()=>ping&&ping.until>performance.now()?ping:null,
    draw(){$('mark').hidden=!(live&&$('pingOpt').checked)},
-   finished(text){panel(text)},
+   finished(text){panel(text);$('continue').hidden=true},
    paused(){panel('Match continues')}
  }
 }

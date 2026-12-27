@@ -176,8 +176,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      q.yaw+=Math.atan2(Math.sin(p.yaw-q.yaw),Math.cos(p.yaw-q.yaw))*k
    }
    const mate=spectate()
+   const ride=mate?.ride&&cars.cars.find(v=>v.crew.includes(mate.id))
    let close=false
-   if(mate){
+   if(ride){
+     avatar.visible=false
+     Object.assign(mate.view,{x:ride.x,y:ride.y,z:ride.z,yaw:ride.yaw+Math.PI})
+     camera.rotation.set(-.16,ride.yaw,0,'YXZ')
+     cars.camera(camera,ride)
+   }else if(mate){
      const q=mate.view
      avatar.visible=false
      // The parachute sits above the shoulders. A steep chase angle
@@ -185,12 +191,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // near touchdown and guard the whole lens against neighbouring walls.
      const air=mate.air?Math.min(1,Math.max(0,(q.y-grid.ground(q.x,q.z))/9)):0
      if(mate.chute)camera.rotation.x=Math.max(-.3,camera.rotation.x)
-     camera.position.set(q.x,q.y+1.7+.5*air,q.z)
+     camera.position.set(q.x,q.y+(mate.duck?1:1.7)+.5*air,q.z)
      back.set(.5,.7-.7*air,4+3.6*air).applyQuaternion(camera.quaternion)
      const n=back.length()
      back.normalize()
      const space=Math.max(0,Math.min(n,sim.cameraSweep(camera.position,back,n+.02)-.02))
-     close=space<1
+     close=space<1.35
      camera.position.addScaledVector(back,space)
    }
    edge.visible=zone.r>.2
@@ -208,7 +214,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
-     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&!p.ride
+     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&ride?.kind==='Bike')
      if(p.team===self.team&&p.hp>0&&p!==mate){
        const m=badges[b]??=(()=>{const c=badge.clone();root.add(c);return c})()
        b++;m.visible=true
@@ -232,6 +238,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      }
      const {body,gun,chute,hand}=slot,q=p.view
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.y=q.yaw+Math.PI
+     if(p===mate&&ride){
+       body.rig.position.y+=.28
+       body.pose(0,0,false,1,0,null,0,true,null,true)
+       gun.visible=chute.visible=false
+       continue
+     }
      body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      gun.visible=!p.air

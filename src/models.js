@@ -26,6 +26,9 @@ export function motorModel(v){
     part(0,.61,0,.37,.36,1.2,steel)
     part(0,.82,-.24,.53,.37,.57,paint,.18)
     part(0,.91,.32,.46,.16,.82,rubber,-.12)
+    part(0,.85,.74,.4,.17,.1,rubber)
+    part(0,.86,.79,.31,.1,.045,0xf93725)
+    part(0,.71,.8,.19,.12,.03,ivory,.25)
     part(0,1.11,-.5,.74,.065,.1,steel)
     part(0,.98,-.67,.27,.21,.1,ivory)
     for(const s of [-1,1]){
@@ -42,15 +45,32 @@ export function motorModel(v){
     if(truck){
       part(0,1.66,1,w,2.16,3.75,0xdcc9a4)
       for(let i=0;i<10;i++)part(0,1.66,-.77+i*.38,w+.03,2.1,.05,steel)
-      part(0,1.46,2.89,.08,1.8,.04,rubber)
+      part(0,1.66,2.88,.05,2.1,.04,rubber)
+      part(0,2.69,2.88,w,.1,.04,steel)
+      for(const s of [-1,1]){
+        part(s*1.12,1.66,2.88,.09,2.1,.05,steel)
+        part(s*.56,1.01,2.88,1.02,.19,.04,paint)
+        part(s*.26,1.75,2.91,.05,1.89,.05,steel)
+        part(s*.38,1.33,2.94,.31,.065,.04,rubber)
+        for(const y of [1.2,2.3])part(s*1.02,y,2.92,.25,.08,.05,rubber)
+        part(s*1.13,2.74,1,.07,.04,3.75,steel)
+      }
     }else{
       part(0,1.2,-1.22,1.61,.12,.7,glass,-.75)
       part(0,1.2,1.2,1.61,.12,.67,glass,.75)
+      part(0,1.07,1.84,w*.9,.055,.14,paint)
+      part(0,1.44,1.12,.48,.05,.06,0xf93725)
     }
+    const rear=truck?2.88:1.91
+    part(0,.49,rear-.04,w*.99,.18,.15,rubber)
+    part(0,.7,rear,.58,.22,.06,steel)
+    part(0,.7,rear+.04,.47,.14,.03,ivory)
     for(const s of [-1,1]){
       part(s*w*.43,1.23,c,.1,.55,.13,paint)
       part(s*w*.36,.78,-l*.478,.33,.18,.1,ivory)
-      part(s*w*.36,.75,l*.478,.35,.15,.11,0xf93725)
+      part(s*w*.36,.75,rear,.46,.23,.05,rubber)
+      part(s*w*.36,.75,rear+.035,.38,.15,.04,0xf93725)
+      part(s*w*.29,.75,rear+.06,.08,.12,.02,ivory)
       part(s*w*.52,1.14,c-.7,.19,.14,.17,paint)
       part(s*w*.5,.71,c,.035,.085,truck?1.94:3.55,ivory)
     }

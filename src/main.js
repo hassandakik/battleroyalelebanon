@@ -219,6 +219,18 @@ function enter(){
   last=since=performance.now();frames=acc=0
   loop=requestAnimationFrame(frame)
 }
+// The room keeps advancing while the pause menu has stopped the render loop.
+function pausedUpdate(){
+  if(!paused||!game.fight()?.link)return
+  const result=game.result()
+  if(result){
+    menu(false)
+    online.finished(result.title+' · '+result.text)
+    return
+  }
+  const mate=game.fight().spectate(),label=mate?'Watch '+mate.id:'Return to battle'
+  if($('continue').textContent!==label)$('continue').textContent=label
+}
 function menu(pause=true,complete=false){
   const session=test
   if(session){
@@ -253,7 +265,7 @@ function menu(pause=true,complete=false){
     $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
   }
   $('start').focus()
-  if(pause&&game.fight()?.link){online.paused();return}
+  if(pause&&game.fight()?.link){online.paused();pausedUpdate();return}
   const dead=game.combat.state.eliminated&&!game.fighting()
   $('start').disabled=dead
   $('start').textContent=dead?'Eliminated · Restart below':pause?'Resume':label
@@ -362,7 +374,7 @@ async function boot(){
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
-  if(area>=0&&hosted())online=deploy(area,{begin:join,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},notify:text=>game.notify(text)})
+  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},notify:text=>game.notify(text)})
   $('pause').onclick=()=>menu()
   addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
   document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})

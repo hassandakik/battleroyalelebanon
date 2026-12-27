@@ -6,7 +6,7 @@ const gpu=process.env.GPU==='1'
 const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:[{
  name:'spectator-fixture',
  transform(code,id){
-   if(id.endsWith('/src/main.js'))return code+'\nwindow.getGame=()=>game;window.getCamera=()=>camera;seed=123'
+   if(id.endsWith('/src/main.js'))return code+'\nwindow.getGame=()=>game;window.getCamera=()=>camera;window.getSim=()=>sim;window.getInput=()=>input;seed=123'
  }
 }]})
 await server.listen()
@@ -76,6 +76,51 @@ try{
  })
  await check(ids[0])
  assert.ok(await p.isHidden('#watchNext'))
+ // Keep the same eliminated local player. Freeze bot decisions while
+ // exercising the actual chase camera, collision world and renderer.
+ await p.evaluate(()=>{
+   const f=getGame().fight()
+   f.tick=()=>{}
+   f.falling=false
+   window.moveWatch=(x,y,z,angle,index=-1,duck=false)=>{
+     const {cars}=getGame(),m=f.spectate()
+     const ride=cars.cars[index]
+     for(const v of cars.cars){v.crew.fill(null);Object.assign(v,v.spawn)}
+     if(ride){
+       Object.assign(ride,{x,y,z,yaw:angle})
+       ride.crew[0]=m.id
+     }
+     cars.refresh()
+     getSim().teleport({x:0,y:1,z:8})
+     Object.assign(m,{x,y,z,ride,duck,air:false,chute:false})
+     delete m.view
+     getInput().face(0)
+   }
+ })
+ async function watch(label,...pose){
+   const data=await p.evaluate(async a=>{
+     moveWatch(...a)
+     for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)
+     const m=getGame().fight().spectate(),v=m.ride,c=getCamera(),q=c.position
+     const point=(y)=>q.clone().set(m.x,m.y+y,m.z).project(c).toArray()
+     const back=v?(q.x-v.x)*Math.sin(v.yaw)+(q.z-v.z)*Math.cos(v.yaw):null
+     return {eye:q.toArray(),back,centre:point(v?v.h*.5:.92),shown:m.shown}
+   },pose)
+   console.log(label,data)
+   await p.screenshot({path:'/tmp/watch-'+label+gpu+'.jpg'})
+   return data
+ }
+ const truck=await watch('truck',0,0,14,0,2)
+ const car=await watch('car',0,0,14,Math.PI/2,0)
+ const bike=await watch('bike',0,0,14,Math.PI,1)
+ const room=await watch('room',-4.9,3.2,1.6,0)
+ const wall=await watch('wall',-4.9,3.2,2.55,0,-1,true)
+ for(const v of [truck,car,bike]){
+   assert.ok(v.back>3&&Math.abs(v.centre[0])<.1&&Math.abs(v.centre[1])<.9)
+ }
+ assert.ok(bike.shown&&!truck.shown&&!car.shown)
+ assert.ok(room.eye[2]<2.8&&room.eye[2]>2.1)
+ assert.ok(wall.eye[2]<2.8&&wall.eye[1]<4.6&&!wall.shown)
  await p.tap('#pause')
  await p.tap('#reset')
  await p.waitForSelector('#trigger:visible')

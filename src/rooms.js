@@ -17,7 +17,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
-   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;over=undefined;roster=[];version='';pending.length=0
+   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
    $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
@@ -83,8 +83,28 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  // can confirm recovery, never the browser's online hint by itself.
  addEventListener('offline',interrupted)
  addEventListener('online',()=>{if(code)pump()})
+ async function messages(r){
+   await mic.update(id,roster,r.messages)
+   if(closed)return
+   for(const m of r.messages){
+     if(m.type==='text'&&prefs().text){
+       const line=document.createElement('div')
+       line.textContent=m.from+' · '+m.body
+       $('log').append(line)
+       if($('log').children.length>25)$('log').firstChild.remove()
+       $('log').scrollTop=$('log').scrollHeight
+     }
+     if(m.type==='pings'&&prefs().pings)signal(m)
+   }
+ }
  async function handle(r,op,request){
    if(closed)return false
+   // A reordered poll can still carry chat or voice messages delivered only
+   // once. Keep them without restoring a stale lobby or simulation.
+   if(mission&&r.code===code&&r.tick<tick){
+     if(r.round===roundId)await messages(r)
+     return true
+   }
    if(op!=='poll')show('roomError','')
    if(!r.code){
      if(code){
@@ -106,28 +126,18 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    over=duel?duel.winner:r.loading?null:undefined
    $('party').hidden=r.public||r.host!==id||!!duel||roster.length>r.size||r.mode==='FFA'
    $('launch').hidden=r.host!==id||over===null
-   $('continue').hidden=over!==null||!!r.loading
+   $('continue').hidden=over!==null||!!r.loading||!!r.duty?.place
    if(mission)show('headline',r.loading?'Preparing the district…':$('headline').textContent==='Preparing the district…'?'Match continues':$('headline').textContent)
    if(r.roster)draw(r)
-   await mic.update(id,roster,r.messages)
-   if(closed)return
-   for(const m of r.messages){
-     if(m.type==='text'&&prefs().text){
-       const line=document.createElement('div')
-       line.textContent=m.from+' · '+m.body
-       $('log').append(line)
-       if($('log').children.length>25)$('log').firstChild.remove()
-       $('log').scrollTop=$('log').scrollHeight
-     }
-     if(m.type==='pings'&&prefs().pings)signal(m)
+   if(r.duty){
+     tick=r.tick;roundId=r.round;mission.receive(r.duty,id,r.round)
    }
+   await messages(r)
+   if(closed)return
    if(r.game){
      const state=unpack(r.game)
      const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
      roundId=r.round;round=state;receive(state,id,fresh)
-   }
-   if(r.duty){
-     if(roundId!==r.round||r.tick>=tick){tick=r.tick;roundId=r.round;mission.receive(r.duty,id,r.round)}
    }
    return true
  }
@@ -136,10 +146,12 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  async function volley(){
    if(closed||!code||!key||over!==null||flying>=4)return
    flying++
-   const epoch=connectionEpoch
+   const epoch=connectionEpoch,room=code,match=roundId
    try{
      const request=data=>post({...data,key})
      const r=await request({op:'poll',round:roundId,duty:mission.outgoing(),roster:!$('panel').hidden&&++seq%10===0})
+     // A leave or rematch can complete before an older poll returns.
+     if(room!==code||match!==roundId&&r.round!==roundId)return
      await handle(r,'poll',request)
      if(epoch===connectionEpoch){last=performance.now();recovered(epoch)}
    }catch{
