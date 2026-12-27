@@ -22,8 +22,9 @@ export function climate(){
 }
 // Heights in the rain volume are cached locally at 25 cm resolution.
 // Include roof overhangs so drops never continue under an awning.
-export function coverMap(solids,cx=0,cz=0,base=-10){
-  const n=256,data=new Float32Array(n*n).fill(base)
+export function coverMap(solids,cx=0,cz=0,base=-10,data=new Float32Array(256*256)){
+  const n=256
+  data.fill(base)
   for(const [x,y,z,w,h,d] of solids){
     const x0=Math.max(0,Math.floor((x-cx-w/2+32)*4)),x1=Math.min(n,Math.ceil((x-cx+w/2+32)*4))
     const z0=Math.max(0,Math.floor((z-cz-d/2+32)*4)),z1=Math.min(n,Math.ceil((z-cz+d/2+32)*4))
@@ -33,25 +34,32 @@ export function coverMap(solids,cx=0,cz=0,base=-10){
   return (x,z)=>Math.abs(x-cx)>=32||Math.abs(z-cz)>=32?base:data[Math.floor((z-cz+32)*4)*n+Math.floor((x-cx+32)*4)]
 }
 export function rainfall(scene,solids=[],district=false){
-  let ox=0,oz=0,cover=coverMap(solids,0,0,district?-Infinity:-10)
-  const points=new T.BufferAttribute(new Float32Array(1200*6),3)
+  let ox=0,oz=0,cover,data,revision,lastTime,lastX,lastY,lastZ,lastTier
+  // DynamicDrawUsage forces Three to upload on every render, even paused.
+  const points=new T.BufferAttribute(new Float32Array(1200*6),3).setUsage(T.StreamDrawUsage)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',points)
   const rain=new T.LineSegments(geo,new T.LineBasicMaterial({transparent:true,depthWrite:false,color:0xd4e8ff}))
   rain.name="Rain"
   rain.frustumCulled=false
   scene.add(rain)
-  return (camera,state,tier)=>{
+  return (camera,state,tier,current)=>{
     rain.visible=state.rain>.01
     if(!rain.visible)return
     // Follow the camera volume, but keep individual drops in world space.
     const {x:cx,y:cy,z:cz}=camera.position
-    if(district&&(Math.abs(cx-ox)>16||Math.abs(cz-oz)>16)){
-      ox=Math.round(cx);oz=Math.round(cz)
-      cover=coverMap(solids,ox,oz,-Infinity)
+    // Streamed roofs or an origin change can invalidate cover without
+    // moving the camera in local coordinates. Reuse the 256 KiB raster.
+    const changed=!cover||revision!==current||district&&(Math.abs(cx-ox)>16||Math.abs(cz-oz)>16)
+    if(changed){
+      if(district){ox=Math.round(cx);oz=Math.round(cz)}
+      cover=coverMap(solids,ox,oz,district?-Infinity:-10,data??=new Float32Array(256*256))
+      revision=current
     }
-    const wrap=(v,n)=>v-n*Math.floor(v/n)
     rain.material.opacity=.42*state.rain
+    if(!changed&&lastTime===state.seconds&&lastX===cx&&lastY===cy&&lastZ===cz&&lastTier===tier)return
+    lastTime=state.seconds;lastX=cx;lastY=cy;lastZ=cz;lastTier=tier
+    const wrap=(v,n)=>v-n*Math.floor(v/n)
     const count={Low:240,Medium:640,High:1200}[tier]
     let visible=0
     for(let i=0;i<count;i++){
@@ -62,6 +70,7 @@ export function rainfall(scene,solids=[],district=false){
       points.setXYZ(visible++,x,y,z);points.setXYZ(visible++,x+.05,Math.max(floor,y-.44),z)
     }
     geo.setDrawRange(0,visible)
-    points.needsUpdate=true
+    points.clearUpdateRanges()
+    if(visible){points.addUpdateRange(0,visible*3);points.needsUpdate=true}
   }
 }

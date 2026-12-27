@@ -47,7 +47,37 @@ try{
        return count
      },[shot,land].map(b=>b.toString('base64')))
  }
- if(headland){
+ async function weatherCycles(){
+ const cycle=await page.evaluate(async()=>{
+    const frame=window.inspectFrame,out=[]
+    frame({period:'Noon',weather:'Clear'})
+    for(let k=0;k<2;k++){
+      for(let i=1;i<=120;i++){
+        const r=frame({period:'Cycle',weather:'Changing',dt:2})
+        if(i===16||i===32){
+          const pause=frame({period:'Cycle',weather:'Changing',dt:0})
+          if(JSON.stringify(pause)!==JSON.stringify(r))throw Error('pause changed state')
+        }
+        if(i%12===0)await new Promise(requestAnimationFrame)
+        out.push(r)
+      }
+    }
+    return out
+ })
+ assert.equal(cycle.length,240)
+ for(const key of ['textures','geometries'])assert.equal(cycle.at(-1)[key],cycle[119][key])
+ assert.ok(cycle.some(x=>x.rain>.98)&&cycle.some(x=>x.mist>.98))
+ assert.ok(Math.abs(cycle.at(-1).hour-12)<.001)
+ assert.deepEqual(errors,[])
+ console.log('Two full weather cycles passed',cycle.at(-1))
+ }
+ if(process.argv.includes('--weather')){
+   for(const period of ['Noon','Night'])for(const weather of ['Clear','Rain','Fog']){
+     const opts={period,weather,eye:[0,1.6,8],target:[0,1,-8]}
+     await capture(period+weather,opts)
+   }
+   await weatherCycles()
+ }else if(headland){
    const [town,east,south]=({1:['Tyre',-760,56],8:['Naqoura',-828,32]})[process.env.TOWN]
    const counts=[]
    for(const tier of ['Low','High'])for(const altitude of [1.6,42]){
@@ -542,27 +572,6 @@ try{
    }
  }
  console.log('Coast and character views captured')
- const cycle=await page.evaluate(async()=>{
-    const frame=window.inspectFrame,out=[]
-    frame({period:'Noon',weather:'Clear'})
-    for(let k=0;k<2;k++){
-      for(let i=1;i<=120;i++){
-        const r=frame({period:'Cycle',weather:'Changing',dt:2})
-        if(i===16||i===32){
-          const pause=frame({period:'Cycle',weather:'Changing',dt:0})
-          if(JSON.stringify(pause)!==JSON.stringify(r))throw Error('pause changed state')
-        }
-        if(i%12===0)await new Promise(requestAnimationFrame)
-        out.push(r)
-      }
-    }
-    return out
- })
- assert.equal(cycle.length,240)
- for(const key of ['textures','geometries'])assert.equal(cycle.at(-1)[key],cycle[119][key])
- assert.ok(cycle.some(x=>x.rain>.98)&&cycle.some(x=>x.mist>.98))
- assert.ok(Math.abs(cycle.at(-1).hour-12)<.001)
- assert.deepEqual(errors,[])
- console.log('Two full weather cycles passed',cycle.at(-1))
+ await weatherCycles()
  }
 }finally{await browser.close();await server.close()}

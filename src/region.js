@@ -263,7 +263,7 @@ export function country(data,start){
    return limit
  }
  level.limit=level.guard()
- level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true}
+ level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true,coverRevision:0}
  // Two vehicles wait in every town, three at the start.
  level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
  site.nearest=p=>{
@@ -405,11 +405,13 @@ export function country(data,start){
      chunks.delete(key)
    }
    function walls(){
+     level.roof.coverRevision++
      level.solids.length=0
      for(const t of built.values())for(const b of t.level.solids)level.solids.push(b)
      for(const c of chunks.values())for(const b of c.solids)level.solids.push(b)
    }
    function shift(dx,dz){
+     level.roof.coverRevision++
      origin.x+=dx;origin.z+=dz;level.limit.shift(dx,dz)
      for(const c of chunks.values()){c.tile.ox-=dx;c.tile.oz-=dz;c.tile.x-=dx;c.tile.z-=dz;c.root.position.x-=dx;c.root.position.z-=dz}
      for(const b of level.solids){b[0]-=dx;b[2]-=dz}

@@ -18,7 +18,7 @@ try{
  let requests=0
  p.on('request',r=>{if(r.url()===base+'lebanon.bin')requests++})
  p.on('pageerror',e=>errors.push(String(e)))
- await p.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'})))
+ await p.addInitScript(weather=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon',weather})),process.env.WEATHER||'Clear')
  await p.goto(base)
  await p.click('#explore')
  assert.equal(await p.locator('#location option').evaluateAll(list=>list.filter(el=>+el.value>=200).length),27)
@@ -42,6 +42,16 @@ try{
  await p.waitForFunction(()=>/40 alive/.test(document.querySelector('#matchStatus').textContent))
  await shot('baalbek')
  console.log(await p.textContent('#matchStatus'))
+ if(process.env.WEATHER==='Rain'){
+   await p.waitForFunction(()=>{
+     const m=document.querySelector('#matchStatus').textContent.match(/Parachute · (\d+) m/)
+     return m&&+m[1]<=30
+   },null,{timeout:90000})
+   await shot('baalbek-chute')
+   await p.waitForFunction(()=>!/(Free fall|Parachute)/.test(document.querySelector('#matchStatus').textContent),null,{timeout:90000})
+   await shot('baalbek-landed')
+   console.log('Rain descent and touchdown',await p.textContent('#matchStatus'))
+ }
  assert.deepEqual(errors,[])
  await p.route('**/lebanon.bin',route=>route.fulfill({status:200,body:'truncated'}))
  await p.goto(base+'?area=223')

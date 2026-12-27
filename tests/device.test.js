@@ -121,3 +121,48 @@ test('a pre-click animation timestamp still records the first resource checkpoin
    assert.equal(test.results.length,0)
  }
 })
+
+test('streamed rain cover updates without camera motion and releases removed roofs',()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera(),solids=[]
+ const update=rainfall(scene,solids,true),state={seconds:2,rain:1}
+ const {geometry:g}=scene.getObjectByName('Rain'),position=g.attributes.position
+ function inspect(){
+   let leaks=0
+   for(let j=0;j<g.drawRange.count;j++){
+     if(Math.abs(position.getX(j))<=7&&Math.abs(position.getZ(j))<=7&&position.getY(j)<3)leaks++
+   }
+   return leaks
+ }
+ update(camera,state,'High',0)
+ const exposed=inspect(),count=g.drawRange.count
+ assert.ok(exposed>0)
+ solids.push([0,2,0,14,2,14])
+ update(camera,state,'High',1)
+ assert.equal(inspect(),0,'new streamed roof must stop rain immediately')
+ assert.ok(g.drawRange.count<count)
+ solids.length=0
+ update(camera,state,'High',2)
+ assert.equal(inspect(),exposed,'retired roof must not hide rain')
+ assert.equal(g.drawRange.count,count)
+ // Rebase or replace walls while precipitation is not currently visible.
+ update(camera,{...state,rain:0},'High',2)
+ solids.push([0,2,0,14,2,14])
+ update(camera,state,'High',3)
+ assert.equal(inspect(),0)
+})
+
+test('rain submits only its live prefix and does not re-upload a frozen frame',()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera(),state={seconds:2,rain:1}
+ const update=rainfall(scene,[]),g=scene.getObjectByName('Rain').geometry,p=g.attributes.position
+ for(const tier of ['Low','Medium','High']){
+   update(camera,state,tier)
+   assert.deepEqual(p.updateRanges,[{start:0,count:g.drawRange.count*3}])
+   const version=p.version
+   update(camera,state,tier)
+   assert.equal(p.version,version,'unchanged rain must not dirty the GPU buffer')
+ }
+ camera.position.x=.01
+ const version=p.version
+ update(camera,state,'High')
+ assert.equal(p.version,version+1)
+})

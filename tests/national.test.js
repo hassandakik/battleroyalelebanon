@@ -66,11 +66,24 @@ test('national travel streams ground across distant towns, then returns home',t=
    const town=data.spots[i],o=level.site.where()
    const x=town.x-o.x,z=town.z-o.z+8
    sim.teleport({x,y:level.ground(x,z)+50,z})
+   const revision=level.roof.coverRevision
    for(let j=0;j<90;j++)peak=Math.max(peak,view(sim.position(),'Low'))
+   assert.ok(level.roof.coverRevision>revision,'streamed covers must invalidate rainfall')
+   const settled=level.roof.coverRevision
+   view(sim.position(),'Low')
+   assert.equal(level.roof.coverRevision,settled,'stationary streamed cover must stay cached')
    const p=sim.position(),floor=p.y-sim.ray(p,{x:0,y:-1,z:0},120)
    assert.ok(floor>level.ground(p.x,p.z)-.6,town.place.name)
    assert.equal(level.site.nearest(p).place.name,town.place.name)
    assert.ok(sim.counts().tiles<40)
+   if(i===14){
+     const revision=level.roof.coverRevision
+     level.recenter()
+     assert.ok(level.roof.coverRevision>revision,'recenter must invalidate rainfall')
+     const settled=level.roof.coverRevision
+     level.recenter()
+     assert.equal(level.roof.coverRevision,settled,'no-op recenter must stay cached')
+   }
  }
  console.log({peak,shifts,doors:level.doors.length})
  assert.ok(peak<70&&shifts>=10)

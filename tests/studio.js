@@ -204,3 +204,45 @@ export async function sentries(gpu){
  }
  return {gpu:!!renderer.backend.isWebGPUBackend}
 }
+
+// A fixed-camera weather rig exercises range uploads and draw-count changes on
+// the real renderer. Covers are represented only by their collision extents.
+export async function rainStudio(gpu){
+ const {rainfall}=await import('../src/climate.js')
+ const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
+ await renderer.init()
+ renderer.setSize(480,300)
+ document.body.style.margin=0
+ document.body.append(renderer.domElement)
+ const scene=new T.Scene()
+ scene.background=new T.Color(0x101a28)
+ const camera=new T.PerspectiveCamera(65,1.6,.05,80)
+ camera.position.set(0,0,0);camera.lookAt(0,0,-20)
+ const solids=[],update=rainfall(scene,solids,true)
+ const rain=scene.getObjectByName('Rain'),g=rain.geometry,p=g.attributes.position
+ let transferred=0
+ if(gpu){
+   const q=renderer.backend.device.queue,write=q.writeBuffer.bind(q)
+   q.writeBuffer=(buffer,offset,data,start=0,size)=>{
+     if(data===p.array)transferred+=(size??data.length-start)*data.BYTES_PER_ELEMENT
+     return size===undefined?write(buffer,offset,data,start):write(buffer,offset,data,start,size)
+   }
+ }else{
+   const gl=renderer.backend.gl,write=gl.bufferSubData.bind(gl)
+   gl.bufferSubData=(target,offset,data,start=0,length)=>{
+     if(data===p.array)transferred+=(length??data.length-start)*data.BYTES_PER_ELEMENT
+     return length===undefined?write(target,offset,data,start):write(target,offset,data,start,length)
+   }
+ }
+ window.rainFrame=async(tier,seconds,roof,revision,intensity=1)=>{
+   solids.length=0
+   if(roof)solids.push([0,0,0,32,40,32])
+   update(camera,{seconds,rain:intensity},tier,revision)
+   const bytes=p.updateRanges.reduce((sum,r)=>sum+4*r.count,0)
+   transferred=0
+   renderer.render(scene,camera)
+   if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+   return {bytes,transferred,count:g.drawRange.count,version:p.version,visible:rain.visible}
+ }
+ return !!renderer.backend.isWebGPUBackend
+}

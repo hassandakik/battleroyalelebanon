@@ -1,0 +1,63 @@
+import {createServer} from 'vite'
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {mkdirSync} from 'node:fs'
+const gpu=process.env.GPU==='1',out=(process.env.OUT||'/tmp')+'/rain-'+(gpu?'gpu':'gl')
+mkdirSync(out,{recursive:true})
+const server=await createServer({server:{host:'127.0.0.1',port:0},optimizeDeps:{include:['three/webgpu','three/tsl']}})
+await server.listen()
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
+ '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])
+]})
+try{
+ const page=await browser.newPage({viewport:{width:480,height:300}})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile|destroyed texture|invalid_operation/i.test(m.text()))errors.push(m.text())})
+ await page.route('**/inspect.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+ await page.goto(server.resolvedUrls.local[0]+'inspect.html')
+ assert.equal(await page.evaluate(async gpu=>(await import('/tests/studio.js')).rainStudio(gpu),gpu),gpu)
+ async function frame(name,args){
+   const stats=await page.evaluate(args=>window.rainFrame(...args),args)
+   const image=await page.screenshot({path:out+'/'+name+'.png'})
+   return {stats,image}
+ }
+ const high=await frame('high',['High',2,false,0])
+ assert.equal(high.stats.count,2400)
+ const unchanged=await frame('paused',['High',2,false,0])
+ assert.equal(unchanged.stats.version,high.stats.version)
+ assert.equal(unchanged.stats.transferred,0)
+ assert.ok(unchanged.image.equals(high.image))
+ const low=await frame('low',['Low',2,false,0])
+ assert.equal(low.stats.count,480)
+ assert.equal(low.stats.bytes,5760)
+ assert.equal(low.stats.transferred,5760)
+ assert.ok(!low.image.equals(high.image))
+ const moved=await frame('moved',['Low',2.5,false,0])
+ assert.equal(moved.stats.bytes,5760)
+ assert.equal(moved.stats.transferred,5760)
+ assert.ok(!low.image.equals(moved.image))
+ const medium=await frame('medium',['Medium',2,false,0])
+ assert.equal(medium.stats.bytes,15360)
+ assert.equal(medium.stats.transferred,15360)
+ assert.ok(!medium.image.equals(low.image))
+ const covered=await frame('covered',['High',2,true,1])
+ assert.equal(covered.stats.count,0)
+ assert.equal(covered.stats.bytes,0)
+ assert.equal(covered.stats.transferred,0)
+ assert.ok(!covered.image.equals(high.image))
+ const restored=await frame('restored',['High',2,false,2])
+ assert.equal(restored.stats.bytes,28800)
+ assert.equal(restored.stats.transferred,28800)
+ assert.ok(restored.image.equals(high.image),'restoring rain must restore the exact image')
+ const clear=await frame('clear',['High',2,false,2,0])
+ assert.equal(clear.stats.visible,false)
+ assert.equal(clear.stats.transferred,0)
+ assert.ok(clear.image.equals(covered.image))
+ const returned=await frame('returned',['High',2,false,2])
+ assert.equal(returned.stats.version,restored.stats.version)
+ assert.equal(returned.stats.transferred,0)
+ assert.ok(returned.image.equals(high.image))
+ assert.deepEqual(errors,[])
+ console.log('Rain buffer and streamed cover transitions passed',browser.version(),{high:restored.stats,medium:medium.stats,low:low.stats,covered:covered.stats,paused:unchanged.stats,returned:returned.stats})
+}finally{await browser.close();await server.close()}
