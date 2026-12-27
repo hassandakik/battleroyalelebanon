@@ -1,7 +1,7 @@
 import {quay} from './quay.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {actor} from './actor.js'
+import {operatorSkins} from './actor.js'
 import {rifle} from './models.js'
 import {sight,coverDistance} from './round.js'
 const teal=0x41ffe2,amber=0xff653d
@@ -84,8 +84,9 @@ export function arena(scene,camera){
  paths.setAttribute('position',points);paths.setAttribute('color',colors)
  const trails=new T.LineSegments(paths,new T.LineBasicMaterial({vertexColors:true}))
  trails.frustumCulled=false;root.add(trails)
+ const skins=operatorSkins()
  function make(){
-   const body=actor([],true),gun=weapon.clone(),chute=sail.clone()
+   const body=skins.make(),gun=weapon.clone(),chute=sail.clone()
    root.add(body.rig,gun,chute)
    const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot

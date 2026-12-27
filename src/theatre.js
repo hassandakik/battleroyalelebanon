@@ -3,7 +3,7 @@ import {cameraDistance} from './camera.js'
 // the match here. Online it draws the server's match and sends commands.
 import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
-import {actor} from './actor.js'
+import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
 import {rifle} from './models.js'
 import {field} from './field.js'
@@ -142,8 +142,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    if(s.eliminated&&cars.current)cars.release()
    cars.refresh();sim.doors();supplies();announce()
  }
+ const skins=operatorSkins()
  function make(){
-   const body=actor([],true),gun=weapon.clone(),chute=sail.clone()
+   const body=skins.make(),gun=weapon.clone(),chute=sail.clone()
    root.add(body.rig,gun,chute)
    const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
@@ -289,8 +290,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    close(){
      $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger')
      scene.remove(root);cars.scatter(null);cars.identify()
-     // Actor geometry is built per body. Shared rifle and canopy meshes follow.
-     for(const s of pool){s.body.model.geometry.dispose();s.body.model.material.dispose();s.body.model.skeleton.dispose()}
+     // Skeletons are individual; the match owns the shared palette geometry.
+     for(const s of pool)s.body.model.skeleton.dispose()
+     skins.dispose()
      for(const o of [edge,trails,badge,weapon,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }

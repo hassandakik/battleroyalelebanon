@@ -5,7 +5,17 @@ import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-export function actor(solids=[],overhead=false){
+// A match owns its immutable overhead skins; poses and skeletons remain
+// per-body. Only the palettes actually requested allocate geometry.
+export function operatorSkins(){
+  const skin={variants:new Map()}
+  return {make:()=>actor([],true,skin),dispose(){
+    for(const g of skin.variants.values())g.dispose()
+    skin.variants.clear();skin.material?.dispose();skin.material=null;skin.paint=null
+  }}
+}
+export function actor(solids=[],overhead=false,skin=null){
+  const cached=skin?.variants.get('Cedar')
   const groups=new Map()
   const rig=new T.Group(),bones=[],parts=[]
   function joint(name,parent,x,y,z){
@@ -15,6 +25,7 @@ export function actor(solids=[],overhead=false){
     return bone
   }
   function piece(b,x,y,z,w,h,d,color,box=false,lower=null){
+    if(cached)return
     // Overhead operators occupy tens of pixels. Keep the articulated clothing
     // and silhouette but omit fittings smaller than a pixel at this distance.
     if(overhead&&!Array.isArray(box)&&Math.max(w,h,d)<.09)return
@@ -69,7 +80,9 @@ export function actor(solids=[],overhead=false){
   piece(head,0,.024,0,.29,.034,.321,khaki)
   visor(head,piece,boots,vest,trim)
   const limbs=tailoring({joint,piece,hips,spine,head,fabric,vest,boots,trim,khaki})
-  const model=new T.SkinnedMesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:.84}))
+  const material=skin?(skin.material??=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})):new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
+  const geometry=cached||mergeGeometries(parts)
+  const model=new T.SkinnedMesh(geometry,material)
   parts.forEach(g=>g.dispose())
   model.add(hips);rig.add(model);model.bind(new T.Skeleton(bones))
   model.castShadow=model.receiveShadow=true;model.frustumCulled=false
@@ -79,27 +92,41 @@ export function actor(solids=[],overhead=false){
     Dune:[0xb5966d,0x715439,0xffd77b,0x5f6351]
   }
   // Small variations in the dyed fabric remain stable across palette swaps.
-  const pos=model.geometry.attributes.position
-  const tone=new Float32Array(pos.count).fill(1)
-  for(const id of [fabric,khaki,vest]){
-    for(const [a,b] of groups.get(id))for(let i=a;i<b;i++){
-      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
-      const noise=Math.sin(x*63+y*21)*Math.cos(z*67-y*39)+.4*Math.sin(y*121+x*80)
-      tone[i]=noise>.55?1.29:noise<-.42?.74:1
-
+  let tone
+  if(!cached){
+    const pos=geometry.attributes.position
+    tone=new Float32Array(pos.count).fill(1)
+    for(const id of [fabric,khaki,vest]){
+      for(const [a,b] of groups.get(id))for(let i=a;i<b;i++){
+        const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+        const noise=Math.sin(x*63+y*21)*Math.cos(z*67-y*39)+.4*Math.sin(y*121+x*80)
+        tone[i]=noise>.55?1.29:noise<-.42?.74:1
+      }
     }
   }
-  let selected
-  function outfit(name){
-    if(selected===name)return
-    const colors=model.geometry.attributes.color
+  function paint(g,name){
+    const colors=g.attributes.color
     palettes[name].forEach((value,k)=>{
       const c=new T.Color(value)
       for(const [start,end] of groups.get(palettes.Cedar[k]))
         for(let i=start;i<end;i++)colors.setXYZ(i,c.r*tone[i],c.g*tone[i],c.b*tone[i])
     })
-    selected=name
     colors.needsUpdate=true
+  }
+  if(skin&&!cached){
+    paint(geometry,'Cedar');skin.variants.set('Cedar',geometry);skin.paint=paint
+  }
+  let selected
+  function outfit(name){
+    if(selected===name)return
+    if(skin){
+      if(!skin.variants.has(name)){
+        const variant=skin.variants.get('Cedar').clone()
+        skin.paint(variant,name);skin.variants.set(name,variant)
+      }
+      model.geometry=skin.variants.get(name)
+    }else paint(model.geometry,name)
+    selected=name
   }
   outfit('Cedar')
   let facing=1,lateral=0

@@ -157,3 +157,52 @@ test('camera skips offscreen ground markers and keeps nearest eligible aim in ro
  assert.equal(view.aim(me,null,state),-Math.PI/2)
  assert.equal(view.aim(me,null,{players:players.slice(0,4)}),me.yaw)
 })
+
+test('a crowded arena shares immutable palette meshes while preserving each rig pose and team colors',async()=>{
+ const {PerspectiveCamera,Scene}=await import('three/webgpu')
+ const {arena}=await import('../src/arena.js')
+ const scene=new Scene(),camera=new PerspectiveCamera(70,1.6,.05,650),view=arena(scene,camera)
+ const players=Array.from({length:40},(_,id)=>({id,team:id%2,hp:100,x:id?1.5*(id%8-4):0,y:0,z:id?1.5*(Math.floor(id/8)-2):0,yaw:id*.1,speed:id%2?5:0}))
+ const me=players[0],state={players,radius:20,t:1,mode:'Royale'}
+ view.draw(state,me,.1)
+ const rigs=[]
+ scene.traverse(m=>{if(m.isSkinnedMesh)rigs.push(m)})
+ assert.equal(rigs.length,40)
+ assert.equal(new Set(rigs.map(m=>m.geometry)).size,3,'one immutable geometry per used palette, not one per actor')
+ assert.equal(new Set(rigs.map(m=>m.material)).size,1)
+ assert.equal(new Set(rigs.map(m=>m.skeleton)).size,40)
+ const [own,enemy,friend]=rigs
+ assert.notEqual(enemy.skeleton.bones[0],friend.skeleton.bones[0])
+ const refs=Object.fromEntries(['Cedar','Coast','Dune'].map(name=>{const a=actor([],true);a.outfit(name);return [name,a.model.geometry.attributes.color.array]}))
+ assert.deepEqual(own.geometry.attributes.color.array,refs.Cedar)
+ assert.deepEqual(enemy.geometry.attributes.color.array,refs.Dune)
+ assert.deepEqual(friend.geometry.attributes.color.array,refs.Coast)
+ const other=rigs[3],otherPose=other.skeleton.bones.map(b=>b.quaternion.toArray())
+ enemy.skeleton.bones[0].rotation.x+=.1
+ assert.deepEqual(other.skeleton.bones.map(b=>b.quaternion.toArray()),otherPose)
+ // Reuse a slot for a different team without repainting another body.
+ players[1].team=0;view.draw(state,me,.1)
+ assert.equal(enemy.geometry,friend.geometry)
+ assert.deepEqual(other.geometry.attributes.color.array,refs.Dune)
+ assert.deepEqual(own.geometry.attributes.color.array,refs.Cedar)
+})
+
+test('match-owned operator palettes are released once without touching another match or the training actor',async()=>{
+ const {operatorSkins}=await import('../src/actor.js')
+ const first=operatorSkins(),second=operatorSkins(),training=actor()
+ const a=first.make(),b=first.make(),c=second.make()
+ a.outfit('Coast');b.outfit('Dune')
+ const cedar=first.make()
+ const resources=[a.model.geometry,b.model.geometry,cedar.model.geometry,a.model.material]
+ let disposed=0,foreign=0
+ for(const resource of resources)resource.addEventListener('dispose',()=>disposed++)
+ for(const resource of [c.model.geometry,c.model.material,training.model.geometry,training.model.material])
+   resource.addEventListener('dispose',()=>foreign++)
+ first.dispose();first.dispose()
+ assert.equal(disposed,4);assert.equal(foreign,0)
+ assert.notEqual(c.model.geometry,cedar.model.geometry)
+ c.outfit('Coast')
+ assert.notEqual(c.model.geometry,a.model.geometry)
+ second.dispose()
+ assert.equal(foreign,2)
+})

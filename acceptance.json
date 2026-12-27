@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "e27cff2260153c6e",
+    "build": "1142297b18e5321c",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "e27cff2260153c6e",
-      "evidence": "evidence/training.md",
-      "scope": "Supplemental software static shadow bounds CPU work and identical sampled images/submissions. Prior culling, vehicle/terrain/district evidence retained in training.md and gameplay.md. Not physical timing, memory or thermal acceptance."
+      "build": "1142297b18e5321c",
+      "evidence": "evidence/operator.md",
+      "scope": "Supplemental software match operator geometry-storage reduction and exact sampled renderer/image comparison. Earlier shadow, vehicle, terrain and district evidence retained. Not physical FPS, allocation or thermal acceptance."
     }
   },
   "05": {
@@ -118,7 +118,7 @@
   },
   "10": {
     "state": "verified",
-    "build": "64c545bba251fe36",
+    "build": "1142297b18e5321c",
     "evidence": "evidence/operator.md",
     "checks": [
       "Visual inspection passed",
@@ -289,6 +289,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "1142297b18e5321c",
+      "evidence": "evidence/operator.md",
+      "scope": "Supplemental 40-body immutable palette sharing, independent poses, exact browser image and submission comparisons, and packed district battle checks. Earlier scoped bot rounds evidence remains."
     }
   },
   "22": {

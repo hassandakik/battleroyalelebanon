@@ -1,5 +1,19 @@
 # Phase 10 · Rooftop operator
 
+## Shared match operator resources · 1142297b18e5321c
+
+2026-12-27 · exact baseline dc29e1a3495f3993e781e61cf1e7d0ab9cf6ed86 · Linux, Node 24, Chromium 143.0.7499.0 SwiftShader. Supplementary Phase 04 and 21 evidence, not physical-device qualification.
+
+- A test-first 40-actor arena sample failed with 40 unique geometries instead of three. On the candidate it passes with three independent immutable palette geometries, one shared material and 40 independent skeletons. Checked exact attribute colors against independently constructed actors, team reassignment and pose isolation. A second regression checks one-time disposal of all three palette meshes and the single material, and isolation of a second pool and the full training actor. Full suite 225/225; both 72,000-tick physics soaks passed.
+- Ran the real arena renderer fixture in the preceding tree and candidate following README. It draws 40 bodies at ground level, airborne with chutes, 27 in the reassign state (13 move outside the view), and 40 on return. All eight candidate PNGs match their corresponding baseline byte for byte. Reviewed the ground, airborne, reassignment and return captures: intact silhouettes, team rings and chutes; fixture chutes intentionally overlap due to the dense formation. No page or shader errors.
+- In WebGL 2 unique operator index/attribute bytes after rendering fell from 9,011,360 to 675,852; in WebGPU from 10,805,920 to 810,444. Both reductions 92.5%. WebGPU uses widened indices. The counts exclude skeleton buffers, other scene geometry, renderer overhead and driver allocations. Three palette buffers are retained rather than generating a new mesh per body. First draw CPU setup samples fell from 209.8 to 25.4 ms (WebGL) and 136.1 to 21.2 ms (WebGPU); these are one-off diagnostic readings on shared software resources, not sustained device frame timing.
+- Actual operator render callbacks and submitted triangles unchanged (80 calls and 277,440 triangles at ground, air and return; 54 and 187,272 on reassignment, including the shadow pass). Actual shadow callbacks unchanged (40 and 138,720; 27 and 93,636). Overhead mesh remains 3,468 triangles; full training operator and canopy geometry unchanged. The underlying map, gameplay rules and physics remain unchanged. No hardware allocation, thermal or FPS claim.
+
+- Both `npm run matrix -- --operator` runs passed. Re-inspected the nine close-up/full-body captures and 24 moving views per backend (66 frames total) for all three outfits, equipment, limb connection and takeoff/landing. No obvious new clipping or garment separation in sampled poses; deterministic contact and camera tests passed in the full unit suite. Both actual packed `node tests/district-battle.js` runs passed on Low, including 20-player free fall, parachute, touchdown, ammo consumption, restart and exit without errors. Reviewed chute and landed captures. The earlier detailed contact thresholds below were unchanged. The actual local HTTP national browser test on WebGL 2 also loaded the on-demand map, explored Tripoli, launched a 40-player Baalbek battle in Rain, opened its chute automatically and landed with 100 HP, and recovered from a deliberately damaged map. Reviewed Tripoli, near-ground rain descent and touchdown images.
+
+### Previous close-up and motion qualification
+
+
 2026-12-26 · build 64c545bba251fe36 · Chromium 143.0.7499.0 on Linux with SwiftShader · Node 24.24.0
 
 Scope is the original stylized, helmeted training character and current course. The three outfits share a rig and equipment with different fabric palettes. No external assets or services are needed.
