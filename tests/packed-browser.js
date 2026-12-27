@@ -15,9 +15,16 @@ try{
    p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
    await p.addInitScript(legacy=>{
      if(legacy){
+       Object.defineProperty(window,'scheduler',{value:undefined})
        Object.defineProperty(window,'DecompressionStream',{value:undefined})
        Object.defineProperty(Uint8Array,'fromBase64',{value:undefined})
      }
+     window.progress=[]
+     new MutationObserver(()=>{
+       const text=document.getElementById('start')?.textContent||''
+       const value=text.match(/Unpacking South Lebanon… (\d+)%/)
+       if(value)window.progress.push(+value[1])
+     }).observe(document,{subtree:true,childList:true})
      const instantiate=WebAssembly.instantiate
      window.fingerprints=[]
      WebAssembly.instantiate=function(bytes,...args){
@@ -32,7 +39,12 @@ try{
    await p.goto(pathToFileURL('dist/Lebanon-'+area+'.html').href)
    await p.waitForSelector('#start:enabled')
    assert.deepEqual(await p.evaluate(()=>Promise.all(window.fingerprints)),[expected])
-   if(area==='South')await p.waitForSelector('#royale:enabled')
+   if(area==='South'){
+     await p.waitForSelector('#royale:enabled')
+     const updates=await p.evaluate(()=>window.progress)
+     assert.ok(updates.length>0&&updates.every((v,i)=>v>=0&&v<=100&&(!i||v>=updates[i-1])))
+     console.log('Map progress updates',updates.length)
+   }
    await p.click('#start')
    await p.waitForSelector('#hud:visible')
    assert.deepEqual(errors,[])

@@ -177,6 +177,31 @@ try{
    assert.ok(ends[0].geometries>ends[0].tiles)
    assert.deepEqual(ends[1],ends[2])
    assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--incline')){
+   const {point:[x,y,z],normal}=await page.evaluate(()=>window.slope)
+   const [a,b,c]=normal
+   console.log('Terrain',x,y,z,'degrees',Math.acos(b)*180/Math.PI)
+   for(const [name,offset,air,outfit] of [
+     ['standing',0,false,'Cedar'],['moving',.21,false,'Cedar'],
+     ['jump',.21,true,'Cedar'],['hidden',0,false,null]
+   ]){
+     const opts={eye:[x+.65,y+.64,z+1.42],target:[x,y+.12,z],support:normal,
+       root:[x+offset,y-offset*(a+c)/b+Number(air),z+offset],air,outfit,period:'Sunset',
+       tier:'Low',shadow:false,frameTime:0,speed:offset?3:0}
+     if(offset)await page.evaluate(o=>window.inspectFrame({...o,frameTime:.08}),opts)
+     const on=await capture(name,opts)
+     const off=await capture(name+'Off',{...opts,contact:false})
+     assert.equal(!on.shot.equals(off.shot),!!outfit&&!air,name)
+     assert.deepEqual(on.state,off.state)
+     const restored=await capture(name+'Restored',opts)
+     assert.ok(on.shot.equals(restored.shot))
+     if(name==='standing'){
+       const rain=await capture('streetRain',{...opts,weather:'Rain'})
+       assert.ok(!rain.shot.equals(on.shot))
+       assert.ok((await capture('streetDry',opts)).shot.equals(on.shot))
+     }
+   }
+   assert.deepEqual(errors,[])
  }else if(area>=0&&!process.argv.includes('--contact')){
    if(process.argv.includes('--shadow-pan')){
      for(const period of ['Dawn','Noon','Sunset','Night']){

@@ -1,6 +1,6 @@
 import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
-import {packRoads,restoreRoads} from '../src/road-pack.js'
+import {encodeMap,decodeMap} from '../src/map-codec.js'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -44,7 +44,7 @@ const south=read('dist/Lebanon-South.html'),data=south.match(/<script type="text
 checkPhysics(south)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
 const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')
-assert.ok(packed.equals(gzipSync(packRoads(original),{level:9})))
-assert.ok(original.equals(restoreRoads(gunzipSync(packed))))
+assert.ok(packed.equals(gzipSync(encodeMap(original),{level:9})))
+assert.ok(original.equals(await decodeMap(gunzipSync(packed))))
 assert.ok(Buffer.byteLength(south)<5*1024**2)
 console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})

@@ -1,3 +1,4 @@
+import {decodeMap} from './map-codec.js'
 // South Lebanon as one continuous map at true scale. The twelve southern
 // districts sit at their real positions with countryside streamed in between.
 import {fromBase64,unpack} from './unpack.js'
@@ -75,13 +76,13 @@ export function decode(raw){
  }
  return Object.assign(network,{head,heights,spots,height,inside})
 }
-export async function fetchRegion(){
+export async function fetchRegion(progress){
  const embedded=document.getElementById('region')
  const bytes=embedded?fromBase64(embedded.textContent.trim()):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
  embedded?.remove()
  // Some servers already unpack gzip in transit.
  const raw=bytes[0]===31&&bytes[1]===139?new Uint8Array(await unpack(bytes)):bytes
- return decode(restoreRoads(raw))
+ return decode(restoreRoads(await decodeMap(raw,progress)))
 }
 const indices=(()=>{
  const all=[]
@@ -235,7 +236,12 @@ export function country(data,start){
    const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
-   mats.add(first.roof.mat)
+   level.roof.grounds=mats
+   function addGround(mat){
+     level.roof.shade?.(mat)
+     mats.add(mat)
+   }
+   addGround(first.roof.mat)
    // Shared across the pool. Sample the same vertex on either side of
    // a join, then interpolate between texel centres before painting roads.
    const tint=document.createElement('canvas'),grain=document.createElement('canvas')
@@ -253,7 +259,7 @@ export function country(data,start){
      const slot=pool.pop()||(()=>{
        const canvas=document.createElement('canvas');canvas.width=canvas.height=512
        const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-       const mat=new T.MeshStandardMaterial({map,roughness:.96});mats.add(mat);return {canvas,map,mat}
+       const mat=new T.MeshStandardNodeMaterial({map,roughness:.96});addGround(mat);return {canvas,map,mat}
      })()
      const g=slot.canvas.getContext('2d')
      g.setTransform(1,0,0,1,0,0);g.setLineDash([])
@@ -352,7 +358,7 @@ export function country(data,start){
        for(const t of spots)if(!built.has(t)&&Math.max(Math.abs(t.x-origin.x-p.x),Math.abs(t.z-origin.z-p.z))<edge+340){
          const l=town(t),objects=l.scene.children.slice()
          for(const o of objects)level.scene.add(o)
-         built.set(t,{level:l,show:showcase(level.scene,l,objects)});mats.add(l.roof.mat);level.doors.push(...l.doors);sim.addDoors(l.doors);changed=true
+         built.set(t,{level:l,show:showcase(level.scene,l,objects)});addGround(l.roof.mat);level.doors.push(...l.doors);sim.addDoors(l.doors);changed=true
        }
      }else if(!queue.length&&last===tier)return chunks.size
      // Nearby ground must exist now. Distant squares arrive one at a time.

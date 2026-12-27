@@ -92,22 +92,49 @@ function deckColor(grain){
 }
 // Two sole positions drive soft occlusion on the deck shader, including
 // on Low with directional shadows disabled. Height fades it on takeoff.
-function bootContact(mat){
+function bootContact(){
+  const enabled=uniform(0)
   const feet=[-1,1].map(side=>({name:'boot'+side,point:uniform(new T.Vector3(0,-10,0))}))
   function shade({point}){
     const delta=positionWorld.sub(point)
     const r=delta.mul(vec3(2.7,4,2.7))
     return r.dot(r).oneMinus().clamp().pow(2).mul(.72)
   }
-  mat.aoNode=materialAO.mul(shade(feet[0]).max(shade(feet[1])).oneMinus())
-  return avatar=>{
+  const mask=shade(feet[0]).max(shade(feet[1])).mul(enabled).oneMinus()
+  const update=avatar=>{
+    enabled.value=avatar?.rig.visible?1:0
+    if(!enabled.value)return
     for(const {point,name} of feet){
       const v=point.value
-      if(!avatar?.rig.visible){v.set(0,-10,0);continue}
       const bone=avatar.model.skeleton.getBoneByName(name)
       bone.localToWorld(v.set(0,-.093,-.055))
     }
   }
+  update.bindGround=mat=>{mat.aoNode=mat.aoMap?materialAO.mul(mask):mask}
+  return update
+}
+
+// Shared by every streamed tile. Both periods divide a 256 m origin
+// shift, keeping the grain and wet patches fixed across recentering.
+export function streetSurface(roof){
+  const {bump}=aggregate(256)
+  const wet=roof.wet=uniform(0),contact=roof.contact=bootContact()
+  const fine=texture(bump,positionWorld.xz.div(8)).r
+  const broad=texture(bump,positionWorld.zx.div(32)).r
+  const pools=broad.mul(.68).add(fine.mul(.32)).smoothstep(.35,.66).mul(wet)
+  const variation=fine.sub(.5).mul(.42).add(1).mul(pools.mul(.37).oneMinus())
+  const rough=fine.mul(.18).add(.82).mul(wet.mul(.4).oneMinus()).mul(pools.mul(.78).oneMinus())
+  const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
+  const sheen=vec3(.14,.2,.27).mul(pools).mul(grazing.pow(3))
+  roof.shade=mat=>{
+    contact.bindGround(mat)
+    mat.colorNode=(mat.colorNode||texture(mat.map).rgb).mul(variation)
+    mat.roughnessNode=rough
+    mat.emissiveNode=mat.emissiveNode?mat.emissiveNode.add(sheen):sheen
+  }
+  if(roof.mat?.map)roof.shade(roof.mat)
+  for(const mat of roof.routeMats||[])roof.shade(mat)
+  for(const mat of roof.grounds||[])roof.shade(mat)
 }
 export function finishRoof(geometry,solids){
   const {packed,bump}=aggregate()
@@ -134,5 +161,7 @@ export function finishRoof(geometry,solids){
   const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
   const sheen=grazing.pow(3).mul(puddles).mul(night.mul(.94).oneMinus())
   mat.emissiveNode=vec3(.37,.135,.024).mul(spill).add(vec3(.14,.22,.31).mul(sheen))
-  return {mat,packed,bump,ao,wet,solids,guides,night,contact:bootContact(mat)}
+  const contact=bootContact()
+  contact.bindGround(mat)
+  return {mat,packed,bump,ao,wet,solids,guides,night,contact}
 }

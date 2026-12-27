@@ -69,6 +69,21 @@ export async function inspect(gpu,area=-1,antialias=true){
    const x=m.x-site.origin.x,z=m.z-site.origin.z
    return [x,site.ground(x,z),z]
  })
+ // A point strictly inside one terrain triangle, with the same winding
+ // and heights used by rendering and Rapier. Keep the camera clear.
+ if(area>=0){
+   outer:for(const {vertices,indices} of level.tiles){
+     for(let i=0;i<indices.length;i+=3){
+       const [a,b,c]=[0,1,2].map(k=>new T.Vector3().fromArray(vertices,3*indices[i+k]))
+       const normal=new T.Triangle(a,b,c).getNormal(new T.Vector3())
+       if(normal.y<.93||normal.y>.98)continue
+       const p=a.add(b).add(c).multiplyScalar(1/3)
+       if(Math.hypot(p.x,p.z)>170||solids.some(([x,,z,w,,d])=>Math.abs(p.x-x)<w/2+4&&Math.abs(p.z-z)<d/2+4))continue
+       window.slope={point:p.toArray(),normal:normal.toArray()}
+       break outer
+     }
+   }
+ }
  const light=environment(scene,roof,renderer.coordinateSystem)
  const avatar=actor(solids)
  scene.add(avatar.rig)
@@ -79,14 +94,14 @@ export async function inspect(gpu,area=-1,antialias=true){
    return result
  }
  const sun=scene.children.find(o=>o.isDirectionalLight)
- const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true})=>{
+ const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,support=null})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
    avatar.rig.visible=!!outfit
    if(outfit){
      avatar.rig.position.fromArray(root)
      avatar.outfit(outfit)
-     avatar.pose(frameTime,speed,air,forward,side,null,root[1]||1)
+     avatar.pose(frameTime,speed,air,forward,side,support?new T.Vector3(...support):null,root[1]||1)
    }
    const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact)
    const {textures,geometries}=renderer.info.memory

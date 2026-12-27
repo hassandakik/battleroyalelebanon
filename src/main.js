@@ -285,7 +285,7 @@ async function boot(){
   if(area>=connected){
     $('start').textContent='Unpacking South Lebanon…'
     loader='map'
-    const data=await fetchRegion()
+    const data=await fetchRegion(p=>{$('start').textContent='Unpacking South Lebanon… '+p+'%'})
     loader='course'
     provide(data);level=country(data,area-connected)
     $('royale').textContent='Big battle · 40 players →'

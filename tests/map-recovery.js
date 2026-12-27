@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
+import {packRoads} from '../src/road-pack.js'
 import {chromium} from 'playwright'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
  args:['--no-sandbox','--disable-webgpu','--enable-unsafe-swiftshader']})
@@ -16,13 +17,18 @@ try{
  const partial=raw.subarray(0,raw.readUInt32LE(0)+12)
  const html=readFileSync('dist/Lebanon-South.html','utf8')
  const region=/(<script type="text\/plain" id="region">)([^<]+)/
- const columns=gunzipSync(Buffer.from(html.match(region)[2],'base64'))
- // Keep the gzip envelope valid but remove a byte from the last column.
- const damaged=gzipSync(columns.subarray(0,-1))
- for(const payload of [partial,damaged]){
+ const archive=gunzipSync(Buffer.from(html.match(region)[2],'base64'))
+ // Recompress after corruption to exercise the inner validation too.
+ const columns=packRoads(raw)
+ const wrong=Buffer.from(archive)
+ wrong[8]^=1
+ for(const [scenario,payload] of [
+   ['Truncated map',partial],['Damaged legacy columns',gzipSync(columns.subarray(0,-1))],
+   ['Truncated entropy stream',gzipSync(archive.subarray(0,-1))],['Checksum mismatch',gzipSync(wrong)]
+ ]){
    writeFileSync(south,html.replace(region,(_,tag)=>tag+payload.toString('base64')))
    const p=await browser.newPage({viewport:{width:390,height:760},hasTouch:true})
-   if(payload===damaged)await p.addInitScript(()=>Object.defineProperty(window,'DecompressionStream',{value:undefined}))
+   if(payload!==partial)await p.addInitScript(()=>Object.defineProperty(window,'DecompressionStream',{value:undefined}))
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
    await p.goto(pathToFileURL(south).href)
@@ -34,7 +40,7 @@ try{
    await p.tap('#start')
    await p.waitForSelector('#hud:visible')
    assert.deepEqual(errors,[])
-   console.log(payload===partial?'Truncated map':'Damaged columns on fallback','returned to playable rooftop training')
+   console.log(scenario,'returned to playable rooftop training')
    await p.close()
  }
 }finally{await browser.close();rmSync(dir,{recursive:true})}
