@@ -1,4 +1,5 @@
 import {decodeMap} from './map-codec.js'
+import {distantRelief,farRelief} from './terrain-lod.js'
 // South Lebanon as one continuous map at true scale. The twelve southern
 // districts sit at their real positions with countryside streamed in between.
 import {fromBase64,unpack} from './unpack.js'
@@ -362,7 +363,7 @@ export function country(data,start){
        const inv=1/Math.sqrt(x*x+64+z*z)
        out[k++]=x*inv;out[k++]=8*inv;out[k++]=z*inv
      }
-     return new T.BufferAttribute(out,3)
+     return out
    }
    // The height map includes raised ground offshore. Taper only the
    // visible mesh. Use the same function for normal samples beyond
@@ -392,12 +393,30 @@ export function country(data,start){
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
      kit.finish()
-     const g=new T.BufferGeometry()
-     g.setAttribute('position',new T.BufferAttribute(bed,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2));g.setIndex(new T.BufferAttribute(tile.indices,1));g.setAttribute('normal',normals(tile,bed))
-     const mesh=new T.Mesh(g,slot.mat);mesh.receiveShadow=true;root.add(mesh)
+     const shading=normals(tile,bed)
+     const mesh=new T.Mesh(new T.BufferGeometry(),slot.mat);mesh.receiveShadow=true;root.add(mesh)
      root.position.set(tile.ox,0,tile.oz);level.scene.add(root)
      for(const b of solids){b[0]+=tile.ox;b[2]+=tile.oz}
-     chunks.set(i*4096+j,{i,j,tile,slot,root,solids})
+     const chunk={i,j,tile,slot,root,solids,mesh,bed,shading,coarse:null}
+     chunks.set(i*4096+j,chunk)
+   }
+   function drawRelief(c,p,tier){
+     const {tile,mesh,bed,shading}=c
+     // Cutouts match the district mesh exactly. Leave all modified
+     // seabed tiles at full detail as well, even beyond the LOD range.
+     const coarse=tile.indices===whole&&bed===tile.vertices&&farRelief(tile,p,tier,c.coarse)
+     if(coarse&&!c.reduced){
+       // Preserve the waterline even on unmodified dry/coastal samples.
+       const reduced=bed.some((v,k)=>k%3===1&&v+base<.5)?whole:distantRelief(bed,shading)
+       c.reduced=reduced.length<whole.length?reduced:whole
+     }
+     const use=coarse&&c.reduced!==whole
+     if(c.coarse===use)return
+     const g=c.coarse===null?mesh.geometry:new T.BufferGeometry()
+     g.setAttribute('position',new T.BufferAttribute(bed,3));g.setAttribute('uv',new T.BufferAttribute(tile.uv,2))
+     g.setIndex(new T.BufferAttribute(use?c.reduced:tile.indices,1));g.setAttribute('normal',new T.BufferAttribute(shading,3))
+     if(mesh.geometry!==g){mesh.geometry.dispose();mesh.geometry=g}
+     c.coarse=use
    }
    function drop(key,c){
      level.scene.remove(c.root);c.root.traverse(o=>o.geometry?.dispose());pool.push(c.slot)
@@ -453,7 +472,10 @@ export function country(data,start){
      }
      if(changed)walls()
      const tiles=new Set()
-     for(const c of chunks.values())if(c.tile.indices.length&&Math.abs(c.tile.x-p.x)<=305&&Math.abs(c.tile.z-p.z)<=305)tiles.add(c.tile)
+     for(const c of chunks.values()){
+       drawRelief(c,p,tier)
+       if(c.tile.indices.length&&Math.abs(c.tile.x-p.x)<=305&&Math.abs(c.tile.z-p.z)<=305)tiles.add(c.tile)
+     }
      for(const t of built.values())for(const tile of t.show(p,tier))tiles.add(tile)
      last=tier;sim.stream(tiles,p)
      return chunks.size

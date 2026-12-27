@@ -9,7 +9,7 @@ import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
 import {bc4,compressHeight} from '../src/compress.js'
 
-export async function inspect(gpu,area=-1,antialias=true){
+export async function inspect(gpu,area=-1,antialias=true,all=false){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias})
  renderer.shadowMap.enabled=true
  await renderer.init()
@@ -17,7 +17,7 @@ export async function inspect(gpu,area=-1,antialias=true){
  document.body.style.margin=0
  document.body.append(renderer.domElement)
  const camera=new T.PerspectiveCamera(60,1.6,.05,650)
- const level=area<=-3?country(await fetchRegion(),-3-area):area===-2?prepare(district(0),0):area<0?city():district(area)
+ const level=area<=-3?country(await fetchRegion(null,all),-3-area):area===-2?prepare(district(0),0):area<0?city():district(area)
  const {scene,roof,solids,site}=level
  let update
  if(area<=-3){
@@ -26,15 +26,18 @@ export async function inspect(gpu,area=-1,antialias=true){
    const stream=level.viewer(sim)
    // Aim down at a shared 256 m edge outside the town. Return after
    // unloading the first set of tiles and reusing its maps.
-   window.border=async ({east,south,period,altitude,shore=false,tier='Low',dt=0})=>{
+   window.border=async ({east,south,period,altitude,shore=false,tier='Low',dt=0,streamTier=tier,heading=null})=>{
      const origin=site.where(),x=altitude?east:Math.round((origin.x+east)/256)*256-origin.x,z=south
      const y=level.ground(x,z)
      let count
-     for(let n=0;n<100;n++)count=stream({x,z},tier)
+     for(let n=0;n<100;n++)count=stream({x,z},streamTier)
      const eye=altitude?[x,y+altitude,z]:[x,y+68,z+45]
-     const target=shore?[x-65,y+altitude-13,z]:altitude?[x-altitude*.9,y,z]:[x,y,z]
+     const target=heading?[x+heading[0],y,z+heading[1]]:shore?[x-65,y+altitude-13,z]:altitude?[x-altitude*.9,y,z]:[x,y,z]
+     renderer.info.reset()
      const frame=window.inspectFrame({eye,target,period,tier,dt,contact:false,descent:altitude?dropView(altitude):0})
-     const calls=renderer.info.render.drawCalls
+     const {drawCalls:calls,triangles}=renderer.info.render
+     let reliefFaces=0
+     scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count===4225&&roof.grounds.has(o.material))reliefFaces+=o.geometry.index.count/3})
      // Both fixtures point inland and the sea must be fully occluded.
      window.withoutSea=async ()=>{
        const water=scene.getObjectByName('Sea')
@@ -45,7 +48,7 @@ export async function inspect(gpu,area=-1,antialias=true){
        }finally{water.visible=true}
      }
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
-     return {x,y,z,inside:level.inside(x,z),count,tiles:sim.counts().tiles,calls,...frame}
+     return {x,y,z,inside:level.inside(x,z),count,tiles:sim.counts().tiles,calls,triangles,reliefFaces,...frame}
    }
  }
  if(area===-2){

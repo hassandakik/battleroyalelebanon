@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 61d47935f20ae6f7
+
+- Clean rebuild passed. Started on fresh main 84d8c19, ancestor 2b98a32 verified. Exported the staged production sources to two empty directories, independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Both offline pages and lebanon.bin matched the working build byte for byte in both copies. The final strengthened seam test is test-only and does not affect the fingerprint.
+- Both standalone pages within the production budget. Training 1,863,718 raw / 858,655 gzip bytes, SHA-256 8415d42c77de61a972b8211c995c0e1ed40e6264d56905eb1a16ea4f4e55b587. South 1,694,912 raw / 1,251,139 gzip bytes, SHA-256 05baffc06468ab157fa6ba65cdf35a8e2dd0e63db854b7db1eb4fce30f32d6a5. South retains 7,152 gzip bytes of headroom against the unchanged 3.5 MiB raw and 1.2 MiB gzip limits. National map SHA-256 unchanged: 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107.
+- Dependency checks passed. No new packages, asset or physics changes. The existing Vite large-engine-chunk warning remains. Local release checks passed for integrity, pinned dependencies, notices, offline references, fingerprint and restored engine/map payloads. All eight node tests/packed-browser.js cases passed (Training and South, native and fallback decoders, both Chromium 143.0.7499.0 SwiftShader backends), with unchanged physics digest 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc, monotonic map progress and no HTTP requests. Both standalone smoke runs passed. No hosted CI or publication.
+
+## Previous qualification · 8e782f0234f6e9cf
+
 2026-12-27 · Linux · Node 24.24.0 · build 8e782f0234f6e9cf
 
 - Clean rebuild passed. From live 7941cb9 (Windows integration 2b98a32 present), exported staged production sources with git checkout-index to two empty directories. Independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Both HTML files and lebanon.bin matched each other and the working build byte for byte. Browser-test-only extensions were staged afterward and do not change the build.
