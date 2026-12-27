@@ -207,6 +207,12 @@ Run `node --test tests/fleet-residency.test.js` for unique geometry/material cou
 
 For the exact before/after screenshot comparison, export commit c2badbab3ee3a0605f0d26b256f9e080321b85b5 into a separate directory, copy the candidate's tests/studio.js and tests/fleet-browser.js into that directory, and install its locked dependencies. Run `BASELINE=1 GPU=0 OUT=/tmp/fleet-review node tests/fleet-browser.js` there, then repeat with GPU=1. In the candidate run `GPU=0 OUT=/tmp/fleet-review node tests/fleet-browser.js` and repeat with GPU=1. Use matching browser versions and viewport. This verifies images and renderer resource counts, not physical-device memory or FPS.
 
+### Static shadow submissions
+
+District chunk meshes retain their normal visible geometry and shadow receivers. Their world-space bounds are checked against the actual directional shadow camera during active shadow updates; only safely outside static casters skip submission. Dynamic casters are unchanged.
+
+Run `node --test tests/shadow-bounds.test.js tests/visuals.test.js` for boundary/moving-camera coverage and shadow-coordinate conventions. With CHROME set, run `AREA=0 GPU=0 node tests/render-matrix.js --shadow-pan` and repeat with GPU=1. For a real renderer before/after comparison, export commit 404b3bbf6c0e146065ed0704144636b440e95964 into a separate directory, copy the candidate tests/studio.js and tests/shadow-browser.js into that directory, and install locked dependencies. Run `BASELINE=1 GPU=0 OUT=/tmp/shadow-review node tests/shadow-browser.js` there and repeat with GPU=1. In the candidate use the same OUT and GPU=0 then GPU=1 without BASELINE. Matching browser versions are required for exact image comparison. Counts are measured shadow submissions, not hardware frame timing.
+
 ### Reproducing the VPS checks
 
 For serial software tests on Windows, set CHROME to the installed Playwright executable and use `./tools/windows-browser.ps1 -Test travel` or another browser test basename. The script records stdout and stderr separately under OUT or test-results. It limits the priority of its own AboveNormal browser GPU child during the run. Use the normal laptop protocol for hardware evidence.

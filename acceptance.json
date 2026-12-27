@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "407b81f02052f69c",
+    "build": "3ba97c0bfa23b7a1",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "407b81f02052f69c",
-      "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental software vehicle buffer sharing and lens-aware render residency; earlier terrain/district evidence retained. Not physical timing, memory or thermal acceptance."
+      "build": "3ba97c0bfa23b7a1",
+      "evidence": "evidence/training.md",
+      "scope": "Supplemental software static shadow submission reduction and exact sampled visual comparisons. Earlier vehicle/terrain/district evidence retained in evidence/gameplay.md. Not physical timing, memory or thermal acceptance."
     }
   },
   "05": {
@@ -68,6 +68,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Hardware shadow and AO comparison, frame budget and visual review."
+    },
+    "local": {
+      "build": "3ba97c0bfa23b7a1",
+      "evidence": "evidence/training.md",
+      "scope": "Supplemental software shadow bounds and both renderer matrix checks. Hardware timing, shadow/AO comparison and independent visual review remain open."
     }
   },
   "07": {

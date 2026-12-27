@@ -44,6 +44,14 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
        calls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,
        ...sim.counts(),...frame}
    }
+   window.nationalShadow=async ({town,dx=0,dz=12,height=3,tier='High',period='Noon',shadow=true,weather='Clear'})=>{
+     const t=site.region.spots[town],o=site.where()
+     const tx=t.x-o.x+dx,tz=t.z-o.z+dz
+     sim.teleport({x:tx,y:level.ground(tx,tz)+height,z:tz})
+     for(let n=0;n<60;n++)stream(sim.position(),tier)
+     const {x,y,z}=sim.position()
+     return window.shadowView({eye:[x,y,z],target:[x-4,y-2,z-25],tier,period,shadow,weather,contact:false})
+   }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
      const t=site.region.spots[town],o=site.where()
@@ -177,6 +185,26 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
+ window.shadowView=async options=>{
+   let calls=0,triangles=0,chunkCalls=0,chunkTriangles=0
+   const original=new Map()
+   scene.traverse(o=>{
+     if(!o.isMesh)return
+     original.set(o,o.onBeforeShadow)
+     o.onBeforeShadow=(...args)=>{
+       const g=args[4],group=args[6]
+       const n=(group?.count??g.index?.count??g.attributes.position.count)/3
+       calls++;triangles+=n
+       if(o.userData.chunk){chunkCalls++;chunkTriangles+=n}
+       original.get(o).apply(o,args)
+     }
+   })
+   try{
+     const frame=shot(options)
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {calls,triangles,chunkCalls,chunkTriangles,...frame}
+   }finally{for(const [o,fn] of original)o.onBeforeShadow=fn}
+ }
  // Decode BC4 blocks on the CPU to compare visible error on WebGL systems
  // without a compressed texture backend. This does not measure GPU memory.
  window.reviewBC=()=>{

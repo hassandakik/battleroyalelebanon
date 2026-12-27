@@ -23,7 +23,23 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
-  const right=new T.Vector3(),up=new T.Vector3()
+  const right=new T.Vector3(),up=new T.Vector3(),box=new T.Box3(),staticCasters=new WeakSet()
+  // Chunk spheres overlap the narrow shadow volume even when all their
+  // geometry is safely outside it. Keep color/receive passes untouched.
+  function shadowBounds(){
+    sun.updateWorldMatrix(true,false);sun.target.updateWorldMatrix(true,false)
+    sun.shadow.updateMatrices(sun)
+    const frustum=sun.shadow.getFrustum()
+    scene.traverseVisible(o=>{
+      if(!o.userData.chunk||!o.castShadow&&!staticCasters.has(o))return
+      staticCasters.add(o)
+      const g=o.geometry
+      if(!g.boundingBox)g.computeBoundingBox()
+      o.updateWorldMatrix(true,false)
+      box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.25)
+      o.castShadow=frustum.intersectsBox(box)
+    })
+  }
   function snap(axis,step){
     const u=sun.target.position.dot(axis)
     sun.target.position.addScaledVector(axis,Math.round(u/step)*step-u)
@@ -60,6 +76,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     }
     sun.shadow.autoUpdate=shadows&&tier!=="Low"
     sun.shadow.intensity=!shadows||tier==='Low'?0:.84
+    if(roof.district&&(sun.shadow.autoUpdate||sun.shadow.needsUpdate))shadowBounds()
     roof.contact?.(occlude?avatar:null)
     roof.mat.aoMapIntensity=occlude?1:0
     roof.mat.roughness=1-.75*wet

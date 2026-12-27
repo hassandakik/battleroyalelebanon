@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 3ba97c0bfa23b7a1
+
+- Fresh main 404b3bb, Windows integration 2b98a32 verified. Two separate exports of the staged production files independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Clean rebuild passed: both standalone pages and lebanon.bin are byte-identical to each other and the working build.
+- Both standalone pages within the production budget. Training 1,866,263 raw / 859,444 gzip bytes, SHA-256 18b8b7a220c9fcb02278846e614139c64808774a11bc0d7465a20c189bc4e07d. South 1,695,786 raw / 1,251,879 gzip bytes, SHA-256 83796e6f60d3f9c3ac17b64a9fbabd47aa1958fb2814f6d41375305105d89839 (6,412 gzip bytes of headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map unchanged: 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107.
+- Dependency checks passed, including integrity metadata, notices, offline references, fingerprint and restored module/map. No new project dependencies or assets. Existing large-engine-chunk warning remains. All eight packed-browser native/fallback startup cases (Training/South, both software backends) passed with unchanged Rapier digest 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc, monotonic map progress and no HTTP requests. Both standalone smoke checks passed with explicit Training file URL. No hosted CI or publication.
+
+## Previous qualification · 407b81f02052f69c
+
 2026-12-27 · Linux · Node 24.24.0 · build 407b81f02052f69c
 
 - Fresh main c2badba, Windows integration 2b98a32 verified. Two independent exports via git checkout-index each ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Clean rebuild passed. Both standalone pages and lebanon.bin matched each other and the working build byte for byte.
