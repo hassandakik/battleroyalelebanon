@@ -1,3 +1,4 @@
+import {cameraDistance} from './camera.js'
 // Connects a district match to physics, drawing and the HUD. Offline it runs
 // the match here. Online it draws the server's match and sends commands.
 import * as T from 'three/webgpu'
@@ -147,7 +148,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
  }
- const back=new T.Vector3()
+ const back=new T.Vector3(),arm=cameraDistance()
+ let rider=null
  let watched=null,clock=0
  // After elimination follow a living squad mate until the squad is out.
  function spectate(){
@@ -181,10 +183,16 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    if(ride){
      avatar.visible=false
      Object.assign(mate.view,{x:ride.x,y:ride.y,z:ride.z,yaw:ride.yaw+Math.PI})
+     rider=mate
+     input.face(ride.yaw)
      camera.rotation.set(-.16,ride.yaw,0,'YXZ')
-     cars.camera(camera,ride)
+     cars.camera(camera,ride,dt)
    }else if(mate){
      const q=mate.view
+     // Exit directly at the seat's safe exit point. Interpolating from
+     // the cabin would drag both the character and the lens through it.
+     if(rider===mate)Object.assign(q,{x:mate.x,y:mate.y,z:mate.z})
+     rider=null
      avatar.visible=false
      // The parachute sits above the shoulders. A steep chase angle
      // puts its cloth between the lens and the survivor. Ease back in
@@ -195,7 +203,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      back.set(.5,.7-.7*air,4+3.6*air).applyQuaternion(camera.quaternion)
      const n=back.length()
      back.normalize()
-     const space=Math.max(0,Math.min(n,sim.cameraSweep(camera.position,back,n+.02)-.02))
+     const space=arm(mate,Math.min(n,sim.cameraSweep(camera.position,back,n+.02)-.02),dt)
      close=space<1.35
      camera.position.addScaledVector(back,space)
    }
@@ -256,7 +264,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
-   squadStatus(state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')+'\n'+line,state.players,self,mate)
+   const offline=link&&$('roomError').dataset.offline
+   const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')
+   squadStatus(summary+'\n'+line,state.players,self,mate)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
  $('matchStatus').hidden=false;$('hud').classList.add('fight')

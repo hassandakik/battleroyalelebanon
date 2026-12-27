@@ -1,7 +1,7 @@
 {
   "01": {
     "state": "verified",
-    "build": "cddb242f16c69ecd",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -14,7 +14,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "cddb242f16c69ecd",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -112,7 +112,7 @@
   },
   "17": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Movement checks passed",
@@ -121,7 +121,7 @@
   },
   "18": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Range checks passed",
@@ -130,7 +130,7 @@
   },
   "19": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Inventory checks passed",
@@ -139,7 +139,7 @@
   },
   "20": {
     "state": "verified",
-    "build": "9dfc911ea3a4efff",
+    "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Fleet checks passed",

@@ -13,6 +13,11 @@ export function advance(accumulator,seconds,update){
 export function simulation(boxes,bounds=null,level={}){
   const world=new R.World({x:0,y:-20,z:0})
   world.timestep=step
+  let vehiclesMoved=false,origin=0
+  function stepWorld(){
+    world.step()
+    vehiclesMoved=false
+  }
   const active=new Map(),terrain=new Map()
   function solid([x,y,z,w,h,d,pitch=0]){
     const box=R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z)
@@ -45,6 +50,9 @@ export function simulation(boxes,bounds=null,level={}){
   // ray alone misses grazing contacts by the side of the lens.
   const lens=new R.Ball(.16)
   function cameraSweep(p,dir,range){
+    // Spectating skips the character tick that normally refreshes the
+    // spatial index. Batch vehicle changes into at most one extra step.
+    if(vehiclesMoved)stepWorld()
     const hit=world.castShape(p,identity,dir,lens,0,range,true,undefined,undefined,capsule)
     return hit?.time_of_impact??Infinity
   }
@@ -54,7 +62,7 @@ export function simulation(boxes,bounds=null,level={}){
   }
   function teleport(p){
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
-    vertical=buffer=grace=0;ground=false;world.step()
+    vertical=buffer=grace=0;ground=false;stepWorld()
   }
   function stance(next){
     if(next===duck)return true
@@ -62,7 +70,7 @@ export function simulation(boxes,bounds=null,level={}){
     p.y+=next?-.25:.25
     if(!next&&!free(p))return false
     capsule.setHalfHeight(next?.30:.55)
-    body.setTranslation(p,true);body.setNextKinematicTranslation(p);world.step()
+    body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
     duck=next;return true
   }
   let buffer=0,grace=0
@@ -77,9 +85,9 @@ export function simulation(boxes,bounds=null,level={}){
     d.open=open
     collider.setEnabled(!open)
     if(d.mesh)d.mesh.visible=!open
-    world.step()
+    stepWorld()
   }
-  world.step()
+  stepWorld()
   return {
     stream(wanted,p){
       let changed=false
@@ -93,21 +101,28 @@ export function simulation(boxes,bounds=null,level={}){
         if(!near&&active.has(b)){world.removeCollider(active.get(b),true);active.delete(b);changed=true}
       }
       for(const [b,c] of active)if(b.gone){world.removeCollider(c,true);active.delete(b);changed=true}
-      if(changed)world.step()
+      if(changed)stepWorld()
     },
     // Move the whole world so the player stays near the numeric origin.
     shift(dx,dz){
+      origin++
       const moved=v=>({x:v.x-dx,y:v.y,z:v.z-dz})
       world.forEachCollider(c=>{if(c!==capsule&&c.handle!==capsule.handle)c.setTranslation(moved(c.translation()))})
-      const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);world.step()
+      const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
     },
     addDoors(list){for(const d of list)doors.push(entrance(d))},
     counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
     vehicle(w,h,d){
       const c=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2))
+      let x,y,z,angle,active,revision
       return (p,yaw,on)=>{
+        if(revision===origin&&active===on&&(!on||x===p.x&&y===p.y&&z===p.z&&angle===yaw))return
+        revision=origin;active=on;vehiclesMoved=true
         c.setEnabled(on)
-        if(on){c.setTranslation(p);c.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})}
+        if(on){
+          x=p.x;y=p.y;z=p.z;angle=yaw
+          c.setTranslation(p);c.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
+        }
       }
     },
     ray,cameraSweep,free,teleport,
@@ -115,7 +130,7 @@ export function simulation(boxes,bounds=null,level={}){
     nudge(d){
       const p=body.translation(),q={x:p.x+d.x,y:p.y+d.y,z:p.z+d.z}
       if(!duck&&!free(q))return false
-      body.setTranslation(q,true);body.setNextKinematicTranslation(q);world.step();return true
+      body.setTranslation(q,true);body.setNextKinematicTranslation(q);stepWorld();return true
     },
     crouched:()=>duck,vaulting:()=>path.length>0,
     crouch(next){return !path.length&&stance(next)},
@@ -174,7 +189,7 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;world.step()},
+    reset(){level.recenter?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()
@@ -203,7 +218,7 @@ export function simulation(boxes,bounds=null,level={}){
         next.z=Math.max(-bounds.z,Math.min(bounds.z,next.z))
       }
       body.setNextKinematicTranslation(next)
-      world.step()
+      stepWorld()
       if(body.translation().y < (level.fall??-6))this.reset()
     },
     dispose:()=>world.free()

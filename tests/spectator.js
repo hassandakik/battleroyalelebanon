@@ -111,13 +111,77 @@ try{
    return data
  }
  const truck=await watch('truck',0,0,14,0,2)
+ // A test-only collider represents a span with 46 cm of roof clearance.
+ const span=await p.evaluate(async()=>{
+   const deck=getSim().vehicle(14,.5,24),c=getCamera()
+   const at={x:0,y:3.45,z:17}
+   deck(at,0,true)
+   await new Promise(requestAnimationFrame)
+   await new Promise(requestAnimationFrame)
+   const eye=c.position.toArray()
+   deck(at,0,false)
+   return eye
+ })
+ console.log('span',span)
+ assert.ok(span[1]>2.74&&span[1]<3.04&&span[2]>17)
  const car=await watch('car',0,0,14,Math.PI/2,0)
  const bike=await watch('bike',0,0,14,Math.PI,1)
+ // Turn through north, stop and exit to the side opposite the camera.
+ // Sample at a fixed 60 Hz even when the software renderer is slower.
+ const transition=await p.evaluate(async()=>{
+   const f=getGame().fight(),m=f.spectate(),c=getCamera(),v=m.ride
+   const draw=f.draw
+   f.draw=(_,show,avatar)=>draw(1/60,show,avatar)
+   const frame=()=>new Promise(requestAnimationFrame)
+   let error=0
+   for(let i=1;i<=6;i++){
+     v.z=m.z=14+i*.12
+     v.yaw=Math.PI+i*.02
+     getGame().cars.refresh()
+     await frame()
+     const d=c.getWorldDirection(c.position.clone())
+     error=Math.max(error,Math.abs(Math.atan2(-d.x,-d.z)-v.yaw+Math.PI*2))
+   }
+   v.crew.fill(null)
+   m.ride=null
+   m.x=v.x-Math.cos(v.yaw)*(v.w/2+.7)
+   m.z=v.z+Math.sin(v.yaw)*(v.w/2+.7)
+   await frame()
+   const d=c.getWorldDirection(c.position.clone())
+   const result={error,align:-d.x*Math.sin(v.yaw)-d.z*Math.cos(v.yaw),offset:Math.hypot(m.x-m.view.x,m.z-m.view.z)}
+   f.draw=draw
+   return result
+ })
+ console.log('dismount',transition)
+ await p.screenshot({path:'/tmp/exit-bike'+gpu+'.jpg'})
+ // A moving truck enters the camera path while the eliminated player's
+ // physics controller stays idle. Do not teleport to refresh the queries.
+ await watch('clear',0,0,14,0)
+ const clearance=await p.evaluate(async()=>{
+   const cars=getGame().cars,v=cars.cars[2],c=getCamera(),frame=()=>new Promise(requestAnimationFrame)
+   const f=getGame().fight(),draw=f.draw
+   f.draw=(_,show,avatar)=>draw(1/30,show,avatar)
+   const clear=c.position.z
+   Object.assign(v,{x:0,y:0,z:17,yaw:Math.PI/2})
+   cars.refresh()
+   await frame();await frame()
+   const blocked=c.position.z
+   Object.assign(v,v.spawn);cars.refresh()
+   await frame()
+   const easing=c.position.z
+   for(let i=0;i<5;i++)await frame()
+   f.draw=draw
+   return {clear,blocked,easing,again:c.position.z}
+ })
+ console.log('clearance',clearance)
  const room=await watch('room',-4.9,3.2,1.6,0)
  const wall=await watch('wall',-4.9,3.2,2.55,0,-1,true)
  for(const v of [truck,car,bike]){
    assert.ok(v.back>3&&Math.abs(v.centre[0])<.1&&Math.abs(v.centre[1])<.9)
  }
+ assert.ok(transition.error<.01&&transition.align>.9&&transition.offset<.01)
+ assert.ok(clearance.clear>17&&clearance.blocked>14&&clearance.blocked<15.8&&clearance.again>17)
+ assert.ok(clearance.easing>clearance.blocked&&clearance.easing<clearance.again)
  assert.ok(bike.shown&&!truck.shown&&!car.shown)
  assert.ok(room.eye[2]<2.8&&room.eye[2]>2.1)
  assert.ok(wall.eye[2]<2.8&&wall.eye[1]<4.6&&!wall.shown)

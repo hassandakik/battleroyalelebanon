@@ -10,7 +10,7 @@ import {districtGame} from '../server/district-game.js'
 let count=20
 const rooms=hub(null,{known:id=>id===0,count:()=>count,start:districtGame})
 const html=readFileSync('dist/Lebanon-Training.html')
-let polls=0,hold=null
+let polls=0,hold=null,pings=0
 const server=createServer(async(req,res)=>{
  if(req.url==='/?area=0')return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
  if(req.url!=='/match'||req.method!=='POST')return res.writeHead(404).end()
@@ -44,6 +44,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bi
 try{
  const page=await browser.newPage({viewport:{width:760,height:390},hasTouch:true})
  const errors=[]
+ page.on('request',r=>{if(r.method()==='POST'&&r.postDataJSON().op==='pings')pings++})
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',mode:'Touch',quality:'Low'})))
  await page.goto('http://127.0.0.1:'+server.address().port+'/?area=0')
@@ -88,6 +89,7 @@ try{
  const enabled=page.waitForResponse(r=>r.request().postDataJSON()?.op==='prefs')
  await page.check('#chatOpt')
  await enabled
+ await page.check('#pingOpt')
  rooms.request({op:'prefs',key:guests[0],text:true})
  await launch()
  await pause()
@@ -96,6 +98,25 @@ try{
  await page.tap('#continue')
  await page.waitForFunction(id=>document.querySelector('#matchStatus').textContent.includes('Watching '+id),ally)
  assert.ok(await page.isHidden('#trigger'))
+ // The ping button is hidden. Its keyboard equivalent must be inert too.
+ await page.keyboard.press('p')
+ // Disconnect only the client. The hub and other members continue at 20 Hz.
+ await page.context().setOffline(true)
+ await page.waitForSelector('#roomError[data-offline]',{state:'attached',timeout:5000})
+ await page.waitForFunction(()=>document.querySelector('#matchStatus').textContent.includes('Reconnecting'),null,{timeout:5000})
+ await page.screenshot({path:'/tmp/connection'+gpu+'.jpg'})
+ room.game.people.get(ally).hurt(12)
+ rooms.advance()
+ const hp=room.game.report(ally).me.hp
+ assert.ok(hp>0&&hp<100)
+ await page.context().setOffline(false)
+ await page.waitForFunction(({ally,hp})=>{
+   const text=document.querySelector('#matchStatus').textContent
+   return text.includes('Watching '+ally+' · '+hp+' HP')&&!text.includes('Reconnecting')
+ },{ally,hp},{timeout:8000})
+ assert.ok(await page.isHidden('#trigger'))
+ assert.equal(pings,0,'spectator tried to mark the map')
+ console.log('Reconnected to',ally,hp)
  await pause()
  // This one-use message is in an older snapshot than the squad result.
  rooms.request({op:'text',key:guests[0],body:'See you next round'})

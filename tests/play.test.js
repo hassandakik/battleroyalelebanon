@@ -367,3 +367,70 @@ test('reticle progress tracks simulation ticks, including damage interrupting he
  for(let i=0;i<51;i++)state.tick()
  draw();assert.equal(el.dataset.task,'')
 })
+
+test('a chase camera retracts immediately and eases back at the same rate across frame rates',()=>{
+ const positions=[]
+ for(const rate of [30,60,120]){
+   const eye=new T.PerspectiveCamera()
+   let hit=Infinity
+   const follow=chase([],()=>hit)
+   function frame(){
+     eye.position.set(0,1.5,8)
+     assert.ok(follow(eye,1/rate))
+     return eye.position.z
+   }
+   const open=frame()
+   hit=1.35
+   const close=frame()
+   assert.ok(close<9.35)
+   hit=Infinity
+   let z=close
+   for(let i=0;i<rate/10;i++){
+     const last=z
+     z=frame()
+     assert.ok(z>last&&z<open)
+   }
+   positions.push(z)
+   hit=1.2
+   assert.ok(frame()<9.2)
+   hit=Infinity
+   for(let i=0;i<rate;i++)z=frame()
+   assert.ok(open-z<.001)
+ }
+ assert.ok(Math.max(...positions)-Math.min(...positions)<1e-6)
+})
+
+test('a moving vehicle blocks camera queries even without a player physics tick',t=>{
+ const sim=build(t)
+ const car=sim.vehicle(2,3,4),eye={x:0,y:1.6,z:0},back={x:0,y:0,z:1}
+ car({x:8,y:1.5,z:3},0,true)
+ sim.teleport({x:0,y:1,z:0})
+ assert.equal(sim.cameraSweep(eye,back,5),Infinity)
+ car({x:0,y:1.5,z:3},Math.PI/2,true)
+ const hit=sim.cameraSweep(eye,back,5)
+ assert.ok(hit>1.83&&hit<1.85)
+ sim.shift(256,0)
+ assert.equal(sim.cameraSweep(eye,back,5),Infinity)
+ car({x:0,y:1.5,z:3},Math.PI/2,true)
+ assert.equal(sim.cameraSweep(eye,back,5),hit)
+ car({x:0,y:1.5,z:3},0,false)
+ assert.equal(sim.cameraSweep(eye,back,5),Infinity)
+})
+
+test('vehicle camera keeps the truck in view below a low span without crossing walls',t=>{
+ const roof=[0,3.45,3,14,.5,24],wall=[0,2,7,14,4,.2]
+ for(const obstacle of [[],[wall]]){
+   const sim=build(t,roof,...obstacle)
+   const f=fleet({scene:new T.Scene(),solids:[ground]},sim,()=>{})
+   const v=f.cars[2],eye=new T.PerspectiveCamera()
+   for(const z of [0,1,2]){
+     Object.assign(v,{x:0,y:0,z,yaw:0})
+     f.refresh()
+     eye.rotation.set(z===1?.5:-.16,0,0,'YXZ')
+     f.camera(eye,v,1/60)
+     assert.ok(eye.position.y<=3.04&&eye.position.y>v.h,JSON.stringify(eye.position))
+     assert.ok(eye.position.z>z+v.l/2)
+     if(obstacle.length)assert.ok(eye.position.z<6.75)
+   }
+ }
+})

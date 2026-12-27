@@ -1,5 +1,16 @@
 # Offline gameplay verification
 
+## Recheck of phases 17–20 · ae75096b0d50ea95
+
+2026-12-27 on Linux, Node 24.24.0. After npm ci and npm run preview:offline run npm test and node tests/physics-size.js --suite. Both physics engines passed 185 tests. Set CHROME to Chromium 143.0.7499.0 and URL to the Training file URL. Repeat npm run play, npm run smoke, node tests/trigger-tap.js and node tests/spectator.js with GPU=0 and GPU=1. SwiftShader provides software rendering only.
+
+- Phase 17. Movement checks passed for crouch, standing clearance, vaults, obstruction and reset. A translating truck retracted the spectator camera immediately. The return distance agreed at 30, 60 and 120 Hz. Reviewed the bike exit and tight indoor views. The rider clears the bike and the body is hidden when the wall forces a close view.
+- Phase 18. Range checks passed for sight, damage, recoil, attachments, fire intervals, reloading and reset. The touch run showed 24 → 23 → 24 with 95 in reserve. The keyboard run showed 24 → 23 → 22 → 24 with 94 in reserve. The separate input trace reproduced two shots during a 481.5 ms key hold despite the driver requesting zero delay. Both updates preceded release. A down/up pair dispatched in the same task always consumed one round. Verify latency on real hardware.
+- Phase 19. Inventory checks passed for capacity, drop and pickup, armor, medical supplies and terminal damage. Squad reports also reflect server-side health changes from 100 → 40 → 85 → 0, with zero HP information in the rival's full row.
+- Phase 20. Fleet checks passed for all three vehicle types, seat and exit restrictions, reverse, damage, recovery and camera clearance under a synthetic overhead collider. Controls passed on both paths. Reviewed 390×760 touch and 900×540 keyboard screenshots of the kit, sight, reload progress, crouch and car. Brake and seat controls appeared for their respective input modes. Both runs accelerated, stopped, changed seat and exited.
+
+## Earlier verification including phase 16
+
 Build 9dfc911ea3a4efff · 2026-12-26 · Node 24.24.0 · Chromium 143.0.7499.0 · SwiftShader
 
 Reproduce with the pinned dependencies, npm run check:local and npm run soak. Set CHROME to the Chromium binary and URL to the standalone HTML file URL. Use GPU=0 and GPU=1 separately for npm run smoke, play, stream, travel, lifecycle and visual. The stream test serves the same source over loopback and inspects renderer counters. The other browser tests use the standalone build. Run npm run qualify for the forced WebGL loss and recovery screen.

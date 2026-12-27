@@ -65,11 +65,15 @@ export function soldier({level,sim,match,id,vehicles,start}){
    hits++;note(q.hp<=0?'Eliminated '+q.id+' · '+me.kills:hit.head?'Headshot':'Hit')
  }
  function publish(){
-   if(match.get(id).hp<=0)return
+   const person=match.get(id)
+   if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute})
    match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
+   // Vehicle impacts and first aid update the loadout outside match.hit.
+   // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated)match.down(id)
+   else person.hp=state.hp
  }
  let last=null
  return {state,sim,note,

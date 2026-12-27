@@ -258,3 +258,36 @@ test('elimination while input is unacknowledged immediately stops prediction and
    assert.equal(c.net.state.players.find(p=>p.id==='P2').hp,100)
  }finally{c.close();game.close()}
 })
+
+test('squad health reflects server vehicle damage, first aid and elimination',t=>{
+ const game=districtGame({ids:['a','b','c','d'],teams:[0,0,1,1],size:2,area:0,seed:5,count:4})
+ t.after(()=>game.close())
+ const player=game.people.get('b')
+ const hp=id=>game.report(id).players.find(p=>p[0]==='b')[9]
+ const rivalHP=()=>{
+   // Ensure the rival is visible so the redaction check reads a full row.
+   const [,b,c]=game.state.players
+   const {x,z}=c
+   Object.assign(c,{x:b.x,z:b.z})
+   const value=hp('c')
+   Object.assign(c,{x,z})
+   return value
+ }
+ // A collision damages the loadout directly, bypassing a rival's shot.
+ player.state.hurt(60)
+ game.step()
+ assert.equal(game.report('b').me.hp,40)
+ assert.equal(hp('a'),40)
+ assert.equal(rivalHP(),0)
+ player.state.action('heal')
+ for(let i=0;i<51;i++)game.step()
+ assert.equal(game.report('b').me.hp,85)
+ assert.equal(hp('a'),85)
+ assert.equal(rivalHP(),0)
+ player.state.hurt(100)
+ game.step()
+ assert.equal(hp('a'),0)
+ assert.equal(game.state.alive,3)
+ game.step()
+ assert.equal(game.state.alive,3)
+})

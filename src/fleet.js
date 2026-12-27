@@ -1,3 +1,4 @@
+import {cameraDistance} from './camera.js'
 import * as T from 'three/webgpu'
 import {vehicle,drive,overlaps,vehiclesOverlap,seat,exitPoint,resetVehicle} from './motor.js'
 import {motorModel} from './models.js'
@@ -99,12 +100,22 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    }
    sync(v);sim.teleport({x:v.x,y:v.y+1,z:v.z})
  }
- function camera(view,v=current){
-   const pos=new T.Vector3(v.x,v.y+v.h+.52,v.z)
-   const delta=new T.Vector3(0,1.18,v.l+3.6).applyQuaternion(view.quaternion)
+ const pos=new T.Vector3(),delta=new T.Vector3(),flat=new T.Vector3(),arm=cameraDistance()
+ function camera(view,v=current,dt){
+   pos.set(v.x,v.y+v.h+.52,v.z)
+   delta.set(0,1.18,v.l+3.6).applyQuaternion(view.quaternion)
    const length=delta.length()
-   const dist=sim.cameraSweep(pos,delta.normalize(),length+.08)
-   view.position.copy(pos).addScaledVector(delta,Math.max(0,Math.min(length,dist-.08)))
+   let space=Math.min(length,sim.cameraSweep(pos,delta.normalize(),length+.08)-.08)
+   // Under a low span the high pivot itself can be in the deck. Try a
+   // level sweep just above the roof. A rear wall still limits both paths.
+   if(space<=0||space<length&&delta.y>0){
+     pos.y=v.y+v.h+.18
+     flat.set(delta.x,0,delta.z).normalize()
+     const low=Math.min(length,sim.cameraSweep(pos,flat,length+.08)-.08)
+     if(low>space+.1){delta.copy(flat);space=low}
+     else pos.y=v.y+v.h+.52
+   }
+   view.position.copy(pos).addScaledVector(delta,arm(v,space,dt))
    view.lookAt(v.x-Math.sin(v.yaw)*3,v.y+v.h*.67,v.z-Math.cos(v.yaw)*3)
  }
  return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,

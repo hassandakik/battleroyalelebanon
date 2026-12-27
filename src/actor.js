@@ -1,3 +1,4 @@
+import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
@@ -174,7 +175,8 @@ export function chase(solids,cast=null){
   const boxes=solids.map(([x,y,z,w,h,d])=>new T.Box3().setFromCenterAndSize(
     new T.Vector3(x,y,z),new T.Vector3(w,h,d)).expandByScalar(.16))
   const ray=new T.Ray(),hit=new T.Vector3()
-  return camera=>{
+  const arm=cameraDistance()
+  return (camera,dt)=>{
     ray.origin.copy(camera.position)
     ray.direction.set(.54,.31,3.1).applyQuaternion(camera.quaternion).normalize()
     let distance=3.16
@@ -183,6 +185,7 @@ export function chase(solids,cast=null){
       if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))
     }
     if(cast)distance=Math.min(distance,cast(ray.origin,ray.direction,distance+.015)-.015)
+    distance=arm(camera,distance,dt)
     if(distance<1)return false
     camera.position.addScaledVector(ray.direction,distance)
     return true

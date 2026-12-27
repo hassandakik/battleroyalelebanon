@@ -222,7 +222,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
        arrow.style.transform='translate(-50%,-50%) rotate('+t.angle+'rad)'
        arrow.style.opacity=t.wound?Math.min(1,t.wound/18):1
      }
-     if(v)cars.camera(camera)
+     if(v)cars.camera(camera,v,dt)
      $('reticle').hidden=!!v
      if(!v)drawSight($('reticle'),combat,fov===opticFov)
      const mobile=touch()

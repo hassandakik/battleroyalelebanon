@@ -36,7 +36,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
  $('online').onclick=()=>panel(title)
  $('backBattle').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;$('online').focus()}
  $('continue').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;if(live)begin(live,true)}
- const mark=()=>{if(playing()&&live&&$('pingOpt').checked)net.ping()}
+ const mark=()=>{if(playing()&&$('pingOpt').checked&&live?.state.players.find(p=>p.id===live.id)?.hp>0)net.ping()}
  addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)mark()})
  $('mark').onclick=()=>{$('mark').blur();mark()}
  $('online').hidden=false
