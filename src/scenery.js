@@ -15,7 +15,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
    for(let i=0;i<n;i++)c.toArray(colors,i*3)
    // District props use vertex paint and a lamp mask, no UV sampler.
    g.deleteAttribute('uv')
-   g.setAttribute('glow',new T.BufferAttribute(new Float32Array(n).fill(glow),1))
+   g.setAttribute('glow',new T.BufferAttribute(glow instanceof Float32Array?glow:new Float32Array(n).fill(glow),1))
    g.setAttribute('color',new T.BufferAttribute(colors,3))
    const cell=Math.floor((x+grain/2)/grain)+','+Math.floor((z+grain/2)/grain)
    if(!chunks.has(cell))chunks.set(cell,[])
@@ -24,6 +24,37 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  function box(x,y,z,w,h,d,color,solid=false,glow=0){
    add(new T.BoxGeometry(w,h,d),x,y,z,color,glow)
    if(solid)solids.push([x,y,z,w,h,d])
+ }
+ // One indexed set of outward-facing panes per building. Six quads
+ // cover all four elevations for the cost of one old strip box per floor.
+ function windows(x,y,z,width,floors,front=0){
+   const positions=[],normals=[],indices=[],lights=[]
+   function pane(nx,nz,distance,offset,cy,w,h,lit){
+     const k=lights.length
+     for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+       const along=offset+u*w/2
+       positions.push(nx*distance+nz*along,cy+v*h/2,nz*distance-nx*along)
+       normals.push(nx,0,nz)
+       lights.push(lit?.22:0)
+     }
+     indices.push(k,k+1,k+2,k,k+2,k+3)
+   }
+   for(let f=0;f<floors;f++){
+     const cy=1.55+3.25*f,seed=Math.floor(x+2*z)+7*f
+     for(const s of [-1,1]){
+       if(s===front){
+         for(let k=-1;k<=1;k++)pane(0,s,5.08,k*3.2,cy,2.01,1.96,(seed+k*s)%3===0)
+       }else{
+         for(const k of [-1,1])pane(0,s,5.06,k*width*.226,cy,width*.316,1.45,(seed+k+s)%4===0)
+       }
+       pane(s,0,width/2+.06,0,cy,5.8,1.45,(seed+s)%5===0)
+     }
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+   g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+   g.setIndex(indices)
+   add(g,x,y,z,0x374959,new Float32Array(lights))
  }
  function cone(x,y,z,r,top,h,color){
    add(new T.CylinderGeometry(top,r,h,10),x,y,z,color)
@@ -74,7 +105,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
      for(const part of parts)part.dispose()
    }
  }
- return {box,cone,sign,finish,add,solids,doors}
+ return {box,windows,cone,sign,finish,add,solids,doors}
 }
 
 export function monument({box,cone,add,solids},m,x,y,z){

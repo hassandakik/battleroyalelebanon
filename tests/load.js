@@ -77,11 +77,16 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
    const seconds=(performance.now()-start)/1000
    const stopped=once(server,'exit')
    server.send("end")
-   const [{times,costs,delays,startLate,endLate}]=await once(server,'message')
+   const [{times,costs,delays,startLate,endLate,spikes}]=await once(server,'message')
    assert.deepEqual(await stopped,[0,null],'load host must close cleanly')
    if(faults){
      console.log({cap,resumed,reordered,isolated})
      assert.ok(resumed===1&&reordered>0&&isolated===reordered)
+   }
+   if(process.env.BRL_PROFILE==='1'){
+     assert.equal(spikes.length,3)
+     assert.equal(spikes[0].intervalMs,+Math.max(...times).toFixed(2))
+     console.table(spikes)
    }
    intervals=times
    assert.ok(times.length>0&&times.length===costs.length&&times.length===delays.length)

@@ -21,7 +21,12 @@ select{padding:8px}input{accent-color:coral}
 footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #hud{pointer-events:none}#hud button,#stick{pointer-events:auto;position:absolute;width:auto}
 #pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
-#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px #000;font-size:22px}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
+#reticle path{transform-origin:center}
+#reticle.scoped:not(.hit) path,#reticle[data-task=""] .timer{display:none}
+#reticle .timer{color:#ffc26d}
+#reticle[data-task=heal] .timer{color:#63f4c1}
+#reticle.blocked::after{content:'COVER';position:absolute;top:42px;left:50%;transform:translateX(-50%);color:#ffcd7d;font:700 10px monospace;letter-spacing:1px;background:#14202ada;padding:2px 4px;border-radius:3px}
 #stick,#jump{bottom:10%;border:2px solid #fff8;background:#12203180;border-radius:50%;display:grid;place-items:center}
 #stick{left:7%;width:120px;height:120px}i{background:#fffe;width:44px;height:44px;border-radius:50%}
 #jump{right:7%;height:78px;width:78px}
@@ -66,7 +71,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 .bearing:before,.bearing.impact:after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:19px;height:9px;background:#ffe190;clip-path:polygon(0 100%,50% 0,100% 100%,50% 57%)}
 .bearing.impact:before{width:40px;height:8px;background:#ff4c32;clip-path:polygon(0 48%,50% 0,100% 48%,79% 100%,50% 77%,21% 100%)}
 .bearing.impact:after{top:8px;width:12px;height:6px;background:white;transform:translateX(-50%) rotate(180deg)}
-#reticle.hit{color:#ff762a;transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}
+#reticle.hit path{color:#ff762a;transform:rotate(45deg) scale(1.35)}
 #hud #trigger{bottom:calc(10% + 90px);right:max(6%,env(safe-area-inset-right));background:#ca4e1be0;color:white;width:74px;height:74px;padding:0;text-align:center;border-radius:50%;border:2px solid #ffe2c3}
 #hud #quickRide{top:34%;right:4%;background:#e67027}
 #actions{position:absolute;bottom:max(2%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}

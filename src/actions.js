@@ -1,3 +1,4 @@
+import {drawSight,normalFov,opticFov} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names} from './loadout.js'
 import {range} from './range.js'
@@ -197,7 +198,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      next.hidden=!mate||!!fight.link||fight.mates().length<2
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?35:70
+     const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      $('playUI').hidden=!show||!!mate
      combat.render(camera,third,show&&!v)
@@ -217,7 +218,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera)
      $('reticle').hidden=!!v
-     $('reticle').classList.toggle('hit',combat.hit>0)
+     if(!v)drawSight($('reticle'),combat,fov===opticFov)
      $('actions').hidden=!touch()
      $('trigger').hidden=!touch()
      $('zoom').hidden=!touch()||!!v||!s.bag.optic||!$('pack').hidden

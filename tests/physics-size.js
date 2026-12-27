@@ -1,31 +1,20 @@
-// Offline sizing experiment only. Run with a separate Binaryen 123.0.0
-// installation. Nothing is written into the game or its dependencies.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {spawnSync} from 'node:child_process'
 import {gzipSync} from 'node:zlib'
 import {tmpdir} from 'node:os'
-import {join,resolve} from 'node:path'
+import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import * as full from '../src/physics.js'
 import {city} from '../src/world.js'
 import {tiles} from '../src/land.js'
 import {plan,places} from '../src/geo.js'
 
-const root=resolve(process.argv[2],'node_modules/binaryen')
-assert.equal(JSON.parse(readFileSync(join(root,'package.json'))).version,'123.0.0')
-const {default:binaryen}=await import(pathToFileURL(join(root,'index.js')))
-const pkg='node_modules/@dimforge/rapier3d-compat/'
-const original=readFileSync(pkg+'rapier_wasm3d_bg.wasm')
-const source=readFileSync(pkg+'rapier.mjs','utf8')
-const module=binaryen.readBinary(original)
-module.setFeatures(binaryen.Features.All)
-const exports=WebAssembly.Module.exports(new WebAssembly.Module(original))
-const keep=/^(__|memory|raw(vector|rotation|integrationparameters|kinematiccharactercontroller|charactercollision|point|ray|shapecasthit|collidershapecasthit))|_(new|step|createCollider|createRigidBody|castRay|castRayAndGetNormal|castShape|intersectionWithShape|rbSetTranslation|rbTranslation|rbSetNextKinematicTranslation|coSetTranslation|coTranslation|coSetRotation|coSetEnabled|coIsEnabled|coSetHalfHeight|cuboid|ball|capsule|trimesh|remove|len|forEachColliderHandle|forEachRigidBodyHandle|forEachJointHandle)$/
-for(const {name} of exports)if(!keep.test(name))module.removeExport(name)
-module.runPasses(['remove-unused-module-elements','vacuum'])
-const bytes=Buffer.from(module.emitBinary())
-console.log('Exports',exports.length,module.getNumExports(),'gzip',...[original,bytes].map(b=>gzipSync(b,{level:9}).length))
-module.dispose()
+import {original,browserPhysics} from '../tools/physics-build.js'
+const bytes=await browserPhysics()
+const source=readFileSync('node_modules/@dimforge/rapier3d-compat/rapier.mjs','utf8')
+console.log('Physics gzip',...[original,bytes].map(b=>gzipSync(b,{level:9}).length))
+assert.ok(gzipSync(bytes,{level:9}).length<450000)
 const dir=mkdtempSync(join(tmpdir(),'brl-physics-'))
 try{
  const changed=source.replace(original.toString('base64'),bytes.toString('base64'))
@@ -36,8 +25,9 @@ try{
  const reduced=await import(pathToFileURL(file))
  await Promise.all([full.ready,reduced.ready])
  const training=city()
- const terrain=tiles(plan(places[14]).ground)
- for(const scene of [training,{solids:[],tiles:terrain,streaming:true}]){
+ for(const place of [null,...places]){
+   const terrain=place&&tiles(plan(place).ground)
+   const scene=place?{solids:[],tiles:terrain,streaming:true}:training
    const sims=[full,reduced].map(api=>api.simulation(scene.solids,scene.bounds,scene))
    function compare(op,...args){
      const [a,b]=sims.map(sim=>sim[op](...args))
@@ -80,7 +70,22 @@ try{
          compare('cameraSweep',a,{x:0,y:0,z:-1},20)
        }
      }
-     console.log(count,'matching ticks',scene===training?'training':'streamed terrain')
+     console.log(count,'matching ticks',place?.name??'training')
    }finally{for(const s of sims)s.dispose()}
+ }
+ if(process.argv.includes('--suite')){
+   // Route bare imports in the test processes to the verified browser module.
+   const hook=join(dir,'subset.mjs')
+   writeFileSync(hook,`import {registerHooks} from 'node:module'
+     registerHooks({resolve(id,context,next){
+       return id==='@dimforge/rapier3d-compat'
+         ? {url:new URL('./rapier.mjs',import.meta.url).href,shortCircuit:true}
+         : next(id,context)
+     }})`)
+   for(const args of [['--test','tests/*.test.js'],['tests/soak.js']]){
+     const result=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,...args],{stdio:'inherit'})
+     if(result.error)throw result.error
+     assert.equal(result.status,0,args.join(' '))
+   }
  }
 }finally{rmSync(dir,{recursive:true,force:true})}

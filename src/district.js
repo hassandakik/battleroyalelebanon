@@ -49,19 +49,16 @@ export function district(index,dusk=uniform(0)){
      box(x+2,y+h+.93,z,3,1.86,3,stone)
      kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,glass)
    }
-   const side=z<0?1:-1
+   const side=z<0?1:-1,close=Math.hypot(x,z)<=120
+   kit.windows(x,y,z,width,floors,close?side:0)
+   if(!close)continue
    for(let f=0;f<floors;f++){
      const cy=y+1.55+f*3.25,cz=z+side*5
-     if(Math.hypot(x,z)>120){
-       box(x,cy,cz,width*.8,1.45,.09,glass,false,(x+z+f)%3===0?.17:0);continue
-     }
      for(let k=-1;k<=1;k++){
-       box(x+k*3.2,cy,cz,2.01,1.96,.16,glass,false,(x+2*z+f*7+k)%3===0?.26:0)
        box(x+k*3.2,cy,cz+.09*side,.12,1.96,.15,stone)
      }
      box(x,cy-1.43,cz+side*.59,width,.23,1.45,stone)
      if(f>0)box(x,cy-.94,cz+side*1.28,width,.78,.1,accent)
-     for(const s of [-1,1])box(x+s*width/2,cy,z,.1,1.5,7,glass)
    }
  }
  // Place street furniture outside carriageways, including at curves.

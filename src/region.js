@@ -133,9 +133,9 @@ export function country(data,start){
      kit.box(x,y+h,z,w+.46,.37,10.48,accent)
      if(high)kit.add(new T.ConeGeometry(1,2.6,4).rotateY(Math.PI/4).scale(w*.78,1,7.7),x,y+h+1.4,z,0x984534)
      else kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,0x374959)
-     for(let f=0;f<floors;f++)for(const s of [-1,1]){
-       kit.box(x,y+1.55+f*3.25,z+s*5.02,w*.8,1.45,.09,0x374959,false,(Math.floor(b*97)+f*2+(s>0))%3?0:.2)
-       if(f)kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)
+     kit.windows?.(x,y,z,w,floors)
+     for(let f=1;f<floors;f++)for(const s of [-1,1]){
+       kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)
      }
    }
  }

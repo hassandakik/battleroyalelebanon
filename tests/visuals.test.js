@@ -195,3 +195,31 @@ test('clear free fall reveals the landing area and restores district haze by tou
  assert.equal(density(1,'Fog'),density(0,'Fog'))
  assert.equal(density(1,'Rain'),density(0,'Rain'))
 })
+
+test('apartment glazing covers four sides at both detail levels without adding walls or batches',async()=>{
+ const {scenery}=await import('../src/scenery.js')
+ for(const front of [0,1,-1]){
+   const scene=new T.Scene(),kit=scenery(scene)
+   kit.box(0,6.5,0,12,13,10,0xffffff,true)
+   kit.windows(0,0,0,12,4,front)
+   kit.finish()
+   assert.equal(kit.solids.length,1)
+   assert.equal(scene.children.length,1)
+   const mesh=scene.children[0],g=mesh.geometry,{position,normal,glow}=g.attributes
+   assert.equal(mesh.userData.chunk.indices,g.index.count)
+   const perFloor=front?7:6
+   assert.equal(position.count,24+4*4*perFloor)
+   assert.equal(g.index.count,36+4*6*perFloor)
+   const sides=new Set(),lit=new Set()
+   for(let i=36;i<g.index.count;i+=3){
+     const [a,b,c]=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(position,g.index.getX(i+j)))
+     const n=new T.Vector3().fromBufferAttribute(normal,g.index.getX(i))
+     assert.ok(b.sub(a).cross(c.sub(a)).normalize().dot(n)>.999)
+     assert.ok(a.dot(n)>(n.x?6:5))
+     sides.add(n.toArray().join())
+     lit.add(glow.getX(g.index.getX(i))>0)
+   }
+   assert.equal(sides.size,4);assert.equal(lit.size,2)
+   g.dispose();mesh.material.dispose()
+ }
+})

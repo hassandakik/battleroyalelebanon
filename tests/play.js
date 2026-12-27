@@ -64,6 +64,8 @@ try{
  }
  await page.waitForSelector('#zoom[aria-pressed="true"]',{state:'attached'})
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ await page.waitForSelector('#reticle.scoped')
+ assert.equal(await page.isVisible('#reticle.scoped path'),false)
  await shot('optic')
  if(gpu)await page.keyboard.press('z')
  else await page.tap('#zoom')
@@ -82,7 +84,14 @@ try{
  else await page.tap('#trigger')
  await page.waitForFunction(()=>window.sawFirstShot===true)
  await action('r','reload')
+ await page.waitForFunction(()=>{
+   const ring=document.querySelector('#reticle[data-task=reload] .elapsed')
+   const left=Number(ring?.getAttribute('stroke-dashoffset'))
+   return left>0&&left<.8&&ring.getBoundingClientRect().width>0
+ })
+ await shot('reload')
  await page.waitForFunction(()=>document.querySelector('#rounds').textContent.startsWith('24'))
+ assert.equal(await page.isVisible('#reticle .elapsed'),false)
  await action('c','crouch')
  await page.waitForFunction(()=>document.querySelector('#health').textContent.includes('Crouched'))
  await shot('duck')

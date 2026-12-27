@@ -1,4 +1,5 @@
 // The offline range runs at the same 60 Hz as the controller.
+export const actionTicks={reload:102,heal:90}
 export const limits={ammo:144,med:4,plate:3,optic:1,grip:1}
 export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip'}
 export function loadout(){
@@ -30,8 +31,8 @@ export function loadout(){
       if(state.eliminated)return
       if(key==='aim'&&bag.optic)state.aim=!state.aim
       if(state.heal||state.reload)return
-      if(key==='reload'&&bag.ammo&&state.mag<24)state.reload=102
-      if(key==='heal'&&bag.med&&state.hp<100)state.heal=90
+      if(key==='reload'&&bag.ammo&&state.mag<24)state.reload=actionTicks.reload
+      if(key==='heal'&&bag.med&&state.hp<100)state.heal=actionTicks.heal
       if(key==='plate'&&bag.plate&&state.armor<=50){bag.plate--;state.armor+=50}
     },
     fire(){

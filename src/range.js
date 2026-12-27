@@ -42,11 +42,11 @@ export function range(scene,sim,district,notify){
     const crate={object,stock,x,y,z}
     crates.push(crate);return crate
   }
-  let state,flash=0,hit=0,score=0,foe=null
+  let state,flash=0,blocked=0,hit=0,score=0,foe=null
   function reset(){
     foe=null
     for(const c of crates)scene.remove(c.object)
-    crates.length=0;state=loadout();flash=hit=score=0
+    crates.length=0;state=loadout();flash=blocked=hit=score=0
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
     add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
     add(-3,0,4.5,{ammo:96,med:2,plate:2})
@@ -95,7 +95,12 @@ export function range(scene,sim,district,notify){
     const aim=end.clone().sub(muzzle),distance=aim.length()
     const cover=sim.ray(muzzle,aim.normalize(),distance)
     foe?.fired?.(aim,end)
-    if(cover<distance-.01)end=muzzle.clone().addScaledVector(aim,cover)
+    // The camera can see over a ledge while the barrel is still behind it.
+    blocked=0
+    if(cover<distance-.01){
+      end=muzzle.clone().addScaledVector(aim,cover)
+      if(cover<3){blocked=24;hit=0}
+    }
     else if(selected&&foe){
       if(selected.apply()){hit=7;score++}
     }else if(selected){
@@ -125,6 +130,7 @@ export function range(scene,sim,district,notify){
   }
   function tick(camera,firing,driving){
     state.tick()
+    if(blocked)blocked--
     if(hit)hit--
     if(flash)flash--
     if(state.eliminated)return
@@ -191,5 +197,5 @@ export function range(scene,sim,district,notify){
   function shift(dx,dz){
     for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
   }
-  return {shift,mark(){hit=7},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
+  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }

@@ -18,6 +18,7 @@ import {environment} from './lighting.js'
 import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
 import {ready,simulation,step,advance} from './physics.js'
+import {lookScale,normalFov} from './sight.js'
 import {controls} from './input.js'
 import {preset} from './quality.js'
 
@@ -67,7 +68,7 @@ $('export').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1
-const camera=new PerspectiveCamera(70,1,.05,650)
+const camera=new PerspectiveCamera(normalFov,1,.05,650)
 function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&matchMedia('(pointer:coarse)').matches}
 function resources(){
   const memory=renderer.info.memory
@@ -313,7 +314,7 @@ async function boot(){
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,()=>playing&&$('pack').hidden,()=>+$('speed').value)
+  input=controls(renderer.domElement,()=>playing&&$('pack').hidden,()=>+$('speed').value*lookScale(camera.fov))
   game=actions(level,sim,input,camera,()=>playing&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){

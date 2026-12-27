@@ -1,3 +1,4 @@
+import {original as fullPhysics,browserPhysics} from '../tools/physics-build.js'
 import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
 import {encodeMap,decodeMap} from '../src/map-codec.js'
@@ -23,18 +24,22 @@ assert.ok(!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(html))
 assert.ok(html.includes('Apache License')&&html.includes('The MIT License'))
 assert.ok(Buffer.byteLength(html)<3.5*1024**2)
 assert.ok(gzipSync(html).length<1.2*1024**2)
-const wasm=readFileSync('node_modules/@dimforge/rapier3d-compat/rapier_wasm3d_bg.wasm')
+const wasm=await browserPhysics()
+assert.ok(gzipSync(wasm,{level:9}).length<450000)
+assert.ok(read('node_modules/@dimforge/rapier3d-compat/rapier.mjs').includes(fullPhysics.toString('base64')))
 const archive=gzipSync(encodeDistricts(districts,strip),{level:9})
 assert.deepEqual(decodeDistricts(gunzipSync(archive)),[districts,strip])
 function checkPhysics(page){
   assert.ok(page.includes(archive.toString('base64')))
   const payloads=page.match(/H4sI[A-Za-z0-9+/=]{500000,}/g)||[]
   assert.equal(payloads.filter(v=>gunzipSync(Buffer.from(v,'base64')).equals(wasm)).length,1)
+  assert.ok(!page.includes(fullPhysics.toString('base64'))&&!page.includes(gzipSync(fullPhysics,{level:9}).toString('base64')))
+  assert.ok(page.includes('Unused WebAssembly exports removed'))
   assert.ok(!page.includes(wasm.toString('base64'))&&page.includes('Arjun Barrett'))
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','public/south.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','public/south.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')

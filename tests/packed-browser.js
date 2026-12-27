@@ -1,12 +1,11 @@
 import {chromium} from 'playwright'
-import {readFileSync} from 'node:fs'
-import {createHash} from 'node:crypto'
+import {browserDigest as expected} from '../tools/physics-build.js'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
-const expected=createHash('sha256').update(readFileSync('node_modules/@dimforge/rapier3d-compat/rapier_wasm3d_bg.wasm')).digest('hex')
+const gpu=process.env.GPU==='1'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
- args:['--no-sandbox','--disable-webgpu','--enable-unsafe-swiftshader']})
+ args:['--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 try{
  for(const legacy of [false,true])for(const area of ['Training','South']){
    const p=await browser.newPage({viewport:{width:720,height:440},offline:true})
@@ -38,6 +37,7 @@ try{
    },legacy)
    await p.goto(pathToFileURL('dist/Lebanon-'+area+'.html').href)
    await p.waitForSelector('#start:enabled')
+   assert.match(await p.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
    assert.deepEqual(await p.evaluate(()=>Promise.all(window.fingerprints)),[expected])
    if(area==='South'){
      await p.waitForSelector('#royale:enabled')

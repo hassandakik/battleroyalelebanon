@@ -333,3 +333,37 @@ test('live camera falls back at a closed door and recovers on opening',t=>{
  assert.ok(follow(eye))
  assert.ok(eye.position.z>11)
 })
+
+test('close cover catches a shot below the camera, never awards a hit and clears the cue',t=>{
+ const sim=build(t,[0,.76,6,3,1.52,.25])
+ const combat=range(new T.Scene(),sim,false,()=>{})
+ const camera=new T.PerspectiveCamera()
+ camera.position.set(0,1.7,8)
+ combat.tick(camera,true,false)
+ assert.ok(combat.blocked>0)
+ assert.equal(combat.targets[0].hp,100)
+ assert.equal(combat.hit,0)
+ for(let i=0;i<24;i++)combat.tick(camera,false,false)
+ assert.equal(combat.blocked,0)
+ combat.tick(camera,true,false)
+ assert.ok(combat.blocked>0)
+ combat.reset()
+ assert.equal(combat.blocked,0)
+})
+
+test('reticle progress tracks simulation ticks, including damage interrupting healing',async()=>{
+ const {drawSight}=await import('../src/sight.js')
+ const state=loadout()
+ let offset
+ const el={classList:{toggle(){}},dataset:{},querySelector:()=>({setAttribute(k,v){offset=Number(v)}})}
+ const draw=()=>drawSight(el,{state},false)
+ state.hurt(16);state.action('heal')
+ for(let i=0;i<45;i++)state.tick()
+ draw();assert.equal(el.dataset.task,'heal');assert.equal(offset,.5)
+ state.hurt(10);draw();assert.equal(el.dataset.task,'')
+ state.fire();state.action('reload')
+ for(let i=0;i<51;i++)state.tick()
+ draw();assert.equal(el.dataset.task,'reload');assert.equal(offset,.5)
+ for(let i=0;i<51;i++)state.tick()
+ draw();assert.equal(el.dataset.task,'')
+})

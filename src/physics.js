@@ -1,4 +1,4 @@
-import R from '@dimforge/rapier3d-compat'
+import * as R from '@dimforge/rapier3d-compat'
 export const step=1/60
 export const ready=R.init()
 export function advance(accumulator,seconds,update){
