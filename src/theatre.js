@@ -5,7 +5,7 @@ import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {rifle} from './models.js'
+import {rifleBatch} from './models.js'
 import {field} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
@@ -58,9 +58,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  place()
  const root=new T.Group();scene.add(root)
  const edge=new T.Mesh(new T.CylinderGeometry(1,1,1400,96,1,true),new T.MeshBasicMaterial({color:0x25bfee,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}))
- const sail=canopy(),weapon=rifle(true).root,own=sail.clone()
+ const sail=canopy(),own=sail.clone()
  root.add(edge,own)
- const most=Math.max(20,state.players.length)
+ const most=Math.max(20,state.players.length),weapons=rifleBatch(most)
+ root.add(weapons.mesh)
  const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.DynamicDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
  trails.frustumCulled=false;root.add(trails)
@@ -144,9 +145,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  const skins=operatorSkins()
  function make(){
-   const body=skins.make(),gun=weapon.clone(),chute=sail.clone()
-   root.add(body.rig,gun,chute)
-   const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
+   const body=skins.make(),chute=sail.clone()
+   root.add(body.rig,chute)
+   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
  }
  const back=new T.Vector3(),arm=cameraDistance()
@@ -235,9 +236,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    trails.geometry.setDrawRange(0,n);trails.visible=n>0
    if(n)points.needsUpdate=true
    for(const slot of pool)if(!slot.p?.shown){
-     slot.body.rig.visible=slot.gun.visible=slot.chute.visible=false
+     slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)
    }
+   weapons.begin()
    for(const p of state.players)if(p.shown){
      let slot=shown.get(p)
      if(!slot){
@@ -245,19 +247,19 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        slot.p=p;shown.set(p,slot);slot.body.reset()
        slot.body.outfit(p.team===self.team?'Coast':'Dune')
      }
-     const {body,gun,chute,hand}=slot,q=p.view
+     const {body,chute,hand}=slot,q=p.view
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
        ride.model.rider(body.rig)
        body.pose(0,0,false,1,0,null,0,true,null,true)
-       gun.visible=chute.visible=false
+       chute.visible=false
        continue
      }
      body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     gun.visible=!p.air
-     if(gun.visible){hand.getWorldPosition(gun.position);gun.position.y+=.05;gun.rotation.y=q.yaw+Math.PI}
+     if(!p.air)weapons.add(hand,q.yaw+Math.PI)
    }
+   weapons.end()
    hud(at,mate,self)
    return mate
  }
@@ -292,8 +294,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      scene.remove(root);cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
-     skins.dispose()
-     for(const o of [edge,trails,badge,weapon,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     skins.dispose();weapons.dispose()
+     for(const o of [edge,trails,badge,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

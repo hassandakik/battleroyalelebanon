@@ -2,7 +2,7 @@ import {quay} from './quay.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {operatorSkins} from './actor.js'
-import {rifle} from './models.js'
+import {rifleBatch} from './models.js'
 import {sight,coverDistance} from './round.js'
 const teal=0x41ffe2,amber=0xff653d
 const line=(geometry,color)=>new T.LineSegments(geometry,new T.LineBasicMaterial({color}))
@@ -73,8 +73,8 @@ export function arena(scene,camera){
  edge.geometry.dispose();edge.geometry=new T.RingGeometry(.986,1,128)
  const guide=line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),0xffea9b)
  guide.frustumCulled=false;root.add(guide)
- const sail=canopy(),weapon=rifle(true).root,marks=indicators()
- root.add(marks.rings,marks.shadows)
+ const sail=canopy(),weapons=rifleBatch(100),marks=indicators()
+ root.add(marks.rings,marks.shadows,weapons.mesh)
  const frustum=new T.Frustum(),clip=new T.Matrix4()
  const sphere=new T.Sphere(new T.Vector3(),1.7)
  const visible=new Map(),spare=[]
@@ -86,9 +86,9 @@ export function arena(scene,camera){
  trails.frustumCulled=false;root.add(trails)
  const skins=operatorSkins()
  function make(){
-   const body=skins.make(),gun=weapon.clone(),chute=sail.clone()
-   root.add(body.rig,gun,chute)
-   const slot={body,gun,chute,hand:body.model.skeleton.getBoneByName('glove1')}
+   const body=skins.make(),chute=sail.clone()
+   root.add(body.rig,chute)
+   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1')}
    pool.push(slot);return slot
  }
  function segment(mesh,p,x,z){
@@ -136,14 +136,15 @@ export function arena(scene,camera){
    for(const slot of pool){
      if(visible.has(slot.id))visible.set(slot.id,slot)
      else{
-       slot.body.rig.visible=slot.gun.visible=slot.chute.visible=false
+       slot.body.rig.visible=slot.chute.visible=false
        spare.push(slot)
      }
    }
+   weapons.begin()
    for(const p of list){
      if(!visible.has(p.id))continue
      const slot=visible.get(p.id)||spare.pop()||make()
-     const {body,gun,chute}=slot
+     const {body,chute}=slot
      if(slot.id!==p.id){slot.id=p.id;body.reset()}
      body.rig.visible=true
      const friend=p.team===me.team
@@ -154,12 +155,9 @@ export function arena(scene,camera){
 
      chute.visible=!!p.chute
      chute.position.copy(body.rig.position)
-     gun.visible=!p.y
-     if(!gun.visible)continue
-     slot.hand.getWorldPosition(gun.position)
-     gun.rotation.y=p.yaw+Math.PI;gun.position.y+=.05
-
+     if(!p.y)weapons.add(slot.hand,p.yaw+Math.PI)
    }
+   weapons.end()
  }
  const target=new T.Vector3(),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-1.26)
  function aim(p,mouse,state){

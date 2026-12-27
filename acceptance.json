@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "1142297b18e5321c",
+    "build": "39f644cd31dd41a3",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "1142297b18e5321c",
+      "build": "39f644cd31dd41a3",
       "evidence": "evidence/operator.md",
-      "scope": "Supplemental software match operator geometry-storage reduction and exact sampled renderer/image comparison. Earlier shadow, vehicle, terrain and district evidence retained. Not physical FPS, allocation or thermal acceptance."
+      "scope": "Supplemental software match rifle batching, measured render callbacks, near-exact sampled raster comparison and actual browser battles. Earlier palette, shadow, vehicle, terrain and district evidence retained. Not physical FPS, allocation or thermal acceptance."
     }
   },
   "05": {
@@ -291,9 +291,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "1142297b18e5321c",
+      "build": "39f644cd31dd41a3",
       "evidence": "evidence/operator.md",
-      "scope": "Supplemental 40-body immutable palette sharing, independent poses, exact browser image and submission comparisons, and packed district battle checks. Earlier scoped bot rounds evidence remains."
+      "scope": "Supplemental tested independent instanced rifle transforms, measured submissions, near-exact crowd images and complete packaged arena, district and online match flows. Earlier scoped bot rounds and palette evidence retained."
     }
   },
   "22": {

@@ -206,3 +206,36 @@ test('match-owned operator palettes are released once without touching another m
  second.dispose()
  assert.equal(foreign,2)
 })
+
+test('visible grounded arena operators share one rifle draw and preserve hand transforms',async()=>{
+ const {PerspectiveCamera,Scene,Matrix4,Vector3}=await import('three/webgpu')
+ const {arena}=await import('../src/arena.js')
+ const scene=new Scene(),camera=new PerspectiveCamera(70,1.6,.05,650),view=arena(scene,camera)
+ const players=Array.from({length:40},(_,id)=>({id,team:id%2,hp:100,x:id?1.5*(id%8-4):0,y:0,z:id?1.5*(Math.floor(id/8)-2):0,yaw:id*.1,speed:id%2?5:0}))
+ const me=players[0],state={players,radius:20,t:1,mode:'Royale'}
+ const frame=()=>view.draw(state,me,.1)
+ frame()
+ const weapons=[],rigs=[]
+ scene.traverse(o=>{
+   if(o.isMesh&&o.geometry.index?.count===324&&o.geometry.attributes.position.count===216&&o.material.metalness===.21)weapons.push(o)
+   if(o.isSkinnedMesh)rigs.push(o)
+ })
+ assert.equal(weapons.length,1,'crowd must not submit forty separate rifle meshes')
+ const batch=weapons[0]
+ assert.ok(batch.isInstancedMesh)
+ assert.equal(batch.count,40)
+ assert.equal(batch.castShadow,true);assert.equal(batch.receiveShadow,true)
+ const actual=new Matrix4(),expected=new Matrix4(),hand=new Vector3()
+ for(const [i,p] of players.entries()){
+   rigs[i].skeleton.getBoneByName('glove1').getWorldPosition(hand);hand.y+=.05
+   batch.getMatrixAt(i,actual);expected.makeRotationY(p.yaw+Math.PI).setPosition(hand)
+   assert.ok(actual.elements.every((v,k)=>Math.abs(v-expected.elements[k])<1e-6))
+ }
+ for(const p of players)p.y=3
+ frame();assert.equal(batch.count,0);assert.equal(batch.visible,false)
+ for(const p of players)p.y=0
+ players[1].hp=0;players[2].x=80
+ frame();assert.equal(batch.count,38);assert.equal(batch.visible,true)
+ players[1].hp=100;players[2].x=-3
+ frame();assert.equal(batch.count,40)
+})

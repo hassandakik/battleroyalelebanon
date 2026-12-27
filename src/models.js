@@ -169,6 +169,22 @@ export function rifle(overhead=false){
   grip.position.set(0,-.1,-.29);root.add(grip)
   return {root,optic,grip}
 }
+// One opaque instance draw for the overhead match rifles. The operator
+// pool already selects visible grounded bodies; keep the same hand pose.
+export function rifleBatch(capacity){
+  const {root}=rifle(true),mesh=new T.InstancedMesh(root.geometry,root.material,capacity)
+  mesh.name='Match rifles';mesh.castShadow=mesh.receiveShadow=true
+  mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  const hand=new T.Vector3(),matrix=new T.Matrix4()
+  return {mesh,begin(){mesh.count=0},add(bone,yaw){
+    bone.getWorldPosition(hand);hand.y+=.05
+    mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).setPosition(hand))
+  },end(){
+    mesh.visible=mesh.count>0
+    if(mesh.count)mesh.instanceMatrix.needsUpdate=true
+  },dispose(){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()}}
+}
 export function supply(){
   const {part,finish}=builder()
   part(0,.24,0,.86,.48,.64,0x2f5148)
