@@ -2,6 +2,7 @@ import {compress} from 'lzma1'
 import {gunzipSync} from 'node:zlib'
 import {buildSync} from 'esbuild'
 import {checksum,expand} from './south-stream.js'
+import {packTokens,restoreTokens} from './south-tokens.js'
 
 export const moduleTag='<script type="module">'
 export function separate(html){
@@ -31,7 +32,9 @@ export function loader(){
 export async function packSouth(html){
  const {start,end,raw}=separate(html)
  const manifest=[],streams=[]
- for(const [i,data] of raw.entries()){
+ for(const [i,source] of raw.entries()){
+   const data=i===2?Buffer.from(packTokens(source)):source
+   if(i===2&&!source.equals(restoreTokens(data)))throw Error('Offline module mismatch')
    const lc=[2,4,3][i]
    const packed=compress(data,{level:9,lc,pb:0,lp:0,dictSize:2097152,niceLen:128})
    const entry=[lc,data.length,checksum(packed),checksum(data)]

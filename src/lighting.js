@@ -32,10 +32,10 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   const warm=new T.Color(0xffe9d6),white=new T.Color(0xfffaf3)
   const moon=new T.Color(0x8db6ff),moonDirection=new T.Vector3(.21,.4,-1).normalize()
   scene.fog=new T.FogExp2()
-  const update=(dt,camera,tier,period,weather,occlude,shadows=true,descent=0,avatar=null)=>{
+  const update=(dt,camera,tier,period,weather,occlude,shadows=true,descent=0,avatar=null,stormLift=descent)=>{
     const s=advance(dt,period,weather)
     const {day,noon,rain:wet,mist,direction}=s
-    sky(s,camera,tier,descent);rain(camera,s,tier,roof.coverRevision)
+    sky(s,camera,tier,descent,stormLift);rain(camera,s,tier,roof.coverRevision)
     if(distant)distant.visible=tier!=='Low'
     fill.color.set(0x849bd2).lerp(warm,day)
     // Cool diffuse skylight keeps foreground silhouettes readable when

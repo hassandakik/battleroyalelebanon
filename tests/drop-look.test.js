@@ -88,3 +88,18 @@ test('trigger drag follows the first owner and releases on cancellation or lost 
  canvas.onpointermove({pointerId:4,clientX:50,clientY:0})
  assert.equal(input.yaw(),-.033)
 })
+
+test('parachute haze uses actual roof clearance and returns continuously at touchdown',async()=>{
+ const {ready,simulation}=await import('../src/physics.js')
+ const {landingHeight,dropMist}=await import('../src/drill.js')
+ await ready
+ const sim=simulation([[0,-.5,0,60,1,60],[0,8,0,12,16,12]])
+ try{
+   const ground=()=>0
+   assert.ok(Math.abs(landingHeight(sim,{x:0,y:41.9,z:0},ground)-25)<1e-4)
+   assert.ok(Math.abs(landingHeight(sim,{x:15,y:25.9,z:0},ground)-25)<1e-4)
+   const near=landingHeight(sim,{x:0,y:16.91,z:0},ground)
+   assert.ok(near<.011&&dropMist(near)<1e-6)
+   assert.ok(dropMist(landingHeight(sim,{x:100,y:25.9,z:100},ground))>.499)
+ }finally{sim.dispose()}
+})

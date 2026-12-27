@@ -8,6 +8,8 @@ import {local} from '../server/local.js'
 const host=local()
 await once(host,'listening')
 const base='http://127.0.0.1:'+host.address().port+'/'
+const battleArea=Number(process.env.BATTLE_AREA||212)
+assert.ok(Number.isInteger(battleArea)&&battleArea>=200&&battleArea<227)
 let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader','--disable-webgpu']})
@@ -35,21 +37,21 @@ try{
  await p.waitForFunction(()=>document.querySelector('#address').textContent.includes('Tripoli'))
  await shot('tripoli')
  console.log(await p.textContent('#address'))
- await p.goto(base+'?area=212')
+ await p.goto(base+'?area='+battleArea)
  await p.waitForSelector('#royale:enabled')
  assert.equal(requests,2)
  await p.click('#royale')
  await p.waitForFunction(()=>/40 alive/.test(document.querySelector('#matchStatus').textContent))
- await shot('baalbek')
+ await shot('battle-'+battleArea)
  console.log(await p.textContent('#matchStatus'))
  if(['Rain','Fog'].includes(process.env.WEATHER)){
    await p.waitForFunction(()=>{
      const m=document.querySelector('#matchStatus').textContent.match(/Parachute · (\d+) m/)
      return m&&+m[1]<=30
    },null,{timeout:90000})
-   await shot('baalbek-chute')
+   await shot('battle-'+battleArea+'-chute')
    await p.waitForFunction(()=>!/(Free fall|Parachute)/.test(document.querySelector('#matchStatus').textContent),null,{timeout:90000})
-   await shot('baalbek-landed')
+   await shot('battle-'+battleArea+'-landed')
    const health=await p.textContent('#health')
    assert.match(health,/HP 100\b/)
    console.log(process.env.WEATHER+' descent and touchdown',await p.textContent('#matchStatus'),health)

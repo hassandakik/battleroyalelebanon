@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "547735c2218fc81f",
+    "build": "8e782f0234f6e9cf",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -90,14 +90,15 @@
   },
   "09": {
     "state": "verified",
-    "build": "547735c2218fc81f",
+    "build": "8e782f0234f6e9cf",
     "evidence": "evidence/training.md",
     "checks": [
       "Cycle and pause passed",
       "Cover and visibility passed",
       "Rain buffer transfer passed",
       "Rain distribution passed",
-      "Storm descent passed"
+      "Storm descent passed",
+      "Chute visibility passed"
     ],
     "vps": {
       "evidence": "evidence/windows-vps.md",

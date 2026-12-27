@@ -118,13 +118,13 @@ export async function inspect(gpu,area=-1,antialias=true){
  const avatar=actor(solids)
  scene.add(avatar.rig)
  const bc=gpu&&renderer.hasFeature('texture-compression-bc')
- const animate=(dt,period,weather,tier,ao,shadow,contact,descent)=>{
-   const result=light(dt,camera,tier,period,weather,ao,shadow,descent,contact?avatar:null)
+ const animate=(dt,period,weather,tier,ao,shadow,contact,descent,stormLift)=>{
+   const result=light(dt,camera,tier,period,weather,ao,shadow,descent,contact?avatar:null,stormLift)
    renderer.render(scene,camera)
    return result
  }
  const sun=scene.children.find(o=>o.isDirectionalLight)
- const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,support=null})=>{
+ const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,stormLift=descent,support=null})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
    avatar.rig.visible=!!outfit
@@ -133,7 +133,7 @@ export async function inspect(gpu,area=-1,antialias=true){
      avatar.outfit(outfit)
      avatar.pose(frameTime,speed,air,forward,side,support?new T.Vector3(...support):null,root[1]||1)
    }
-   const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact,descent)
+   const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact,descent,stormLift)
    const {textures,geometries}=renderer.info.memory
    const probe=new T.Vector3(0,1,4).applyMatrix4(sun.shadow.matrix)
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}

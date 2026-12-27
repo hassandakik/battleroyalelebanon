@@ -7,6 +7,8 @@ import {gunzipSync,gzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import {packRoads} from '../src/road-pack.js'
 import {chromium} from 'playwright'
+import {compress} from 'lzma1'
+import {checksum,expand} from '../tools/south-stream.js'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
  args:['--no-sandbox','--disable-webgpu','--enable-unsafe-swiftshader']})
 const dir=mkdtempSync(join(tmpdir(),'brl-map-'))
@@ -19,19 +21,32 @@ try{
  // A broken engine must still offer a usable exit without running that module.
  const broken=html.replace(/(id="engine" data-parts="[^"]+">)./,(_,prefix)=>prefix+'!')
  assert.notEqual(broken,html)
- writeFileSync(south,broken)
- const engine=await browser.newPage({offline:true})
- await engine.addInitScript(()=>{window.calls=0;if(location.pathname.endsWith('Lebanon-South.html'))WebAssembly.instantiate=()=>{window.calls++;throw Error('Unexpected physics startup')}})
- await engine.goto(pathToFileURL(south).href)
- await engine.getByText('South Lebanon engine unavailable.',{exact:false}).waitFor()
- assert.equal(await engine.locator('#view canvas').count(),0)
- assert.equal(await engine.evaluate(()=>window.calls),0)
- await engine.click('#course')
- await engine.waitForURL(pathToFileURL(training).href)
- await engine.click('#start')
- await engine.waitForSelector('#hud:visible')
- await engine.close()
- console.log('Damaged engine returned to playable rooftop training')
+ const engineTag=/(id="engine" data-parts=")([^"]+)">([^<]+)/
+ const [,prefix,manifestText,streamText]=html.match(engineTag)
+ const parts=JSON.parse(manifestText),streams=streamText.split('.'),tokens=await expand(streams[2],parts[2])
+ // The compressed stream and its checksums remain valid; the inner
+ // dictionary stream must independently reject the changed module hash.
+ tokens[4]^=1
+ const lc=parts[2][0],packed=compress(tokens,{level:9,lc,pb:0,lp:0,dictSize:2097152,niceLen:128})
+ parts[2]=[lc,tokens.length,checksum(packed),checksum(tokens)]
+ streams[2]=Buffer.from(packed).toString('base64')
+ const corrupted=html.replace(engineTag,()=>prefix+JSON.stringify(parts)+'">'+streams.join('.'))
+ assert.notEqual(corrupted,html)
+ for(const [scenario,copy] of [['Damaged engine',broken],['Damaged module tokens',corrupted]]){
+   writeFileSync(south,copy)
+   const engine=await browser.newPage({offline:true})
+   await engine.addInitScript(()=>{window.calls=0;if(location.pathname.endsWith('Lebanon-South.html'))WebAssembly.instantiate=()=>{window.calls++;throw Error('Unexpected physics startup')}})
+   await engine.goto(pathToFileURL(south).href)
+   await engine.getByText('South Lebanon engine unavailable.',{exact:false}).waitFor()
+   assert.equal(await engine.locator('#view canvas').count(),0)
+   assert.equal(await engine.evaluate(()=>window.calls),0)
+   await engine.click('#course')
+   await engine.waitForURL(pathToFileURL(training).href)
+   await engine.click('#start')
+   await engine.waitForSelector('#hud:visible')
+   await engine.close()
+   console.log(scenario,'returned to playable rooftop training')
+ }
  const region=/(<script type="text\/plain" id="region">)([^<]+)/
  const archive=gunzipSync(Buffer.from(html.match(region)[2],'base64'))
  // Recompress after corruption to exercise the inner validation too.

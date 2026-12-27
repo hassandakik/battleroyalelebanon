@@ -2,6 +2,7 @@ import {createServer} from 'vite'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
+import {dropMist,dropView} from '../src/drill.js'
 const gpu=process.env.GPU==='1',out=(process.env.OUT||'/tmp')+'/BRL-'+(gpu?'gpu':'gl')
 mkdirSync(out,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:0},optimizeDeps:{include:['three/webgpu','three/tsl']}})
@@ -19,8 +20,9 @@ try{
  const road=process.argv.includes('--road')
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
+ const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -72,7 +74,22 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(storm){
+ if(chute){
+   for(const weather of ['Rain','Fog']){
+     const low={eye:[0,27,15],target:[0,11,-50],period:'Noon',tier:'Low',weather,descent:dropView(25)}
+     const old=await capture(weather+'-old',low)
+     const approach=await capture(weather+'-chute',{...low,stormLift:dropMist(25)})
+     const changed=await difference(old.shot,approach.shot)
+     console.log('Chute contrast pixels',weather,changed,'of 28800')
+     assert.ok(changed>4000,'near approach still masked')
+     const ground={...low,eye:[0,2,8],target:[0,1,-15]}
+     const before=await capture(weather+'-street',ground)
+     await capture(weather+'-chute-again',{...low,stormLift:dropMist(25)})
+     const restored=await capture(weather+'-street-return',ground)
+     assert.ok(before.shot.equals(restored.shot),'ground weather must restore exactly')
+   }
+   assert.deepEqual(errors,[])
+ }else if(storm){
    for(const weather of ['Rain','Fog']){
      const drop={eye:[0,165,150],target:[0,0,0],period:'Noon',tier:'Low',weather}
      // Compare the same camera and weather with the original ground haze.

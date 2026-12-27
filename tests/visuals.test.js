@@ -239,3 +239,28 @@ test('apartment glazing covers four sides at both detail levels without adding w
    g.dispose();mesh.material.dispose()
  }
 })
+
+test('storm visibility follows the parachute height after the camera has levelled',async()=>{
+ const {environment}=await import('../src/lighting.js')
+ const {dropView,dropMist}=await import('../src/drill.js')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ const tick=environment(scene,{district:true,base:20,solids:[],mat:{},wet:{}})
+ const density=(height,weather)=>{
+   tick(0,camera,'Low','Noon',weather,true,false,dropView(height),null,dropMist(height))
+   return scene.fog.density
+ }
+ for(const [weather,ground,min] of [['Rain',.02246,.75],['Fog',.0395,.6]]){
+   assert.ok(Math.abs(density(0,weather)-ground)<1e-8)
+   const chute=density(25,weather)
+   console.log('25m chute',weather,chute,Math.exp(-((chute*50)**2)))
+   assert.ok(Math.exp(-((chute*50)**2))>min,'nearby landing path masked by '+weather)
+   let previous=density(0,weather)
+   for(let h=1;h<=165;h++){
+     const next=density(h,weather)
+     assert.ok(next<=previous+1e-8&&previous-next<.002)
+     previous=next
+   }
+   assert.ok(Math.abs(density(0,weather)-ground)<1e-8)
+ }
+ for(let h=0;h<=165;h++)assert.ok(Math.abs(density(h,'Clear')-(.0075-.003*dropView(h)))<1e-8)
+})

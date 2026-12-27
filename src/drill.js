@@ -7,6 +7,13 @@ export function dropView(clearance){
  const t=Math.min(1,Math.max(0,(clearance-30)/100))
  return t*t*(3-2*t)
 }
+// Keep local storm visibility after the camera has levelled; use the
+// landing surface rather than the terrain below a rooftop.
+export const dropMist=height=>dropView(30+height*2)
+export function landingHeight(sim,p,ground){
+ const reach=sim.ray(p,{x:0,y:-1,z:0},400)
+ return Math.max(0,(Number.isFinite(reach)?reach:p.y-ground(p.x,p.z))-.9)
+}
 // Start over land inside the match area, facing the first circle's center.
 export function approach(level,angle){
  const r=130*Math.min(3,level.scale||1)

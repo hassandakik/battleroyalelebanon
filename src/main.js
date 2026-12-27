@@ -21,6 +21,7 @@ import {ready,simulation,step,advance} from './physics.js'
 import {lookScale,normalFov} from './sight.js'
 import {controls} from './input.js'
 import {preset} from './quality.js'
+import {dropView,dropMist} from './drill.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
@@ -103,14 +104,17 @@ function marks(mate){
   return list
 }
 function render(dt=0,speed=0){
-  let position,descent=0
+  let position,descent=0,stormLift=0
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
     camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else{
-      descent=game.fight()?.descent(p)??0
+      const height=game.fight()?.clearance(p)??0
+      descent=dropView(height)
+      // The camera levels before landing; weather must still reveal nearby roofs.
+      stormLift=dropMist(height)
       input.orient(camera,descent)
     }
     if(!test)camera.rotation.x+=game.combat.state.kick
@@ -133,7 +137,7 @@ function render(dt=0,speed=0){
   online?.draw()
   const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
   if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate)
-  const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar)
+  const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar,stormLift)
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
   submitFrame()
 }

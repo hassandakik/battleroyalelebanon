@@ -110,7 +110,7 @@ export function coast(scene,base,travels=false,grain){
   const water=new T.Mesh(simple,cheap)
   water.name='Sea'
   scene.add(water)
-  return (state,camera,tier,descent=0)=>{
+  return (state,camera,tier,descent=0,stormLift=descent)=>{
     const {day,noon,rain,mist,direction,seconds}=state
     daylight.value=day; sphere.position.copy(camera.position)
     const cover=Math.max(rain*.8,mist)
@@ -125,7 +125,7 @@ export function coast(scene,base,travels=false,grain){
     const groundMist=mist*.032+rain*.006
     scene.fog.density=base===undefined?.005+groundMist:
       T.MathUtils.lerp(.0075,.0045,descent)+
-      T.MathUtils.lerp(groundMist,mist*.002+rain*.0009,1-(1-descent)**3)
+      T.MathUtils.lerp(groundMist,mist*.002+rain*.0009,1-(1-stormLift)**3)
     const low=tier==='Low'
     water.geometry=low?simple:(plane??=waves());water.material=low?cheap:sea
     haze.value=scene.fog.density

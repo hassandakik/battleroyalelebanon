@@ -7,7 +7,7 @@ import {actor} from './actor.js'
 import {canopy} from './arena.js'
 import {rifle} from './models.js'
 import {field} from './field.js'
-import {approach,drop,dropView,glide} from './drill.js'
+import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
 const $=id=>document.getElementById(id)
@@ -271,10 +271,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  $('matchStatus').hidden=false;$('hud').classList.add('fight')
  return {
-   descent(p){
+   clearance(p){
      const mate=spectate()
-     if(mate)return mate.air?dropView(mate.y-grid.ground(mate.x,mate.z)):0
-     return falling?dropView(p.y-grid.ground(p.x,p.z)):0
+     if(mate)return mate.air?landingHeight(sim,mate,grid.ground):0
+     return falling?landingHeight(sim,p,grid.ground):0
    },
    get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),

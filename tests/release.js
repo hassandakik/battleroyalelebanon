@@ -1,5 +1,6 @@
 import {separate,loader,moduleTag,packSouth} from '../tools/south-pack.js'
 import {expand} from '../tools/south-stream.js'
+import {restoreTokens} from '../tools/south-tokens.js'
 import {original as fullPhysics,browserPhysics} from '../tools/physics-build.js'
 import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
@@ -41,7 +42,7 @@ function checkPhysics(page){
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','public/south.bin','public/lebanon.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
@@ -55,7 +56,7 @@ const streams=engine[2].split('.'),manifest=JSON.parse(engine[1])
 assert.equal(streams.length,3)
 const restored=await Promise.all(streams.map((s,i)=>expand(s,manifest[i])))
 assert.ok(gunzipSync(archive).equals(restored[0])&&wasm.equals(restored[1]))
-assert.ok(separate(html).raw[2].equals(restored[2]))
+assert.ok(separate(html).raw[2].equals(restoreTokens(restored[2])))
 assert.ok(south.includes(moduleTag+loader()+'</script>'))
 const uncompressed=html.replace('<title>Lebanon •','<title>South Lebanon •')
  .replace(moduleTag,()=>'<script type="text/plain" id="region">'+data+'</script>'+moduleTag)

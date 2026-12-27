@@ -1,4 +1,5 @@
 import {expand} from './south-stream.js'
+import {restoreTokens} from './south-tokens.js'
 
 const button=document.getElementById('start')
 async function launch(){
@@ -19,7 +20,7 @@ async function launch(){
    }))
    streams[i]=''
  }
- const url=URL.createObjectURL(new Blob([parts.pop()],{type:'text/javascript'}))
+ const url=URL.createObjectURL(new Blob([restoreTokens(parts.pop())],{type:'text/javascript'}))
  try{
    const game=await import(url)
    await game.default(...parts)
