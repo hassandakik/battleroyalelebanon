@@ -24,9 +24,9 @@ try{
    })
    for(const [width,height] of [[360,410],[410,360],[375,667],[360,540],[320,480],[390,844],[375,812],[812,375],[740,360],[540,960],[540,720],[720,540],[1024,540],[1280,720],[667,375],[800,600],[600,800],[640,480],[480,320],[568,300],[1024,600],[320,568],[360,640],[390,760],[430,932],[480,700],[768,1024],[480,300],[568,320],[640,360],[760,390],[844,390],[896,414],[1024,768],[600,480],[667,500]]){
      await p.setViewportSize({width,height})
-     for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false]){
+     for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false])for(const rounds of ['24 / 96   2×   GRIP','23 / 144 · Reload…','24 / 144 · Heal…']){
        count++
-       const issues=await p.evaluate(({inset,fight,stats,badges})=>{
+       const issues=await p.evaluate(({inset,fight,stats,badges,rounds})=>{
          const el=id=>document.getElementById(id)
          const x=inset&&innerWidth>innerHeight?36:0,y=inset&&!x?44:0,bottom=inset?21:0
          for(const [k,v] of Object.entries({left:x,right:x,top:y,bottom}))
@@ -37,6 +37,7 @@ try{
          el('address').textContent='Bint Jbeil 10.2 km SW · 33.1900 / 35.4200'
          el('metrics').hidden=!stats
          el('metrics').textContent='144 FPS'
+         el('rounds').textContent=rounds
          el('matchStatus').textContent=stats?'40 alive · 12 kills\nFree fall · Space / Jump opens · 165 m\nGhassan 100 · Joelle 100 · Marwan 100 · Tarek 100':window.standard
          el('message').textContent=stats?'Find supplies · stay inside the ring':'P1 marked a spot'
          el('use').hidden=el('quickRide').hidden=el('zoom').hidden=false
@@ -75,8 +76,8 @@ try{
            if(el('matchStatus').textContent!=='Solo'||el('matchStatus').children.length)bad.push('stale roster')
          }
          return bad
-       },{inset,fight,stats,badges})
-       if(issues.length)errors.push([width,height,inset,fight,stats,badges,...issues])
+       },{inset,fight,stats,badges,rounds})
+       if(issues.length)errors.push([width,height,inset,fight,stats,badges,rounds,...issues])
      }
    }
  }

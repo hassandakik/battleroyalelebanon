@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build cd0849195504eaf2
+
+- Clean rebuild passed. Exported the staged tree based on 69c18d1 to two empty directories with git checkout-index. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently, and cmp verified both HTML files plus lebanon.bin byte for byte against the working build.
+- Both standalone pages within the production budget. Training 1,861,450 bytes raw / 857,652 gzip, SHA-256 e55e951caf5c93bcb160ff63e8c91d17fa14ca34115ed6403371b34c538afaad. South 1,702,386 bytes raw / 1,257,231 gzip, SHA-256 ce0b00a35105785591bc5c98e32cc501f430f1ee96684a590b246588eb547078. South retains 1,060 bytes before the greatest permitted gzip size.
+- Dependency checks passed. The pinned engine and integrity checks, notices, map/physics payload checks and offline references passed. The Vite large engine chunk warning remains. The on-demand national map is unchanged, 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. On both Chromium SwiftShader paths, node tests/packed-browser.js loaded Training and South with native and fallback decoders using no HTTP requests. All eight physics fingerprints matched 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc. Map progress was monotonic; every scenario started play. npm run smoke passed on both paths. No publication or hosted CI.
+
+## Previous qualification · 3636a6549e6d8199
+
 2026-12-27 · Linux · Node 24.24.0 · build 3636a6549e6d8199
 
 - Clean rebuild passed. From the integrated tree based on 2b98a32, export twice with git checkout-index into empty directories. Run npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js in each. Both HTML files and the national map matched the working build byte for byte in both copies.

@@ -34,7 +34,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
  let fight=null
- const enabled=()=>active()&&!combat.state.eliminated
+ const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated
  const pack=$('pack'),done=$('packDone'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
@@ -130,10 +130,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  addEventListener('mouseup',e=>{if(e.button===0)fire.delete('mouse')})
  function endPointer(e){
-   if(e.pointerType==='mouse')fire.delete('mouse')
+   if(e.pointerType==='mouse'&&fire.delete('mouse')&&e.type==='pointercancel'&&!fire.size)tap=false
    if(e.pointerId!==touchId)return
    touchId=null;fire.delete('trigger');brakes.delete('trigger')
-   if(e.type==='pointercancel'&&!fire.size)tap=false
+   if(e.type!=='pointerup'&&!fire.size)tap=false
  }
  addEventListener('pointerup',endPointer)
  addEventListener('pointercancel',endPointer)
@@ -173,6 +173,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
        for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())level.doors[i].open=!!open
      }
      if(combat.state.eliminated||fight?.result()){
+       release()
        if(pack.open)setPack(false,false)
        fight?.tick(null)
        const mate=fight?.spectate()
@@ -241,7 +242,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write($('trigger'),v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.reload?'Reloading…':s.heal?'Healing…':s.mag+' / '+s.bag.ammo+(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':''))
+     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
      const near=!v&&combat.nearby()
      if(!notice)write($('message'),near?(mobile?'Collect with Loot':'F · Collect supplies'):sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){

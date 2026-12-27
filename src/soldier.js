@@ -52,7 +52,6 @@ export function soldier({level,sim,match,id,vehicles,start}){
    stream(sim.position())
    state.tick()
    if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
-   if(!state.mag){state.action('reload');return}
    if(!state.fire()||!c.d)return
    const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
    o.y+=sim.crouched()?.27:.52

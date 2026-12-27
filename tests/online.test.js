@@ -291,3 +291,27 @@ test('squad health reflects server vehicle damage, first aid and elimination',t=
  game.step()
  assert.equal(game.state.alive,3)
 })
+
+test('authoritative last round and release reload at exactly the same tick as local gameplay',t=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4,count:2})
+ t.after(()=>game.close())
+ const p=game.people.get('P1'),local=loadout()
+ let n=0
+ function tick(f=0){
+   game.receive('P1',{commands:[{n:++n,a:0,b:0,y:0,f,d:[0,1,0]}],view:0})
+   p.tick()
+ }
+ for(let i=0;i<1000&&p.report().falling;i++)tick()
+ assert.equal(p.report().falling,false)
+ for(const s of [p.state,local]){s.mag=1;s.bag.ammo=7}
+ const check=()=>{
+   const r=p.report()
+   assert.deepEqual([r.mag,r.bag.ammo,r.reload,r.cool],[local.mag,local.bag.ammo,local.reload,local.cool])
+   assert.equal(p.state.shots,local.shots)
+ }
+ local.tick();local.fire();tick(4);check()
+ assert.equal(p.report().reload,102)
+ for(let i=0;i<102;i++){local.tick();tick();check()}
+ assert.equal(p.report().mag,7);assert.equal(p.report().bag.ammo,0)
+ assert.equal(p.state.shots,1)
+})

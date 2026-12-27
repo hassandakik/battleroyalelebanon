@@ -434,3 +434,34 @@ test('vehicle camera keeps the truck in view below a low span without crossing w
    }
  }
 })
+
+test('the last round begins a full reload even if the trigger is released immediately',t=>{
+ const sim=build(t),combat=range(new T.Scene(),sim,false,()=>{})
+ const camera=new T.PerspectiveCamera()
+ camera.position.set(0,2,8);camera.lookAt(0,30,8)
+ const s=combat.state
+ s.mag=1;s.bag.ammo=7
+ combat.tick(camera,true,false)
+ assert.equal(s.mag,0);assert.equal(s.shots,1);assert.equal(s.reload,102)
+ for(let i=0;i<101;i++){
+   combat.tick(camera,false,false)
+   assert.equal(s.mag,0);assert.equal(s.bag.ammo,7)
+   assert.equal(s.reload,101-i)
+ }
+ combat.tick(camera,false,false)
+ assert.equal(s.reload,0);assert.equal(s.mag,7);assert.equal(s.bag.ammo,0)
+ for(let i=0;i<120;i++)combat.tick(camera,false,false)
+ assert.equal(s.shots,1);assert.equal(s.mag,7)
+ combat.reset();assert.equal(combat.state.mag,24);assert.equal(combat.state.reload,0)
+})
+
+test('dry magazines cannot create ammo or start phantom reloads',()=>{
+ const s=loadout();s.mag=1;s.bag.ammo=0
+ assert.ok(s.fire());assert.equal(s.reload,0)
+ for(let i=0;i<120;i++){s.tick();assert.ok(!s.fire());assert.equal(s.reload,0)}
+ assert.equal(s.shots,1);assert.equal(s.mag,0)
+ s.take({ammo:3},'ammo',3)
+ assert.ok(!s.fire());assert.equal(s.reload,102)
+ for(let i=0;i<102;i++)s.tick()
+ assert.equal(s.mag,3);assert.equal(s.bag.ammo,0);assert.equal(s.shots,1)
+})

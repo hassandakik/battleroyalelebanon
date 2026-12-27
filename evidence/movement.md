@@ -1,5 +1,12 @@
 # Phase 03 · Training movement
 
+2026-12-27 · Node 24.24.0 · build cd0849195504eaf2
+
+- Rate replay passed and Contact tests passed. All 207 tests passed in npm test on the final build, including the 30/60/120 Hz replay, jump, stair, 15° incline and corner tests. No physics or geographic source was changed in this pass.
+- Soak passed. Two 72,000-step seeded runs completed with matching checkpoints. The comparison in node tests/physics-size.js --suite matched another 169,200 ticks across Training and the 27 districts, ran the same 207 tests and completed both soaks with the reduced browser engine. This comparison spans the label-only HUD correction during local development; engine, terrain and motion sources were identical. See the earlier measurement scope below.
+
+## Earlier evidence · 3636a6549e6d8199
+
 2026-12-27 · Node 24.24.0 · build 3636a6549e6d8199
 
 - Rate replay passed. tests/motion.test.js runs the same player update function used in the frame loop with 30, 60 and 120 Hz intervals. The 600 simulation positions match exactly in all three traces. A long pause is bounded to nine catch-up steps.

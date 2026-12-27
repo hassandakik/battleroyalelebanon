@@ -36,9 +36,11 @@ export function loadout(){
       if(key==='plate'&&bag.plate&&state.armor<=50){bag.plate--;state.armor+=50}
     },
     fire(){
-      if(state.eliminated||state.cool||state.heal||state.reload||!state.mag)return false
+      if(!state.mag){state.action('reload');return false}
+      if(state.eliminated||state.cool||state.heal||state.reload)return false
       state.cool=6;state.mag--;state.shots++
       state.kick=Math.min(.14,state.kick+(bag.grip?.013:.029))
+      if(!state.mag)state.action('reload')
       return true
     },
     tick(){

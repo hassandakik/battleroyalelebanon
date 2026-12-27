@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "3636a6549e6d8199",
+    "build": "cd0849195504eaf2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -25,7 +25,7 @@
   },
   "03": {
     "state": "verified",
-    "build": "3636a6549e6d8199",
+    "build": "cd0849195504eaf2",
     "evidence": "evidence/movement.md",
     "checks": [
       "Rate replay passed",
@@ -210,12 +210,15 @@
     }
   },
   "18": {
-    "state": "implemented",
-    "build": "3636a6549e6d8199",
+    "state": "verified",
+    "build": "cd0849195504eaf2",
     "evidence": "evidence/gameplay.md",
     "checks": [
       "Range checks passed",
-      "Controls passed on both paths"
+      "Controls passed on both paths",
+      "102 simulation ticks",
+      "zero later ammunition consumption",
+      "1,296 checks"
     ],
     "vps": {
       "evidence": "evidence/windows-vps.md",

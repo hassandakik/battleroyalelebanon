@@ -84,7 +84,6 @@ export function range(scene,sim,district,notify){
     if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
   }
   function shot(camera){
-    if(!state.mag){state.action('reload');return}
     if(!state.fire())return
     const dir=camera.getWorldDirection(new T.Vector3())
     const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
