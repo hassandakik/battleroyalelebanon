@@ -16,10 +16,14 @@ export function seat(v,n){
 }
 // Separation along the two world axes and the two body axes.
 export function overlaps(v,b){
- const [x,y,z,w,h,d]=b
+ const [x,y,z,w,h,d,,roof]=b
  if(y+h/2<v.y+.19||y-h/2>v.y+v.h)return false
  const c=Math.cos(v.yaw),s=Math.sin(v.yaw),a=Math.abs(c),f=Math.abs(s)
  const dx=x-v.x,dz=z-v.z
+ if(roof){
+   if(2*Math.abs(dx)>=w+a*v.w+f*v.l||2*Math.abs(dz)>=d+f*v.w+a*v.l)return false
+   return roof.some(([u,vv,t,a,b,c])=>overlaps(v,[x+u,y+vv,z+t,a,b,c]))
+ }
  return 2*Math.abs(dx)<w+a*v.w+f*v.l&&2*Math.abs(dz)<d+f*v.w+a*v.l&&
    2*Math.abs(dx*c-dz*s)<v.w+a*w+f*d&&2*Math.abs(dx*s+dz*c)<v.l+f*w+a*d
 }

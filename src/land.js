@@ -102,7 +102,8 @@ export function land(scene,site,geometry,dusk){
 // the mask shares the map UVs through travel and origin shifts.
 export function districtExposure(solids,ground){
   const values=new Uint8Array(size*size).fill(255)
-  for(const [x,y,z,w,h,d] of solids){
+  for(const [x,y,z,w,h,d,,roof] of solids){
+    if(roof)continue
     const floor=ground(x,z),rise=y+h/2-floor
     if(y-h/2>floor+.12||rise<=.08)continue
     const reach=Math.min(4.5,.8+Math.sqrt(rise))

@@ -3,7 +3,7 @@ import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
 import {building} from './building.js'
-import {monument,scenery,tree} from './scenery.js'
+import {monument,scenery,tree,hipRoof} from './scenery.js'
 
 const palettes={
  stone:[0xe1bb89,0x237169],urban:[0xe0ccae,0xa44737],
@@ -43,8 +43,7 @@ export function district(index,dusk=uniform(0)){
    box(x,y+h/2-4,z,width,h+8,deep,color,true)
    box(x,y+h,z,width+.46,.37,deep+.48,accent)
    if(ridge){
-     const roof=new T.ConeGeometry(1,2.6,4).rotateY(Math.PI/4).scale(width*.78,1,7.7)
-     kit.add(roof,x,y+h+1.4,z,0x984534)
+     hipRoof(kit,x,y+h+1.4,z,width)
    }else{
      box(x+2,y+h+.93,z,3,1.86,3,stone)
      kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,glass)

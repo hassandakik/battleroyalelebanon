@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "39f644cd31dd41a3",
+    "build": "413121b817cb9466",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -114,6 +114,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental slope-aware rain shelter and seeded storm touchdown on both software renderers; earlier weather evidence retained."
     }
   },
   "10": {
@@ -167,6 +172,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental visible/physical pitched roof agreement, safe capsule landing and batched collision budget; earlier building evidence retained."
     }
   },
   "14": {
@@ -209,9 +219,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "407b81f02052f69c",
-      "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental connected exploration fleet residency, far-plane safety, collision and return state; earlier terrain LOD, district residency and corridor evidence retained."
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental streamed roof contact, origin shift and national streaming route. Earlier terrain LOD, district residency, corridor and fleet evidence retained in evidence/gameplay.md."
     }
   },
   "17": {
@@ -226,6 +236,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental safe pitched roof landing and stable contact, with full/reduced movement and soak tests; earlier movement evidence retained."
     }
   },
   "18": {
@@ -307,6 +322,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental both-renderer national HTTP and packaged district touchdown flows; earlier full round lifecycle evidence retained."
     }
   },
   "23": {
@@ -322,6 +342,11 @@
       "build": "f00a9c7fed2c6fe6",
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
+    },
+    "local": {
+      "build": "413121b817cb9466",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental authoritative roof collision, deterministic parity and two-client local district/national flows. Earlier network timing and authority evidence retained."
     }
   },
   "24": {

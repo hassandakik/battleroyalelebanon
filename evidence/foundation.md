@@ -1,5 +1,14 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 413121b817cb9466
+
+- Fresh main 3dca920, Windows integration 2b98a32 verified. Two independent staged-tree exports each ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Clean rebuild passed: both HTML files and lebanon.bin were identical to each other across the two builds and to the working build.
+- Both standalone pages within the production budget. Training 1,868,684 raw / 860,320 gzip bytes, SHA-256 d2eb4d648ac799ccaaed686235979db116e8405f5fc2dbbb4fb6dcb39bafc90b. South 1,696,922 raw / 1,252,841 gzip bytes, SHA-256 15abaefbc9cd80e9e71f5ea5f8e2742d1f61e8dd8000e7b1a66cc8120bc43a74 (5,450 gzip bytes headroom); unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107.
+- Dependency checks passed including integrity metadata, offline references, notices, fingerprint, restored module and map. No new dependency or assets; existing large-engine-chunk warning remains. All eight packed native/fallback startup cases passed on Chromium 143.0.7499.0 SwiftShader across both backends with monotonic South map progress, no HTTP requests and unchanged Rapier digest 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc. Both standalone smoke runs passed. No hosted CI or publication.
+
+## Previous qualification · 39f644cd31dd41a3
+
+
 2026-12-27 · Linux · Node 24.24.0 · build 39f644cd31dd41a3
 
 - Fresh main 9b71e02, Windows integration 2b98a32 verified. Two independent staged-tree exports each ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Clean rebuild passed: all three output files byte-identical to one another and the working build.

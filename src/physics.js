@@ -19,7 +19,17 @@ export function simulation(boxes,bounds=null,level={}){
     vehiclesMoved=false
   }
   const active=new Map(),terrain=new Map()
-  function solid([x,y,z,w,h,d,pitch=0]){
+  function solid([x,y,z,w,h,d,pitch=0,roof=0]){
+    if(roof){
+      // Real closed pyramids, merged per static group, not flat platforms.
+      const points=[],faces=[]
+      for(const [u,v,t,width,height,depth] of roof){
+        const a=width/2,b=height/2,c=depth/2,k=points.length/3
+        points.push(u+a,v-b,t+c,u+a,v-b,t-c,u-a,v-b,t-c,u-a,v-b,t+c,u,v+b,t)
+        for(const i of [0,1,4,1,2,4,2,3,4,3,0,4,1,0,3,1,3,2])faces.push(k+i)
+      }
+      return world.createCollider(R.ColliderDesc.trimesh(new Float32Array(points),new Uint32Array(faces),R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(x,y,z))
+    }
     const box=R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z)
     if(pitch)box.setRotation({x:Math.sin(pitch/2),y:0,z:0,w:Math.cos(pitch/2)})
     return world.createCollider(box)
@@ -134,6 +144,12 @@ export function simulation(boxes,bounds=null,level={}){
       }
     },
     ray,cameraSweep,free,teleport,
+    // Drop contact uses the whole upright capsule, including its rounded
+    // base on a slope or ledge. Keep the same 3 cm flat-ground gap.
+    landing(p,range){
+      const hit=world.castShape(p,identity,{x:0,y:-1,z:0},standing,.03,range,true,undefined,undefined,capsule)
+      return hit?.time_of_impact??Infinity
+    },
     dismount(x,y,z){
       if(vehiclesMoved)stepWorld()
       probe.origin={x,y:y+1.4,z}

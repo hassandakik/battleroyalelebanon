@@ -34,8 +34,13 @@ export function glide(sim,ground,limit,inside,{a,b,yaw,jump},flags){
  const reach=sim.ray({x:next.x,y:p.y,z:next.z},{x:0,y:-1,z:0},400)
  const floor=Number.isFinite(reach)?p.y-reach:ground(next.x,next.z)
  if(jump||p.y-floor<drop.open)flags.chute=true
- if(next.y-.9<=floor){sim.teleport({x:next.x,y:floor+.9,z:next.z});return true}
- // A ledge can catch the capsule where the center ray misses it.
+ // A centre ray alone misses rounded capsule contact on roof slopes and
+ // ledges. Use the same sweep on the browser and authoritative server.
+ const contact=sim.landing({x:next.x,y:p.y,z:next.z},p.y-next.y)
+ if(Number.isFinite(contact)){
+   sim.teleport({...next,y:p.y-contact});return true
+ }
+ if(next.y-.9<=floor&&!Number.isFinite(reach)){sim.teleport({...next,y:floor+.9});return true}
  if(!sim.free(next))return true
  sim.teleport(next)
  return false

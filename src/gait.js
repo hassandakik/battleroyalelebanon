@@ -40,9 +40,9 @@ export function bootClearance(solids,rig,x,z){
   const cx=rig.position.x+c*x+s*(z-.054),cz=rig.position.z-s*x+c*(z-.054)
   const rx=Math.abs(c)*.085+Math.abs(s)*.154,rz=Math.abs(s)*.085+Math.abs(c)*.154
   let rise=0,xShift=0,zShift=0
-  for(const [bx,by,bz,w,h,d,pitch] of solids){
+  for(const [bx,by,bz,w,h,d,pitch,roof] of solids){
     const top=by+h/2-rig.position.y
-    if(pitch||top<=0||by-h/2>rig.position.y+.35)continue
+    if(pitch||roof||top<=0||by-h/2>rig.position.y+.35)continue
     const vx=cx+xShift-bx,vz=cz+zShift-bz
     const ox=w/2+rx-Math.abs(vx),oz=d/2+rz-Math.abs(vz)
     if(ox<=0||oz<=0)continue

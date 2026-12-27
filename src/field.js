@@ -4,7 +4,7 @@ import {covers} from './indoors.js'
 const sideways=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
 export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=null}={}){
  const span=2*half/size,count=span*span
- const shell=home?boxes.filter(b=>covers({x:b[0],z:b[2]})):[]
+ const shell=home?boxes.filter(b=>!b[7]&&covers({x:b[0],z:b[2]})):[]
  const blocked=new Uint8Array(count),tops=new Float32Array(count).fill(-Infinity),heights=new Float32Array(count)
  const axis=v=>Math.floor((v+half)/size),mid=i=>size*(i+.5)-half
  const index=(x,z)=>{
@@ -20,7 +20,10 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    // The furnished building has stairs and doors that bots do not use.
    if(home&&Math.abs(x)<7.6&&z>-10.5&&z<6)blocked[k]=1
  }
- for(const [x,y,z,w,h,d] of boxes)for(let j=Math.max(0,axis(z-d/2-.6));j<=Math.min(span-1,axis(z+d/2+.6));j++)
+ // Roof skins sit on already blocked house walls. Their full AABBs are
+ // not ground obstacles: avoid making the entire eave rectangle a wall.
+ for(const [x,y,z,w,h,d,,roof] of boxes){if(roof)continue
+   for(let j=Math.max(0,axis(z-d/2-.6));j<=Math.min(span-1,axis(z+d/2+.6));j++)
    for(let i=Math.max(0,axis(x-w/2-.6));i<=Math.min(span-1,axis(x+w/2+.6));i++){
      const k=i+j*span,dx=Math.abs(mid(i)-x),dz=Math.abs(mid(j)-z)
      if(y+h/2<heights[k]+.35||y-h/2>heights[k]+1.9)continue
@@ -29,6 +32,7 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      if(dx<w/2+pad&&dz<d/2+pad)blocked[k]=1
      if(Math.min(w,d)>=1&&dx<w/2&&dz<d/2)tops[k]=Math.max(tops[k],y+h/2)
    }
+ }
  // Keep only the largest connected area. Loot and landings stay reachable.
  const region=new Int32Array(count)
  let best=0,most=0,label=0
