@@ -18,10 +18,10 @@ function builder(){
   return {part,finish}
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
-export function motorModel(v,ground){
+function motorTemplate(v){
   const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike'
   const paint=bike?0xe4aa3c:truck?0x47746d:0xc5482d
-  const {part,finish}=builder(),wheels=[]
+  const {part,finish}=builder()
   if(bike){
     part(0,.61,0,.37,.36,1.2,steel)
     part(0,.82,-.24,.53,.37,.57,paint,.18)
@@ -78,15 +78,24 @@ export function motorModel(v,ground){
   }
   const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324)
   root.add(finish())
+  const tire=builder()
+  tire.part(0,0,0,bike?.18:.29,.71,.71,rubber,0,true)
+  tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
+  tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
+  const sample=tire.finish()
   for(const side of bike?[0]:[-1,1])for(const end of [-1,1]){
-    const tire=builder()
-    tire.part(0,0,0,bike?.18:.29,.71,.71,rubber,0,true)
-    tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
-    tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
-    const wheel=tire.finish()
+    const wheel=sample.clone()
     wheel.position.set(side*track,.355,end*axle)
-    wheels.push(wheel);root.add(wheel)
+    root.add(wheel)
   }
+  return root
+}
+export function motorModel(v,ground,cache){
+  // Fleet-owned immutable templates; each cloned mesh keeps independent
+  // suspension, steering and wheel rotation without duplicating buffers.
+  if(cache&&!cache.has(v.kind))cache.set(v.kind,motorTemplate(v))
+  const root=cache?cache.get(v.kind).clone():motorTemplate(v),wheels=root.children.slice(1)
+  const bike=v.kind==='Bike',track=v.w*.46,axle=v.l*(bike?.33:.324)
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
   let x,y,z,yaw,pitch,roll=0,dx=0,dz=0,lift=0

@@ -6,22 +6,36 @@ const kinds=['Car','Bike','Truck']
 export const crewed=(kind,x,y,z,yaw)=>{const v=vehicle(kind,x,y,z,yaw);v.crew=Array(v.seats).fill(null);return v}
 // Pass shared to operate a match's vehicles without drawing them.
 export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={}){
- const places=new Map()
+ const places=new Map(),assets=new Map(),travel=!!level.travels&&!shared
  function adopt(v){
    places.set(v,sim.vehicle(v.w,v.h,v.l))
-   if(!shared){v.model=motorModel(v,level.site?.ground);level.scene.add(v.model.root)}
+   if(!shared){v.model=motorModel(v,level.site?.ground,assets);if(!travel)level.scene.add(v.model.root)}
    return v
  }
  const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%3],p.x,p.y,p.z,p.yaw)):kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
  const home=parked.map(v=>v.spawn)
  let cars=parked,current=null,mine=-1
  function sync(v){
-   v.model?.draw()
+   if(v.model&&(v.model.root.parent||v===current))v.model.draw()
    places.get(v)({x:v.x,y:v.y+v.h/2,z:v.z},v.yaw,v!==current)
+ }
+ // Keep the whole perspective far-plane diagonal plus a model margin.
+ // A point outside that sphere also lies outside the nearby shadow
+ // volume. Keep its authoritative state and collider when detached.
+ function view(p,lens){
+   if(!travel)return
+   const t=lens?Math.tan(lens.getEffectiveFOV()*Math.PI/360):0
+   const radius=lens?Math.max(700,lens.far*Math.hypot(1,t,t*lens.aspect)+50):700
+   for(const v of cars){
+     const root=v.model.root,near=level.fixed||v===current||Math.hypot(v.x-p.x,v.z-p.z)<=radius
+     if(near&&!root.parent){v.model.draw();level.scene.add(root)}
+     else if(!near&&root.parent)level.scene.remove(root)
+   }
  }
  function reset(){
    current=null;mine=-1
    for(const v of cars){resetVehicle(v);v.crew.fill(null);sync(v)}
+   view(sim.position())
  }
  if(shared)cars.forEach(sync);else reset()
  // Matches spread vehicles over the roads. Pass null to park them again.
@@ -31,7 +45,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    cars=spots?[...parked,...spare].slice(0,spots.length):parked
    for(const v of [...parked,...spare]){
      v.model.root.visible=cars.includes(v)
-     if(!cars.includes(v))places.get(v)(v,0,false)
+     if(!cars.includes(v)){places.get(v)(v,0,false);if(travel)level.scene.remove(v.model.root)}
    }
    cars.forEach((v,i)=>{v.spawn=spots?spots[i]:home[i]})
    reset()
@@ -117,9 +131,9 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    view.position.copy(pos).addScaledVector(delta,arm(v,space,dt))
    view.lookAt(v.x+x,v.y+v.h*.67+v.model.rise(x,z),v.z+z)
  }
- return {get current(){return current},get mine(){return mine},get cars(){return cars},reset,scatter,nearby,enter,exit,recover,tick,camera,release,
+ return {get current(){return current},get mine(){return mine},get cars(){return cars},view,reset,scatter,nearby,enter,exit,recover,tick,camera,release,
    identify(id='You',friend=()=>false){me=id;ally=friend},
-   shift(dx,dz){for(const v of [...parked,...spare]){v.x-=dx;v.z-=dz;v.spawn.x-=dx;v.spawn.z-=dz;v.model?.draw()}},
+   shift(dx,dz){for(const v of [...parked,...spare]){v.x-=dx;v.z-=dz;v.spawn.x-=dx;v.spawn.z-=dz;if(v.model?.root.parent||v===current&&v.model)v.model.draw()}},
    // Move the solid shapes and models of vehicles that others are driving.
    refresh(){for(const v of cars)if(v!==current)sync(v)},
    // The room server has the last word on who sits where.

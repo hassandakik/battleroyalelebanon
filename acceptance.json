@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "84fc73e88c284e8f",
+    "build": "407b81f02052f69c",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -47,9 +47,9 @@
       "remaining": "Sustained frame, memory and thermal budgets on physical devices."
     },
     "local": {
-      "build": "84fc73e88c284e8f",
+      "build": "407b81f02052f69c",
       "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental software terrain LOD, bounded district residency and repeated renderer restoration; not physical timing, memory or thermal acceptance."
+      "scope": "Supplemental software vehicle buffer sharing and lens-aware render residency; earlier terrain/district evidence retained. Not physical timing, memory or thermal acceptance."
     }
   },
   "05": {
@@ -204,9 +204,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "84fc73e88c284e8f",
+      "build": "407b81f02052f69c",
       "evidence": "evidence/gameplay.md",
-      "scope": "Supplemental national and South terrain residency, door restoration and collider accounting; earlier terrain LOD and corridor evidence retained."
+      "scope": "Supplemental connected exploration fleet residency, far-plane safety, collision and return state; earlier terrain LOD, district residency and corridor evidence retained."
     }
   },
   "17": {
@@ -266,6 +266,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "local": {
+      "build": "407b81f02052f69c",
+      "evidence": "evidence/gameplay.md",
+      "scope": "Supplemental fleet sharing, independent wheel state, collision and connected travel; earlier scoped fleet and control verification retained."
     }
   },
   "21": {

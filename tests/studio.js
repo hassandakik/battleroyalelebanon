@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {country,fetchRegion} from '../src/region.js'
+import {fleet} from '../src/fleet.js'
 import {district} from '../src/district.js'
 import {prepare,streamer} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
@@ -23,7 +24,26 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
  if(area<=-3){
    await ready
    const sim=simulation(solids,level.bounds,level)
-   const stream=level.viewer(sim)
+   let cars
+   const stream=level.viewer(sim,(dx,dz)=>cars?.shift(dx,dz))
+   window.fleetView=async ({town,tier='Low',period='Noon',weather='Clear'})=>{
+     cars??=fleet(level,sim,()=>{})
+     const t=site.region.spots[town],o=site.where()
+     const y=t.site.base-site.base
+     sim.teleport({x:t.x-o.x,y:y+1,z:t.z-o.z+9})
+     for(let n=0;n<60;n++)stream(sim.position(),tier)
+     const {x,z}=sim.position(),eye=[x+8,y+4,z+13]
+     cars.view?.({x:eye[0],z:eye[2]},camera)
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye,target:[x-1,y+.5,z+4],tier,period,weather,contact:false})
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     const meshes=cars.cars.flatMap(v=>v.model.root.children)
+     const geometries=new Set(meshes.map(m=>m.geometry)),materials=new Set(meshes.map(m=>m.material))
+     const bytes=[...geometries].reduce((n,g)=>n+g.index.array.byteLength+Object.values(g.attributes).reduce((s,a)=>s+a.array.byteLength,0),0)
+     return {roots:cars.cars.filter(v=>v.model.root.parent===scene).length,meshes:meshes.length,uniqueGeometries:geometries.size,uniqueMaterials:materials.size,bytes,
+       calls:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,
+       ...sim.counts(),...frame}
+   }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
      const t=site.region.spots[town],o=site.where()

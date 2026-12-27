@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 407b81f02052f69c
+
+- Fresh main c2badba, Windows integration 2b98a32 verified. Two independent exports via git checkout-index each ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. Clean rebuild passed. Both standalone pages and lebanon.bin matched each other and the working build byte for byte.
+- Both standalone pages within the production budget. Training 1,865,775 raw / 859,307 gzip bytes, SHA-256 1beffc41e35a002961af9121e094e4a524855b4cc970bf073e4667d8bfe33840. South 1,695,633 raw / 1,251,756 gzip bytes, SHA-256 13f1d489e916dceeac450b69918582b6dbc3e05be87c0702e5dd1863c02cf654 (6,535 gzip bytes of headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map remains 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. No new dependencies or assets; the existing large-engine-chunk warning remains.
+- Dependency checks passed, including integrity metadata, notices, offline references, fingerprint and restored module/map. All eight packed-browser native/fallback startup cases passed on Chromium 143.0.7499.0 SwiftShader, GPU=0 and GPU=1; unchanged Rapier digest 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc, monotonic South progress, no HTTP requests. Both standalone smoke checks passed after supplying URL=file://<absolute dist Training path>; initial invocations without URL attempted the absent localhost dev server and failed before loading the page. No hosted CI or publication.
+
+## Previous qualification · 84fc73e88c284e8f
+
 2026-12-27 · Linux · Node 24.24.0 · build 84fc73e88c284e8f
 
 - Fresh main 9c7c52f and Windows integration 2b98a32 verified. The exact staged production files were exported via git checkout-index to two empty directories. Both independently ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js. All three files (Training, South and lebanon.bin) were byte-identical across the working copy and both fresh builds. Test-only fixture extensions and evidence do not affect the shipped fingerprint.
