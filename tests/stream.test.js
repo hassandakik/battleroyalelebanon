@@ -5,7 +5,7 @@ import {district} from '../src/district.js'
 import {routeData,prepare,streamer,windowAt} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
 import {vehicle,seat,drive} from '../src/motor.js'
-import {tiles} from '../src/land.js'
+import {tiles,districtExposure} from '../src/land.js'
 import {places,plan} from '../src/geo.js'
 await ready
 test('adjoining east and west edges share heights and stable local origins',()=>{
@@ -201,4 +201,44 @@ test('stationary tier changes trim distant buffers without losing palm crowns',(
  assert.equal(at(60,'Low').index.count,full.index.count)
  update({x:-190,z:0},'Low')
  assert.equal(scene.children.length,0)
+})
+
+test('rain stays above a continuous roof while the camera travels inside the cover cache',()=>{
+ const scene=new Scene(),camera={position:{x:0,y:0,z:0}}
+ const update=rainfall(scene,[[0,3,0,128,1,128]],true)
+ const g=scene.getObjectByName('Rain').geometry
+ for(const x of [0,14,15,16,17,20,30,31,32]){
+   camera.position.x=x
+   update(camera,{seconds:1,rain:1},'High')
+   assert.ok(g.drawRange.count>0)
+   for(let i=0;i<g.drawRange.count;i++)assert.ok(g.attributes.position.getY(i)>=3.5,'leak at '+x)
+ }
+})
+test('corridor travel releases both district maps only after the last shared tile leaves',t=>{
+ const noop=()=>{}
+ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ t.after(()=>{delete globalThis.document})
+ const level=prepare(district(0),0),update=streamer(level,{stream(){}})
+ const releases=[]
+ for(const mat of [level.roof.mat,...level.roof.routeMats]){
+   for(const tex of [mat.map,mat.aoMap])if(tex)tex.addEventListener('dispose',()=>releases.push(tex))
+ }
+ update({x:0,z:0},'Low')
+ update({x:-280,z:30},'Low')
+ assert.equal(releases.length,0)
+ update({x:-900,z:30},'Low')
+ assert.ok(releases.length===2&&releases.includes(level.roof.mat.map)&&releases.includes(level.roof.mat.aoMap))
+ update({x:-2192,z:0},'Low')
+ update({x:0,z:0},'Low')
+ assert.equal(new Set(releases).size,5)
+})
+
+test('district AO follows terrain, north-facing UVs and grounded footprints only',()=>{
+ const slope=(x,z)=>z*.5
+ const mask=districtExposure([[0,9,10,4,8,6],[12,10,10,4,8,6],[0,0,0,4,.1,4]],slope)
+ const {data,width,height}=mask.image
+ assert.deepEqual([width,height,data.byteLength,mask.generateMipmaps],[512,512,262144,true])
+ const read=(x,z)=>data[(255-z)*512+x+256]
+ assert.ok(read(0,10)<read(2,10)&&read(2,10)<read(3,10)&&read(3,10)<255)
+ for(const [x,z] of [[0,-10],[0,0],[12,10],[7,10]])assert.equal(read(x,z),255)
 })

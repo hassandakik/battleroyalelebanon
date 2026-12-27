@@ -1,10 +1,10 @@
 # Phase 01 · Local packaging verification
 
-2026-12-27 · Node 24.24.0 · build f45dd79bc09ee0f5 · reopened
+2026-12-27 · Node 24.24.0 · build 80045eeee5b85dd6 · reopened
 
-- Clean rebuild passed. Installed pinned dependencies with npm ci --no-fund --no-audit in an independent directory from the tracked tree. Ran npm run preview:offline and node tests/release.js and compared each HTML file with cmp against the working tree output from npm run preview:offline. Both matched. Dependency checks passed. 153 tests passed.
-- The pinned Rapier WASM is compressed once at build time. tests/release.js checks the decompressed bytes, exact packaged road stream and byte-for-byte recovery of the complete original map. SHA-256 for Training is 9a8cae0b2aa5cc8d35326d4b1599582f287af829175df50331ada103d26f9c99 and South is 307fdb1177cd8e5dd1f887b7b51ef50aa5fb54283322902ecce3979a044e0971.
-- Production budget failed. Run node tests/production-package.js. Training is 2,167,107 bytes raw and 1,010,481 gzip. South is 3,092,588 bytes raw and 1,707,534 gzip. Both are under 3.5 MiB raw. South must shed another 449,243 bytes gzip to be strictly below 1.2 MiB. Its 5 MiB development check cannot close Phase 01.
+- Clean rebuild passed. Installed pinned dependencies with npm ci --no-fund --no-audit in an independent directory from the tracked tree. Ran npm run preview:offline and node tests/release.js and compared each HTML file with cmp against the working tree output from npm run preview:offline. Both matched. Dependency checks passed. 158 tests passed.
+- The pinned Rapier WASM is compressed once at build time. tests/release.js checks the decompressed bytes, district and corridor archive, exact packaged road stream and byte-for-byte recovery of the complete original map. SHA-256 for Training is 7a914a22e9068fa66e0c3fea7307f40f315fbbe35dfbb49fd51584aa9db3900f and South is 2a6f4beb777f369efab354da1af296cab86c85425b055609708564d37e1fa86f.
+- Production budget failed. Run node tests/production-package.js. Training is 2,024,054 bytes raw and 985,448 gzip. South is 2,949,535 bytes raw and 1,683,159 gzip. Both are under 3.5 MiB raw. South must shed another 424,868 bytes gzip to be strictly below 1.2 MiB. Its 5 MiB development check cannot close Phase 01.
 - The local pair command in README.md with these hashes rejected South and left the empty temporary versions directory empty. Synthetic transaction tests check failure cleanup, mixed builds, role reversal and preservation of older versions. A successful paired rollback still requires two qualifying builds.
 
 ## Previous training-only verification

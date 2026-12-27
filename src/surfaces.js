@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld} from 'three/tsl'
+import {materialAO,texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -90,6 +90,25 @@ function deckColor(grain){
   const lane=strip(metres.x.abs().sub(2.4),width.x,.04).mul(strip(metres.y,width.y,19.5))
   return mix(slab,vec3(1,.70,.27).mul(grain.mul(.38).add(.62)),lane)
 }
+// Two sole positions drive soft occlusion on the deck shader, including
+// on Low with directional shadows disabled. Height fades it on takeoff.
+function bootContact(mat){
+  const feet=[-1,1].map(side=>({name:'boot'+side,point:uniform(new T.Vector3(0,-10,0))}))
+  function shade({point}){
+    const delta=positionWorld.sub(point)
+    const r=delta.mul(vec3(2.7,4,2.7))
+    return r.dot(r).oneMinus().clamp().pow(2).mul(.72)
+  }
+  mat.aoNode=materialAO.mul(shade(feet[0]).max(shade(feet[1])).oneMinus())
+  return avatar=>{
+    for(const {point,name} of feet){
+      const v=point.value
+      if(!avatar?.rig.visible){v.set(0,-10,0);continue}
+      const bone=avatar.model.skeleton.getBoneByName(name)
+      bone.localToWorld(v.set(0,-.093,-.055))
+    }
+  }
+}
 export function finishRoof(geometry,solids){
   const {packed,bump}=aggregate()
   const ao=exposure(solids)
@@ -115,5 +134,5 @@ export function finishRoof(geometry,solids){
   const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
   const sheen=grazing.pow(3).mul(puddles).mul(night.mul(.94).oneMinus())
   mat.emissiveNode=vec3(.37,.135,.024).mul(spill).add(vec3(.14,.22,.31).mul(sheen))
-  return {mat,packed,bump,ao,wet,solids,guides,night}
+  return {mat,packed,bump,ao,wet,solids,guides,night,contact:bootContact(mat)}
 }

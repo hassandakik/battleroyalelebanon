@@ -1,3 +1,5 @@
+import {data as districts,strip} from '../src/district-data.js'
+import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
 import {packRoads,restoreRoads} from '../src/road-pack.js'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
@@ -22,7 +24,10 @@ assert.ok(html.includes('Apache License')&&html.includes('The MIT License'))
 assert.ok(Buffer.byteLength(html)<3.5*1024**2)
 assert.ok(gzipSync(html).length<1.2*1024**2)
 const wasm=readFileSync('node_modules/@dimforge/rapier3d-compat/rapier_wasm3d_bg.wasm')
+const archive=gzipSync(encodeDistricts(districts,strip),{level:9})
+assert.deepEqual(decodeDistricts(gunzipSync(archive)),[districts,strip])
 function checkPhysics(page){
+  assert.ok(page.includes(archive.toString('base64')))
   const payloads=page.match(/H4sI[A-Za-z0-9+/=]{500000,}/g)||[]
   assert.equal(payloads.filter(v=>gunzipSync(Buffer.from(v,'base64')).equals(wasm)).length,1)
   assert.ok(!page.includes(wasm.toString('base64'))&&page.includes('Arjun Barrett'))

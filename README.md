@@ -21,7 +21,7 @@ Open **Lebanon districts**, load any of the 27 and choose **District battle**. Y
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
 - Squads hold up to four. Bot squad mates land with you, follow you and take free seats when you stop a vehicle beside them. Mint markers show them through walls and on the map. After elimination the camera and radar follow a living squad mate. In offline squads, press **Y** or tap **Next teammate** to cycle between survivors. Online, the server chooses the survivor whose surroundings are visible.
 - Bots drive to distant destinations and search the furnished building, including the apartment and roof.
-- Stay inside the blue ring. The white circle on the map is the next one. Ring damage ignores armor and grows with each stage. The last ring closes completely.
+- Stay inside the blue ring. Red shading marks danger. A blue arrow points back to safety. Once inside, follow the white arrow toward the next ring, shown with a dashed line. Chevrons at the edge show distant teammates and pings. Ring damage ignores armor and grows with each stage. The last ring closes completely.
 - Finished matches add to the level and record in this browser: matches, wins, best eliminations and best place. Leaving a match early saves nothing. Resetting the practice record also resets this one.
 - All combat, inventory and vehicle controls match district exploration. Turn up **Training and district sound** to hear where shots come from.
 
@@ -113,13 +113,15 @@ Settings includes a separate **Training and district sound** slider, initially m
 
 Keep scene construction in src/world.js, fixed-step movement in physics.js, input in input.js, graphics policy in quality.js and app lifecycle in main.js. One world unit is one metre. Add tests with changes. Document evidence, limitations and next work in ROADMAP.md. Only ship original or properly licensed content and preserve notices. Keep all services free and avoid metered overages. Defer hosted CI until final validation. Never force push or overwrite parallel changes.
 
+The district and corridor JSON enter through src/district-data.js. Vite packs them with src/district-pack.js for offline use. Run `npm run travel` after building to compare the downloadable map with its source, and `node tests/district-radar.js` for ring and marker placement. With local Chromium, run `npm run matrix -- --contact` for the rooftop and `AREA=0 npm run matrix -- --contact` for the shop. Repeat with `GPU=1` for WebGPU.
+
 ## Training visuals (phases 6–10)
 
 After collecting supplies, press **Z** or tap **2×** to center the open sight. When a damaged drone’s ring shrinks, get behind cover before it returns fire. At night the amber lane lights and corner strips mark the edges of the training course.
 
 Start with **High**, **Sunset**, **Clear** and **Third person**. Walk toward the striped beacon and look down from the front parapet to see the harbour. In Settings, try Noon with Rain, or Night with Fog. Cycle advances one game day in four simulation minutes. Changing weather steps through clear, rain, fog and clearing at 30-second intervals with eased transitions. Pause stops the clock. The still menu uses a preview of the chosen lighting.
 
-High and Medium use a 1024² directional shadow map, an analytic sky, moving wave geometry and angle-dependent sky reflections. Low initializes the shadow map once so you can switch presets during play. It skips subsequent shadow passes and uses a simplified sea. The ambient occlusion toggle controls baked contact shading on the training roof. It does not require a full-screen post-processing pass. The scene, garments and animation are original procedural content. No external assets are requested. The tower and harbour are fictional scenery until the geographic phases.
+High and Medium use a 1024² directional shadow map, an analytic sky, moving wave geometry and angle-dependent sky reflections. Low initializes the shadow map once so you can switch presets during play. It skips subsequent shadow passes and uses a simplified sea. The ambient occlusion toggle controls baked shading around district buildings and training obstacles. It also switches on soft shadows under the player’s boots on the training deck, even on Low. It does not require a full-screen post-processing pass. The scene, garments and animation are original procedural content. No external assets are requested. The tower and harbour are fictional scenery until the geographic phases.
 
 District storefronts, selected windows and lamp pools fade in as the sun sets. Low keeps full prop detail within 100 m of a chunk center. Medium and High use 140 m. Palm crowns remain visible on the distant meshes. To check lighting and graphics switches, run `node tests/render-matrix.js --streets` and `node tests/quality-switch.js` after building the offline game. Repeat with `GPU=1`.
 

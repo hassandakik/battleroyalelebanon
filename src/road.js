@@ -1,5 +1,5 @@
 import {color,float,mix,texture,uv,vec2} from 'three/tsl'
-import strip from './corridor.json' with {type:'json'}
+import {strip} from './district-data.js'
 
 // The road runs west from Downtown. A shared distance from the corner
 // keeps the paint in phase across both district edges and both entry points.

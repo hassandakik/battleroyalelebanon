@@ -1,7 +1,7 @@
-import strip from './corridor.json' with {type:'json'}
+import {districtRadar} from './district-radar.js'
+import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
 import {connected,known,placeOf,towns} from './region.js'
-import data from './lebanon.json' with {type:'json'}
 import {mapCanvas} from './land.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -83,9 +83,9 @@ export function atlas(){
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true
 }
 export function navigation(site,sim,active,opened=()=>{}){
-  const base=site.region?null:mapCanvas(site,256,true),map=$('radar'),g=map.getContext('2d')
+  const base=site.region?null:mapCanvas(site,256,true,false),map=$('radar'),g=map.getContext('2d')
   const route=site.route
-  const other=route&&mapCanvas(plan(places[area===0?1:0]),256,true)
+  const other=route&&mapCanvas(plan(places[area===0?1:0]),256,true,false)
   const use=$('use')
   const interact=()=>{
     if(!active()||!sim.nearby())return
@@ -126,19 +126,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     const address=(town.d<300?town.place.name:town.place.name+' '+(town.d/1000).toFixed(1)+' km '+way)+' · '+(north-z/mz).toFixed(4)+' / '+(west+x/mx).toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
     g.clearRect(0,0,256,256);g.drawImage(wide,(mid.x-x)/4-128,(mid.z-z)/4-128)
-    const at=(c,edge)=>{
-      let u=(c.x-p.x)/4,v=(c.z-p.z)/4
-      const d=Math.hypot(u,v)
-      if(edge&&d>112){u*=112/d;v*=112/d}
-      return [128+u,128+v]
-    }
-    if(zone){
-      const ring=(c,color,width)=>{g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.arc(...at(c),Math.max(1,c.r/4),0,7);g.stroke()}
-      ring(zone,'#35d3ff',6);if(zone.to){ring(zone.to,'#ffffff',3);g.fillStyle='#fff';g.beginPath();g.arc(...at(zone.to,true),5,0,7);g.fill()}
-    }
-    for(const m of marks){g.fillStyle=m.color;g.strokeStyle='#06212b';g.lineWidth=3;g.beginPath();g.arc(...at(m,true),m.r||7,0,7);g.fill();g.stroke()}
-    g.save();g.translate(128,128);g.rotate(-yaw);g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
-    g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke();g.restore()
+    districtRadar(g,p,yaw,zone,marks,4)
   }
   return (p,yaw,zone,marks=[],watching=false)=>{
     const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
@@ -152,30 +140,17 @@ export function navigation(site,sim,active,opened=()=>{}){
     const address=region+' · '+lat.toFixed(4)+' / '+lon.toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
     g.save()
+    g.fillStyle='#172e32';g.fillRect(0,0,256,256)
     if(route){
       const x=route.ox-p.x,z=route.oz-p.z
-      g.fillStyle='#172e32';g.fillRect(0,0,256,256)
       g.translate(x/2,z/2)
       g.drawImage(area===0?base:other,0,0)
       g.drawImage(area===0?other:base,-strip.width/2,strip.dz/2)
       g.translate(-strip.width/2+256,strip.dz/2)
       g.transform(1,-strip.dz/(strip.width-512),0,1,0,0)
       g.drawImage(route.map,0,0,(strip.width-512)/2,256)
-    }else g.drawImage(base,0,0)
+    }else g.drawImage(base,-p.x/2,-p.z/2)
     g.restore()
-    if(zone){
-      const ring=(c,color,width)=>{
-        g.strokeStyle=color;g.lineWidth=width;g.beginPath()
-        g.arc(128+(c.x-(route?p.x:0))/2,128+(c.z-(route?p.z:0))/2,Math.max(1,c.r/2),0,Math.PI*2);g.stroke()
-      }
-      ring(zone,'#35d3ff',6);if(zone.to)ring(zone.to,'#ffffff',3)
-    }
-    for(const m of marks){
-      g.fillStyle=m.color;g.strokeStyle='#06212b';g.lineWidth=3;g.beginPath()
-      g.arc(128+(m.x-(route?p.x:0))/2,128+(m.z-(route?p.z:0))/2,m.r||7,0,Math.PI*2);g.fill();g.stroke()
-    }
-    g.save();g.translate(128+(route?0:p.x/2),128+(route?0:p.z/2));g.rotate(-yaw)
-    g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
-    g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke();g.restore()
+    districtRadar(g,p,yaw,zone,marks,2)
   }
 }

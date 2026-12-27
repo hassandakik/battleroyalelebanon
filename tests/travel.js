@@ -1,3 +1,4 @@
+import {data as original,strip} from '../src/district-data.js'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const gpu=process.env.GPU==='1'
@@ -19,6 +20,8 @@ try{
  await page.click('#source')
  const data=JSON.parse(await readFile(await (await download).path(),'utf8'))
  assert.equal(data.places.length,27)
+ for(const [key,value] of Object.entries({...original,corridor:strip}))
+   assert.ok(JSON.stringify(data[key])===JSON.stringify(value),'archive mismatch at '+key)
  await page.click('#travel')
  await page.waitForURL(/area=0/)
  await page.waitForSelector('#start:enabled')

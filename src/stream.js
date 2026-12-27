@@ -1,6 +1,6 @@
 import {carriageway} from './road.js'
 import * as T from 'three/webgpu'
-import strip from './corridor.json' with {type:'json'}
+import {strip} from './district-data.js'
 import {plan,places,roads,distance} from './geo.js'
 import {district} from './district.js'
 import {scenery,tree} from './scenery.js'
@@ -132,7 +132,7 @@ export function windowAt(tiles,p){
 }
 // Draws the parts of one level near a point and returns its physics tiles.
 export function showcase(scene,level,children=scene.children.slice()){
-  const active=new Set(),props=[]
+  const active=new Set(),users=new Map(),props=[]
   for(const obj of children){
     if(!obj.userData.chunk)continue
     const g=obj.geometry
@@ -159,11 +159,23 @@ export function showcase(scene,level,children=scene.children.slice()){
       t.mesh=new T.Mesh(g,t.material);t.mesh.receiveShadow=true
       t.mesh.position.set(t.ox||0,t.oy||0,t.oz||0)
       scene.add(t.mesh);active.add(t)
+      users.set(t.material,(users.get(t.material)||0)+1)
     }
     for(const t of active)if(!wanted.has(t)){
       scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;active.delete(t)
       // Free the texture of a district left behind. It uploads again on return.
-      if(!active.size)t.material.map?.dispose()
+      // A corridor can still have other tiles resident at this point.
+      const remaining=users.get(t.material)-1
+      if(remaining)users.set(t.material,remaining)
+      else{
+        users.delete(t.material)
+        // Retire cached samplers too. Reusing a disposed binding on return
+        // leaves the renderer with a null texture.
+        t.material.dispose()
+        t.material.needsUpdate=true
+        t.material.map?.dispose()
+        t.material.aoMap?.dispose()
+      }
     }
     for(const part of props){
       const {obj,center,g,low,live}=part

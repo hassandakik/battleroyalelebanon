@@ -177,7 +177,7 @@ try{
    assert.ok(ends[0].geometries>ends[0].tiles)
    assert.deepEqual(ends[1],ends[2])
    assert.deepEqual(errors,[])
- }else if(area>=0){
+ }else if(area>=0&&!process.argv.includes('--contact')){
    if(process.argv.includes('--shadow-pan')){
      for(const period of ['Dawn','Noon','Sunset','Night']){
        let previous,peak=0,slip=0
@@ -261,6 +261,54 @@ try{
    assert.ok(contrast>4,'central seam should remain visible')
    assert.ok(peak<20,'subpixel seam flicker')
    console.log({pixels,peak,contrast,mean:changes.reduce((n,v)=>n+v,0)/changes.length})
+   assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--contact')){
+   const setup=area<0?{eye:[.69,.56,1.44],target:[0,.16,0],outfit:'Cedar'}:{eye:[0,1.66,10],target:[0,.7,3]}
+   const key=area<0?'boots':'facade'
+   for(const period of ['Dawn','Noon','Sunset','Night']){
+     const opts={...setup,tier:'Low',period,shadow:false,frameTime:0}
+     const on=await capture(key+period,opts)
+     const off=await capture(key+period+'Off',{...opts,ao:false})
+     const back=await capture(key+period+'Restored',opts)
+     assert.ok(back.shot.equals(on.shot),'contact did not restore')
+     const stats=await page.evaluate(async pair=>{
+       const cv=document.createElement('canvas')
+       cv.width=480;cv.height=300
+       const ctx=cv.getContext('2d')
+       async function pixels(png){
+         const image=new Image()
+         image.src='data:image/png;base64,'+png
+         await image.decode();ctx.drawImage(image,0,0)
+         return ctx.getImageData(0,0,480,300).data
+       }
+       const [a,b]=await Promise.all(pair.map(pixels))
+       let darker=0,lighter=0,peak=0
+       for(let k=0;k<a.length;k+=4){
+         const diff=b[k+1]-a[k+1]
+         if(diff>2)darker++
+         if(diff< -2)lighter++
+         peak=Math.max(peak,diff)
+       }
+       return {darker,lighter,peak}
+     },[on.shot,off.shot].map(b=>b.toString('base64')))
+     console.log(key,period,stats,on.state.textures)
+     assert.ok(stats.darker>100&&stats.peak>=5&&stats.lighter===0)
+   }
+   if(area<0){
+     // Isolate the moving effect from deck AO. When the player jumps
+     // or hides, no part of the previous footprint should survive.
+     for(const [name,pose,grounded] of [
+       ['stand',{},true],['step',{root:[.27,0,0],speed:3,frameTime:.08},true],
+       ['jump',{root:[.27,1,0],air:true},false],['hidden',{outfit:null},false]
+     ]){
+       const opts={...setup,period:'Sunset',shadow:false,tier:'Low',frameTime:0,...pose}
+       const on=await capture('sole'+name,opts)
+       const off=await capture('sole'+name+'Off',{...opts,frameTime:0,contact:false})
+       assert.equal(on.shot.equals(off.shot),!grounded,name)
+       assert.equal(on.state.textures,off.state.textures)
+       assert.equal(on.state.geometries,off.state.geometries)
+     }
+   }
    assert.deepEqual(errors,[])
  }else if(process.argv.includes('--lights')){
    for(const period of ['Dawn','Noon','Sunset','Night']){

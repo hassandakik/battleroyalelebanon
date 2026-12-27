@@ -15,7 +15,18 @@ for(const name of pages){
  const overRaw=Math.max(0,raw-Math.ceil(3.5*1024**2)+1)
  const overGzip=Math.max(0,gzip-Math.ceil(1.2*1024**2)+1)
  console.log(name,{raw,gzip,overRaw,overGzip})
- if(overRaw||overGzip)violations.push(name)
+ if(overRaw||overGzip){
+   violations.push(name)
+   // Marginal costs are diagnostic only. Never use a stripped page to
+   // decide acceptance. Different surrounding bytes affect deflate blocks.
+   const text=html.toString()
+   const map=text.match(/id="region">([^<]+)/)?.[1]
+   for(const [payload] of text.matchAll(/H4sI[A-Za-z0-9+/=]{50000,}/g)){
+     const kind=payload===map?'South':payload.length>500000?'Rapier':'districts'
+     const marginal=gzip-gzipSync(text.replace(payload,'')).length
+     console.log(kind,{base64:payload.length,marginal})
+   }
+ }
  else inspect(file)
 }
 assert.deepEqual(violations,[],'Phase 01 standalone package budget exceeded')

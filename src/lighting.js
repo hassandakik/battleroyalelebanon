@@ -30,7 +30,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   const warm=new T.Color(0xffe9d6),white=new T.Color(0xfffaf3)
   const moon=new T.Color(0x8db6ff),moonDirection=new T.Vector3(.21,.4,-1).normalize()
   scene.fog=new T.FogExp2()
-  const update=(dt,camera,tier,period,weather,occlude,shadows=true,descent=0)=>{
+  const update=(dt,camera,tier,period,weather,occlude,shadows=true,descent=0,avatar=null)=>{
     const s=advance(dt,period,weather)
     const {day,noon,rain:wet,mist,direction}=s
     sky(s,camera,tier,descent);rain(camera,s,tier)
@@ -58,9 +58,12 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     }
     sun.shadow.autoUpdate=shadows&&tier!=="Low"
     sun.shadow.intensity=!shadows||tier==='Low'?0:.84
+    roof.contact?.(occlude?avatar:null)
     roof.mat.aoMapIntensity=occlude?1:0
     roof.mat.roughness=1-.75*wet
-    if(roof.routeMats)for(const mat of roof.routeMats)mat.roughness=roof.mat.roughness
+    if(roof.routeMats)for(const mat of roof.routeMats){
+      mat.roughness=roof.mat.roughness;mat.aoMapIntensity=occlude?1:0
+    }
     roof.wet.value=wet
     return s
   }

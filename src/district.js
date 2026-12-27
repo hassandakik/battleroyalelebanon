@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
-import {land,tiles} from './land.js'
+import {land,tiles,districtExposure} from './land.js'
 import {building} from './building.js'
 import {monument,scenery,tree} from './scenery.js'
 
@@ -93,6 +93,7 @@ export function district(index,dusk=uniform(0)){
  }
  sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
  kit.finish()
+ mat.aoMap=districtExposure(solids,ground)
  return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,
    roof:{mat,dusk,solids,wet:{value:0},district:true,base:site.base}}
 }

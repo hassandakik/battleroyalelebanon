@@ -1,4 +1,4 @@
-import data from './lebanon.json' with {type:'json'}
+import {data} from './district-data.js'
 export const {places,checks}=data
 export const widths=[11,10,9,8,7,5.5,5,4,3.5]
 export const extent=288

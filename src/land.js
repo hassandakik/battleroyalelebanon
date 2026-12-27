@@ -17,7 +17,7 @@ export function tiles(ground){
   }
   return parts
 }
-export function mapCanvas(site,n=1536,atlas=false){
+export function mapCanvas(site,n=1536,atlas=false,pin=true){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
   const g=canvas.getContext('2d')
@@ -68,7 +68,8 @@ export function mapCanvas(site,n=1536,atlas=false){
   if(atlas){
     g.translate(origin.x,origin.z);g.setLineDash([])
     g.fillStyle='#ff662e';g.beginPath();g.arc(0,8,10,0,Math.PI*2);g.fill()
-    g.fillStyle='white';g.beginPath();g.arc(0,8,4,0,7);g.fill()
+    g.fillStyle='white'
+    if(pin){g.beginPath();g.arc(0,8,4,0,7);g.fill()}
     for(const m of site.landmarks)g.fillRect(m.x-origin.x-6,m.z-origin.z-6,12,12)
   }
   return canvas
@@ -95,4 +96,31 @@ export function land(scene,site,geometry,dusk){
     entry.mesh=tile;tile.receiveShadow=true;scene.add(tile)
   }
   return mat
+}
+
+// A single R8 texel per square metre. Bake before town translation so
+// the mask shares the map UVs through travel and origin shifts.
+export function districtExposure(solids,ground){
+  const values=new Uint8Array(size*size).fill(255)
+  for(const [x,y,z,w,h,d] of solids){
+    const floor=ground(x,z),rise=y+h/2-floor
+    if(y-h/2>floor+.12||rise<=.08)continue
+    const reach=Math.min(4.5,.8+Math.sqrt(rise))
+    const strength=Math.min(.85,rise*.38)*Math.min(1,Math.max(w,d)/1.5)
+    const cx=x+256,cy=256-z
+    const rx=w/2+reach,ry=d/2+reach
+    for(let j=Math.max(0,Math.floor(cy-ry));j<Math.min(size,cy+ry);j++){
+      const dz=Math.max(0,Math.abs(j+.5-cy)-d/2)
+      for(let i=Math.max(0,Math.floor(cx-rx));i<Math.min(size,cx+rx);i++){
+        const dx=Math.max(0,Math.abs(i+.5-cx)-w/2)
+        const fall=Math.max(0,1-Math.sqrt(dx*dx+dz*dz)/reach)
+        const index=j*size+i
+        values[index]=Math.min(values[index],Math.round(255*(1-strength*fall*fall)))
+      }
+    }
+  }
+  const map=new T.DataTexture(values,size,size,T.RedFormat)
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=true;map.needsUpdate=true
+  return map
 }

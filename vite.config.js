@@ -1,3 +1,5 @@
+import {encodeDistricts} from './src/district-pack.js'
+import {data,strip} from './src/district-data.js'
 import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -27,7 +29,20 @@ function packPhysics(){
     buildEnd(error){if(!error&&!packed)this.error('Missing packed Rapier module')}
   }
 }
+function packDistricts(){
+  return {
+    name:'pack-districts',apply:'build',enforce:'pre',
+    transform(code,id){
+      if(!id.endsWith('/src/district-data.js'))return
+      const bytes=gzipSync(encodeDistricts(data,strip),{level:9}).toString('base64')
+      return `import {fromBase64} from './unpack.js'
+        import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+        import {decodeDistricts} from './district-pack.js'
+        export const [data,strip]=decodeDistricts(gunzipSync(fromBase64("${bytes}")))`
+    }
+  }
+}
 export default {
   base:'./',
-  plugins:[packPhysics(),{name:'build-id',transformIndexHtml:html=>html.replace('__BUILD__',build)}]
+  plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:html=>html.replace('__BUILD__',build)}]
 }
