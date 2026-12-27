@@ -76,8 +76,13 @@ for(const cap of endurance?[100]:only?[Number(only.slice(10))]:sizes){
    }))
    const seconds=(performance.now()-start)/1000
    const stopped=once(server,'exit')
+   const reply=once(server,'message')
    server.send("end")
-   const [{times,costs,delays,startLate,endLate,spikes}]=await once(server,'message')
+   const [{times,costs,delays,startLate,endLate,spikes}]=await Promise.race([
+     reply,stopped.then(([code,signal])=>{throw Error('Load host exited before timing report: '+[code,signal])})
+   ])
+   assert.ok(server.connected,'Host must wait for receipt before closing IPC')
+   server.disconnect()
    assert.deepEqual(await stopped,[0,null],'load host must close cleanly')
    if(faults){
      console.log({cap,resumed,reordered,isolated})

@@ -21,11 +21,13 @@ if(!globalThis.document){
 }
 const cache=new Map()
 let map
+let whole
+const lebanon=()=>whole??=decode(gunzipSync(readFileSync(new URL('../public/lebanon.bin',import.meta.url))),true)
 const south=()=>map??=decode(gunzipSync(readFileSync(new URL('../public/south.bin',import.meta.url))))
 export function terrain(area){
  let entry=cache.get(area)
  if(!entry){
-   const level=area>=connected?country(south(),area-connected).server():prepare(district(area),area),reach=(level.half||216)+24
+   const level=area>=200?country(lebanon(),area-200).server():area>=connected?country(south(),area-connected).server():prepare(district(area),area),reach=(level.half||216)+24
    const grid=field(level.site.ground,level.solids.filter(b=>Math.abs(b[0])<reach&&Math.abs(b[2])<reach),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
    // Drawing resources are never used here.
    level.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});level.scene=null

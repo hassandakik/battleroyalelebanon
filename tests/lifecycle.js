@@ -104,7 +104,7 @@ try{
    await fallback.click('#start')
    await fallback.waitForSelector('#vitals')
    assert.equal(await fallback.locator('#view canvas').count(),1)
-   const shot=await fallback.locator('#view canvas').screenshot({path:'/tmp/no-adapter.png'})
+   const shot=await fallback.locator('#view canvas').screenshot({path:(process.env.OUT||'/tmp')+'/no-adapter.png'})
    assert.ok(shot.length>6000)
    await fallback.click('#pause')
    assert.equal(await fallback.textContent('#start'),'Resume')

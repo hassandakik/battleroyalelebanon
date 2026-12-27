@@ -48,7 +48,7 @@ try{
  await page.tap('#zoom',{timeout:6000})
  await page.waitForSelector('#reticle.scoped')
  await check(opticFov)
- await page.screenshot({path:'/tmp/guidance-'+gpu+'.jpg'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/guidance-'+gpu+'.jpg'})
  await page.setViewportSize({width:360,height:640})
  await check(opticFov)
  await page.tap('#zoom')

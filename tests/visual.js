@@ -37,7 +37,7 @@ try{
       requestAnimationFrame(sample)
     }))
     console.log(tier,time,weather,ms.toFixed(1),'ms/frame')
-    const shot=await page.screenshot({path:'/tmp/scene-'+gpu+tier+time+'.jpg'})
+    const shot=await page.screenshot({path:(process.env.OUT||'/tmp')+'/scene-'+gpu+tier+time+'.jpg'})
     assert.ok(shot.length>3500&&(!previous||!shot.equals(previous)))
     previous=shot
     await page.keyboard.press('Escape')

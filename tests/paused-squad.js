@@ -128,7 +128,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('See you next round'),null,{timeout:5000})
  assert.equal(await page.locator('#log div').count(),1)
  assert.ok(await page.isHidden('#continue'))
- await page.screenshot({path:'/tmp/squad-result'+gpu+'.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/squad-result'+gpu+'.png'})
  // Neither subsequent polls nor the global result may reopen a lost squad.
  const start=polls,deadline=Date.now()+5000
  while(polls<start+3&&Date.now()<deadline)await page.waitForTimeout(80)

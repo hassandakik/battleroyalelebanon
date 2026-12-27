@@ -2,10 +2,23 @@
 
 A check requires working implementation and reproducible verification. Keep future milestones open until tested. Record physical-device and network results separately from simulation. No hosted CI before the final gate.
 
+## Integration review
+
+The national map integration preserves the hourly changes through 6381bf3. Continue from live main and retain both test histories. The Windows endurance and package evidence below applies to d3f3a5fe6c786488. Do not assign those measurements to this later merge.
+
 ## Current status
 
 21 of 30 phases have documented verification in their stated scope. 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Phases 01, 03 and 17–20 rechecked on build ae75096b0d50ea95. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Windows VPS · local integration of d9369f1 · 2026-12-27
+
+Build `d3f3a5fe6c786488` passed two independent, byte-identical Windows builds. Phase 01 has current evidence. The count remains **21/30**. Other verified phases retain the reports for their recorded builds. See [Windows observations, commands and limitations](evidence/windows-vps.md).
+
+- The Windows timing correction brought p95 tick intervals under 60 ms in all five isolated loopback trials, both ordinarily and with faults. With concurrent software rendering and no CPU separation, the 16-client drift and 100-client endurance p95 exceeded limits. The 100-client checks cover the rooftop server. District and national matches allow 16 human players and fill the remaining slots with bots.
+- A terminated match worker now closes its room without awarding points. Other rooms and logins survive. Tested account restart, backup and restore, rejected damaged archives, and rolled back to a different build.
+- After correcting zero draw counters, the 20-minute software run recorded all 243 resource samples but missed the frame budgets at 13.07 FPS and p95 116.6 ms. WebGL 2 software rendering covered Low, Medium and High, two weather cycles, context loss and recovery. Windows exposed no usable WebGPU adapter. Repeat 02, 04–07 and 29 with desktop GPU, iPhone Safari and lower-end Android Chrome. Follow [the device protocol](PRODUCTION.md) for paired exports, memory and thermal observations.
+- Phase 27 needs listening review including Lebanese speech. Phase 28 needs independent review of server and abuse controls. Phase 30 still requires all earlier gates, final free CI, monitoring, live recovery rehearsal and owner authorization for public launch. No hosted CI or publishing was performed.
 
 ### Camera clearance and squad health · 2026-12-27
 
@@ -314,7 +327,7 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - [x] L2 District squads of up to four, squad markers, spectating, saved results, and bots that drive, ride along and search the furnished building.
 - [x] L3 Online district matches with server-owned movement, terrain, hits, loot, vehicles and ring, in rooms of up to 16 people. Local server by default, configurable for hosting. No public service exists.
 - [x] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
-- [ ] L5 All of Lebanon. tools/fetch-roads.py saves the roads of the whole country and src/region.js streams any area of this kind. The data must then load on demand, because one file for the country would be too large.
+- [x] L5 All of Lebanon, verified for local software play on the modeled terrain. The [connected national build](GEOGRAPHY.md) has all 27 starts, nationwide terrain, a road index and free travel. The browser requests the 2,758,290-byte compressed index only on national selection, then streams scenery and collision tiles locally. Matches cover 2 km squares. All 27 starts completed seeded matches. The 794 km sampled round trip found collision ground at 16,587 probes. This does not certify every road or phone performance. See [the national checks](evidence/windows-vps.md).
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
 

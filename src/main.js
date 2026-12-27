@@ -6,7 +6,7 @@ import {actions} from './actions.js'
 import {prepare} from './stream.js'
 import {district} from './district.js'
 import {area,atlas,navigation,label,provide} from './atlas.js'
-import {connected,country,fetchRegion} from './region.js'
+import {connected,national,country,fetchRegion} from './region.js'
 import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
 import {budget,samples} from './performance.js'
@@ -70,6 +70,12 @@ $('export').onclick=()=>{
 let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1
 const camera=new PerspectiveCamera(normalFov,1,.05,650)
 function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&matchMedia('(pointer:coarse)').matches}
+// This game owns its animation loop. Retain the completed frame's counters
+// until the next submission so the device test can sample them between frames.
+function submitFrame(){
+  renderer.info.reset()
+  renderer.render(scene,camera)
+}
 function resources(){
   const memory=renderer.info.memory
   return {tier,scale,width:renderer.domElement.width,height:renderer.domElement.height,
@@ -130,7 +136,7 @@ function render(dt=0,speed=0){
   if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar)
   if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
-  renderer.render(scene,camera)
+  submitFrame()
 }
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
 function frame(now){
@@ -288,7 +294,7 @@ function fail(error){
   $('start').onclick=()=>location.reload()
   reportFailure(error,loader==='graphics')
   if(loader==='map'){
-    $('info').textContent='South Lebanon map unavailable. Reload or return to rooftop training.'
+    $('info').textContent=area>=national?'Lebanon map unavailable. Reload or return to rooftop training.':'South Lebanon map unavailable. Reload or return to rooftop training.'
     $('course').hidden=false
   }
 }
@@ -299,12 +305,12 @@ async function boot(){
   $('start').textContent='Building skyline…'
   let level
   if(area>=connected){
-    $('start').textContent='Unpacking South Lebanon…'
+    $('start').textContent=area>=national?'Unpacking Lebanon…':'Unpacking South Lebanon…'
     loader='map'
-    const data=await fetchRegion(p=>{$('start').textContent='Unpacking South Lebanon… '+p+'%'})
+    const data=await fetchRegion(p=>{$('start').textContent='Unpacking South Lebanon… '+p+'%'},area>=national)
     loader='course'
     performance.mark('brl-indexed')
-    provide(data);level=country(data,area-connected)
+    provide(data);level=country(data,area-(area>=national?national:connected))
     performance.mark('brl-town')
     $('royale').textContent='Big battle · 40 players →'
   }else level=area<0?city():prepare(district(area),area)
@@ -319,6 +325,7 @@ async function boot(){
   renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
   renderer.shadowMap.enabled=true
   await renderer.init()
+  renderer.info.autoReset=false
   performance.mark('brl-renderer')
   light=environment(scene,level.roof,renderer.coordinateSystem)
   backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
@@ -354,7 +361,7 @@ async function boot(){
         }
       }
       const weather=light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
-      renderer.render(scene,camera)
+      submitFrame()
       return weather
     },()=>{windowStart=0;configure()},touch,fail)
     $('battle').disabled=false

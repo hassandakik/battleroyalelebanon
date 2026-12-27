@@ -1,0 +1,53 @@
+import {chromium} from 'playwright'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {local} from '../server/local.js'
+
+const host=local()
+await once(host,'listening')
+const base='http://127.0.0.1:'+host.address().port+'/'
+let browser
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader','--disable-webgpu']})
+ const p=await browser.newPage({viewport:{width:720,height:440}})
+ const shot=name=>p.screenshot({path:join(process.env.OUT||tmpdir(),'national-'+name+'.jpg')})
+ p.setDefaultTimeout(90000)
+ const errors=[]
+ let requests=0
+ p.on('request',r=>{if(r.url()===base+'lebanon.bin')requests++})
+ p.on('pageerror',e=>errors.push(String(e)))
+ await p.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'})))
+ await p.goto(base)
+ await p.click('#explore')
+ assert.equal(await p.locator('#location option').evaluateAll(list=>list.filter(el=>+el.value>=200).length),27)
+ assert.equal(requests,0)
+ await p.selectOption('#location','208')
+ await shot('atlas')
+ await p.click('#travel')
+ await p.waitForURL('**/?area=208')
+ await p.waitForSelector('#start:enabled')
+ assert.equal(requests,1)
+ assert.match(await p.textContent('#destination'),/Tripoli/)
+ await p.click('#start')
+ await p.waitForSelector('#hud')
+ await p.waitForFunction(()=>document.querySelector('#address').textContent.includes('Tripoli'))
+ await shot('tripoli')
+ console.log(await p.textContent('#address'))
+ await p.goto(base+'?area=212')
+ await p.waitForSelector('#royale:enabled')
+ assert.equal(requests,2)
+ await p.click('#royale')
+ await p.waitForFunction(()=>/40 alive/.test(document.querySelector('#matchStatus').textContent))
+ await shot('baalbek')
+ console.log(await p.textContent('#matchStatus'))
+ assert.deepEqual(errors,[])
+ await p.route('**/lebanon.bin',route=>route.fulfill({status:200,body:'truncated'}))
+ await p.goto(base+'?area=223')
+ await p.getByText('Lebanon map unavailable.',{exact:false}).waitFor()
+ await p.click('#course')
+ await p.waitForSelector('#start:enabled')
+ assert.match(await p.textContent('#start'),/Enter training/)
+ console.log('On-demand loading, exploration, battle and corrupt map recovery passed')
+}finally{await browser?.close();host.closeAllConnections();host.close()}

@@ -7,7 +7,7 @@ import {dropView} from '../src/drill.js'
 import {city} from '../src/world.js'
 import {environment} from '../src/lighting.js'
 import {actor} from '../src/actor.js'
-import {compressHeight} from '../src/compress.js'
+import {bc4,compressHeight} from '../src/compress.js'
 
 export async function inspect(gpu,area=-1,antialias=true){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias})
@@ -139,6 +139,40 @@ export async function inspect(gpu,area=-1,antialias=true){
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
+ // Decode BC4 blocks on the CPU to compare visible error on WebGL systems
+ // without a compressed texture backend. This does not measure GPU memory.
+ window.reviewBC=()=>{
+   const tex=roof.bump,{data,width}=tex.image
+   const levels=bc4(data,width)
+   let bytes=0,peak=0,total=0
+   for(const {data:blocks,width:n} of levels){
+     bytes+=blocks.length
+     const decoded=new Uint8Array(n*n)
+     let pos=0
+     for(let y=0;y<n;y+=4)for(let x=0;x<n;x+=4){
+       const a=blocks[pos++],b=blocks[pos++]
+       const palette=[a,b]
+       for(let i=1;i<=6;i++)palette.push(a>b?Math.round(((7-i)*a+i*b)/7):i<=4?Math.round(((5-i)*a+i*b)/5):i===5?0:255)
+       for(let part=0;part<2;part++){
+         const bits=blocks[pos++]|blocks[pos++]<<8|blocks[pos++]<<16
+         for(let j=0;j<8;j++){
+           const u=x+j%4,v=y+2*part+(j>>2)
+           if(u<n&&v<n)decoded[v*n+u]=palette[(bits>>3*j)&7]
+         }
+       }
+     }
+     if(pos!==blocks.length)throw Error('Incorrect BC4 length')
+     if(n===width){
+       for(let i=0;i<data.length;i++){
+         const delta=Math.abs(data[i]-decoded[i])
+         peak=Math.max(peak,delta);total+=delta
+       }
+       data.set(decoded)
+     }
+   }
+   tex.needsUpdate=true
+   return {levels:levels.length,bytes,peak,mean:total/data.length}
+ }
  window.enableBC=()=>{if(bc){compressHeight(roof);roof.mat.needsUpdate=true}}
  return {gpu:!!renderer.backend.isWebGPUBackend,bc}
 }

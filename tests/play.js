@@ -38,7 +38,7 @@ try{
    await page.click('#back')
    await page.click('#start');await page.waitForSelector('#vitals')
  }
- const shot=name=>page.screenshot({path:'/tmp/'+name+gpu+'.jpg'})
+ const shot=name=>page.screenshot({path:(process.env.OUT||'/tmp')+'/'+name+gpu+'.jpg'})
  const action=(key,name)=>gpu?page.keyboard.press(key):page.tap('[data-do="'+name+'"]')
  await open(base)
  await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Collect'))

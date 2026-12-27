@@ -68,7 +68,7 @@ try{
    return {chute:m.chute,top:project(4.47),feet:project(0),pitch:c.rotation.x}
  })
  console.log(pose)
- await p.screenshot({path:'/tmp/watch'+gpu+'.png'})
+ await p.screenshot({path:(process.env.OUT||'/tmp')+'/watch'+gpu+'.png'})
  assert.ok(pose.chute&&pose.top<.95&&pose.feet>-.95&&pose.pitch>=-.31,'canopy and feet in view')
  await p.evaluate(()=>{
    const f=getGame().fight()
@@ -107,7 +107,7 @@ try{
      return {eye:q.toArray(),back,centre:point(v?v.h*.5:.92),shown:m.shown}
    },pose)
    console.log(label,data)
-   await p.screenshot({path:'/tmp/watch-'+label+gpu+'.jpg'})
+   await p.screenshot({path:(process.env.OUT||'/tmp')+'/watch-'+label+gpu+'.jpg'})
    return data
  }
  const truck=await watch('truck',0,0,14,0,2)

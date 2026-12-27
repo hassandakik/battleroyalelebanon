@@ -28,7 +28,7 @@ export function stage(source,target,expected){
 }
 // Prepare a NEW version in a private directory. Each page goes through
 // the original checksum and size gates. Leave existing versions alone.
-export function stagePair(source,versions,trainingHash,southHash){
+export function stagePair(source,versions,trainingHash,southHash,nationalHash){
  const temp=mkdtempSync(join(versions,'.staging-'))
  try{
    function copy(name,expected,south){
@@ -40,6 +40,15 @@ export function stagePair(source,versions,trainingHash,southHash){
    }
    const build=copy('Lebanon-Training.html',trainingHash,false)
    if(build!==copy('Lebanon-South.html',southHash,true))throw Error('Mismatched game builds')
+   // Older pairs have no national file. If requested, all three must
+   // verify before the new directory becomes visible.
+   if(nationalHash!==undefined){
+     const file='lebanon.bin',bytes=readFileSync(join(source,file))
+     if(digest(bytes)!==nationalHash)throw Error('National map checksum mismatch')
+     const target=join(temp,file)
+     writeFileSync(target,bytes,{flag:'wx',mode:0o600})
+     if(digest(readFileSync(target))!==nationalHash)throw Error('Staging checksum mismatch')
+   }
    const path=join(versions,build)
    if(existsSync(path))throw Error('Version already exists')
    renameSync(temp,path)
@@ -81,9 +90,9 @@ export function restore(source,destination,expected){
  }finally{unlinkSync(temp)}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [op,source,target,expected,southHash]=process.argv.slice(2)
+ const [op,source,target,expected,southHash,nationalHash]=process.argv.slice(2)
  if(op==='backup')console.log(await snapshot(source,target))
  else if(op==='restore')restore(source,target,expected)
- else if(op==='pair')console.log(stagePair(source,target,expected,southHash))
- else throw Error('Use pair source-dir versions-dir training-sha256 south-sha256, backup source new-path or restore backup new-path expected-sha256')
+ else if(op==='pair')console.log(stagePair(source,target,expected,southHash,nationalHash))
+ else throw Error('Use pair source-dir versions-dir training-sha256 south-sha256 [national-sha256], backup source new-path or restore backup new-path expected-sha256')
 }

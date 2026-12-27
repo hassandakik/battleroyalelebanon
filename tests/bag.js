@@ -19,7 +19,7 @@ try{
    if(mode==='Touch')await page.tap('#footActions [data-do="pack"]')
    else await page.keyboard.press('b')
    await pack.waitFor()
-   await page.screenshot({path:'/tmp/bag-'+variant+'.png'})
+   await page.screenshot({path:(process.env.OUT||'/tmp')+'/bag-'+variant+'.png'})
    console.log(variant,{original,locked:await locked(),focused:await focus()})
    assert.equal(original,mode==='Keyboard')
    assert.equal(await locked(),false)

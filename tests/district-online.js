@@ -13,10 +13,37 @@ const [host,guest]=(process.env.AREAS||'9,20').split(',').map(Number),total=host
 async function open(area){
  // Separate contexts keep session storage and focus apart.
  const page=await (await browser.newContext({viewport:{width:480,height:300}})).newPage()
+ // Record transport failures without logging session tokens or player data.
+ let lastFailure
+ page.on('response',async r=>{
+   if(!r.url().endsWith('/match')||r.ok())return
+   const status=r.status()
+   if(status!==lastFailure)console.log('HTTP failure',area,status)
+   lastFailure=status
+ })
+ if(process.env.BRL_TRACE==='1'){
+   page.on('requestfailed',r=>{if(r.url().endsWith('/match'))console.log(area,r.failure()?.errorText)})
+   page.on('console',m=>{if(m.text().startsWith('Room trace'))console.log(area,m.text())})
+   await page.addInitScript(()=>{
+     const fetch=window.fetch
+     let previous=''
+     window.fetch=async(...args)=>{
+       const res=await fetch(...args)
+       if(args[0]==='/match'){
+         const {op}=JSON.parse(args[1].body)
+         const data=await res.clone().json()
+         const change=[op,!!data.code,!!data.duty,!!data.loading,data.error].join('/')
+         if(previous!==change)console.log('Room trace',Math.round(performance.now()),change,data.tick)
+         previous=change
+       }
+       return res
+     }
+   })
+ }
  page.on('pageerror',e=>errors.push(e.stack))
  page.on('console',m=>{if(m.type()==='error'&&!/400/.test(m.text()))errors.push(m.text())})
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',shadows:'Off'})))
- await page.goto(base+(area>=100?'Lebanon-South.html':'')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
+ await page.goto(base+(area>=100&&area<200?'Lebanon-South.html':'')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
  return page
 }
 const status=(p,re,timeout=90000)=>p.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),re.source,{timeout,polling:200})
@@ -39,8 +66,21 @@ try{
  // The guest sees the host move and shoot.
  await a.keyboard.press('j')
  await a.waitForFunction(()=>/^(2[0-3]) \//.test(document.querySelector('#rounds').textContent),null,{timeout:30000})
+ // Arm before the keypress. Damage can replace the ping text before
+ // Playwright returns control to the test driver on a busy renderer.
+ await b.evaluate(()=>{
+   const message=document.querySelector('#message')
+   const observer=new MutationObserver(()=>{
+     if(/marked a spot/.test(message.textContent)){
+       window.receivedSpot=message.textContent
+       observer.disconnect()
+     }
+   })
+   observer.observe(message,{childList:true,subtree:true,characterData:true})
+ })
  await a.keyboard.press('p')
- await b.waitForFunction(()=>/marked a spot/.test(document.querySelector('#message').textContent),null,{timeout:10000,polling:50})
+ await b.waitForFunction(()=>!!window.receivedSpot,null,{timeout:10000,polling:50})
+ console.log('Guest saw',await b.evaluate(()=>window.receivedSpot))
  await b.screenshot({path:out+'/online-land'+host+'.jpg'})
  // Pausing leaves the match running and lets the player return.
  await b.keyboard.press('Escape')
@@ -59,5 +99,8 @@ try{
  }
  assert.deepEqual(errors,[])
  console.log('Online district match passed: invite to another town, squad drop, shot, ping, pause, leave')
-}catch(e){console.log(errors);for(const [i,c] of browser.contexts().entries())await c.pages()[0].screenshot({path:out+'/online-fail'+i+'.jpg'});throw e}
+}catch(e){console.log(errors);for(const [i,c] of browser.contexts().entries()){
+ const p=c.pages()[0]
+ console.log(await p.evaluate(()=>['roomError','matchStatus','headline'].map(id=>document.getElementById(id)?.textContent)))
+ await p.screenshot({path:out+'/online-fail'+i+'.jpg'})}throw e}
 finally{await browser.close();server.close();server.closeAllConnections()}

@@ -41,6 +41,6 @@ try{
    assert.deepEqual(row.ping,[255,218,50])
    assert.equal(row.floor[0]>24,row.unsafe)
  }
- await page.screenshot({path:'/tmp/district-radar.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/district-radar.png'})
  console.log('Both district scales passed edge, ring priority, heading and squad checks')
 }finally{await browser.close()}

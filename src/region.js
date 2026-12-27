@@ -12,12 +12,13 @@ import {scenery,paintwork,tree} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
 export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
-export const connected=100
-export const placeOf=area=>area>=connected?places[towns[area-connected]]:places[area]
-export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=connected&&area<connected+towns.length)
+export const connected=100,national=200
+export const placeOf=area=>area>=national?places[area-national]:area>=connected?places[towns[area-connected]]:places[area]
+export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=connected&&area<connected+towns.length||area>=national&&area<national+places.length)
 const size=256,edge=256,feather=170
-export function decode(raw){
- const invalid=()=>{throw Error('Invalid South Lebanon map')}
+export function decode(raw,all=false){
+ const ids=all?places.map((_,i)=>i):towns
+ const invalid=()=>{throw Error(all?'Invalid Lebanon map':'Invalid South Lebanon map')}
  if(raw.byteLength<4)invalid()
  const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),length=view.getUint32(0,true)
  if(length>raw.byteLength-4)invalid()
@@ -25,8 +26,8 @@ export function decode(raw){
  let at=4+length
  if(head.version!==1||![nx,nz,cell,head.ways].every(Number.isSafeInteger)||
     nx<2||nz<2||cell<=0||nx*nz>raw.length-at||head.ways<0||
-    !Array.isArray(head.towns)||head.towns.length!==towns.length||
-    head.towns.some(([id,x,z],i)=>id!==towns[i]||!Number.isFinite(x)||!Number.isFinite(z)))invalid()
+    !Array.isArray(head.towns)||head.towns.length!==ids.length||
+    head.towns.some(([id,x,z],i)=>id!==ids[i]||!Number.isFinite(x)||!Number.isFinite(z)))invalid()
  // A short read must never turn into a zero-length coastline run.
  const get=()=>{
    let n=0
@@ -82,7 +83,9 @@ export function decode(raw){
    while(i<nx&&!mask[j*nx+i])i++
    if(i<nx)west[j]=i*cell
  }
- const offshore=(x,z)=>x<west[Math.floor(z/cell)]&&z<56000
+ // Keep the 56 km South cutoff at the same latitude on the national grid.
+ const coastEnd=56000+(head.north-33.61)*head.mz
+ const offshore=(x,z)=>x<west[Math.floor(z/cell)]&&z<coastEnd
  // Distance to nearby land rounds the square corners of the coarse
  // mask. Vary only the visual beach width, never the match boundary.
  function depth(x,z){
@@ -97,9 +100,15 @@ export function decode(raw){
    const width=11+5*Math.sin(z*.047+x*.025)+3*Math.sin(z*.13-x*.09)
    return Math.min(1.8,d/width)
  }
- return Object.assign(network,{head,heights,spots,height,inside,depth,offshore})
+ return Object.assign(network,{head,heights,spots,height,inside,depth,offshore,coastEnd})
 }
-export async function fetchRegion(progress){
+export async function fetchRegion(progress,all=false){
+ if(all){
+   const response=await fetch('lebanon.bin')
+   if(!response.ok)throw Error('Map data missing')
+   const bytes=new Uint8Array(await response.arrayBuffer())
+   return decode(bytes[0]===31?new Uint8Array(await unpack(bytes)):bytes,true)
+ }
  const embedded=document.getElementById('region')
  const bytes=embedded?fromBase64(embedded.textContent.trim()):new Uint8Array(await fetch('south.bin').then(r=>{if(!r.ok)throw Error('Map data missing');return r.arrayBuffer()}))
  embedded?.remove()
@@ -230,7 +239,7 @@ export function country(data,start){
  }
  // The combined door list grows as towns stream in. Keep each town’s list
  // separate or a remote door will be shifted twice when the origin moves.
- const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:connected+start,
+ const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:(spots.length===towns.length?connected:national)+start,
    bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
  // Every wall of the match area, without drawing any of it.
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
@@ -361,7 +370,7 @@ export function country(data,start){
      if(!flat&&!data.offshore(x,z)||data.inside(x,z))return y
      const d=data.depth(x,z)
      if(flat)return Math.fround(-base-d)
-     const k=Math.min(1,d*.6,(56000-z)/480)
+     const k=Math.min(1,d*.6,(data.coastEnd-z)/480)
      return Math.fround(y-(y+base+d)*k*k*(3-2*k))
    }
    function seabed(tile){

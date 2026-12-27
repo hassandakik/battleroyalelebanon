@@ -215,6 +215,13 @@ export function hub(accounts,district=null){
        }else r.ready=null
        continue
      }
+     // A dead worker cannot advance its last snapshot. Close only the
+     // affected room and preserve authenticated sessions for a new match.
+     if(r.game.state.failed){
+       r.ranked=null
+       for(const member of r.members.values())leave(member)
+       continue
+     }
      const inputs={}
      for(const p of r.members.values())if(tick-p.last<=5)inputs[p.id]=p.input
      r.game.step(inputs)

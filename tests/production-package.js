@@ -6,6 +6,7 @@ import {gzipSync} from 'node:zlib'
 import {inspect} from '../tools/recovery.js'
 import assert from 'node:assert/strict'
 
+assert.deepEqual(readFileSync('dist/lebanon.bin'),readFileSync('public/lebanon.bin'),'Stale national data')
 const pages=readdirSync('dist').filter(f=>/^Lebanon-.*\.html$/.test(f)).sort()
 assert.ok(pages.includes('Lebanon-Training.html')&&pages.includes('Lebanon-South.html'))
 const violations=[]

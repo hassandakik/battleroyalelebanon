@@ -43,7 +43,9 @@ process.on('message',m=>{
  if(m==='start'){startLate=lastLate;frames.length=gc.length=times.length=costs.length=delays.length=0;process.send('ready')}
  if(m==='end'){
    process.send({times,costs,delays,startLate,endLate:lastLate,spikes:spikes()})
-   server.close();server.closeAllConnections();process.disconnect()
+   // The driver closes IPC only after receiving the entire timing trace.
+   // Closing here can lose the final multi-buffer reply on Windows.
+   server.close();server.closeAllConnections()
  }
 })
 process.on('disconnect',()=>{if(server.listening)server.close()})

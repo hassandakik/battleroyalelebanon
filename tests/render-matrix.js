@@ -2,7 +2,7 @@ import {createServer} from 'vite'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
-const gpu=process.env.GPU==='1',out='/tmp/BRL-'+(gpu?'gpu':'gl')
+const gpu=process.env.GPU==='1',out=(process.env.OUT||'/tmp')+'/BRL-'+(gpu?'gpu':'gl')
 mkdirSync(out,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:0},optimizeDeps:{include:['three/webgpu','three/tsl']}})
 await server.listen()
@@ -19,7 +19,7 @@ try{
  const road=process.argv.includes('--road')
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
- const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??-1)
+ const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -478,7 +478,15 @@ try{
    console.log({dryDelta,wetDelta})
    assert.ok(dryDelta.every(v=>v>1.5)&&wetDelta.every(v=>v>3),'repeating slab pattern')
    const dry=await capture('tile',tile)
-   if(backend.bc){
+   if(process.argv.includes('--bc-review')){
+     const detail=await page.evaluate(()=>window.reviewBC())
+     const comparison=await capture('decoded-bc4',tile)
+     const error=await pixels(dry,comparison)
+     console.log('CPU decoded BC4 base with regenerated WebGL mips vs R8',detail,error)
+     assert.equal(detail.levels,11)
+     assert.ok(detail.mean>0&&detail.peak<=19)
+     assert.ok(error.mean<1&&error.peak<32,'BC4 visual detail loss')
+   }else if(backend.bc){
      await page.evaluate(()=>window.enableBC())
      const compressed=await capture('compressed',tile)
      const error=await pixels(dry,compressed)

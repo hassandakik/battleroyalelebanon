@@ -1,5 +1,10 @@
 {
   "01": {
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Independent Windows builds before the later hourly changes"
+    },
     "state": "verified",
     "build": "ae75096b0d50ea95",
     "evidence": "evidence/foundation.md",
@@ -10,7 +15,13 @@
     ]
   },
   "02": {
-    "state": "implemented"
+    "state": "implemented",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Real desktop and mobile lifecycle and device loss on supported backends."
+    }
   },
   "03": {
     "state": "verified",
@@ -20,19 +31,48 @@
       "Rate replay passed",
       "Contact tests passed",
       "Soak passed"
-    ]
+    ],
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "04": {
-    "state": "implemented"
+    "state": "implemented",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Sustained frame, memory and thermal budgets on physical devices."
+    }
   },
   "05": {
-    "state": "implemented"
+    "state": "implemented",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Physical touch, keyboard, safe areas and focus order on the target matrix."
+    }
   },
   "06": {
-    "state": "implemented"
+    "state": "implemented",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Hardware shadow and AO comparison, frame budget and visual review."
+    }
   },
   "07": {
-    "state": "implemented"
+    "state": "implemented",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Measured hardware texture allocations and compressed versus fallback inspection."
+    }
   },
   "08": {
     "state": "verified",
@@ -41,7 +81,12 @@
     "checks": [
       "Perimeter review passed",
       "Wave sequence passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "09": {
     "state": "verified",
@@ -50,7 +95,12 @@
     "checks": [
       "Cycle and pause passed",
       "Cover and visibility passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "10": {
     "state": "verified",
@@ -59,7 +109,12 @@
     "checks": [
       "Visual inspection passed",
       "Contact and camera tests passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "11": {
     "state": "verified",
@@ -67,7 +122,12 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Terrain checks passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "12": {
     "state": "verified",
@@ -75,7 +135,12 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Local road checks passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "13": {
     "state": "verified",
@@ -83,7 +148,12 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Building checks passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "14": {
     "state": "verified",
@@ -91,7 +161,12 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Interior checks passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "15": {
     "state": "verified",
@@ -99,7 +174,12 @@
     "evidence": "evidence/districts.md",
     "checks": [
       "Regional review passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "16": {
     "state": "verified",
@@ -108,7 +188,12 @@
     "checks": [
       "Seam and driving checks passed",
       "Renderer residency passed"
-    ]
+    ],
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "17": {
     "state": "verified",
@@ -117,7 +202,12 @@
     "checks": [
       "Movement checks passed",
       "Controls passed on both paths"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "18": {
     "state": "verified",
@@ -126,7 +216,12 @@
     "checks": [
       "Range checks passed",
       "Controls passed on both paths"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "19": {
     "state": "verified",
@@ -135,7 +230,12 @@
     "checks": [
       "Inventory checks passed",
       "Controls passed on both paths"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "20": {
     "state": "verified",
@@ -144,7 +244,12 @@
     "checks": [
       "Fleet checks passed",
       "Controls passed on both paths"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "21": {
     "state": "verified",
@@ -152,7 +257,12 @@
     "evidence": "evidence/room-audio.md",
     "checks": [
       "Bot rounds passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "22": {
     "state": "verified",
@@ -160,7 +270,12 @@
     "evidence": "evidence/room-audio.md",
     "checks": [
       "Round lifecycle passed"
-    ]
+    ],
+    "vps": {
+      "evidence": "evidence/windows-vps.md",
+      "scope": "Selected software checks. See report for individual builds and limits.",
+      "build": "d3f3a5fe6c786488"
+    }
   },
   "23": {
     "state": "verified",
@@ -170,7 +285,12 @@
       "Timing checks passed",
       "Authority and recovery checks passed",
       "Seven two-context matches passed"
-    ]
+    ],
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "24": {
     "state": "verified",
@@ -178,7 +298,12 @@
     "evidence": "evidence/room-audio.md",
     "checks": [
       "Seven two-context matches passed"
-    ]
+    ],
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "25": {
     "state": "verified",
@@ -186,7 +311,12 @@
     "evidence": "evidence/room-audio.md",
     "checks": [
       "Privacy and audio checks passed"
-    ]
+    ],
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "26": {
     "state": "verified",
@@ -195,26 +325,55 @@
     "checks": [
       "Account tests passed",
       "Practice persistence passed"
-    ]
+    ],
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "supplemental local checks"
+    }
   },
   "27": {
     "state": "implemented",
     "build": "416ab087fb1383a2",
-    "evidence": "evidence/room-audio.md"
+    "evidence": "evidence/room-audio.md",
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Local ar-LB speech and listening review on supported devices."
+    }
   },
   "28": {
     "state": "implemented",
     "build": "416ab087fb1383a2",
-    "evidence": "evidence/room-audio.md"
+    "evidence": "evidence/room-audio.md",
+    "vps": {
+      "build": "f00a9c7fed2c6fe6",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Independent security, privacy and abuse-policy review."
+    }
   },
   "29": {
     "state": "implemented",
     "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md"
+    "evidence": "evidence/profiles.md",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "Desktop GPU, lower-end Android Chrome and iPhone Safari evidence including memory and thermal observations."
+    }
   },
   "30": {
     "state": "prototype",
     "build": "2952657af6e1c8f0",
-    "evidence": "evidence/profiles.md"
+    "evidence": "evidence/profiles.md",
+    "vps": {
+      "build": "d3f3a5fe6c786488",
+      "evidence": "evidence/windows-vps.md",
+      "scope": "partial, software only",
+      "remaining": "All earlier gates, final free CI, owner approval, deployment, live monitoring and production recovery."
+    }
   }
 }

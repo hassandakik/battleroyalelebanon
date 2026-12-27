@@ -72,7 +72,7 @@ try{
    else await page.tap('#shoot')
    await page.waitForFunction(()=>window.glided===true)
    assert.ok(await page.evaluate(()=>window.sawCue))
-   await page.screenshot({path:'/tmp/drop'+gpu+'.jpg'})
+   await page.screenshot({path:(process.env.OUT||'/tmp')+'/drop'+gpu+'.jpg'})
    await page.click('#roundPause')
    assert.equal(await page.evaluate(()=>window.loops),0)
    const frozen=await page.innerText('#roundStatus')
@@ -81,7 +81,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('#roundStatus').textContent.match(/Closing|Ring/),null,{timeout:90000})
    await page.keyboard.down('j')
    await page.waitForFunction(()=>!document.querySelector('#ammo').textContent.includes('24 rounds'))
-   await page.screenshot({path:'/tmp/round'+gpu+'.jpg'})
+   await page.screenshot({path:(process.env.OUT||'/tmp')+'/round'+gpu+'.jpg'})
    await page.keyboard.up('j')
    assert.equal(await page.evaluate(()=>window.loops),1)
    await page.waitForSelector('#lobby',{timeout:180000})
@@ -95,7 +95,7 @@ try{
    assert.ok(await page.evaluate(()=>window.fired.some(d=>Math.abs(d-.29)<.001)))
    await page.click('#practiceDetails summary')
    assert.match(await page.innerText('#storageNotice'),/this browser only/)
-   await page.locator('#practiceCard').screenshot({path:'/tmp/record'+gpu+'.jpg'})
+   await page.locator('#practiceCard').screenshot({path:(process.env.OUT||'/tmp')+'/record'+gpu+'.jpg'})
    await page.press('#battleVolume','Home')
    assert.equal(await page.inputValue('#battleVolume'),'0')
    await page.click('#solo')
@@ -168,8 +168,27 @@ try{
    await a.waitForFunction(()=>document.querySelector('#reports').textContent.includes('reported'))
    assert.match(await a.innerText('#reports'),/Harassment/)
    await a.click('#launch')
-   for(const page of [a,b])await page.waitForSelector('#combatHUD')
-   await a.click('#signal');await a.waitForFunction(()=>document.querySelector('#feed').textContent.includes('pinged'))
+   await Promise.all([a,b].map(page=>page.waitForSelector('#combatHUD')))
+   // The feed clears after four seconds. Capture the visible update even
+   // when the browser is still waiting for the tap to finish.
+   await a.evaluate(()=>{
+     const feed=document.querySelector('#feed')
+     const observer=new MutationObserver(()=>{
+       if(feed.textContent.includes('pinged')){
+         window.pingSeen=feed.textContent
+         observer.disconnect()
+       }
+     })
+     observer.observe(feed,{childList:true,subtree:true,characterData:true})
+   })
+   await a.click('#signal')
+   try{
+     await a.waitForFunction(()=>!!window.pingSeen)
+     console.log('Room feed',await a.evaluate(()=>window.pingSeen))
+   }catch(error){
+     console.log(await a.evaluate(()=>['roomError','roundStatus','feed','headline'].map(id=>document.getElementById(id).textContent)))
+     throw error
+   }
    await a.click('#roundPause')
    await a.getByText('Remove',{exact:true}).click()
    await b.waitForSelector('#createOptions')

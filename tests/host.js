@@ -15,7 +15,7 @@ const database=join(dir,'.brl','rooftop.sqlite')
 const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'})
 const pub=publicKey.export({type:'spki',format:'der'}).subarray(-65).toString('hex')
 async function start(){
- const child=spawn(process.execPath,['server/local.js'],{env:{...process.env,HOME:dir,USERPROFILE:dir}})
+ const child=spawn(process.execPath,['server/local.js'],{env:{...process.env,HOME:dir,USERPROFILE:dir,BRL_DATA:join(dir,'.brl'),PORT:'8080'}})
  const closed=once(child,'exit')
  const ready=await Promise.race([once(child.stdout,'data'),closed])
  assert.ok(String(ready[0]).includes('Local rooftop rooms'),'CLI startup failed, check for occupied port')
@@ -46,11 +46,15 @@ try{
  const host=local(0,undefined,database)
  await once(host,'listening')
  const res=await fetch('http://127.0.0.1:'+host.address().port+'/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'profile',key:first.key})})
- // Both pages are served with rooms enabled. Nothing else is.
+ // Only game pages and the optional national data are served.
  const root='http://127.0.0.1:'+host.address().port
  for(const path of ['/','/Lebanon-South.html?area=102']){
    const page=await fetch(root+path);assert.equal(page.status,200);assert.ok((await page.text()).includes('name="rooms" content="on"'))
  }
+ const map=await fetch(root+'/lebanon.bin')
+ assert.equal(map.status,200)
+ assert.equal(map.headers.get('content-type'),'application/octet-stream')
+ assert.deepEqual(Buffer.from(await map.arrayBuffer()),(await import('node:fs')).readFileSync('public/lebanon.bin'))
  for(const path of ['/south.bin','/../package.json','/constructor'])assert.equal((await fetch(root+path)).status,404)
  host.close();host.closeAllConnections()
  // A public address must be https, and outside binding needs one.

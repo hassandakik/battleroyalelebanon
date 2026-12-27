@@ -1,7 +1,7 @@
 import {districtRadar} from './district-radar.js'
 import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
-import {connected,known,placeOf,towns} from './region.js'
+import {connected,national,known,placeOf,towns} from './region.js'
 import {mapCanvas} from './land.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -9,11 +9,12 @@ const params=new URLSearchParams(location.search)
 const south=!!document.getElementById('region')
 const asked=params.has('area')?Number(params.get('area')):NaN
 export const area=south?known(asked)&&asked>=connected?asked:connected:known(asked)?asked:-1
-export const label=area<0?'Enter training  →':'Explore '+(area<connected?placeOf(area).name:'South Lebanon')+'  →'
+export const label=area<0?'Enter training  →':'Explore '+(area<connected?placeOf(area).name:area>=national?'Lebanon':'South Lebanon')+'  →'
 // Address of another area. The connected map has its own page.
 export function address(i){
   const url=new URL(location.href)
-  if(i>=connected&&!south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-South.html')
+  if(i>=national&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
+  if(i>=connected&&i<national&&!south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-South.html')
   if(i<connected&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
   if(i<0)url.searchParams.delete('area')
   else url.searchParams.set('area',i)
@@ -35,6 +36,12 @@ export function atlas(){
   const map=document.createElement('optgroup');map.label='South Lebanon connected map · start in'
   for(const [i,t] of towns.entries())map.append(new Option(places[t].name+'  ·  connected',connected+i))
   select.append(groups[1],groups[0],map)
+  if(location.protocol!=='file:'){
+    const all=document.createElement('optgroup')
+    all.label='All Lebanon · connected map'
+    for(const [i,p] of places.entries())all.append(new Option(p.name+' · Lebanon',national+i))
+    select.append(all)
+  }
   select.value=String(Math.max(0,area))
   function draw(){
     const site=plan(placeOf(+select.value))
@@ -54,12 +61,12 @@ export function atlas(){
   $('course').onclick=()=>move(-1)
   $('south').hidden=area>=connected;$('south').onclick=()=>move(connected)
   // The built game keeps this map in its own file.
-  if(!south&&area>=connected&&import.meta.env?.PROD)location.replace(address(area))
+  if(!south&&area>=connected&&area<national&&import.meta.env?.PROD)location.replace(address(area))
   $('source').onclick=()=>{
     const a=document.createElement('a')
     if(source){
       const {head,heights,ways}=source
-      a.download='South-Lebanon-ODbL.json'
+      a.download=area>=national?'Lebanon-ODbL.json':'South-Lebanon-ODbL.json'
       a.href=URL.createObjectURL(new Blob([JSON.stringify({license:'https://opendatacommons.org/licenses/odbl/1-0/',...head,
         format:'metres east and south of west, north. ways = [class, x, z, ...]. heights row by row from the north west.',heights:Array.from(heights),roads:ways})],{type:'application/json'}))
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
@@ -74,10 +81,11 @@ export function atlas(){
   addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('atlas').hidden)show(false)})
   if(area<0)return
   const place=placeOf(area)
-  $('destination').textContent=area<connected?place.name:'South Lebanon · '+place.name
-  $('arabic').textContent=area<connected?place.ar:'جنوب لبنان'
+  $('destination').textContent=area<connected?place.name:(area>=national?'Lebanon · ':'South Lebanon · ')+place.name
+  $('arabic').textContent=area<connected?place.ar:area>=national?'لبنان':'جنوب لبنان'
   $('hint').textContent='Battle 19 bots across the district, or explore freely · E opens the shop · F takes supplies · Vehicles behind you · T to ride'
   if(area>=connected)$('hint').textContent='One connected map from Sidon to Naqoura and Hasbaya at real size · Battle 39 bots over 2 km, or drive between twelve towns · Vehicles in every town · T to ride'
+  if(area>=national)$('hint').textContent='Explore all 27 districts by road · T to ride · Battle 39 bots within 2 km of your start'
   if(area<2)$('hint').textContent+=' · Orange practice route to '+places[1-area].name
   $('start').classList.remove('primary')
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true

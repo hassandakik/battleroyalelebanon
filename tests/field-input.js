@@ -50,7 +50,7 @@ try{
  assert.equal(after.knob,'')
  await frames()
  assert.deepEqual(await state(),after)
- await page.screenshot({path:'/tmp/field-'+gpu+'.jpg'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/field-'+gpu+'.jpg'})
  await page.setViewportSize({width:360,height:640})
  await frames()
  const aim=await point('#trigger',3),look={id:4,x:160,y:280}

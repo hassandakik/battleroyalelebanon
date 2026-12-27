@@ -28,6 +28,12 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
+   if(req.method==='GET'&&path==='/lebanon.bin'){
+     try{
+       const bytes=readFileSync(new URL('../public/lebanon.bin',import.meta.url))
+       return res.writeHead(200,{'Content-Type':'application/octet-stream'}).end(bytes)
+     }catch{return res.writeHead(503).end()}
+   }
    if(req.method==='GET'&&Object.hasOwn(pages,path)){
      const packed=/\bgzip\b/.test(req.headers['accept-encoding']||'')
      res.setHeader('Vary','Accept-Encoding')
@@ -49,7 +55,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
      const received=performance.now()
      // Drain only the deadlines already due at receipt, in arrival order.
      // step bounds suspended-process debt to ten additional ticks.
-     while(received>=deadline){clearTimeout(timer);step()}
+     while(received>=deadline){cancel();step()}
      const result=game.request(command)
      let frameData
      if(result.game){
@@ -67,10 +73,19 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid JSON':e.code?'Request unavailable':e.message}))}
  })
  let last=performance.now(),deadline=last+50
+ // A Windows timeout can wake a full timer quantum late. During a
+ // match, yield to socket I/O while approaching the last 16 ms.
+ let timer,immediate
+ function cancel(){clearTimeout(timer);clearImmediate(immediate)}
+ function arm(left){
+   const lead=process.platform==='win32'&&game.rooms.size?16:0
+   if(lead&&left<=lead)immediate=setImmediate(step)
+   else timer=setTimeout(step,Math.max(0,Math.ceil(left-lead)))
+ }
  function step(){
    const begin=performance.now()
    if(begin<deadline){
-     timer=setTimeout(step,Math.ceil(deadline-begin))
+     arm(deadline-begin)
      return
    }
    game.advance()
@@ -79,13 +94,13 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    // Keep the original tick schedule through short stalls. Yield to I/O
    // between catch-up steps and bound backlog after a suspended process.
    deadline=Math.max(now-450,deadline+50)
-   timer=setTimeout(step,Math.max(0,Math.ceil(deadline-now)))
+   arm(deadline-now)
  }
- let timer=setTimeout(step,50)
+ arm(50)
  server.requestTimeout=10000
  server.headersTimeout=5000
  server.maxConnections=384
- server.once('close',()=>{clearTimeout(timer);ledger.close()})
+ server.once('close',()=>{cancel();ledger.close()})
  server.once('close',()=>{for(const r of game.rooms.values())r.game?.close?.()})
  return server.listen(port,bind)
 }

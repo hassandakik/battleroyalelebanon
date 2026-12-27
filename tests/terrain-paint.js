@@ -52,7 +52,7 @@ try{
    return {chunks,ms,painted,fills,join:join/2048,blocks:blocks/(31*2048),interior:interior/(31*2048)}
  })
  console.log(stats)
- await page.screenshot({path:'/tmp/terrain-paint.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/terrain-paint.png'})
  assert.equal(stats.painted,4)
  assert.ok(stats.fills<=stats.chunks*2)
  assert.ok(stats.join<3&&stats.blocks<stats.interior+1)

@@ -17,7 +17,7 @@ try{
    assert.ok(info.includes(gpu?'WebGPU':'WebGL 2'))
  }
  await open()
- await page.waitForTimeout(500);assert.match(await page.innerText('#start'),/Enter training/i);await page.screenshot({path:'/tmp/roof'+gpu+'.jpg'})
+ await page.waitForTimeout(500);assert.match(await page.innerText('#start'),/Enter training/i);await page.screenshot({path:(process.env.OUT||'/tmp')+'/roof'+gpu+'.jpg'})
  await page.click('#open')
  await page.selectOption('#quality','Low')
  await page.check('#stats')

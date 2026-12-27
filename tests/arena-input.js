@@ -24,7 +24,7 @@ try{
  assert.match(await ammo(),/23 rounds/)
  await page.tap('#arenaReload')
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('Reloading'))
- await page.screenshot({path:'/tmp/arena-reload.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-reload.png'})
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
  const point=async(id,i)=>{
    const {x,y,width,height}=await page.locator(id).boundingBox()

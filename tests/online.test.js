@@ -184,8 +184,8 @@ test('hub runs district rooms: validation, squads, rematch, leaving and expiry',
  const again=act(0,'start');assert.equal(again.duty.t,0);assert.notEqual(again.round,round)
  act(0,'leave');act(2,'leave');assert.equal(h.rooms.size,0)
 })
-test('prediction also matches on the connected south, where terrain tiles are offset',()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area:102,seed:8,count:40}),c=browser(102,'P1',game.report('P1')),step=wire(game,'P1',c)
+for(const area of [102,208,212])test('prediction matches on connected terrain '+area,()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed:8,count:40}),c=browser(area,'P1',game.report('P1')),step=wire(game,'P1',c)
  let landed=0
  for(let i=0;i<900;i++)step((b,n)=>{
    if(b.fight.falling)return b.tick({b:-1,yaw:.7})

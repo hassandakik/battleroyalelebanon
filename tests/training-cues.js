@@ -28,9 +28,9 @@ try{
  await page.keyboard.press('j')
  await text('rounds','^23 /')
  await page.waitForFunction(()=>window.samples.includes(380))
- await page.screenshot({path:'/tmp/charging.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/charging.png'})
  await text('health','HP 84')
- await page.screenshot({path:'/tmp/return.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/return.png'})
  const marks=await page.evaluate(()=>window.bearings)
  for(const impact of [false,true]){
    assert.ok(marks.some(([hit,turn])=>hit===impact&&Math.abs(parseFloat(turn.split('rotate(')[1]))<.04))

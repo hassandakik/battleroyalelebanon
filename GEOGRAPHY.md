@@ -44,3 +44,15 @@ Mesh generation smooths local height spikes, interpolates to a 4 m grid and leve
 Run `python3 tools/corridor.py /path/to/inputs` after preparing the same roads and heights. The ODbL download includes src/corridor.json with 222 road fragments and 53 × 17 elevation samples. Coordinates use the Downtown frame. The connector spans 13 × 4 cells with blended ends. Use the district of entry as the fixed origin for both ends of a trip. This bounds coordinates without recentering during travel.
 
 The orange practice lane, scenery and parking pads are original gameplay additions. The lane crosses real streets and ignores traffic rules. Roads are painted on the terrain. Grade separation, full national continuity and real driving directions are outside this model.
+
+## National data build
+
+The optional public/lebanon.bin uses a 96 m grid and metres east and south of 35.06° E, 34.72° N at a 33.86° reference latitude. Terrain samples use the same four Mapzen Skadi inputs described above. Heights average nine samples unless the centre is at sea level. The 27 original town patches are blended into the surrounding grid. Road coordinates use 32-bit storage where the national extent exceeds 65,535 m. South retains the 16-bit layout.
+
+Use Python 3.12 with osmium 4.4.0 and Pillow 13.0.0. Put the following in a single input directory and run `python tools/national.py INPUT_DIR` from the repository root. Rebuild both client and server resources together.
+
+- [Lebanon OSM extract](https://download.geofabrik.de/asia/lebanon-latest.osm.pbf) as lebanon.pbf, SHA-256 8724fb964cffe780691ecb059d2cf1ecfa602287a19a7078ea60eff5ee9bc6c8. This rolling URL changes. Retain the matching source for exact reproduction. © OpenStreetMap contributors via Geofabrik, adapted database under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The in-game source export includes the adapted national lines. Links inherit their principal road type. Tunnels marked yes are omitted. Bridges are painted at surface grade.
+- [geoBoundaries gbOpen LBN ADM0](https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBN/ADM0/geoBoundaries-LBN-ADM0.geojson) as border.json, SHA-256 9ea8706ed7bcdee453f4adab6dde9bf2929b73e87a735d99260a2a744c34c5c8. Public domain, geoBoundaries and Wikimedia Commons, 2010 outline. Rasterized as a gameplay boundary. It can differ from roads near the coast or border.
+- N33E035.hgt.gz, N33E036.hgt.gz, N34E035.hgt.gz and N34E036.hgt.gz from Skadi.
+
+This build contains 116,054 lines and 835,808 points. Gzip reduces 5,339,248 payload bytes plus header to 2,758,290 bytes. The browser requests this file only when opening a national start. It currently downloads the full index in one request. No background map service, API key or external tile requests are needed.

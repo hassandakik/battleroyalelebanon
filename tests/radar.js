@@ -44,6 +44,6 @@ try{
  assert.ok(result.hazard[0]>result.safe[0])
  assert.deepEqual(result.arena,result.safe)
  assert.ok(result.marked&&result.cleared)
- await page.screenshot({path:'/tmp/radar.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/radar.png'})
  console.log('Radar heading, teams, hazard, ping expiry, tick cache and mode changes passed')
 }finally{await browser.close()}

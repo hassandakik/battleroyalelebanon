@@ -4,9 +4,11 @@ import {widths} from './geo.js'
 // segments are stored once. Each segment's ID is its first point offset.
 export function roadIndex(head,remaining,get,signed,invalid){
  const {nx,nz,cell,ways}=head,maxX=nx*cell,maxZ=nz*cell
- if(maxX>65535||maxZ>65535||ways>remaining/6)invalid()
+ const wide=maxX>65535||maxZ>65535
+ if(maxX>200000||maxZ>200000||ways>remaining/6)invalid()
+ const Coordinates=wide?Uint32Array:Uint16Array
  const capacity=Math.floor((remaining-ways*2)/2)
- const points=new Uint16Array(2*capacity),types=new Uint8Array(capacity)
+ const points=new Coordinates(2*capacity),types=new Uint8Array(capacity)
  // Carry the 3 m stripe + 4 m gap through bends and across tile cuts.
  // At 32 units per metre, a full period fits in one byte.
  const phase=new Uint8Array(capacity)

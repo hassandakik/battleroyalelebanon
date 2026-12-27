@@ -70,7 +70,7 @@ try{
        assert.match(await page.innerText('#practiceStats'),/0 played/)
      }
      const name=await a.innerText('#accountName'),stats=await a.innerText('#accountStats')
-     await a.locator('#accounts').screenshot({path:'/tmp/accounts.jpg'})
+     await a.locator('#accounts').screenshot({path:(process.env.OUT||'/tmp')+'/accounts.jpg'})
      await a.click('#signOut');await a.waitForSelector('#signIn')
      assert.equal(await a.innerText('#accountName'),'Guest · unranked')
      await a.reload();await a.click('#battle');await a.click('#accountName')
