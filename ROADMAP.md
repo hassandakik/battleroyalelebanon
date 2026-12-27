@@ -4,8 +4,14 @@ A check requires working implementation and reproducible verification. Keep futu
 
 ## Current status
 
-20 of 30 phases have documented verification in their stated scope. 01, 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Build dff673de2abbcc3d passed 172 tests with each physics module, 144,000 training steps and two independent builds with identical HTML. Training passes both size limits. South passes raw size but fails gzip. Phase 01 stays open. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+20 of 30 phases have documented verification in their stated scope. 01, 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Build fe40e54f0271b036 meets both package limits. Recheck the next gameplay build before updating the register. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### South standalone packaging · 2026-12-27
+
+- Based on 54cb87b. Node 24.24.0, build fe40e54f0271b036. npm run preview:offline and node tests/production-package.js passed. The pinned JS encoder compresses the common game module and the two binary payloads independently. The packaged decoder checks sizes, dictionary and checksums before launch. Signed terrain contexts reduce map size while preserving legacy reads.
+- Training 1,848,078 bytes raw, 852,567 gzip, SHA-256 14f3db37220f5accdfbb3dabce897ac8373c8e08c0b1b527ae99158e049c3c62. South 1,697,028 raw, 1,254,744 gzip, SHA-256 2cc9cdb5473ec718c357cb4c8beac7a191a086adee0463f25030771afdbe7f2a. Independent npm ci rebuild matched both files with cmp. Local staging via tools/recovery.js pair succeeded. npm test passed 173 tests without skips and npm run soak passed twice at 72,000 ticks.
+- Chromium 143 SwiftShader only. Both GPU=0 and GPU=1 passed node tests/packed-browser.js offline with native and fallback decoders. node tests/south-browser.js against the previous South HTML preserved the complete export digest e8fdec6524df66f9f1435db2dd2cfb9b17a1f5e321098ec854d7b4b30cb1d3b1. Reviewed Sidon and booted Training from a corrupted South engine. The recovery assertion initially counted two static radar canvases. It now checks the 3D viewport and zero physics starts. Next, test two full pairs through rollback and verify the next graphics build.
 
 ### Smaller browser physics, scoped controls and district windows · 2026-12-27
 

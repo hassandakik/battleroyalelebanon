@@ -1,3 +1,4 @@
+import {packSouth} from './tools/south-pack.js'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {encodeMap} from './src/map-codec.js'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -12,4 +13,4 @@ writeFileSync('dist/Lebanon-Training.html',html)
 const region=gzipSync(encodeMap(gunzipSync(readFileSync('public/south.bin'))),{level:9})
 const south=html.replace('<title>Lebanon •','<title>South Lebanon •')
  .replace('<script type="module">',()=>'<script type="text/plain" id="region">'+region.toString('base64')+'</script><script type="module">')
-writeFileSync('dist/Lebanon-South.html',south)
+writeFileSync('dist/Lebanon-South.html',await packSouth(south))

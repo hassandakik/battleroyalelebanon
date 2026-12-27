@@ -11,7 +11,9 @@ from pathlib import Path
 page = Path('dist/Lebanon-South.html').read_bytes()
 start = page.index(b'<script type="module">') + len(b'<script type="module">')
 end = page.index(b'</script>', start)
-code = page[start:end]
+# Use the unwrapped common module as input even after South switched formats.
+training = Path('dist/Lebanon-Training.html').read_bytes()
+code = training.split(b'<script type="module">', 1)[1].split(b'</script>', 1)[0]
 embedded = re.findall(rb'H4sI[A-Za-z0-9+/=]{50000,}', code)
 if len(embedded) != 2 or b'id="region">' not in page[:start]:
     raise ValueError('Check the South page layout')
@@ -46,4 +48,5 @@ streams = [trial('districts', gzip.decompress(base64.b64decode(districts))),
            trial('physics', gzip.decompress(base64.b64decode(physics))),
            trial('module', body)]
 print('actual gzip', gzip_bytes(page))
-print('estimate before decoder', gzip_bytes(page[:start] + b'\n'.join(streams) + page[end:]))
+prefix = page[:page.index(b'<script type="text/plain" id="engine"')] + b'<script type="module">'
+print('estimate before decoder', gzip_bytes(prefix + b'\n'.join(streams) + page[end:]))

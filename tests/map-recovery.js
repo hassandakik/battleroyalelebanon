@@ -16,6 +16,22 @@ try{
  const raw=gunzipSync(readFileSync('public/south.bin'))
  const partial=raw.subarray(0,raw.readUInt32LE(0)+12)
  const html=readFileSync('dist/Lebanon-South.html','utf8')
+ // A broken engine must still offer a usable exit without running that module.
+ const broken=html.replace(/(id="engine" data-parts="[^"]+">)./,(_,prefix)=>prefix+'!')
+ assert.notEqual(broken,html)
+ writeFileSync(south,broken)
+ const engine=await browser.newPage({offline:true})
+ await engine.addInitScript(()=>{window.calls=0;if(location.pathname.endsWith('Lebanon-South.html'))WebAssembly.instantiate=()=>{window.calls++;throw Error('Unexpected physics startup')}})
+ await engine.goto(pathToFileURL(south).href)
+ await engine.getByText('South Lebanon engine unavailable.',{exact:false}).waitFor()
+ assert.equal(await engine.locator('#view canvas').count(),0)
+ assert.equal(await engine.evaluate(()=>window.calls),0)
+ await engine.click('#course')
+ await engine.waitForURL(pathToFileURL(training).href)
+ await engine.click('#start')
+ await engine.waitForSelector('#hud:visible')
+ await engine.close()
+ console.log('Damaged engine returned to playable rooftop training')
  const region=/(<script type="text\/plain" id="region">)([^<]+)/
  const archive=gunzipSync(Buffer.from(html.match(region)[2],'base64'))
  // Recompress after corruption to exercise the inner validation too.

@@ -1,3 +1,5 @@
+import {separate,loader,moduleTag,packSouth} from '../tools/south-pack.js'
+import {expand} from '../tools/south-stream.js'
 import {original as fullPhysics,browserPhysics} from '../tools/physics-build.js'
 import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
@@ -39,17 +41,30 @@ function checkPhysics(page){
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','public/south.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','public/south.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
 console.log({build,bytes:Buffer.byteLength(html),gzip:gzipSync(html).length})
 // The connected map is the same game with its data inside.
 const south=read('dist/Lebanon-South.html'),data=south.match(/<script type="text\/plain" id="region">([^<]+)</)?.[1]
-checkPhysics(south)
+// Inspect the actual delivered streams using the same bounded decoder as the browser.
+const engine=south.match(/<script type="text\/plain" id="engine" data-parts="([^"]+)">([^<]+)<\/script>/)
+assert.ok(engine&&south.includes('Copyright (c) Filip Seman'))
+const streams=engine[2].split('.'),manifest=JSON.parse(engine[1])
+assert.equal(streams.length,3)
+const restored=await Promise.all(streams.map((s,i)=>expand(s,manifest[i])))
+assert.ok(gunzipSync(archive).equals(restored[0])&&wasm.equals(restored[1]))
+assert.ok(separate(html).raw[2].equals(restored[2]))
+assert.ok(south.includes(moduleTag+loader()+'</script>'))
+const uncompressed=html.replace('<title>Lebanon •','<title>South Lebanon •')
+ .replace(moduleTag,()=>'<script type="text/plain" id="region">'+data+'</script>'+moduleTag)
+assert.ok(south===await packSouth(uncompressed),'Standalone page differs from clean repack')
+checkPhysics(uncompressed)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
 const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')
 assert.ok(packed.equals(gzipSync(encodeMap(original),{level:9})))
 assert.ok(original.equals(await decodeMap(gunzipSync(packed))))
-assert.ok(Buffer.byteLength(south)<5*1024**2)
+assert.ok(Buffer.byteLength(south)<3.5*1024**2)
+assert.ok(gzipSync(south).length<1.2*1024**2)
 console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})

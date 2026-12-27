@@ -1,7 +1,7 @@
 // Byte-normalized range asymmetric numeral systems (rANS). Encoding
 // records probabilities at build time, then pushes the bits in reverse.
 // The browser only needs the running counts and one decoded map.
-const base=1<<23,scale=4096,magic=0x334c5242
+const base=1<<23,scale=4096,legacy=0x334c5242,magic=0x344c5242
 function invalid(){throw Error('Invalid packed South map')}
 function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.length)}
 function checksum(bytes){
@@ -12,8 +12,8 @@ function checksum(bytes){
 
 // Each context has its own bit tree. Rescale the counts before the
 // smaller branch could receive a zero-width interval.
-function* model(raw,bit,lookup){
- const counts=new Uint16Array(512*80).fill(1)
+function* model(raw,bit,lookup,signedRelief=true){
+ const counts=new Uint16Array(512*110).fill(1)
  const size=view(raw).getUint32(0,true)+4
  if(size>raw.length||size>65536)invalid()
  const {nx,nz,ways}=JSON.parse(new TextDecoder().decode(raw.subarray(4,size)))
@@ -55,7 +55,10 @@ function* model(raw,bit,lookup){
    let left=0
    for(let i=0;i<nx;i++){
      const group=32-Math.clz32(left+row[i])
-     left=row[i]=Math.min(255,field(group,10))
+     // Neighbouring signed residuals also predict the next turn of the slope.
+     const l=(left>>1)^-(left&1),u=(row[i]>>1)^-(row[i]&1)
+     const context=signedRelief?80+group*3+Math.sign(l+u)+1:group
+     left=row[i]=Math.min(255,field(context,10))
    }
  }
  for(let k=0,r=0;k<nx*nz;r++){
@@ -161,7 +164,9 @@ export function encodeMap(input){
 
 export async function decodeMap(input,progress){
  const v=view(input)
- if(input.length<4||v.getUint32(0,true)!==magic)return input
+ if(input.length<4)return input
+ const version=v.getUint32(0,true)
+ if(version!==magic&&version!==legacy)return input
  if(input.length<20)invalid()
  const n=v.getUint32(4,true),header=4+v.getUint32(16,true)
  let at=16+header,state=v.getUint32(12,true)
@@ -176,7 +181,7 @@ export async function decodeMap(input,progress){
      state=state*256+input[at++]
    }
    return one
- })
+ },null,version===magic)
  // Bound main-thread work during offline startup, even without workers.
  let start=performance.now()
  for(const offset of steps){
