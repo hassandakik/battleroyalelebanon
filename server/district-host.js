@@ -10,7 +10,7 @@ export function districts(limit=6,WorkerImpl=Worker){
    if(running>=limit)throw Error('All district servers are busy')
    running++
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:cfg})
-   const state={mode:'District',t:0,winner:null,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
+   const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
    let reports={},ready=false,due=0,open=true
    function close(){if(open){open=false;running--;worker.terminate()}}
    worker.on('message',m=>{
@@ -21,11 +21,16 @@ export function districts(limit=6,WorkerImpl=Worker){
      // The thread is not needed once the result is known.
      if(m.winner!==null)close()
    })
-   worker.on('error',error=>{console.warn('District match stopped:',error.message);if(state.winner===null)state.winner=-1;close()})
+   worker.on('error',error=>{
+     if(!open)return
+     console.warn('District match stopped:',error.message)
+     if(state.winner===null){state.winner=-1;state.failed=true}
+     close()
+   })
    worker.on('exit',code=>{
      if(!open)return
      console.warn('District match worker exited before reporting a result:',code)
-     if(state.winner===null)state.winner=-1
+     if(state.winner===null){state.winner=-1;state.failed=true}
      close()
    })
    return {state,close,

@@ -7,11 +7,12 @@ A check requires working implementation and reproducible verification. Keep futu
 20 of 30 phases have documented verification in their stated scope. 01, 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Build 80045eeee5b85dd6 passed 158 tests, 144,000 training steps and two independent builds with identical HTML. Training passes both size limits. South passes raw size but fails gzip. Phase 01 stays open. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
-### District worker exit recovery · 2026-12-27
+### District worker exit recovery and settlement integrity · 2026-12-27
 
-- District match workers now handle unexpected `exit` events as well as `error` events. A worker that exits without its final result previously left the match pending and its concurrency slot occupied. The host now marks that match failed, releases the slot once, and ignores late messages or the expected exit after a completed or intentionally closed match.
-- Added deterministic tests for an unexpected exit, an error followed by exit, normal result shutdown and idempotent operator shutdown.
-- A focused Node 22.16.0 harness with minimal `geo`/`orders` stubs passed all four cases. This isolates the worker lifecycle; the full repository suite and browser tests were not run in this environment. No acceptance phase is being marked verified.
+- District match workers now handle unexpected `exit` and `error` events. An unexpected exit marks the match as failed, releases the concurrency slot exactly once, and ignores late messages and expected termination after a result or operator close.
+- Failed workers are distinct from legitimate draws. Account settlement clears the pending ranked match without awarding participation XP, kill XP, wins or match credit. Genuine draws continue to be credited normally.
+- Added deterministic tests for unexpected exit, error-plus-exit, normal result shutdown, idempotent operator shutdown, no rewards for a failed match, and continued rewards for a genuine draw.
+- A focused Node 22.16.0 harness with minimal `geo`/`orders` stubs passed all five cases. The full repository suite and browser tests were not run in this environment. No acceptance phase is being marked verified.
 - Next: run the committed tests with the repository's Node 24.24.0 toolchain and the full local suite, then continue South package reduction and hardware-dependent acceptance.
 
 

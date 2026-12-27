@@ -56,6 +56,8 @@ export function accounts(file=':memory:',clock=Date.now){
    finish(room){
      const game=room.ranked,s=room.game.state
      if(!game||s.winner===null)return
+     // A crashed district worker is not a draw or a completed ranked match.
+     if(s.failed===true){room.ranked=null;return}
      db.exec('BEGIN IMMEDIATE')
      try{
        for(const q of s.players){
