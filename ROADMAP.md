@@ -7,6 +7,15 @@ A check requires working implementation and reproducible verification. Keep futu
 20 of 30 phases have documented verification in their stated scope. 01, 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Build 80045eeee5b85dd6 passed 158 tests, 144,000 training steps and two independent builds with identical HTML. Training passes both size limits. South passes raw size but fails gzip. Phase 01 stays open. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Windows partial verification and district startup recovery · 2026-12-27
+
+- Retrieved source at ff6e39f80d3f626a09d0049f18caa5c3cf07693d and verified the Git blob hashes of the 44 files in the dependency-free test subset, including the original South map. On Windows Node 24.24.0, a focused 30-test run passed unchanged, plus the synthetic GPU evidence prescreen (installed Playwright 1.62.1, not the pinned browser toolchain).
+- Reproduced two faults before fixing them: worker constructor failure leaked a district capacity slot, and public auto-start could throw out of the server tick when district capacity was exhausted. A worker slot is now consumed only after a worker is created. Public district queues defer a busy or failed launch by 20 ticks; no round is announced before startup succeeds. Added three tests for failed constructor, capacity exhaustion/retry and injected launch exception/retry. All 34 selected tests pass after the change.
+- Reproduce: `node --test tests/arena-motion.test.js tests/failed-credit.test.js tests/district-host.test.js tests/accounts.test.js tests/review.test.js tests/road-pack.test.js tests/recovery-pair.test.js tests/rooms.test.js tests/desktop.test.js`. The latter test screens a synthetic GPU report and does not qualify hardware.
+- `node tests/in-process-load.js` passed 1,200 ticks each for 8, 16, 32, 50 and 100 simulated clients. The 100-client run accepted 54,000 polls, skipped 6,000 inputs, rejected 12 reordered commands and recorded 4.53 ms p95 for in-process work on this VM. This is not a socket, real-time clock, bandwidth or physical device acceptance result.
+- The connected Windows environment reports QEMU and Microsoft Basic Display Adapter. GitHub clone and npm registry connections failed; loopback TCP connect was denied (EACCES). The full pinned dependency install, offline build, browser/device matrix, actual 100-client network load and hardware/audio acceptance could not run here. No phase is being promoted and no hosted CI or publishing was requested.
+
+
 ### District worker exit recovery and settlement integrity · 2026-12-27
 
 - District match workers now handle unexpected `exit` and `error` events. An unexpected exit marks the match as failed, releases the concurrency slot exactly once, and ignores late messages and expected termination after a result or operator close.

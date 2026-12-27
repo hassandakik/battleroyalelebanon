@@ -6,11 +6,11 @@ export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||a
 // Same interface as districtGame, run in a separate thread.
 export function districts(limit=6,WorkerImpl=Worker){
  let running=0
- return {known,count:area=>area>=100?40:20,start(cfg){
+ return {known,available:()=>running<limit,count:area=>area>=100?40:20,start(cfg){
    if(running>=limit)throw Error('All district servers are busy')
-   running++
-   const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:cfg})
    const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
+   const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:cfg})
+   running++
    let reports={},ready=false,due=0,open=true
    function close(){if(open){open=false;running--;worker.terminate()}}
    worker.on('message',m=>{

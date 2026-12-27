@@ -38,11 +38,12 @@ export function hub(accounts,district=null){
      teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
      for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
    }
+   const game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,seed:++serial}):
+     match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
+   r.game?.close?.()
    r.round=code()
    r.creditError=false
-   r.game?.close?.()
-   r.game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,seed:++serial}):
-     match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
+   r.game=game
    for(const [i,p] of people.entries()){p.input={};p.last=-100;p.team=r.game.state.players[i].team}
    r.ranked=accounts?.start(r)
  }
@@ -200,7 +201,17 @@ export function hub(accounts,district=null){
      if(!r.game){
        if(r.public&&r.members.size>=r.size*2){
          r.ready??=tick+80
-         if(tick>=r.ready)start(r)
+         if(tick>=r.ready){
+           if(r.mode==='District'){
+             // Capacity can be exhausted between public queue launches.
+             // Stay queued and retry without unwinding the server clock.
+             if(district.available?.()===false)r.ready=tick+20
+             else try{start(r)}catch(error){
+               r.ready=tick+20
+               console.warn('Queued district startup deferred:',error.message)
+             }
+           }else start(r)
+         }
        }else r.ready=null
        continue
      }

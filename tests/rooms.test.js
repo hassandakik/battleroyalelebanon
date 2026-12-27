@@ -1,7 +1,53 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hub} from '../server/hub.js'
+import {districts} from '../server/district-host.js'
+import {EventEmitter} from 'node:events'
 const cfg={mode:'Royale',size:2,cap:10}
+test('public district queue waits for capacity and retries without losing the room',()=>{
+ class Worker extends EventEmitter{
+   terminate(){return Promise.resolve()}
+   postMessage(){}
+ }
+ const host=districts(1,Worker)
+ const h=hub(undefined,host),config={mode:'District',size:1,cap:8,area:0,skill:1}
+ const act=(p,op,data={})=>h.request({key:p.key,op,...data})
+ const holder=act(h.request({op:'hello'}),'create',config)
+ const active=h.rooms.get(holder.code)
+ // Start a fixture match to saturate the same district host.
+ const running=host.start({ids:['fixture'],teams:[0],count:20,size:1,area:0,skill:1,seed:1})
+ const a=h.request({op:'hello'}),b=h.request({op:'hello'})
+ const {code}=act(a,'queue',config)
+ assert.equal(act(b,'queue',config).code,code)
+ const room=h.rooms.get(code)
+ assert.equal(active.game,undefined)
+ assert.throws(()=>act(a,'start'),/busy/)
+ assert.equal(room.round,undefined)
+ for(let i=0;i<82;i++)h.advance()
+ assert.equal(room.game,undefined)
+ assert.equal(room.round,undefined)
+ assert.equal(room.members.size,2)
+ running.close()
+ for(let i=0;i<20;i++)h.advance()
+ assert.ok(room.game&&room.round)
+ assert.equal(room.members.size,2)
+ room.game.close()
+})
+test('public district launch exceptions are retried instead of escaping the server clock',()=>{
+ let attempts=0
+ const district={known:()=>true,count:()=>20,start({ids,teams}){
+   if(++attempts===1)throw Error('injected launch failure')
+   return {state:{winner:null,players:ids.map((id,i)=>({id,team:teams[i]}))},step(){}}
+ }}
+ const h=hub(undefined,district),config={mode:'District',size:1,cap:8,area:0,skill:1}
+ const queue=()=>h.request({op:'queue',key:h.request({op:'hello'}).key,...config})
+ const {code}=queue();assert.equal(queue().code,code)
+ for(let i=0;i<82;i++)h.advance()
+ const room=h.rooms.get(code)
+ assert.equal(attempts,1);assert.equal(room.round,undefined)
+ for(let i=0;i<20;i++)h.advance()
+ assert.equal(attempts,2);assert.ok(room.game&&room.round)
+})
 function setup(){
  const h=hub(),people=Array.from({length:12},()=>h.request({op:'hello'}))
  return {h,people,act:(i,op,data={})=>h.request({key:people[i].key,op,...data}),

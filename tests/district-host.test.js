@@ -51,3 +51,18 @@ test('operator close is idempotent and does not misreport an intentional stop',(
  assert.equal(worker.terminated,true)
  assert.doesNotThrow(()=>host.start(cfg()).close())
 })
+
+test('a failed worker constructor does not consume district capacity',()=>{
+ let attempts=0
+ class FailingWorker extends FakeWorker{
+   constructor(...args){if(++attempts===1)throw Error('injected launch failure');super(...args)}
+ }
+ const host=districts(1,FailingWorker)
+ assert.equal(host.available(),true)
+ assert.throws(()=>host.start(cfg()),/injected launch failure/)
+ assert.equal(host.available(),true)
+ const match=host.start(cfg())
+ assert.equal(host.available(),false)
+ match.close()
+ assert.equal(host.available(),true)
+})
