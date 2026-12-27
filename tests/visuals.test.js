@@ -179,7 +179,7 @@ test('district shadows track the camera in light-space texels without sliding ov
  }
 })
 
-test('clear free fall reveals the landing area and restores district haze by touchdown',async()=>{
+test('free fall reveals the landing area in clear and storm weather and restores district haze by touchdown',async()=>{
  const {environment}=await import('../src/lighting.js')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
  const tick=environment(scene,{district:true,base:20,solids:[],mat:{},wet:{}})
@@ -192,8 +192,24 @@ test('clear free fall reveals the landing area and restores district haze by tou
  assert.ok(Math.exp(-((air*200)**2))>.4)
  assert.ok(Math.abs(density(.5)-(normal+air)/2)<1e-8)
  assert.equal(density(0),normal)
- assert.equal(density(1,'Fog'),density(0,'Fog'))
- assert.equal(density(1,'Rain'),density(0,'Rain'))
+ const rain=density(0,'Rain'),fog=density(0,'Fog')
+ assert.ok(Math.abs(rain-.02246)<1e-8)
+ assert.ok(Math.abs(fog-.0395)<1e-8)
+ const rainAir=density(1,'Rain'),fogAir=density(1,'Fog')
+ assert.ok(air<rainAir&&rainAir<fogAir&&fogAir<fog,'weather ordering')
+ assert.ok(Math.exp(-((rainAir*200)**2))>.15,'rainy landing terrain lost')
+ assert.ok(Math.exp(-((fogAir*160)**2))>.10,'foggy landing terrain lost')
+ assert.ok(Math.exp(-((density(.5,'Rain')*110)**2))>.25,'rainy approach terrain lost')
+ assert.ok(Math.exp(-((density(.5,'Fog')*110)**2))>.10,'foggy approach terrain lost')
+ for(const [weather,ground,airborne] of [['Rain',rain,rainAir],['Fog',fog,fogAir]]){
+   let previous=ground
+   for(let i=0;i<=100;i++){
+     const next=density(i/100,weather)
+     assert.ok(next<=previous+1e-8&&next>=airborne-1e-8&&previous-next<.001)
+     previous=next
+   }
+   assert.equal(density(0,weather),ground)
+ }
 })
 
 test('apartment glazing covers four sides at both detail levels without adding walls or batches',async()=>{

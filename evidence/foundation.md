@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-27 · Linux · Node 24.24.0 · build 547735c2218fc81f
+
+- Clean rebuild passed. Exported the staged production sources based on 462a737 with git checkout-index into two empty directories. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js independently in each. Both HTML pages and lebanon.bin matched the working build byte for byte. Only the national browser test was extended afterward; it is not part of either shipped page.
+- Both standalone pages within the production budget. Training 1,861,946 raw / 857,917 gzip bytes, SHA-256 5440391f34b3cb87a368eb2b897c311439adc288f9f942ce1c67323160d5a815. South 1,702,720 raw / 1,257,465 gzip bytes, SHA-256 01c0c440909f49c5d7d75ff71bb2720e763ff0f42ee520663c40ae145cd56c28. South leaves 826 bytes before the largest allowed gzip size. The Vite large-engine-chunk warning remains.
+- Dependency checks passed. Pinned dependencies, lockfile integrity, notices, embedded physics and map checks, fingerprint, offline references and original package thresholds passed. lebanon.bin is unchanged at 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. All eight `node tests/packed-browser.js` startup cases passed, Training and South with native and fallback decoding on Chromium 143 SwiftShader (GPU=0 and GPU=1), without HTTP requests. All physics digests matched 6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc. Both npm run smoke checks passed. No publication or hosted CI.
+
+## Previous qualification · e232c49887160c60
+
 2026-12-27 · Linux · Node 24.24.0 · build e232c49887160c60
 
 - Clean rebuild passed. Exported the staged code based on 631a589 into two empty directories with git checkout-index. Ran npm ci --no-fund --no-audit, npm run preview:offline and node tests/production-package.js separately in each. Both offline pages and lebanon.bin matched each other and the final working copy byte for byte.

@@ -120,9 +120,12 @@ export function coast(scene,base,travels=false,grain){
     zenith.value.set(0x040920).lerp(dusk,day).lerp(midday,noon).lerp(overcast,cover*.8)
     light.value.set(0xffce80).lerp(white,noon)
     scene.fog.color.copy(horizon.value)
-    // Keep the sea and land in the same haze during a clear drop.
-    const lift=.003*descent*(1-Math.max(mist,rain))
-    scene.fog.density=(base===undefined?.005:.0075-lift)+mist*.032+rain*.006
+    // The high view looks through less ground haze. Retain the storm's
+    // tint and rain, and blend back to the unchanged ground density.
+    const groundMist=mist*.032+rain*.006
+    scene.fog.density=base===undefined?.005+groundMist:
+      T.MathUtils.lerp(.0075,.0045,descent)+
+      T.MathUtils.lerp(groundMist,mist*.002+rain*.0009,1-(1-descent)**3)
     const low=tier==='Low'
     water.geometry=low?simple:(plane??=waves());water.material=low?cheap:sea
     haze.value=scene.fog.density

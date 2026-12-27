@@ -19,7 +19,8 @@ try{
  const road=process.argv.includes('--road')
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
- const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(process.argv.includes('--incline')?14:-1))
+ const storm=process.argv.includes('--storm-descent')
+ const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -71,7 +72,27 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(process.argv.includes('--weather')){
+ if(storm){
+   for(const weather of ['Rain','Fog']){
+     const drop={eye:[0,165,150],target:[0,0,0],period:'Noon',tier:'Low',weather}
+     // Compare the same camera and weather with the original ground haze.
+     // Only the landing visibility changes, not the terrain or lighting.
+     await page.evaluate(o=>window.inspectFrame(o),drop)
+     const old=await page.screenshot({path:out+'/'+weather+'-ground-haze.png'})
+     const air=await capture(weather+'-air',{...drop,descent:1})
+     const visible=await difference(old,air.shot)
+     console.log(weather,'landing contrast pixels',visible,'of 28800')
+     assert.ok(visible>5000,weather+' landing area still masked')
+     const mid=await capture(weather+'-mid',{...drop,eye:[0,80,75],descent:.5})
+     assert.ok(mid.shot.length>1700)
+     const ground={...drop,eye:[0,2,8],target:[0,1,-15]}
+     const before=await capture(weather+'-street',ground)
+     await capture(weather+'-air-again',{...drop,descent:1})
+     const restored=await capture(weather+'-street-return',ground)
+     assert.ok(before.shot.equals(restored.shot),'ground weather must restore exactly')
+   }
+   assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--weather')){
    for(const period of ['Noon','Night'])for(const weather of ['Clear','Rain','Fog']){
      const opts={period,weather,eye:[0,1.6,8],target:[0,1,-8]}
      await capture(period+weather,opts)

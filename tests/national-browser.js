@@ -42,7 +42,7 @@ try{
  await p.waitForFunction(()=>/40 alive/.test(document.querySelector('#matchStatus').textContent))
  await shot('baalbek')
  console.log(await p.textContent('#matchStatus'))
- if(process.env.WEATHER==='Rain'){
+ if(['Rain','Fog'].includes(process.env.WEATHER)){
    await p.waitForFunction(()=>{
      const m=document.querySelector('#matchStatus').textContent.match(/Parachute · (\d+) m/)
      return m&&+m[1]<=30
@@ -50,7 +50,9 @@ try{
    await shot('baalbek-chute')
    await p.waitForFunction(()=>!/(Free fall|Parachute)/.test(document.querySelector('#matchStatus').textContent),null,{timeout:90000})
    await shot('baalbek-landed')
-   console.log('Rain descent and touchdown',await p.textContent('#matchStatus'))
+   const health=await p.textContent('#health')
+   assert.match(health,/HP 100\b/)
+   console.log(process.env.WEATHER+' descent and touchdown',await p.textContent('#matchStatus'),health)
  }
  assert.deepEqual(errors,[])
  await p.route('**/lebanon.bin',route=>route.fulfill({status:200,body:'truncated'}))

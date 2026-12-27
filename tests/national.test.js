@@ -69,6 +69,7 @@ test('national travel streams ground across distant towns, then returns home',t=
    const revision=level.roof.coverRevision
    for(let j=0;j<90;j++)peak=Math.max(peak,view(sim.position(),'Low'))
    assert.ok(level.roof.coverRevision>revision,'streamed covers must invalidate rainfall')
+   assert.equal(level.roof.origin,level.site.where(),'rain must share the live absolute origin')
    const settled=level.roof.coverRevision
    view(sim.position(),'Low')
    assert.equal(level.roof.coverRevision,settled,'stationary streamed cover must stay cached')

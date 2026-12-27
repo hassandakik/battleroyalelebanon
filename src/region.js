@@ -263,7 +263,7 @@ export function country(data,start){
    return limit
  }
  level.limit=level.guard()
- level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true,coverRevision:0}
+ level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true,coverRevision:0,origin}
  // Two vehicles wait in every town, three at the start.
  level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
  site.nearest=p=>{

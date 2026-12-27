@@ -166,3 +166,54 @@ test('rain submits only its live prefix and does not re-upload a frozen frame',(
  update(camera,state,'High')
  assert.equal(p.version,version+1)
 })
+
+test('rain occupies a decorrelated volume at all tiers and advances continuously',()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera(),state={seconds:2,rain:1}
+ const update=rainfall(scene,[],true),g=scene.getObjectByName('Rain').geometry,p=g.attributes.position
+ camera.position.y=40
+ const periods=[28,20,28]
+ function sample(tier,seconds){
+   update(camera,{...state,seconds},tier)
+   return Array.from({length:g.drawRange.count/2},(_,i)=>[p.getX(i*2),p.getY(i*2),p.getZ(i*2)])
+ }
+ // A regular diagonal lattice has a high Fourier peak at a small integer
+ // pair of frequencies. Test horizontal and vertical planes of the volume.
+ for(const [tier,n,max] of [['Low',240,.22],['Medium',640,.15],['High',1200,.11]]){
+   const a=sample(tier,2)
+   assert.equal(a.length,n)
+   let peak=0
+   for(const [u,v] of [[0,1],[0,2],[1,2]])for(let f=1;f<=12;f++)for(let k=-12;k<=12;k++){
+     let x=0,y=0
+     for(const q of a){
+       const phase=2*Math.PI*(q[u]*f/periods[u]+q[v]*k/periods[v])
+       x+=Math.cos(phase);y+=Math.sin(phase)
+     }
+     peak=Math.max(peak,Math.hypot(x,y)/n)
+   }
+   console.log('rain lattice',tier,peak)
+   assert.ok(peak<max,'visible repeating rain bands at '+tier)
+   const b=sample(tier,2.05)
+   for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+     const delta=b[i][j]-a[i][j]-[.1,-.85,0][j]
+     assert.ok(Math.abs(delta-periods[j]*Math.round(delta/periods[j]))<1e-5,'drop motion must be continuous except at the volume boundary')
+   }
+   assert.deepEqual(sample(tier,2),a,'same time must reproduce the pattern')
+ }
+})
+
+test('rain follows the same absolute drops across a connected origin shift',()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera(),origin={x:8000,z:17000}
+ const update=rainfall(scene,[],true,origin),state={seconds:2,rain:1},g=scene.getObjectByName('Rain').geometry,p=g.attributes.position
+ camera.position.set(6250,40,-350)
+ update(camera,state,'High',0)
+ const old=Array.from(p.array)
+ const dx=6144,dz=-256
+ origin.x+=dx;origin.z+=dz;camera.position.x-=dx;camera.position.z-=dz
+ update(camera,state,'High',1)
+ assert.equal(g.drawRange.count,2400)
+ for(let i=0;i<old.length;i+=3){
+   assert.ok(Math.abs(old[i]-dx-p.array[i])<.001)
+   assert.equal(old[i+1],p.array[i+1])
+   assert.ok(Math.abs(old[i+2]-dz-p.array[i+2])<.001)
+ }
+})

@@ -33,8 +33,8 @@ export function coverMap(solids,cx=0,cz=0,base=-10,data=new Float32Array(256*256
   }
   return (x,z)=>Math.abs(x-cx)>=32||Math.abs(z-cz)>=32?base:data[Math.floor((z-cz+32)*4)*n+Math.floor((x-cx+32)*4)]
 }
-export function rainfall(scene,solids=[],district=false){
-  let ox=0,oz=0,cover,data,revision,lastTime,lastX,lastY,lastZ,lastTier
+export function rainfall(scene,solids=[],district=false,origin){
+  let ox=0,oz=0,cover,data,phases,revision,lastTime,lastX,lastY,lastZ,lastTier
   // DynamicDrawUsage forces Three to upload on every render, even paused.
   const points=new T.BufferAttribute(new Float32Array(1200*6),3).setUsage(T.StreamDrawUsage)
   const geo=new T.BufferGeometry()
@@ -46,6 +46,16 @@ export function rainfall(scene,solids=[],district=false){
   return (camera,state,tier,current)=>{
     rain.visible=state.rain>.01
     if(!rain.visible)return
+    // Seed once rather than spacing particles on correlated diagonal lines.
+    // The nested quality prefixes use the same drops, at the same phase.
+    if(!phases){
+      phases=new Float32Array(3600)
+      let seed=731
+      for(let i=0;i<phases.length;i++){
+        seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5
+        phases[i]=(seed>>>0)/4294967296
+      }
+    }
     // Follow the camera volume, but keep individual drops in world space.
     const {x:cx,y:cy,z:cz}=camera.position
     // Streamed roofs or an origin change can invalidate cover without
@@ -62,9 +72,11 @@ export function rainfall(scene,solids=[],district=false){
     const wrap=(v,n)=>v-n*Math.floor(v/n)
     const count={Low:240,Medium:640,High:1200}[tier]
     let visible=0
-    for(let i=0;i<count;i++){
-      const x=cx+wrap(i*7.1331+state.seconds*2-cx,28)-14,z=cz+wrap(i*15.4421-cz,28)-14
-      const y=cy+10-wrap(state.seconds*17+i*5.717+cy,20)
+    // The absolute horizontal phase survives floating-origin shifts.
+    const wind=state.seconds*2-cx-(origin?.x??0),fall=state.seconds*17+cy,depth=cz+(origin?.z??0)
+    for(let i=0;i<count*3;i+=3){
+      const x=cx+wrap(phases[i]*28+wind,28)-14,z=cz+wrap(phases[i+2]*28-depth,28)-14
+      const y=cy+10-wrap(fall+phases[i+1]*20,20)
       const floor=Math.max(cover(x,z),cover(x+.05,z))
       if(y<=floor)continue
       points.setXYZ(visible++,x,y,z);points.setXYZ(visible++,x+.05,Math.max(floor,y-.44),z)
