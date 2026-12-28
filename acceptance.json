@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "83bed981b875fb06",
+    "build": "ce5921f04c9f387d",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -252,6 +252,11 @@
       "build": "83bed981b875fb06",
       "evidence": "evidence/server-terrain.md",
       "scope": "Supplemental all 27 district/corridor starts and six connected starts with exact collision and physical tile parity, plus national streaming round trip. No new visual, road-driving or device residency evidence."
+    },
+    "paths": {
+      "build": "ce5921f04c9f387d",
+      "evidence": "evidence/field-paths.md",
+      "scope": "Supplemental ordered navigation topology unchanged in six district and connected-map fields; direct boundary traversal and first-segment correction prevent rejected grid shortcuts. Existing streaming tests pass. No new physical residency or road-driving qualification."
     }
   },
   "17": {
@@ -354,6 +359,11 @@
       "build": "83bed981b875fb06",
       "evidence": "evidence/server-terrain.md",
       "scope": "Supplemental exact ordered navigation topology and 48,000 authoritative human snapshots across five 40-player 600-tick matches; bot rules unchanged."
+    },
+    "paths": {
+      "build": "ce5921f04c9f387d",
+      "evidence": "evidence/field-paths.md",
+      "scope": "Supplemental district bot route safety: 768 fixed queries, all corrected segments pass, the legacy audit identifies 334 routes with rejected cell crossings; all district and national matches complete. Actual movement on both renderer paths still needs review. Original rooftop controller, 150 seeded rooftop rounds and its prior scoped browser proof remain unchanged."
     }
   },
   "22": {
@@ -407,6 +417,11 @@
       "build": "83bed981b875fb06",
       "evidence": "evidence/server-terrain.md",
       "scope": "Supplemental headless authority setup, 42.18% median elapsed setup reduction across 13 area starts and exact ordered physical data and match snapshots; three 16-human/24-bot loopback worker timing tests passed p95 and drift gates (54.901–56.032 ms, maximum absolute drift 2.087 ms). No new Internet-scale or physical-device qualification."
+    },
+    "paths": {
+      "build": "ce5921f04c9f387d",
+      "evidence": "evidence/field-paths.md",
+      "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524–55.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
     }
   },
   "24": {

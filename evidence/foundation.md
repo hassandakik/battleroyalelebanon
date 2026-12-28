@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build ce5921f04c9f387d
+
+- Fresh main 460fefd, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,873,631 raw / 862,106 gzip bytes, SHA-256 55ade00692c18346a69a09710faf2ee1f2ad08ffa7beec81101d9fd518575e63. South 1,699,230 raw / 1,254,637 gzip bytes, SHA-256 fd73031ae7d9251b524b46a4dcb2887a40de874abcd5728ac1407b21369b3d4d (3,654 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged at 447,967 gzip bytes.
+- No new dependencies or assets; existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on the first clean candidate; installed wrapper points to missing /usr/lib/chromium/chromium and exits 127. Playwright executable also absent, AF_UNIX probe returned EPERM. No new browser, raster or device evidence; prior reports below remain on their recorded builds. No hosted CI or publication.
+
+## Previous qualification · 83bed981b875fb06
+
 2026-12-28 · Linux · Node 24.24.0 · build 83bed981b875fb06
 
 - Fresh main 082f160, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.

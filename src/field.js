@@ -62,7 +62,8 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    const queue=[start]
    for(let n=0;n<queue.length;n++){
      const k=queue[n],i=k%span,j=Math.floor(k/span)
-     for(const [a,b] of sideways.slice(0,4)){
+     for(let s=0;s<4;s++){
+       const [a,b]=sideways[s]
        if(i+a<0||i+a>=span||j+b<0||j+b>=span)continue
        const q=k+a+b*span
        if(!blocked[q]&&!region[q]){region[q]=label;queue.push(q)}
@@ -78,12 +79,49 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    const i=k%span
    if(i&&i<span-1&&sideways.every(([a,b])=>{const q=k+a+b*span;return q>=0&&q<count&&!blocked[q]})){wide[k]=1;lanes.push(k)}
  }
+ // Diagonal moves require both orthogonal neighbours, so four-way
+ // component labels also cover the legal diagonal graph. Reject an
+ // impossible vehicle trip without draining the A* heap for an island.
+ // Reuse the walking labels; only the open/blocked topology is needed now.
+ region.fill(0);label=0
+ for(const start of lanes){
+   if(region[start])continue
+   region[start]=++label
+   const queue=[start]
+   for(let n=0;n<queue.length;n++){
+     const k=queue[n],i=k%span
+     for(let s=0;s<4;s++){
+       if(s===0&&!i||s===1&&i===span-1)continue
+       const q=k+(s===0?-1:s===1?1:s===2?-span:span)
+       if(wide[q]&&!region[q]){region[q]=label;queue.push(q)}
+     }
+   }
+ }
+ // Most fields need very few island labels. Release the larger scratch
+ // table when the labels fit in 16 bits (including zero for non-lanes).
+ const islands=label<=65535?new Uint16Array(region):region
  const walkable=(x,z)=>{const k=index(x,z);return k>=0&&!blocked[k]}
+ // Cross each grid boundary, not just regularly spaced samples. This
+ // keeps route shortcuts from slipping through a blocked diagonal corner
+ // or missing a narrow crossing of a blocked cell.
  function direct(a,b,drive=false){
-   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.6)
-   for(let i=1;i<=n;i++){
-     const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
-     if(!walkable(x,z)||drive&&!wide[index(x,z)])return false
+   const dx=b.x-a.x,dz=b.z-a.z
+   if(!Number.isFinite(dx+dz))return false
+   let i=axis(a.x),j=axis(a.z)
+   const u=axis(b.x),v=axis(b.z),sx=Math.sign(dx),sz=Math.sign(dz)
+   const pass=(i,j)=>i>=0&&j>=0&&i<span&&j<span&&!blocked[i+j*span]&&(!drive||wide[i+j*span])
+   if(!pass(i,j)||!pass(u,v))return false
+   const stepX=size/Math.abs(dx),stepZ=size/Math.abs(dz)
+   let x=dx?((i+(sx>0?1:0))*size-half-a.x)/dx:Infinity
+   let z=dz?((j+(sz>0?1:0))*size-half-a.z)/dz:Infinity
+   while(i!==u||j!==v){
+     const tx=i===u?Infinity:x,tz=j===v?Infinity:z
+     if(Math.abs(tx-tz)<1e-10){
+       if(!pass(i+sx,j)||!pass(i,j+sz))return false
+       i+=sx;j+=sz;x+=stepX;z+=stepZ
+     }else if(tx<tz){i+=sx;x+=stepX}
+     else{j+=sz;z+=stepZ}
+     if(!pass(i,j))return false
    }
    return true
  }
@@ -155,11 +193,28 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    }
    return found
  }
+ // Navigation topology is immutable for the lifetime of a field. Cache
+ // ordered legal moves only for cells actually visited by A*, separately
+ // for pedestrians and vehicles. Zero is also safe for isolated cells.
+ const offsets=sideways.map(([x,z])=>x+z*span)
+ let walks,drives
+ function links(k,i,j,drive){
+   const shut=drive?q=>!wide[q]:q=>blocked[q]
+   let mask=0
+   for(let s=0;s<8;s++){
+     const [u,v]=sideways[s]
+     if(i+u<0||i+u>=span||j+v<0||j+v>=span)continue
+     if(shut(k+offsets[s])||s>3&&(shut(k+u)||shut(k+v*span)))continue
+     mask|=1<<s
+   }
+   return mask
+ }
  const cost=new Float32Array(count),from=new Int32Array(count),stamp=new Int32Array(count)
  let run=0
  function path(a,b,drive=false){
-   const shut=drive?k=>!wide[k]:k=>blocked[k]
+   const edges=drive?(drives??=new Uint8Array(count)):(walks??=new Uint8Array(count))
    const start=closest(a.x,a.z,drive),goal=closest(b.x,b.z,drive),gx=goal%span,gz=Math.floor(goal/span)
+   if(start===undefined||goal===undefined||drive&&islands[start]!==islands[goal])return []
    const heap=[],rank=[]
    function push(k,f){
      let i=heap.length
@@ -192,12 +247,11 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      if(k===goal)break
      const i=k%span,j=Math.floor(k/span),dx=Math.abs(i-gx),dz=Math.abs(j-gz)
      if(f>cost[k]+Math.max(dx,dz)+.414*Math.min(dx,dz)+.001)continue
+     const mask=edges[k]||(edges[k]=links(k,i,j,drive)),prior=cost[k]
      for(let s=0;s<8;s++){
-       const [u,v]=sideways[s]
-       if(i+u<0||i+u>=span||j+v<0||j+v>=span)continue
-       const q=k+u+v*span
-       if(shut(q)||s>3&&(shut(k+u)||shut(k+v*span)))continue
-       const c=cost[k]+(s>3?1.414:1)
+       if(!(mask&1<<s))continue
+       const [u,v]=sideways[s],q=k+offsets[s]
+       const c=prior+(s>3?1.414:1)
        if(stamp[q]===run&&c>=cost[q])continue
        stamp[q]=run;cost[q]=c;from[q]=k
        const x=Math.abs(i+u-gx),z=Math.abs(j+v-gz)
@@ -216,6 +270,11 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      while(j>i+1&&!direct(cells[i],cells[j],drive))j--
      route.push(cells[j]);i=j
    }
+   // A bot can request a new route mid-stride. If the shortcut from
+   // the cell centre is unsafe from its live position, visit that
+   // centre first. The existing nearest-cell snap still handles
+   // starts outside the walkable/driveable grid.
+   if(route.length&&index(a.x,a.z)===start&&(a.x!==cells[0].x||a.z!==cells[0].z)&&!direct(a,route[0],drive))route.unshift(cells[0])
    return route
  }
  return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground}
