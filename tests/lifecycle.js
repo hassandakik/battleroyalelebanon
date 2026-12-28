@@ -13,6 +13,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{
    localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
+   sessionStorage.setItem('brl.intro.1','1')
    window.audioLoops=0
    const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
    source.start=function(...args){if(this.loop)window.audioLoops++;return start.apply(this,args)}

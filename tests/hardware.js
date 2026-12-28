@@ -27,6 +27,13 @@ chromium.launch=async(options={})=>{
  if(args.includes('--disable-webgpu'))scripts.push(hide)
  if(process.platform==='darwin'&&args.includes('--use-fake-device-for-media-stream'))scripts.push(tone)
  const browser=await launch({...options,headless:process.env.HEADED!=='1',args:args.filter(a=>!software.test(a))})
+ // On macOS a Chrome helper can hold the closed browser's output pipes for
+ // minutes. Once it has disconnected, do not make a finished suite wait.
+ const close=browser.close.bind(browser),gone=new Promise(r=>browser.once('disconnected',r))
+ browser.close=async(...args)=>{
+   await Promise.race([close(...args),gone.then(()=>new Promise(r=>setTimeout(r,1500)))])
+   for(const h of process._getActiveHandles())if(h.constructor.name==='Socket'&&!h.remoteAddress&&!h._isStdio)h.unref()
+ }
  if(scripts.length)for(const kind of ['newContext','newPage']){
    const open=browser[kind].bind(browser)
    browser[kind]=async settings=>{
