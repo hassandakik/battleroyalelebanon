@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 33d1e104e4ccaacf
+
+- Fresh main 1a39097, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,874,630 raw / 862,548 gzip bytes, SHA-256 ea209c8f2ea0c600e34f016e4fb64eba29ac361313064a3bceb7d1683379301f. South 1,699,634 raw / 1,254,924 gzip bytes, SHA-256 f1b9a7efc5430da332ff1c78e557be468780240df7641622192d780fbc9db3b6 (3,367 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged 447,967 gzip bytes.
+- No dependency or asset change. Existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on the first clean candidate: executable /usr/lib/chromium/chromium missing, exit 127. AF_UNIX probe returned EPERM. No new browser, screenshot review or physical-device evidence; previous reports below apply to their own builds. No hosted CI or publication.
+
+## Previous qualification · c3f52fcd65d1cc85
+
 2026-12-28 · Linux · Node 24.24.0 · build c3f52fcd65d1cc85
 
 - Fresh main af6b957, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.

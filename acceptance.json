@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "c3f52fcd65d1cc85",
+    "build": "33d1e104e4ccaacf",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -60,6 +60,11 @@
       "build": "39f644cd31dd41a3",
       "evidence": "evidence/operator.md",
       "scope": "Supplemental software match rifle batching, measured render callbacks, near-exact sampled raster comparison and actual browser battles. Earlier palette, shadow, vehicle, terrain and district evidence retained. Not physical FPS, allocation or thermal acceptance."
+    },
+    "poseCost": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
     }
   },
   "05": {
@@ -148,6 +153,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "poseCost": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
     }
   },
   "11": {
@@ -166,6 +176,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "12": {
@@ -184,6 +199,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "13": {
@@ -212,6 +232,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "14": {
@@ -243,6 +268,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "16": {
@@ -282,6 +312,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "17": {
@@ -306,6 +341,11 @@
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
       "scope": "Supplemental stable balcony contact, rail blocking and full/reduced physics replay; no new browser camera review."
+    },
+    "poseCost": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
     }
   },
   "18": {
@@ -389,6 +429,11 @@
       "build": "ce5921f04c9f387d",
       "evidence": "evidence/field-paths.md",
       "scope": "Supplemental district bot route safety: 768 fixed queries, all corrected segments pass, the legacy audit identifies 334 routes with rejected cell crossings; all district and national matches complete. Actual movement on both renderer paths still needs review. Original rooftop controller, 150 seeded rooftop rounds and its prior scoped browser proof remain unchanged."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "22": {
@@ -452,6 +497,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235–54.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
+    },
+    "terrainSampling": {
+      "build": "33d1e104e4ccaacf",
+      "evidence": "evidence/town-field-pose.md",
+      "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
     }
   },
   "24": {

@@ -10,8 +10,10 @@ const palettes={
  coast:[0xffe6c6,0x286995],ridge:[0xbba287,0x873e2c],
  valley:[0xdcb47d,0x7a4934],port:[0xb2bab1,0x315978]
 }
-export function district(index,dusk=uniform(0),draw=true){
- const scene=new T.Scene(),site=plan(places[index])
+export function district(index,dusk=uniform(0),draw=true,planned=null){
+ // Connected maps already hold this exact source plan. Only the local
+ // top-level site record is new; render/physics resources are independent.
+ const scene=new T.Scene(),site=planned?{...planned}:plan(places[index])
  const {origin,place,clear,ground,landmarks}=site
  const tileset=tiles(ground),mat=draw?land(scene,site,tileset,dusk):null
  const kit=draw?scenery(scene,dusk):collisionScenery(),{solids,doors,box,sign}=kit

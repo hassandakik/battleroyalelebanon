@@ -40,12 +40,19 @@ export function bootClearance(solids,rig,x,z){
   const cx=rig.position.x+c*x+s*(z-.054),cz=rig.position.z-s*x+c*(z-.054)
   const rx=Math.abs(c)*.085+Math.abs(s)*.154,rz=Math.abs(s)*.085+Math.abs(c)*.154
   let rise=0,xShift=0,zShift=0
-  for(const [bx,by,bz,w,h,d,pitch,roof] of solids){
-    const top=by+h/2-rig.position.y
-    if(pitch||roof||top<=0||by-h/2>rig.position.y+.35)continue
-    const vx=cx+xShift-bx,vz=cz+zShift-bz
-    const ox=w/2+rx-Math.abs(vx),oz=d/2+rz-Math.abs(vz)
-    if(ox<=0||oz<=0)continue
+  const y=rig.position.y
+  // Most streamed props are far from either foot. Avoid expanding every
+  // descriptor and doing height/second-axis work for a horizontal miss.
+  // Keep the live list and original order: a contact may shift the next
+  // footprint, and a floating-origin rebase mutates the descriptors.
+  for(const b of solids){
+    if(b[6]||b[7])continue
+    const vx=cx+xShift-b[0],ox=b[3]/2+rx-Math.abs(vx)
+    if(ox<=0)continue
+    const vz=cz+zShift-b[2],oz=b[5]/2+rz-Math.abs(vz)
+    if(oz<=0)continue
+    const top=b[1]+b[4]/2-y
+    if(top<=0||b[1]-b[4]/2>y+.35)continue
     if(top<=.26)rise=Math.max(rise,top)
     else if(ox<oz)xShift+=Math.sign(vx)*ox
     else zShift+=Math.sign(vz)*oz

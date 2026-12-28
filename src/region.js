@@ -17,6 +17,28 @@ export const connected=100,national=200
 export const placeOf=area=>area>=national?places[area-national]:area>=connected?places[towns[area-connected]]:places[area]
 export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=connected&&area<connected+towns.length||area>=national&&area<national+places.length)
 const size=256,edge=256,feather=170
+export function townWindow(spots){
+ const bin=v=>Math.floor(v/512),r=edge+feather,rows=new Map(),empty=[]
+ // Malformed or enormous coordinates cannot enter unbounded bin loops.
+ if(spots.some(t=>!Number.isSafeInteger(t.x)||!Number.isSafeInteger(t.z)))return ()=>spots
+ for(const t of spots)for(let i=bin(t.x-r);i<=bin(t.x+r);i++){
+   let row=rows.get(i)
+   if(!row)rows.set(i,row=new Map())
+   for(let j=bin(t.z-r);j<=bin(t.z+r);j++){
+     let list=row.get(j)
+     if(!list)row.set(j,list=[])
+     list.push(t)
+   }
+ }
+ let left=Infinity,top=Infinity,last
+ return (x,z)=>{
+   if(x>=left&&x<left+512&&z>=top&&z<top+512)return last
+   if(!Number.isFinite(x)||!Number.isFinite(z))return spots
+   const i=bin(x),j=bin(z)
+   left=i*512;top=j*512;last=rows.get(i)?.get(j)||empty
+   return last
+ }
+}
 export function decode(raw,all=false){
  const ids=all?places.map((_,i)=>i):towns
  const invalid=()=>{throw Error(all?'Invalid Lebanon map':'Invalid South Lebanon map')}
@@ -56,13 +78,17 @@ export function decode(raw,all=false){
    const site=plan(places[id])
    return {id,place:places[id],site,x:4*Math.round((x+site.origin.x)/4),z:4*Math.round((z+site.origin.z)/4)}
  })
+ // Town relief, coast clearance and district cutouts all have bounded
+ // influence. A 512 m bucket retains only the possible towns, in the
+ // original order, and the exact distance tests still decide coverage.
+ const nearby=townWindow(spots)
  const wide=(x,z)=>{
    const u=Math.min(nx-1.001,Math.max(0,x/cell)),v=Math.min(nz-1.001,Math.max(0,z/cell)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=i+j*nx
    return (heights[k]*(1-a)+heights[k+1]*a)*(1-b)+(heights[k+nx]*(1-a)+heights[k+nx+1]*a)*b
  }
  const clamp=v=>Math.max(-edge,Math.min(edge,v))
  function height(x,z){
-   for(const t of spots){
+   for(const t of nearby(x,z)){
      const u=x-t.x,v=z-t.z
      if(Math.abs(u)>edge+feather||Math.abs(v)>edge+feather)continue
      const d=Math.hypot(u-clamp(u),v-clamp(v)),y=t.site.ground(clamp(u),clamp(v))+t.site.base
@@ -74,7 +100,9 @@ export function decode(raw,all=false){
  }
  const inside=(x,z)=>{
    const i=Math.floor(x/cell),j=Math.floor(z/cell)
-   return i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1||spots.some(t=>Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)
+   if(i>=0&&j>=0&&i<nx&&j<nz&&mask[i+j*nx]===1)return true
+   for(const t of nearby(x,z))if(Math.abs(x-t.x)<edge-30&&Math.abs(z-t.z)<edge-30)return true
+   return false
  }
  // In this map the western border follows the Mediterranean until it
  // turns inland south of Naqoura. Keep other borders and holes intact.
@@ -97,11 +125,11 @@ export function decode(raw,all=false){
      d=Math.min(d,Math.hypot(Math.max(0,i*cell-x,x-(i+1)*cell),Math.max(0,j*cell-z,z-(j+1)*cell)))
    }
    // Leave room for the district meshes, including their shared edges.
-   for(const t of spots)d=Math.min(d,Math.max(0,Math.abs(x-t.x)-edge,Math.abs(z-t.z)-edge))
+   for(const t of nearby(x,z))d=Math.min(d,Math.max(0,Math.abs(x-t.x)-edge,Math.abs(z-t.z)-edge))
    const width=11+5*Math.sin(z*.047+x*.025)+3*Math.sin(z*.13-x*.09)
    return Math.min(1.8,d/width)
  }
- return Object.assign(network,{head,heights,spots,height,inside,depth,offshore,coastEnd})
+ return Object.assign(network,{head,heights,spots,nearby,height,inside,depth,offshore,coastEnd})
 }
 export async function fetchRegion(progress,all=false){
  if(all){
@@ -133,9 +161,9 @@ for(let n=0;n<4096;n++){
 }
 export function country(data,start,draw=true){
  const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
- const {spots}=data
+ const {spots,nearby}=data
  const lift=(x,z)=>data.height(x,z)-base
- const within=(x,z,m)=>spots.some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
+ const within=(x,z,m)=>nearby(x,z).some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
  // Houses and trees for one 256 m square, in that square's own coordinates.
  function furnish(kit,i,j){
    // Each site is 12..15 m into a 23 m cell. A road more than 34 m
@@ -185,7 +213,7 @@ export function country(data,start,draw=true){
      vertices[k*3]=c*4;vertices[k*3+1]=lift(i*size+c*4,j*size+r*4);vertices[k*3+2]=r*4
    }
    // The districts draw their own ground. Leave exact openings for them.
-   const cuts=spots.filter(t=>Math.abs((i+.5)*size-t.x)<edge+size/2&&Math.abs((j+.5)*size-t.z)<edge+size/2)
+   const cuts=nearby((i+.5)*size,(j+.5)*size).filter(t=>Math.abs((i+.5)*size-t.x)<edge+size/2&&Math.abs((j+.5)*size-t.z)<edge+size/2)
    let faces=whole
    if(cuts.length){
      const scratch=new Uint32Array(whole.length)
@@ -207,7 +235,7 @@ export function country(data,start,draw=true){
      get vertices(){return get().vertices},get indices(){return get().indices},get uv(){return get().uv}}
  }
  // A square wholly under one district has no ground of its own.
- const covered=(i,j)=>spots.some(t=>Math.abs((i+.5)*size-t.x)<=edge-size/2&&Math.abs((j+.5)*size-t.z)<=edge-size/2)
+ const covered=(i,j)=>nearby((i+.5)*size,(j+.5)*size).some(t=>Math.abs((i+.5)*size-t.x)<=edge-size/2&&Math.abs((j+.5)*size-t.z)<=edge-size/2)
  const ground=(x,z)=>lift(x+origin.x,z+origin.z)
  const inside=(x,z)=>data.inside(x+origin.x,z+origin.z)
  const half=1000,reach=half+40
@@ -220,7 +248,7 @@ export function country(data,start,draw=true){
      return Array.from(list,data.segment).map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
    }}
  function town(t){
-   const level=prepare(district(t.id,dusk,draw),-1)
+   const level=prepare(district(t.id,dusk,draw,t.site),-1)
    const dx=t.x-origin.x,dy=t.site.base-base,dz=t.z-origin.z
    for(const b of level.solids){b[0]+=dx;b[1]+=dy;b[2]+=dz}
    for(const d of level.doors){d.shape[0]+=dx;d.shape[1]+=dy;d.shape[2]+=dz}

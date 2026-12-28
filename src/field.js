@@ -14,8 +14,8 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    return i<0||j<0||i>=span||j>=span?-1:i+j*span
  }
  const center=k=>({x:mid(k%span),z:mid(Math.floor(k/span))})
- for(let k=0;k<count;k++){
-   const {x,z}=center(k),y=heights[k]=ground(x,z)
+ for(let j=0,k=0;j<span;j++)for(let i=0;i<span;i++,k++){
+   const x=mid(i),z=mid(j),y=heights[k]=ground(x,z)
    // Sea and slopes steeper than the player can climb.
    if(inside&&!inside(x,z))blocked[k]=1
    else if(y+base<.4||Math.hypot(ground(x+1,z)-ground(x-1,z),ground(x,z+1)-ground(x,z-1))>1.6)blocked[k]=1
@@ -54,22 +54,28 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    }
  }
  // Keep only the largest connected area. Loot and landings stay reachable.
- const region=new Int32Array(count)
+ let region=new Int32Array(count),queue=new Uint32Array(count)
  let best=0,most=0,label=0
- for(let start=0;start<count;start++){
-   if(blocked[start]||region[start])continue
-   region[start]=++label
-   const queue=[start]
-   for(let n=0;n<queue.length;n++){
-     const k=queue[n],i=k%span,j=Math.floor(k/span)
+ // Reuse a bounded work queue for both flood fills. The scan order and
+ // strict largest-component tie break stay the same.
+ function flood(start,wide){
+   region[start]=++label;queue[0]=start
+   let end=1
+   for(let n=0;n<end;n++){
+     const k=queue[n],i=k%span
      for(let s=0;s<4;s++){
-       const [a,b]=sideways[s]
-       if(i+a<0||i+a>=span||j+b<0||j+b>=span)continue
-       const q=k+a+b*span
-       if(!blocked[q]&&!region[q]){region[q]=label;queue.push(q)}
+       if(s===0&&i===span-1||s===1&&!i)continue
+       const q=k+(s===0?1:s===1?-1:s===2?span:-span)
+       if(q<0||q>=count||region[q]||(wide?!wide[q]:blocked[q]))continue
+       region[q]=label;queue[end++]=q
      }
    }
-   if(queue.length>most){most=queue.length;best=label}
+   return end
+ }
+ for(let start=0;start<count;start++){
+   if(blocked[start]||region[start])continue
+   const n=flood(start,null)
+   if(n>most){most=n;best=label}
  }
  const open=[]
  for(let k=0;k<count;k++)if(!blocked[k]&&region[k]===best)open.push(k);else blocked[k]=1
@@ -77,29 +83,20 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
  const wide=new Uint8Array(count),lanes=[]
  for(const k of open){
    const i=k%span
-   if(i&&i<span-1&&sideways.every(([a,b])=>{const q=k+a+b*span;return q>=0&&q<count&&!blocked[q]})){wide[k]=1;lanes.push(k)}
+   if(i&&i<span-1&&k>=span&&k<count-span&&!blocked[k-1]&&!blocked[k+1]&&
+     !blocked[k-span-1]&&!blocked[k-span]&&!blocked[k-span+1]&&
+     !blocked[k+span-1]&&!blocked[k+span]&&!blocked[k+span+1]){wide[k]=1;lanes.push(k)}
  }
  // Diagonal moves require both orthogonal neighbours, so four-way
  // component labels also cover the legal diagonal graph. Reject an
  // impossible vehicle trip without draining the A* heap for an island.
- // Reuse the walking labels; only the open/blocked topology is needed now.
+ // Reuse the walking labels and scratch queue.
  region.fill(0);label=0
- for(const start of lanes){
-   if(region[start])continue
-   region[start]=++label
-   const queue=[start]
-   for(let n=0;n<queue.length;n++){
-     const k=queue[n],i=k%span
-     for(let s=0;s<4;s++){
-       if(s===0&&!i||s===1&&i===span-1)continue
-       const q=k+(s===0?-1:s===1?1:s===2?-span:span)
-       if(wide[q]&&!region[q]){region[q]=label;queue.push(q)}
-     }
-   }
- }
+ for(const start of lanes)if(!region[start])flood(start,wide)
  // Most fields need very few island labels. Release the larger scratch
  // table when the labels fit in 16 bits (including zero for non-lanes).
  const islands=label<=65535?new Uint16Array(region):region
+ region=queue=null
  const walkable=(x,z)=>{const k=index(x,z);return k>=0&&!blocked[k]}
  // Cross each grid boundary, not just regularly spaced samples. This
  // keeps route shortcuts from slipping through a blocked diagonal corner
