@@ -1,5 +1,11 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 0d14d5ddcd9a7ef8
+
+- Both independent offline fresh installs passed production-package checks and six exact artifact comparisons to the working build. First attempt ran out of /tmp space; moved clean builds to workspace storage, and retried the second after a killed transformation. All successful comparisons and size checks passed. Training raw 1,894,914 / gzip 869,263; South raw 1,707,020 / gzip 1,258,058 (233-byte headroom). Original limits, map data and dependencies unchanged. See [aircraft evidence](aircraft.md) for commands, hashes and the compression extension.
+
+## Previous qualification · 8e6ecf804db0642c
+
 2026-12-28 · Linux · Node 24.24.0 · build 8e6ecf804db0642c
 
 - Clean rebuild passed (two independent offline installs; index.html, game.html, both standalone HTML files, South and national map exact comparisons). Dependency checks passed, including original pinned dependencies, fingerprints, notices, references and decoded byte checks.

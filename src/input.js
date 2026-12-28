@@ -58,7 +58,7 @@ export function controls(canvas,active,sensitivity){
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
   document.querySelector('#jump').onpointerdown=()=>{jump=true}
   return {
-    beginLook,yaw:heading,
+    beginLook,yaw:heading,requestJump(){jump=true},
     face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},

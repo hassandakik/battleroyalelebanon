@@ -212,7 +212,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  $('queue').onclick=()=>send('queue',settings())
  if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
- $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true})
+ $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')
  $('launch').onclick=()=>send('start')

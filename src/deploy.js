@@ -47,7 +47,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
    updateFeatured()
  }
  const title='District rooms · '+(area<connected?'':area>=200?'Lebanon · ':'South Lebanon · ')+placeOf(area).name
- const settings=()=>({mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,skill:$('skill').selectedIndex})
+ const settings=()=>({mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,transport:true,skill:$('skill').selectedIndex})
  const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{ping={...m,until:performance.now()+6000};notify(m.from+' marked a spot')},{
    outgoing:()=>live?.outgoing(),
    receive(s,id,code){

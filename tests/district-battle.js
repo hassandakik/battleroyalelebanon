@@ -24,6 +24,9 @@ try{
    await shot('menu')
    if(process.env.SQUAD)await page.selectOption('#royaleSquad',process.env.SQUAD)
    await page.click('#royale')
+   await page.waitForSelector('#bail:visible')
+   await shot('transport')
+   if(phone)await page.tap('#bail');else await page.keyboard.press('Space')
    await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),crowd)
    if(process.env.SQUAD==='4'){
      const counts=await page.locator('#matchStatus b').evaluateAll(badges=>badges.map(b=>({
@@ -49,6 +52,8 @@ try{
    await page.waitForSelector('#reset:visible')
    assert.equal(await page.textContent('#reset'),'Restart battle')
    await page.click('#reset')
+   await page.waitForSelector('#bail:visible')
+   // On the rematch verify the deadline forces a safe departure without input.
    await page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),crowd)
    if(process.env.FULL==='1'){
      await page.waitForSelector('#summary:visible',{timeout:1500000})

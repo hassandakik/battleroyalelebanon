@@ -8,8 +8,17 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-18 of 30 phases have documented verification in their stated scope. 02, 04–07, 23–24 and 26–29 are implemented with acceptance open (24 and 26 reopened for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 8e6ecf804db0642c; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 0d14d5ddcd9a7ef8; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Original transport aircraft and synchronized insertion · 2026-12-28
+
+- Started from live main 8674bcd, integrated concurrent 1216b11 including Claude's M2 hardware and visitor test evidence; verified required Windows ancestor 2b98a32. Added an original procedural twin-prop transport, shared seeded flight over all 66 district/connected map starts, accessible manual and forced departure, independent parachute input, squad bot following, radar route and delayed ring start. Room authority owns departure and prevents legacy clients entering flight-only rooms. Existing arena modes and national geography are preserved.
+- Build 0d14d5ddcd9a7ef8: 306/306 serial local tests on the earlier implementation, followed by 18/18 final insertion/rooms and 13/13 insertion/markup/token checks (overlapping targeted suites); actual loopback national two-client manual/forced jump and legacy invite rejection passed. All 66 routes checked, complete seeded bot match, model bounded/animated/disposable. Browser attempt stopped before startup (Chromium wrapper cannot execute binary); no aircraft render or physical-device qualification. Prior M2 results are preserved on their earlier build.
+- Two independent offline installations matched all six release artifacts byte for byte. Training gzip 869,263; South 1,258,058 (233-byte headroom), strict original cap retained. Extended lossless token dictionary with backward decoding; no new asset, dependency or map-data change. Initial /tmp storage error and killed second isolated build recovered by moving to workspace storage and retrying. [Reproduction, measurements and open gates](evidence/aircraft.md).
+- Reopen phases 21–22 and L1–L5 match portions, preserve prior verification rather than carrying it onto the changed flight. 16/30 scoped verified, 13 implemented/open, one prototype. Next: review actual flight, drop, squads, complete rounds/rematches and browser/device performance; continue independent gameplay/visual work below; phase 23 mixed timing and final acceptance remain open. No hosted CI or deployment.
+
+**Independent gameplay improvements to pursue (not test gates):** interactive full-map drop planning and cabin/exit/freefall animations; original flight/chute effects and spatial audio; more varied Lebanese scenery and landmark architecture, material/lighting and animation polish; district/national kill replay and reconnect/spectator continuity; fair late admission for respawn/objective modes, not mid-round ranked battle royale; expanded original objective modes and squad support; richer cosmetic and mission UX, cross-device profiles and friend presence; customizable mobile controls and quick-match flow. Existing Control, Circuit, pass, missions and rooftop replay should be extended rather than duplicated. Public authoritative service requires separate authorization; no copied game assets.
 
 ### Independent Castavo lobby and connected player experience · 2026-12-28
 
@@ -528,8 +537,8 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 - [x] 18 Ranged gameplay, recoil, reloads and attachments with hit and timing tests.
 - [x] 19 Loot, inventory, healing, armor and health. Test item conservation and elimination.
 - [x] 20 Cars, motorcycles and trucks. Test driving, seats, impacts and recovery.
-- [x] 21 Navigating bots, configurable difficulty and squads. Verify complete offline matches.
-- [x] 22 Drop, parachute, shrinking zones, eliminations and victory. Test complete rounds and rematches.
+- [ ] 21 Navigating bots, configurable difficulty and squads. Verify complete offline matches.
+- [ ] 22 Drop, parachute, shrinking zones, eliminations and victory. Test complete rounds and rematches.
 
 ## Online play
 
@@ -549,11 +558,13 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 
 The main game is a full battle royale on the Lebanese map, starting with the original 17 districts, then South Lebanon, then the whole country. These stages follow the 30 phases above and are tracked separately from the readiness count.
 
-- [x] L1 Offline solo match in each district with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
-- [x] L2 District squads of up to four, squad markers, spectating, saved results, and bots that drive, ride along and search the furnished building.
-- [x] L3 Online district matches with server-owned movement, terrain, hits, loot, vehicles and ring, in rooms of up to 16 people. Local server by default, configurable for hosting. No public service exists.
-- [x] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
-- [x] L5 All of Lebanon, verified for local software play on the modeled terrain. The [connected national build](GEOGRAPHY.md) has all 27 starts, nationwide terrain, a road index and free travel. The browser requests the 2,758,290-byte compressed index only on national selection, then streams scenery and collision tiles locally. Matches cover 2 km squares. All 27 starts completed seeded matches. The 794 km sampled round trip found collision ground at 16,587 probes. This does not certify every road or phone performance. See [the national checks](evidence/windows-vps.md).
+- [ ] L1 Offline solo match in each district with parachute drop, bots, loot, vehicles, closing ring, result and rematch.
+- [ ] L2 District squads of up to four, squad markers, spectating, saved results, and bots that drive, ride along and search the furnished building.
+- [ ] L3 Online district matches with server-owned movement, terrain, hits, loot, vehicles and ring, in rooms of up to 16 people. Local server by default, configurable for hosting. No public service exists.
+- [ ] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
+- [ ] L5 All of Lebanon, verified for local software play on the modeled terrain. The [connected national build](GEOGRAPHY.md) has all 27 starts, nationwide terrain, a road index and free travel. The browser requests the 2,758,290-byte compressed index only on national selection, then streams scenery and collision tiles locally. Matches cover 2 km squares. All 27 starts completed seeded matches. The 794 km sampled round trip found collision ground at 16,587 probes. This does not certify every road or phone performance. See [the national checks](evidence/windows-vps.md).
+
+The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
 

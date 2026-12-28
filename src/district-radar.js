@@ -1,7 +1,7 @@
 // The district camera looks down -Z at yaw zero. The player (or watched
 // survivor) stays at the centre of the circular viewport, even at corners.
 const turn=Math.PI*2
-export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6){
+export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane){
   g.save()
   g.translate(128,128)
   const x=c=>(c.x-p.x)/scale,z=c=>(c.z-p.z)/scale
@@ -51,6 +51,11 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6){
       g.lineWidth=5;g.strokeStyle=target===zone?'#35d3ff':'#ffffff';g.stroke()
       g.restore()
     }
+  }
+  if(plane){
+    g.save();g.beginPath();g.arc(0,0,122,0,turn);g.clip()
+    g.beginPath();g.moveTo(x(plane.start),z(plane.start));g.lineTo(x(plane.end),z(plane.end))
+    g.lineWidth=4;g.strokeStyle='#ffd080';g.setLineDash([11,6]);g.stroke();g.restore()
   }
   for(const m of marks){
     const u=x(m),v=z(m),d=Math.hypot(u,v)

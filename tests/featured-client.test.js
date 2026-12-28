@@ -34,7 +34,7 @@ test('featured button displays server schedule and requests server choice; cross
  assert.ok(el('featuredStatus').textContent.includes('Next: '+placeOf(201).name))
  el('featuredQueue').onclick();await wait(50)
  assert.deepEqual(calls.map(c=>c.op),['hello','queue'])
- assert.deepEqual(calls[1],{op:'queue',mode:'District',size:2,cap:16,area:100,skill:2,featured:true,key:'fixture'})
+ assert.deepEqual(calls[1],{op:'queue',mode:'District',size:2,cap:16,area:100,transport:true,skill:2,featured:true,key:'fixture'})
  assert.equal(moved,'http://127.0.0.1:8080/Lebanon-Training.html?area=201')
  assert.deepEqual(JSON.parse(writes.get('brl.room.1')),{key:'fixture',id:'P1'})
 })

@@ -27,9 +27,10 @@ Run `node tests/production-package.js` after building to apply the original size
 
 ## District battle
 
-Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots parachute into the district. The last squad standing wins. Matches take up to five minutes and work offline. Pick the squad size and bot skill before starting.
+Open **Lebanon districts**, load any of the 27 and choose **District battle**. You and 19 bots board the Castavo transport, choose when to jump, then parachute into the district. The last squad standing wins. Matches take up to five minutes and work offline. Pick the squad size and bot skill before starting.
 
 - The radar keeps north at the top. The amber sector shows the horizontal field of view and narrows when you aim with the 2× optic. The performance display shows FPS in the lower left in districts. Hover over the readout for the renderer, quality preset and resolution scale.
+- District, connected South and national battles begin aboard an original animated transport. The dashed gold radar line shows the seeded flight route. Press Space or **Jump from aircraft** to leave; staying aboard until the 12-second deadline ejects you automatically. Your first jump leaves the aircraft; a later jump opens the chute. The room server owns departure timing, including when a client is silent. Older room clients can still create legacy free-fall matches; flight-room invites require the updated client.
 - Steer the drop with the movement keys or stick. Space or Jump opens the parachute early. The camera points down to help you choose a landing spot, then levels out. Rain and fog retain near-landing visibility after the camera levels; the weather returns to its ground density as you reach the actual landing surface. Look up or down to take control.
 - F or Loot collects supply cases. Eliminated players leave one behind. Six vehicles wait on the roads. T rides. Hitting an opponent at speed eliminates them.
 - Parked and moving vehicles follow the slope under their wheels. The bike rider leans with the bike. The chase camera follows the road uphill and downhill. Stop before getting out. If both doors are blocked, move to a clearer spot. At a map boundary the game looks for an exit on the playable side.
