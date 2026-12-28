@@ -1,0 +1,48 @@
+# Supply residency and navigation runtime · phases 04, 16, 19, 21, 23
+
+2026-12-28 · Linux · Node 24.24.0 · build 1c27360f3ab88f4d · parent 1098e16172b8800e6a1eeb16c15377033111eef2. Required Windows integration 2b98a322ec24a8b213b3e9b1acf1e61f70517647 verified in parent history.
+
+## Supply synchronization and scene residency
+
+Track local combat case membership revisions and the existing authority loot version separately (including simultaneous pickup and bot removal). Idle steps do not rescan unchanged membership. Stock objects are shared locally as before, and removed cases are no longer held in the match's known-set. In the three-dimensional scene, cases outside the original strict 130 m display radius or hidden by the current display mode are detached rather than included in scene matrix updates. Re-entry retains the same mesh, geometry, material, stock, position and floating-origin updates. Pickups still use independent world case records. No change to visual cutoff, case model, bot loot or network authority. `node --test tests/supply-residency.test.js` checks concurrent removals, drop/re-pick conservation, shared stock, online revision behavior, strict radius, re-entry, shifts and reset.
+
+Export the exact parent and candidate, install the same lockfile, copy new `tests/supply-cost.js` into the parent, and run three alternating process pairs: `node tests/supply-cost.js`. Uses real Tripoli authority loot (seed 82, 244 starting cases), range meshes and the parent's unchanged synchronization loop as its diagnostic fallback. 3,600 syncs, 1,200 range render calls plus scene.updateMatrixWorld per process, scripted removals/additions and camera travel. Hashes the ordered stock records and visible objects' world matrices, material parameters and index bytes outside the measured intervals. The same digest was obtained in all six repetitions: e927124b1e62740945cbf95ce6f4b64c0322befe9feb98f896054e6f71f5df8a. Every process ended with 194 cases.
+
+| CPU elapsed (ms), median of three | Parent | Candidate | Reduction |
+|---|---:|---:|---:|
+| Supply membership sync | 128.227 | 15.313 | 88.06% |
+| Range render + scene matrix updates | 93.740 | 36.345 | 61.23% |
+
+Raw parent → candidate process totals: sync 126.237/193.275/128.227 → 15.313/15.612/7.896; render+matrix 93.740/93.623/99.352 → 41.234/36.345/26.341. Sum of attached case instances over 1,200 frames 262,992 → 2,907; visible instance sum remains exactly 2,907, peak scene case count 244 → 9. This measures scene membership and Node CPU work, not draw calls, raster equivalence, FPS, GPU memory or thermal performance.
+
+## Reused numerical A* heap
+
+Reuse lazily grown unsigned integer node and Float64 rank buffers. Maintain pending length, insertion order, comparator ties and the original route simplification exactly. No route rules, field topology or movement changed. `node --test tests/field-path.test.js tests/field-nearest.test.js tests/field-build.test.js` includes repeated long, short, reachable and unreachable goals against separate field instances.
+
+Run three alternating parent/candidate pairs of `node tests/field-path-cost.js` (six actual areas, 128 queries each, including walking and vehicle, local and long rotations). Same exact route digest in all six processes: d56b2315097924507bc006680770047fe848d25bcc31cd62da101537aad57358. Median total elapsed inside path calls 2,379.631 → 1,853.634 ms (22.10% less); thread CPU 2,370.192 → 1,851.550 ms. Individual elapsed totals 2,725.650/2,324.955/2,379.631 → 1,735.980/1,853.634/2,214.466 ms. In Tripoli the median maximum path call was 71.137 → 23.600 ms; samples vary. `node --expose-gc tests/field-path-memory.js` retained +12,288 typed-array bytes in one 160,000-cell field after the walking and driving probes (4,003,208/4,163,208 → 4,015,496/4,175,496). Buffers grow lazily with observed heap capacity; this is not a claim of lower total memory.
+
+## Paired authority and local release regressions
+
+Run `AREA=212 BATCH=1 PROFILE=1 DIGEST=1 node tests/roof-room-cost.js` in both trees, also areas 0, 1, 100, 200, 208. All 57,600 paired human snapshots (16 humans, 24 bots, 600 ticks per area), recorded world steps, roof buffer bytes, alive counts and airborne ticks matched. Digests are exactly those in [the preceding run](town-field-pose.md#paired-geometry-and-authority-regression-qualification). These diagnostics overlapped other test processes; whole-step timing was mixed and is not valid as a clean performance comparison.
+
+- `npm run check:local` and `node tests/production-package.js` passed 263 tests and the unchanged packaging gates; `node tests/physics-size.js --suite` passed the same 263 tests using reduced Rapier as well as 169,200 paired movement and 360 paired roof-contact ticks. Four 72,000-tick soaks passed (two per implementation, `npm run soak` for full Rapier).
+- Both independent offline builds and the working build matched each other byte for byte; see [foundation](foundation.md). No changed dependencies, original geometry, map or acceptance limits. Packed Chromium was attempted but missing its executable; AF_UNIX denied. Earlier renderer reviews remain associated with their recorded builds, not these changes.
+- `node --expose-gc tests/national-route.js` completed the same sampled 794.210 km national circuit, 16,587 ground probes and 115 origin shifts; peak 24 physics tiles, 16 chunks, six doors, 1,776 collision descriptors and four attached fleet roots. This is a sampled local streaming check, not a real drive or hardware benchmark.
+
+## Opt-in worker interval attribution
+
+The production worker keeps its normal gameplay reports and unprofiled step messages. Only the existing test-only measurement hook sends enqueue timestamps, tracks human physics and bot phase wall time separately, packing, orders processed since the last publication, previous send call and host delivery. It records bounded V8 GC event timestamps (with overflow count); the load driver correlates event overlap with the completion interval rather than assigning delayed observer callbacks to the wrong frame. Categories can overlap (for example GC inside physics), so do not sum them as an exclusive partition. The final event may be delivered after the sampled trace. Wall timing includes scheduling and is not per-phase CPU time. The previous-send duration includes creating the optional trace payload and enqueue/serialization, not full host delivery. No client payload or timed gate changed. Both normal/profiled host message shapes and client report isolation tested.
+
+Run sequentially with no other test processes: `AREA=208 node tests/national-room-load.js`, then 212 and 200, followed by `AREA=212 DURATION=60 node tests/national-room-load.js`. Default duration and all original gates unchanged. Longer duration may expose a failure rather than hide it. Fresh hub runs use the first room seed (17), with actual asynchronous join order, polling and scheduling variability. Each room uses 16 protocol clients and 24 bots; all 16 clients landed in all runs. Unchanged clock gates: p95 under 60 ms and absolute drift under 50 ms; complete contiguous trace, maximum final debt four, sufficient progress and landings. Raw outputs (including all reported worst intervals/components) in [supply-room-traces.json](supply-room-traces.json).
+
+| Run | Duration | Worker p95 ms | Max interval ms | Drift ms | Human p95 ms | Bot p95 ms | Pack p95 ms | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| candidate, area 208 | 30.08 s | 59.581 | 88.540 | 0.087 | 11.485 | 1.033 | 0.893 | pass |
+| candidate, area 212 | 30.03 s | 61.404 | 116.810 | 1.025 | 10.820 | 0.965 | 0.874 | fail: worker clock gate |
+| candidate, area 200 | 30.09 s | 58.152 | 250.548 | 19.855 | 8.930 | 0.703 | 0.873 | pass |
+| candidate 60 second retest, area 212 | 60.10 s | 57.630 | 115.322 | 3.602 | 9.556 | 0.683 | 0.584 | pass |
+| parent server with same profiler, area 212 | 30.08 s | 57.839 | 116.284 | -17.980 | 9.755 | 1.069 | 0.883 | pass |
+
+Baalbek's first run failed p95 (61.404 ms) although all clients landed and final max debt was one. The longer repeat passed (57.630 ms) without a code change. The instrumented parent (copy only the five diagnostic server/load files onto the clean parent, symlink the candidate's built pages needed by the local server constructor; no page requested by this protocol workload) also passed at 57.839 ms. Its first attempt lacked the required static files and never started the room; corrected this setup before measuring. Hence the timing gate failure is intermittent; not established as caused by the heap or by a particular component. Do not erase the failed run or infer a whole-room speedup from the microbenchmarks.
+
+The failed Baalbek sample's largest interval (116.810 ms, tick 243) included 62.417 ms human phase, 0.979 ms bots, 0.942 ms pack, 0.824 ms queue and no recorded GC overlap; second-largest had 55.979 ms human phase and 6.867 ms GC overlap. In the longest interval in Downtown (250.548 ms), current human work was only 35.822 ms, enqueue wait 12.638 ms, and hub maximum itself 206.234 ms. Tripoli also sampled a 27.369 ms bot phase. GC overflow zero in all runs, but the categories are wall-clock measurements, not exclusive attribution. Parent also sampled human, GC and packing spikes. The repeat did not remove the occasional >100 ms intervals. Next isolate per-human command catch-up and distinguish CPU time from worker/main-thread scheduling, then repeat the full timing qualification; Phase 23 is reopened until the intermittent gate failure is resolved and repeatably passes. Earlier passing test and visual evidence is retained. No internet-scale, physical device or independent review claims.

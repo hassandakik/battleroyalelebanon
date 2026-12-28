@@ -8,8 +8,17 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-21 of 30 phases have documented verification in their stated scope. 02, 04–07 and 27–29 are implemented with acceptance open. 30 is a prototype. Phase 01 rechecked on build 33d1e104e4ccaacf; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+20 of 30 phases have documented verification in their stated scope. 02, 04–07, 23 and 27–29 are implemented with acceptance open. 30 is a prototype. Phase 01 rechecked on build 1c27360f3ab88f4d; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Supply case residency and reusable navigation heap · 2026-12-28
+
+- Fresh main 1098e16; Windows ancestor 2b98a32 verified. Candidate build 1c27360f3ab88f4d. Match loot synchronizes only on changed membership/version, preserving stock, order, local pickups/drops and server authority; removed cases no longer held by known-set. Cases outside the unchanged 130 m visibility cutoff leave the scene graph while retaining world, mesh and stock state. Three alternating matched processes with 244 initial cases and 1,200 actual range/matrix frames: median sync 128.227 → 15.313 ms (88.06% less), render/matrix 93.740 → 36.345 ms (61.23% less); peak attached cases 244 → 9, identical visible case/world-transform/stock digest. This measures Node CPU work, not browser FPS or GPU savings.
+- A* reuses typed numeric heap storage while preserving exact rank precision and ties; 768 actual-area walking/driving paths match the parent digest in all six process repetitions. Median path elapsed 2,379.631 → 1,853.634 ms (22.10% less); +12,288 retained typed-array bytes in the sampled 160,000-cell field. Repeated reachable/unreachable routes and 57,600 paired human snapshots across six 40-player areas match exactly. [Reproducible supply, routing and authority evidence](evidence/supply-routing-runtime.md).
+- All 263 tests passed on both full and reduced Rapier, including 150 seeded rooftop matches and all 27 national starts. 169,200 paired movement and 360 paired roof ticks, four 72,000-tick soaks and the complete 794.210 km sampled national return circuit passed. Two independent clean offline installs/builds exactly matched the working build. South 1,255,068 gzip bytes (3,223 headroom), Training 862,633, unchanged national map and package limits. Phase 01 reconfirmed [foundation evidence](evidence/foundation.md). Chromium startup still fails before a page opens (missing executable, AF_UNIX EPERM); no new screenshots or physical evidence.
+
+- The opt-in worker trace now separates enqueue delay, human physics, bots, packing, orders, sending and delivery, and correlates recorded GC event overlap. Tripoli and Downtown passed existing 30-second gates. **Baalbek missed the worker p95 limit (61.404 ms versus strictly below 60)**; an unchanged longer 60-second repeat passed (57.630 ms); instrumented parent passed (57.839 ms). No samples discarded. The slowest Baalbek interval included 62.417 ms human phase; Downtown observed 250.548 ms completion interval and 206.234 ms hub maximum. No whole-room gain established. Phase 23 reopened, not counted; earlier local qualification retained as historical evidence. [Raw timing results and next steps](evidence/supply-routing-runtime.md#opt-in-worker-interval-attribution).
+- Readiness now 20/30. Next: isolate per-human command catch-up CPU cost versus scheduling and repeat unchanged room gates before closing 23; use a browser-enabled host to review packed visual/interaction changes. Physical desktop/mobile needed for 02, 04–07 and 29, human audio/pronunciation for 27, independent security review for 28, final free CI and owner release approval for 30. No paid resources, hosted CI or publication.
 
 ### Faster terrain sampling, navigation setup and operator poses · 2026-12-28
 
@@ -471,7 +480,7 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 
 ## Online play
 
-- [x] 23 Authoritative multiplayer and synchronization. Test loss, latency, reconnect and scale from 8–16 to 32, 50 and 100 as measured targets.
+- [ ] 23 Authoritative multiplayer and synchronization. Test loss, latency, reconnect and scale from 8–16 to 32, 50 and 100 as measured targets.
 - [x] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
 - [x] 25 Opt-in voice, text, pings, mute, block, reports and moderation. Verify privacy defaults.
 - [x] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.

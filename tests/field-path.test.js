@@ -86,3 +86,16 @@ test('boundary traversal agrees with every inaccessible cell in independent segm
    }
  }
 })
+
+test('reused search heap keeps route ordering across long, short and unreachable goals',()=>{
+ const make=()=>field(()=>0,[],100,{half:120,size:3,home:false,
+   inside:(x,z)=>Math.abs(x)>3||z>100||z<-100})
+ const g=make(),queries=[[{x:-109.5,z:-109.5},{x:109.5,z:109.5},false],
+   [{x:-109.5,z:100.5},{x:-106.5,z:100.5},true],
+   [{x:109.5,z:4.5},{x:-109.5,z:4.5},true],
+   [{x:-109.5,z:4.5},{x:109.5,z:4.5},false]]
+ const expected=queries.map(q=>make().path(...q))
+ assert.ok(expected[0].length>1)
+ for(let i=0;i<8;i++)for(const j of [0,2,1,3,1,0])
+   assert.deepEqual(g.path(...queries[j]),expected[j])
+})

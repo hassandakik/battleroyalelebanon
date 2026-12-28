@@ -36,17 +36,18 @@ export function range(scene,sim,district,notify){
   const traceGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()])
   const beam=new T.Line(traceGeo,new T.LineBasicMaterial({color:0xffbe69}))
   beam.frustumCulled=false;scene.add(beam)
+  let crateRevision=0
   const add=(x,y,z,stock)=>{
     const object=crateTemplate.clone()
     object.position.set(x,y,z);scene.add(object)
     const crate={object,stock,x,y,z}
-    crates.push(crate);return crate
+    crates.push(crate);crateRevision++;return crate
   }
   let state,flash=0,blocked=0,hit=0,score=0,foe=null
   function reset(){
     foe=null
     for(const c of crates)scene.remove(c.object)
-    crates.length=0;state=loadout();flash=blocked=hit=score=0
+    crates.length=0;crateRevision++;state=loadout();flash=blocked=hit=score=0
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
     add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
     add(-3,0,4.5,{ammo:96,med:2,plate:2})
@@ -55,7 +56,7 @@ export function range(scene,sim,district,notify){
   reset()
   function remove(c){
     const i=crates.indexOf(c)
-    if(i>=0)crates.splice(i,1)
+    if(i>=0){crates.splice(i,1);crateRevision++}
     scene.remove(c.object)
   }
   // A match replaces the practice drones and starter cases.
@@ -177,7 +178,14 @@ export function range(scene,sim,district,notify){
       }
     }
     drawSentries(enabled&&!foe,player)
-    for(const c of crates)c.object.visible=enabled&&(!foe||c.object.position.distanceToSquared(camera.position)<130**2)
+    // Far or disabled cases need not take part in scene matrix traversal.
+    // Keep their stock, world coordinates and reusable mesh independently.
+    for(const {object:o} of crates){
+      const visible=enabled&&(!foe||o.position.distanceToSquared(camera.position)<130**2)
+      o.visible=visible
+      if(visible&&!o.parent)scene.add(o)
+      else if(!visible&&o.parent)scene.remove(o)
+    }
     gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
     gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
     gun.root.quaternion.copy(camera.quaternion)
@@ -196,5 +204,5 @@ export function range(scene,sim,district,notify){
   function shift(dx,dz){
     for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
   }
-  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,add,remove,engage,nearby,pickup,drop,tick,render,reset}
+  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }

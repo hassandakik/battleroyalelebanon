@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "33d1e104e4ccaacf",
+    "build": "1c27360f3ab88f4d",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -65,6 +65,11 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
+    },
+    "supplyRouting": {
+      "build": "1c27360f3ab88f4d",
+      "evidence": "evidence/supply-routing-runtime.md",
+      "scope": "Supplemental local CPU scene traversal and supply membership benchmarks; identical visible world-transform/stock digest and cutoff, not GPU or device-frame acceptance."
     }
   },
   "05": {
@@ -317,6 +322,11 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
+    },
+    "supplyRouting": {
+      "build": "1c27360f3ab88f4d",
+      "evidence": "evidence/supply-routing-runtime.md",
+      "scope": "Supplemental full sampled 27-start national return circuit, exact route ordering in six actual fields and matched authority digests. No device residency or road-driving qualification."
     }
   },
   "17": {
@@ -377,6 +387,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "supplyRouting": {
+      "build": "1c27360f3ab88f4d",
+      "evidence": "evidence/supply-routing-runtime.md",
+      "scope": "Supplemental offline pickup/drop/re-pick conservation, shared stock, online authority revision and visibility/rebase regressions. Existing controls/renderer proof on its recorded build retained."
     }
   },
   "20": {
@@ -434,6 +449,11 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
+    },
+    "supplyRouting": {
+      "build": "1c27360f3ab88f4d",
+      "evidence": "evidence/supply-routing-runtime.md",
+      "scope": "Supplemental exact repeated walking and vehicle A* routes with reusable numeric heap, matched 57,600 paired human snapshots and all national seeded match tests. No new visual proof."
     }
   },
   "22": {
@@ -460,7 +480,7 @@
     }
   },
   "23": {
-    "state": "verified",
+    "state": "implemented",
     "build": "363e8b1ad81a134c",
     "evidence": "evidence/local-rooms.md",
     "checks": [
@@ -502,6 +522,12 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact terrain sampling, ordered collision and topology, source geometry, paired authority and national streaming; prior scoped acceptance retained. No new device or renderer review."
+    },
+    "supplyRouting": {
+      "build": "1c27360f3ab88f4d",
+      "evidence": "evidence/supply-routing-runtime.md",
+      "scope": "Reopened: 16-human/24-bot Baalbek worker p95 missed unchanged <60 ms gate (61.404 ms), then passed unchanged 60-second retest (57.630 ms). Instrumented parent passed 57.839 ms. All timing results retained, earlier verified build and tests remain historical. Intermittent timing cause unresolved; no new browser or Internet qualification.",
+      "remaining": "Isolate worker physics/command catch-up versus scheduling, fix intermittent over-budget timing, repeat full local timing and browser qualification."
     }
   },
   "24": {

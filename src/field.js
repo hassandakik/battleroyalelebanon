@@ -207,39 +207,46 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    return mask
  }
  const cost=new Float32Array(count),from=new Int32Array(count),stamp=new Int32Array(count)
- let run=0
+ let run=0,pending=0,heap,rank
+ // Reuse numeric heap storage instead of growing and discarding JS
+ // arrays on each A* call. Ranks remain Float64 and ties retain order.
+ function push(k,f){
+   if(!heap){heap=new Uint32Array(128);rank=new Float64Array(128)}
+   if(pending===heap.length){
+     const next=new Uint32Array(2*pending),scores=new Float64Array(2*pending)
+     next.set(heap);scores.set(rank);heap=next;rank=scores
+   }
+   let i=pending++
+   while(i){
+     const p=i-1>>1
+     if(rank[p]<=f)break
+     heap[i]=heap[p];rank[i]=rank[p];i=p
+   }
+   heap[i]=k;rank[i]=f
+ }
+ function pop(){
+   const top=heap[0],n=--pending,k=heap[n],f=rank[n]
+   if(n){
+     let i=0
+     for(;;){
+       let c=2*i+1
+       if(c>=n)break
+       if(c+1<n&&rank[c+1]<rank[c])c++
+       if(rank[c]>=f)break
+       heap[i]=heap[c];rank[i]=rank[c];i=c
+     }
+     heap[i]=k;rank[i]=f
+   }
+   return top
+ }
  function path(a,b,drive=false){
    const edges=drive?(drives??=new Uint8Array(count)):(walks??=new Uint8Array(count))
    const start=closest(a.x,a.z,drive),goal=closest(b.x,b.z,drive),gx=goal%span,gz=Math.floor(goal/span)
    if(start===undefined||goal===undefined||drive&&islands[start]!==islands[goal])return []
-   const heap=[],rank=[]
-   function push(k,f){
-     let i=heap.length
-     while(i){
-       const p=i-1>>1
-       if(rank[p]<=f)break
-       heap[i]=heap[p];rank[i]=rank[p];i=p
-     }
-     heap[i]=k;rank[i]=f
-   }
-   function pop(){
-     const top=heap[0],k=heap.pop(),f=rank.pop(),n=heap.length
-     if(n){
-       let i=0
-       for(;;){
-         let c=2*i+1
-         if(c>=n)break
-         if(c+1<n&&rank[c+1]<rank[c])c++
-         if(rank[c]>=f)break
-         heap[i]=heap[c];rank[i]=rank[c];i=c
-       }
-       heap[i]=k;rank[i]=f
-     }
-     return top
-   }
+   pending=0
    run++
    cost[start]=0;from[start]=-1;stamp[start]=run;push(start,0)
-   while(heap.length){
+   while(pending){
      const f=rank[0],k=pop()
      if(k===goal)break
      const i=k%span,j=Math.floor(k/span),dx=Math.abs(i-gx),dz=Math.abs(j-gz)

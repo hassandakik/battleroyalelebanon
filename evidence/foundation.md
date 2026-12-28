@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 1c27360f3ab88f4d
+
+- Fresh main 1098e16, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source exports ran npm ci --no-audit --no-fund --offline using the existing lockfile cache, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both standalone HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,874,900 raw / 862,633 gzip bytes, SHA-256 63424d2df0d8bf05c21759f9c52b80efda86de02c7875d9ef5714528eebf9127. South 1,699,846 raw / 1,255,068 gzip bytes, SHA-256 1ff9487c1676d19e786c0c1ce045baa1f42f4b8d5826cb97678be766ead4161c (3,223 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged 447,967 gzip bytes.
+- No new dependency or asset; existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on the first clean candidate: missing executable /usr/lib/chromium/chromium, exit 127. AF_UNIX probe returned EPERM. No browser scene, reviewed images or physical-device evidence on this build. No hosted CI or publication.
+
+## Previous qualification · 33d1e104e4ccaacf
+
 2026-12-28 · Linux · Node 24.24.0 · build 33d1e104e4ccaacf
 
 - Fresh main 1a39097, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.

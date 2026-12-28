@@ -50,10 +50,13 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
  }
  return {
    state:match.state,area,people,
-   step(){
+   step(profile){
      if(match.state.winner!==null)return
+     const start=profile&&performance.now()
      for(const p of people.values())p.tick()
+     const bots=profile&&performance.now()
      match.step()
+     if(profile){profile.humanMs=bots-start;profile.botMs=performance.now()-bots}
    },
    receive(id,data){
      const p=people.get(id)

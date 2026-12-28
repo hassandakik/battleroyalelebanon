@@ -69,18 +69,25 @@ test('a failed worker constructor does not consume district capacity',()=>{
 
 test('worker completion timing is opt-in and stays outside client snapshots',()=>{
  FakeWorker.instances=[]
- const observations=[],host=districts(1,FakeWorker,(id,m)=>observations.push([id,m]))
+ const observations=[],host=districts(1,FakeWorker,(id,m,at)=>observations.push([id,m,at]))
  const match=host.start(cfg()),worker=FakeWorker.instances[0]
  assert.equal(worker.options.workerData.profile,true)
  const snapshot={lootVersion:1}
  worker.emit('message',{t:0,winner:null,players:[],reports:{P1:snapshot}})
  const profile={t:1,at:120.5,cost:3.2}
  worker.emit('message',{t:1,winner:null,players:[],reports:{P1:snapshot},profile})
- assert.deepEqual(observations,[[1,profile]])
+ assert.deepEqual(observations.map(([id,m])=>[id,m]),[[1,profile]])
+ assert.ok(Number.isFinite(observations[0][2]))
+ match.step()
+ assert.equal(worker.posts[0][0],'step')
+ assert.ok(Number.isFinite(worker.posts[0][1]))
  assert.deepEqual(match.report('P1'),snapshot)
  assert.equal(match.state.profile,undefined)
  match.close()
  const plain=districts(1,FakeWorker).start(cfg())
  assert.equal(FakeWorker.instances[1].options.workerData.profile,undefined)
+ FakeWorker.instances[1].emit('message',{t:0,winner:null,players:[],reports:{}})
+ plain.step()
+ assert.deepEqual(FakeWorker.instances[1].posts,[['step']])
  plain.close()
 })

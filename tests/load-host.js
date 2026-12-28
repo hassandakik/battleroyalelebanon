@@ -6,9 +6,9 @@ const times=[],costs=[],delays=[],district=[]
 const districtProfile=process.env.BRL_DISTRICT_PROFILE==='1'
 const districtLast=new Map()
 let districtActive=false
-function measureDistrict(id,m){
+function measureDistrict(id,m,receivedAt){
  const prior=districtLast.get(id)
- if(districtActive&&prior)district.push({id,t:m.t,interval:m.at-prior.at,cost:m.cost})
+ if(districtActive&&prior)district.push({...m,id,from:prior.at,interval:m.at-prior.at,deliveryMs:receivedAt-m.at})
  districtLast.set(id,m)
 }
 let lastLate=0,startLate=0

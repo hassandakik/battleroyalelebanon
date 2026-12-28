@@ -17,6 +17,38 @@ export function terrainGrid(level){
  grid??=field(level.site.ground,(level.arena?.()||level.solids).filter(b=>withinField(b,reach)),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
  return grid
 }
+// Synchronize only on membership changes; stock records are already shared
+// offline. Keep references to live cases only, including across bot pickups.
+export function syncSupplies(combat,state,offline){
+ const crates=new Map(),known=new Set()
+ let revision=-1,version=-2
+ return ()=>{
+   if(offline&&revision!==combat.crateRevision){
+     const live=new Set(combat.crates)
+     for(const [c,box] of crates)if(!live.has(box)){
+       const i=state.loot.indexOf(c)
+       if(i>=0){state.loot.splice(i,1);state.lootVersion++}
+       crates.delete(c);known.delete(box)
+     }
+     for(const box of combat.crates)if(!known.has(box)){
+       const c={id:-1-state.lootVersion,x:box.x,y:box.y,z:box.z,stock:box.stock}
+       known.add(box);crates.set(c,box);state.loot.push(c);state.lootVersion++
+     }
+   }
+   if(version!==state.lootVersion){
+     version=state.lootVersion
+     const live=new Set(state.loot)
+     for(const c of state.loot)if(!crates.has(c)){
+       const box=combat.add(c.x,c.y,c.z,c.stock)
+       known.add(box);crates.set(c,box)
+     }
+     for(const [c,box] of crates)if(!live.has(c)){
+       combat.remove(box);crates.delete(c);known.delete(box)
+     }
+   }
+   revision=combat.crateRevision
+ }
+}
 export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const {site,scene}=level,link=cfg.link||null
  terrainGrid(level)
@@ -70,27 +102,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  badge.renderOrder=5
  const badges=[]
  const pool=[],shown=new Map(),frustum=new T.Frustum(),clip=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),2.4)
- const crates=new Map()
- let version=-2
- function supplies(){
-   if(match){
-     // The pack hands items over directly, so notice emptied cases here.
-     for(const [c,box] of crates)if(!combat.crates.includes(box)){
-       const i=state.loot.indexOf(c)
-       if(i>=0){state.loot.splice(i,1);state.lootVersion++}
-     }
-     for(const box of combat.crates)if(!known.has(box)){
-       const c={id:-1-state.lootVersion,x:box.x,y:box.y,z:box.z,stock:box.stock}
-       known.add(box);crates.set(c,box);state.loot.push(c);state.lootVersion++
-     }
-   }
-   if(version===state.lootVersion)return
-   version=state.lootVersion
-   const live=new Set(state.loot)
-   for(const c of state.loot)if(!crates.has(c)){const box=combat.add(c.x,c.y,c.z,c.stock);known.add(box);crates.set(c,box)}
-   for(const [c,box] of crates)if(!live.has(c)){combat.remove(box);crates.delete(c)}
- }
- const known=new Set()
+ const supplies=syncSupplies(combat,state,!!match)
  combat.engage({
    remote:link?key=>link.act(key):null,
    fired:(d)=>link?.fire(d),

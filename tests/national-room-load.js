@@ -5,7 +5,10 @@ import assert from 'node:assert/strict'
 import {fork} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as sleep} from 'node:timers/promises'
-const cap=16,area=Number(process.env.AREA||208),server=fork(new URL('./load-host.js',import.meta.url),{env:{...process.env,BRL_DISTRICT_PROFILE:'1'}})
+const cap=16,area=Number(process.env.AREA||208)
+const duration=Number(process.env.DURATION||30)
+assert.ok(Number.isFinite(duration)&&duration>=30,'duration must be at least 30 seconds')
+const server=fork(new URL('./load-host.js',import.meta.url),{env:{...process.env,BRL_DISTRICT_PROFILE:'1'}})
 let samples=0,bytes=0
 try{
  const [port]=await once(server,'message')
@@ -35,7 +38,7 @@ try{
  await Promise.all(clients.map(async(c,i)=>{
    const offset=i*5
    await sleep(offset)
-   while(performance.now()-start<30000){
+   while(performance.now()-start<duration*1000){
      const commands=Array.from({length:6},()=>({n:++c.n,a:.3*Math.sin(c.n/180+i),b:-.25,y:i*Math.PI/8,f:c.n%120===1?2:0}))
      const r=await post({key:c.key,op:'poll',round,duty:{commands,view:c.worker,loot:c.loot}},true)
      assert.equal(r.id,c.id);assert.equal(r.round,round);assert.equal(r.code,room.code)
@@ -65,6 +68,18 @@ try{
    sampledWorkerDebtMax:Math.max(...lag),landed:clients.filter(c=>c.landed).length,
    workerIntervals:intervals.length,workerP95:p95(intervals),workerMax:Math.max(...intervals),
    workerDriftMs:intervals.reduce((s,t)=>s+t-50,0),workerCostP95:p95(workerCosts),workerCostMax:Math.max(...workerCosts)}
+ // GC observer callbacks can arrive on the subsequent message. Correlate
+ // recorded event times, not their delivery tick; flag incomplete traces.
+ const gc=district.flatMap(d=>d.gc)
+ const fields=['queueMs','humanMs','botMs','packMs','ordersMs','previousSendMs','deliveryMs']
+ for(const d of district){
+   assert.ok(fields.every(k=>Number.isFinite(d[k])&&d[k]>=0),'invalid worker category timing')
+   assert.ok(d.gc.every(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>=a))
+   d.gcMs=gc.reduce((n,[a,b])=>n+Math.max(0,Math.min(d.at,b)-Math.max(d.from,a)),0)
+ }
+ result.workerComponentsP95=Object.fromEntries([...fields,'gcMs'].map(k=>[k,p95(district.map(d=>d[k]))]))
+ result.workerGcOverflow=district.reduce((n,d)=>n+d.gcOverflow,0)
+ result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]]))}))
  console.log(JSON.stringify(result))
  assert.ok(Math.abs(drift)<50&&p95(times)<60,'existing clock gate')
  assert.ok(district.length>=times.length-8&&district.every((d,i)=>!i||d.id===district[i-1].id&&d.t===district[i-1].t+1),'incomplete worker trace')

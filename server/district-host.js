@@ -16,7 +16,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null){
    worker.on('message',m=>{
      if(!open)return
      if(due)due--
-     if(measure&&m.profile)measure(cfg.seed,m.profile)
+     if(measure&&m.profile)measure(cfg.seed,m.profile,performance.now())
      ready=true;reports=m.reports
      Object.assign(state,{t:m.t,winner:m.winner,players:m.players})
      // The thread is not needed once the result is known.
@@ -36,7 +36,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null){
    })
    return {state,close,
      // A thread that falls behind skips ticks instead of building a backlog.
-     step(){if(ready&&open&&due<4){due++;worker.postMessage(['step'])}},
+     step(){if(ready&&open&&due<4){due++;worker.postMessage(measure?['step',performance.now()]:['step'])}},
      receive(id,data){if(data===undefined)return;check(data);if(ready&&open)worker.postMessage(['orders',id,{commands:data.commands,view:data.view,loot:data.loot}])},
      report(id,loot){
        const r=reports[id]
