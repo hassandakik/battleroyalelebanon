@@ -1,0 +1,22 @@
+name: Server setup
+
+# Installs the room server on a throwaway ARM Ubuntu machine, the same kind
+# Oracle offers. It deploys nothing and holds no secrets.
+on:
+  pull_request:
+    paths: ['deploy/**', 'tests/server-setup.sh', '.github/workflows/server-setup.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: shellcheck deploy/last961 tests/server-setup.sh
+      - run: sudo DISPOSABLE=yes tests/server-setup.sh
