@@ -25,6 +25,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
   const right=new T.Vector3(),up=new T.Vector3(),staticCasters=new WeakMap()
+  const origin=roof.origin, startX=origin?.x??0, startZ=origin?.z??0
   // Chunk spheres overlap the narrow shadow volume even when all their
   // geometry is safely outside it. Keep color/receive passes untouched.
   function shadowBounds(){
@@ -53,8 +54,10 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
       else check(o)
     }
   }
-  function snap(axis,step){
-    const u=sun.target.position.dot(axis)
+  function snap(axis,step,dx,dz){
+    // A streamed-map rebase translates both the camera and the scenery.
+    // Snap in the initial map frame so the shadow texel grid translates too.
+    const u=sun.target.position.dot(axis)+dx*axis.x+dz*axis.z
     sun.target.position.addScaledVector(axis,Math.round(u/step)*step-u)
   }
   const distant=scene.getObjectByName('Far balconies')
@@ -83,8 +86,9 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
       right.crossVectors(view.up,sun.position).normalize()
       up.crossVectors(sun.position,right).normalize()
       sun.target.position.copy(camera.position)
-      snap(right,(view.right-view.left)/mapSize.x)
-      snap(up,(view.top-view.bottom)/mapSize.y)
+      const dx=origin?origin.x-startX:0,dz=origin?origin.z-startZ:0
+      snap(right,(view.right-view.left)/mapSize.x,dx,dz)
+      snap(up,(view.top-view.bottom)/mapSize.y,dx,dz)
       sun.position.add(sun.target.position)
     }
     sun.shadow.autoUpdate=shadows&&tier!=="Low"

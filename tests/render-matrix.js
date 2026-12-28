@@ -20,9 +20,10 @@ try{
  const road=process.argv.includes('--road')
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
+ const rebase=process.argv.includes('--shadow-recenter')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -74,7 +75,28 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(chute){
+ if(rebase){
+   async function sample(label,options){
+     const state=await page.evaluate(o=>window.shadowRecenter(o),options)
+     const shot=await page.screenshot({path:out+'/'+label+'.png'})
+     assert.ok(shot.length>5000)
+     return {state,shot}
+   }
+   for(const period of ['Dawn','Noon','Sunset','Night']){
+     const a=await sample(period+'-streamed',{period})
+     const b=await sample(period+'-recentered',{period,restore:true})
+     assert.notDeepEqual(a.state.origin,b.state.origin,'must exercise the real streaming shift')
+     const drift=Math.max(...a.state.uv.map((value,i)=>Math.abs(value-b.state.uv[i])))
+     const off=await sample(period+'-no-shadow',{period,restore:true,shadow:false})
+     assert.ok(!off.shot.equals(b.shot),period+' has no visible shadow contribution')
+     const changed=await difference(a.shot,b.shot)
+     const shadowPixels=await difference(b.shot,off.shot)
+     console.log({period,origins:[a.state.origin,b.state.origin],drift,changed,shadowPixels})
+     assert.ok(drift<1e-6,period+' shadow projection changed by '+drift+' texels')
+     assert.ok(changed<120,period+' recenter changed too many pixels in the central crop')
+   }
+   assert.deepEqual(errors,[])
+ }else if(chute){
    for(const weather of ['Rain','Fog']){
      const low={eye:[0,27,15],target:[0,11,-50],period:'Noon',tier:'Low',weather,descent:dropView(25)}
      const old=await capture(weather+'-old',low)

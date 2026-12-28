@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "ccc048ac0e383cb5",
-    "evidence": "evidence/focus-recovery-ccc048ac.md",
+    "build": "49e7ec49a95bf30f",
+    "evidence": "evidence/shadow-recenter-49e7ec49.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -24,6 +24,10 @@
     "priorDeviceLinks": {
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md"
+    },
+    "priorFocusRecovery": {
+      "build": "ccc048ac0e383cb5",
+      "evidence": "evidence/focus-recovery-ccc048ac.md"
     }
   },
   "02": {
@@ -53,6 +57,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Software WebGL 2 and WebGPU resize/suspend, injected loss and recovery to play. Physical lifecycle and loss remain open."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "Desktop lifecycle and device loss passed in Chrome on both backends; Safari boot, pause and resume. Mobile hardware open."
     }
   },
   "03": {
@@ -147,6 +156,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Actual exported software performance report and resize checks. Sustained physical frame, thermal and memory budgets remain open."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "20 minute desktop session and frame pacing. WebGL 2 High misses 58 FPS in Downtown. Thermal and mobile budgets open."
     }
   },
   "05": {
@@ -181,6 +195,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Focus pause, touch recovery, keyboard resume and repeat suppression passed on software Chromium. Physical touch and layout acceptance remains open."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "Real pointer lock, keyboard and mouse fire in Safari. Physical touch and safe areas open."
     }
   },
   "06": {
@@ -200,6 +219,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Review of Downtown Noon software-rendered quality switching on both renderer paths. Full lighting comparisons and physical frame budgets remain open."
+    },
+    "shadowRecenter": {
+      "build": "49e7ec49a95bf30f",
+      "evidence": "evidence/shadow-recenter-49e7ec49.md",
+      "scope": "Actual software WebGL 2 and WebGPU Naqoura shadow comparisons before and after a connected-map recenter at four time presets. Physical shadow and AO timing and visual acceptance remain open."
     }
   },
   "07": {
@@ -665,27 +689,27 @@
     "local": {
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
-      "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099\u201356.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
+      "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099–56.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
     },
     "facades": {
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
-      "scope": "Supplemental three actual 16-human/24-bot national loopback worker runs, contiguous 602 ticks per area, p95 55.107\u201357.156 ms and drift below 50 ms; single-interval maximum 157.595 ms. No new browser or Internet-scale gate."
+      "scope": "Supplemental three actual 16-human/24-bot national loopback worker runs, contiguous 602 ticks per area, p95 55.107–57.156 ms and drift below 50 ms; single-interval maximum 157.595 ms. No new browser or Internet-scale gate."
     },
     "terrain": {
       "build": "83bed981b875fb06",
       "evidence": "evidence/server-terrain.md",
-      "scope": "Supplemental headless authority setup, 42.18% median elapsed setup reduction across 13 area starts and exact ordered physical data and match snapshots; three 16-human/24-bot loopback worker timing tests passed p95 and drift gates (54.901\u201356.032 ms, maximum absolute drift 2.087 ms). No new Internet-scale or physical-device qualification."
+      "scope": "Supplemental headless authority setup, 42.18% median elapsed setup reduction across 13 area starts and exact ordered physical data and match snapshots; three 16-human/24-bot loopback worker timing tests passed p95 and drift gates (54.901–56.032 ms, maximum absolute drift 2.087 ms). No new Internet-scale or physical-device qualification."
     },
     "paths": {
       "build": "ce5921f04c9f387d",
       "evidence": "evidence/field-paths.md",
-      "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524\u201355.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
+      "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524–55.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
     },
     "framePacking": {
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
-      "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235\u201354.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
+      "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235–54.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
     },
     "terrainSampling": {
       "build": "33d1e104e4ccaacf",
@@ -713,7 +737,7 @@
     "browserDoorAndSolver": {
       "build": "283f4c95f64cd0f6",
       "evidence": "evidence/door-browser-runtime.md",
-      "scope": "Shared authority door/pose trial rejected after national HTTP timing risk. Retained changes isolate optimization to browser facade and preserve authority physics, soldier and district game byte-for-byte. All 57,600 exact paired human reports and all five Rapier counters match parent. Optional local solver profile, unchanged acceptance gates, no fresh mixed browser qualification. Phase remains open. The retained ordinary national rooms passed 1/6, worker p95 misses 60.113\u201363.125 ms; both later exact-parent controls also failed. 100-client arena gate passed p95 58.55 ms. Nested solver and stream time evidence retained. No stage or acceptance threshold weakened."
+      "scope": "Shared authority door/pose trial rejected after national HTTP timing risk. Retained changes isolate optimization to browser facade and preserve authority physics, soldier and district game byte-for-byte. All 57,600 exact paired human reports and all five Rapier counters match parent. Optional local solver profile, unchanged acceptance gates, no fresh mixed browser qualification. Phase remains open. The retained ordinary national rooms passed 1/6, worker p95 misses 60.113–63.125 ms; both later exact-parent controls also failed. 100-client arena gate passed p95 58.55 ms. Nested solver and stream time evidence retained. No stage or acceptance threshold weakened."
     },
     "queueMapReplay": {
       "build": "283f4c95f64cd0f6",
@@ -780,6 +804,11 @@
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md",
       "scope": "Actual two-context Relay play/late join and three-context private invitation join. Internet, physical device and mixed room acceptance open."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "Private room shared by Safari and Chrome with chat and a live round."
     }
   },
   "25": {
@@ -834,6 +863,11 @@
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md",
       "scope": "Signed independent browser linking/reload, revocation and mutual presence; local SQLite restart evidence only. Independent security and recovery review open."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "Lobby in Safari at two widths."
     }
   },
   "27": {
@@ -882,6 +916,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Desktop GPU, lower-end Android Chrome and iPhone Safari evidence including memory and thermal observations."
+    },
+    "macbook": {
+      "build": "89baef3b38234b19",
+      "evidence": "evidence/macbook-m2.md",
+      "scope": "Desktop GPU evidence in Chrome and Safari. Android Chrome, iPhone Safari and thermal evidence open."
     }
   },
   "30": {

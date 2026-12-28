@@ -227,6 +227,19 @@ function royale(){
   game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++})
   enter()
 }
+// The first match would freeze for about a second while its shaders compile.
+// Draw the flight and a drop with company behind the menu, then undo it.
+function rehearse(){
+  if(playing||paused||failed||game.fighting())return
+  try{
+    game.begin({skill:0,size:1,seed})
+    paused=true;render()
+    const fight=game.fight(),p=sim.position()
+    for(const [i,q] of fight.state.players.entries())if(i<9)Object.assign(q,{boarded:false,air:i%2>0,chute:i%2>0,x:p.x+6*Math.sin(i),y:p.y-1,z:p.z+6*Math.cos(i),shot:{x:p.x,y:p.y,z:p.z,t:0}})
+    fight.boarded=false;fight.flags.chute=true;render()
+  }catch(error){fail(error);return}
+  paused=false;input.clear(true);sim.reset();avatar.reset();game.reset();render()
+}
 // A round started by the room, or a return to one after a pause.
 function join(link,resume){
   if(playing&&test)menu()
@@ -433,6 +446,12 @@ async function boot(){
     }
   }
   $('pause').onclick=()=>menu()
+  if(area>=0)setTimeout(rehearse,60)
+  // Safari can keep the Escape press to itself while the mouse is locked and
+  // send only the release. A press the game did see is already handled.
+  let escape=false
+  addEventListener('keydown',e=>{if(e.code==='Escape')escape=true},true)
+  addEventListener('keyup',e=>{if(e.code==='Escape'){if(!escape&&playing)menu();escape=false}})
   addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
   document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})
 }
