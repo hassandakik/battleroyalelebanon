@@ -1,0 +1,619 @@
+{
+  "parent": "2b48ef7995918f0df004fe86602b5de3523eb2ef",
+  "finalReverseOrderPairs": [
+    {
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 16.183627000000342
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 69.27067599999828
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 6.591500000008864
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 6.004317000003539
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 6.657095000003665
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 6.086598000027607
+          }
+        ],
+        "totalMs": 110.79381300004229,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 39.093107000000145
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 37.216789999999605
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 12.483583000002227
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 8.662281999997049
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 58.78264199998921
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 14.012574000003497
+          }
+        ],
+        "totalMs": 170.25097799999173,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    },
+    {
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 27.9705579999993
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 8.718819000007215
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 9.966159999998126
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 8.162661999996544
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 7.1948930000266955
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 11.35821300001544
+          }
+        ],
+        "totalMs": 73.37130500004332,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 25.056640000000357
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 37.173491999995235
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 11.15963999998894
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 9.507689999989225
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 11.205953999995018
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 13.16577400000233
+          }
+        ],
+        "totalMs": 107.2691899999711,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    },
+    {
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 31.865786999994157
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 9.77329500000917
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 10.478060000005371
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 5.308451000001469
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 11.520165000018551
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 12.893397000012556
+          }
+        ],
+        "totalMs": 81.83915500004127,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 42.532150999998976
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 18.798654000000624
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 10.32810300000051
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 11.602331000004824
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 13.174445000006699
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 14.297075000015411
+          }
+        ],
+        "totalMs": 110.73275900002704,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    }
+  ],
+  "earlierRejectedGenericWrapperPairs": [
+    {
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 50.2819329999985
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 25.786926999990328
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 22.564749000004213
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 14.182404000001497
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 8.851664000010715
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 14.886537999983375
+          }
+        ],
+        "totalMs": 136.55421499998863,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 33.58594999999832
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 15.77534600000024
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 9.468475999986822
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 6.041079999991098
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 11.708603999984007
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 61.61558400002514
+          }
+        ],
+        "totalMs": 138.19503999998562,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    },
+    {
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 20.314395999999363
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 21.783321000001365
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 10.261870000001522
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 15.461593999994193
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 16.83908999999744
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 26.869643999999653
+          }
+        ],
+        "totalMs": 111.52991499999354,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 40.740164999996296
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 27.609651000004533
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 8.667574000005061
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 18.735324999985096
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 5.638875000007829
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 12.452336000005289
+          }
+        ],
+        "totalMs": 113.8439260000041,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    },
+    {
+      "parent": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 35.98842200000314
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 320000,
+            "ms": 19.15855400000089
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 11.77824300000293
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 11.521671999996897
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 10.85869000000207
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 160000,
+            "ms": 18.2813120000028
+          }
+        ],
+        "totalMs": 107.58689300000873,
+        "reads": 1280000,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      },
+      "candidate": {
+        "facade": true,
+        "results": [
+          {
+            "area": 0,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 29.103970000000288
+          },
+          {
+            "area": 1,
+            "doors": 4,
+            "polls": 80000,
+            "reads": 1600,
+            "ms": 22.494883000001096
+          },
+          {
+            "area": 100,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 8.80880699999716
+          },
+          {
+            "area": 200,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 4.984797999997909
+          },
+          {
+            "area": 208,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 27.084574999999404
+          },
+          {
+            "area": 212,
+            "doors": 2,
+            "polls": 80000,
+            "reads": 800,
+            "ms": 12.37468100001388
+          }
+        ],
+        "totalMs": 104.85171400000974,
+        "reads": 6400,
+        "digest": "eb98187e5639f3b1bc0fd20ab7c3350487da9a2f74a6cc22979da22b4b1f6b9d"
+      }
+    }
+  ]
+}

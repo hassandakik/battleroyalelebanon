@@ -75,3 +75,41 @@ test('client facade invalidates for contact-affecting calls, keeps read-only que
    assert.deepEqual(a.position(),b.position())
  }finally{R.RigidBody.prototype.translation=translation;a.dispose();b.dispose()}
 })
+
+test('browser door snapshot skips unchanged polling and tracks every physical transition',()=>{
+ const doors=Array.from({length:24},(_,i)=>({shape:[i*3,1,0,2,2,.2],open:i===0}))
+ const a=clientSimulation([[0,-.5,0,200,1,200]],null,{doors}),b=clientSimulation([[0,-.5,0,200,1,200]],null,{doors})
+ const from={x:0,y:1,z:2},direction={x:0,y:0,z:-1},clear=sim=>sim.ray(from,direction,4)===Infinity
+ const original=R.Collider.prototype.isEnabled
+ let reads=0
+ R.Collider.prototype.isEnabled=function(...args){reads++;return original.apply(this,args)}
+ try{
+   assert.ok(clear(a)&&clear(b))
+   a.doors();b.doors()
+   const initial=reads
+   for(let i=0;i<60;i++){a.doors();b.doors()}
+   assert.equal(reads,initial,'unchanged flags do not cross WASM again')
+   doors[0].open=false
+   a.doors();assert.ok(!clear(a)&&clear(b))
+   b.doors();assert.ok(!clear(b))
+   a.teleport(from);assert.equal(a.interact(),true);b.doors()
+   assert.ok(clear(a)&&clear(b))
+   // Falling out of the scene calls reset through the wrapped simulation.
+   a.teleport({x:0,y:-20,z:8});a.tick(0,0,false)
+   assert.ok(!clear(a)&&clear(b))
+   b.doors();assert.ok(!clear(b))
+   doors[0].open=true;a.doors();b.doors()
+   assert.ok(clear(a)&&clear(b))
+   a.reset();assert.ok(!clear(a)&&clear(b))
+   a.removeDoors([doors[0]]);assert.ok(clear(a))
+   // The collider can be added without modifying the caller's level array.
+   const fresh={shape:doors[0].shape.slice(),open:false}
+   a.addDoors([fresh]);a.tick(0,0,false);a.doors();assert.ok(!clear(a))
+   fresh.open=true;a.doors();assert.ok(clear(a))
+   // Non-array iterables are not tracked speculatively. Still synchronize them.
+   const other={shape:fresh.shape.slice(),open:false}
+   a.addDoors(new Set([other]));a.tick(0,0,false);a.doors();assert.ok(!clear(a))
+   other.open=true;a.doors();assert.ok(clear(a))
+   const fallback=reads;a.doors();assert.ok(reads>fallback,'unknown list falls back to real collider polling')
+ }finally{R.Collider.prototype.isEnabled=original;a.dispose();b.dispose()}
+})

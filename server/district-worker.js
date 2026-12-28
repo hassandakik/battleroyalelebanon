@@ -3,6 +3,8 @@ import {parentPort,workerData} from 'node:worker_threads'
 import {PerformanceObserver} from 'node:perf_hooks'
 import {districtGame} from './district-game.js'
 import {threadTime,cpuSince} from './thread-time.js'
+import {solverProfile} from './solver-profile.js'
+const measureSolver=!!workerData.profile&&process.env.BRL_SOLVER_PROFILE==='1'
 const game=districtGame({...workerData,profilePhysics:!!workerData.profile&&process.env.BRL_PHYSICS_PROFILE==='1'}),loot={}
 // Profile records are opt-in, bounded and never added to player reports.
 const gc=[],collect=entries=>{
@@ -34,7 +36,9 @@ parentPort.on('message',([op,id,data])=>{
  if(op==='step'){
    if(observer){
      const start=performance.now(),profile={start,queueMs:start-id,humanMs:0,botMs:0,humanCpuMs:0,botCpuMs:0,commandAttempts:0,peakAttempts:0}
-     game.step(profile);publish(start,profile)
+     if(measureSolver)profile.solver=solverProfile(()=>game.step(profile))
+     else game.step(profile)
+     publish(start,profile)
    }else{game.step();publish()}
  }
  else if(op==='release')game.release(id)

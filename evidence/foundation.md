@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 283f4c95f64cd0f6
+
+- Fresh main 2b48ef7, Windows ancestor 2b98a32 verified. Exact retained staged source/test tree 3deb3abe7227d19081c8c7b5d498c157b43cda95 exported into two independent empty directories. Both ran npm ci --offline --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Six cmp comparisons of the two HTML pages and lebanon.bin against the working build passed. Dependency pins/integrity metadata, notices, offline asset references, source fingerprint, restored module/map and reduced physics checks passed.
+- Training 1,876,062 raw / 863,152 gzip bytes, SHA-256 a5c8baefac4aff712ca2e031ca85390fb837f820f22107cd58ef0697045d232f. South 1,700,333 raw / 1,255,478 gzip bytes, SHA-256 f4a1069390f4d7f90ecfc88227c01884f04e6186746a651dc795822a97dc768a (2,813 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip limits. National map unchanged SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Original reduced Rapier 447,967 gzip bytes.
+- Browser-only optimization; shared physics source, authoritative soldier and district game byte-for-byte unchanged from parent. No dependency or asset change. Existing large engine chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on retained build; executable /usr/lib/chromium/chromium missing (exit 127), AF_UNIX socket creation denied (EPERM). No new renderer scene, visual review or physical evidence. No hosted CI or publication.
+
+## Previous qualification · b638b34707d9f4d2
+
 2026-12-28 · Linux · Node 24.24.0 · build b638b34707d9f4d2
 
 - Fresh main 680eaaf, Windows ancestor 2b98a32 verified. Clean rebuild passed. Exported exact staged source tree d11cb97a96c7f27d076b63e58113f68be7b4d1f1 into two independent empty directories. Both ran npm ci --offline --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Six cmp comparisons (two offline pages and lebanon.bin against working) passed. Dependency checks passed including pins and integrity metadata, original notices, offline asset references, source fingerprint, exact loader, reduced physics and restored map/module bytes. No dependency or asset changes.

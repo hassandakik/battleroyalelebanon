@@ -1,0 +1,100 @@
+=== solver-red
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/scratch/88d4ab543a95/candidate/server/solver-profile.js' imported from /workspace/scratch/88d4ab543a95/candidate/tests/worker-workload.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+=== solver-green
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (559.142939ms)
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+=== final-full
+✔ shared door polling keeps each physical world current without rereading unchanged colliders (4.388394ms)
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (521.717504ms)
+ℹ tests 273
+ℹ pass 273
+ℹ fail 0
+{ build: '151e55e055dc53ff', bytes: 1875354, gzip: 862836 }
+{ south: 1699990, gzip: 1255197 }
+{ build: '151e55e055dc53ff', bytes: 1875354, gzip: 862836 }
+{ south: 1699990, gzip: 1255197 }
+Lebanon-South.html { raw: 1699990, gzip: 1255197, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1875354, gzip: 862836, overRaw: 0, overGzip: 0 }
+=== final-reduced
+Physics gzip 581613 447967
+360 matching roof contact ticks, six drop probes
+72000 matching ticks training
+3600 matching ticks Downtown
+3600 matching ticks Hamra
+3600 matching ticks Achrafieh
+3600 matching ticks Karantina
+3600 matching ticks Dora
+3600 matching ticks Bourj Hammoud
+3600 matching ticks Jounieh
+3600 matching ticks Byblos
+3600 matching ticks Tripoli
+3600 matching ticks Sidon
+3600 matching ticks Tyre
+3600 matching ticks Zahle
+3600 matching ticks Baalbek
+3600 matching ticks Bekaa · Chtaura
+3600 matching ticks Mount Lebanon · Bsharri
+3600 matching ticks Faraya
+3600 matching ticks Beirut airport approach
+3600 matching ticks Nabatieh
+3600 matching ticks Jezzine
+3600 matching ticks Marjayoun
+3600 matching ticks Khiam
+3600 matching ticks Bint Jbeil
+3600 matching ticks Tibnine
+3600 matching ticks Naqoura
+3600 matching ticks Hasbaya
+3600 matching ticks Qana
+3600 matching ticks Sarafand
+✔ shared door polling keeps each physical world current without rereading unchanged colliders (3.677232ms)
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (636.511078ms)
+ℹ tests 273
+ℹ pass 273
+ℹ fail 0
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== final-soak
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== final-facade-soak
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== browser
+[pid=1433][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+[2m  - [pid=1433][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found[22m
+browser exit 1
+AF_UNIX socket [Errno 1] Operation not permitted
+=== first door red
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 458.510236
+
+✖ failing tests:
+
+test at tests/interior.test.js:50:1
+✖ shared door polling keeps each physical world current without rereading unchanged colliders (6.889137ms)
+  AssertionError [ERR_ASSERTION]: unchanged door polling should not cross WASM
+
+  2880 !== 0
+
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/interior.test.js:63:11)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2880,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+=== reproducible package comparison (six cmp comparisons passed)
+79afbe9360a7802f066006fc12541e1421e846cc59de9cd90838e306604d5ca6  dist/Lebanon-South.html
+6d3a304c8ca198fc5226a8bfe7b1070002e639921789989a6a19330d2f552335  dist/Lebanon-Training.html
+3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107  dist/lebanon.bin

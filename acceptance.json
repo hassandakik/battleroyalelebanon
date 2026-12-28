@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "b638b34707d9f4d2",
+    "build": "283f4c95f64cd0f6",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -56,6 +56,11 @@
       "build": "b638b34707d9f4d2",
       "evidence": "evidence/vehicle-window-runtime.md",
       "scope": "Supplemental shared-door flag/collider reset regression, full/reduced suite, exact 169,200 paired movement and 360 roof-contact ticks and six 72,000-tick soaks plus exact direct/browser-facade national streaming return route. Prior scoped rate/visual evidence remains on its recorded builds."
+    },
+    "browserDoorPolling": {
+      "build": "283f4c95f64cd0f6",
+      "evidence": "evidence/door-browser-runtime.md",
+      "scope": "Supplemental exact paired full/reduced movement and contact checks, two-world shared flag/door/reset/fall regression, six direct/facade soaks, and identical authority movement/pose reports. Earlier scoped visual and rate evidence retained."
     }
   },
   "04": {
@@ -275,6 +280,11 @@
       "build": "b638b34707d9f4d2",
       "evidence": "evidence/vehicle-window-runtime.md",
       "scope": "Supplemental immediate collider and visible-flag closure when external state was already reset, plus full original indoor return route. Earlier keyboard and touch browser evidence is scoped to its original build; no new visual browser review."
+    },
+    "browserDoorPolling": {
+      "build": "283f4c95f64cd0f6",
+      "evidence": "evidence/door-browser-runtime.md",
+      "scope": "Supplemental browser facade shared door polling, reset/interaction/add/remove/fallback and existing interior-route physics regression. Actual browser and touch visual review not refreshed."
     }
   },
   "15": {
@@ -347,6 +357,11 @@
       "build": "1c27360f3ab88f4d",
       "evidence": "evidence/supply-routing-runtime.md",
       "scope": "Supplemental full sampled 27-start national return circuit, exact route ordering in six actual fields and matched authority digests. No device residency or road-driving qualification."
+    },
+    "browserDoorPolling": {
+      "build": "283f4c95f64cd0f6",
+      "evidence": "evidence/door-browser-runtime.md",
+      "scope": "Supplemental 794.210 km direct/facade national streaming circuits with exact route/resource records; software only, no new physical or renderer measurements."
     }
   },
   "17": {
@@ -565,6 +580,11 @@
       "evidence": "evidence/vehicle-window-runtime.md",
       "scope": "All 57,600 paired authoritative human reports, steps and Rapier query counts exact in six areas. All 12 national timing attempts (eight candidate incl detailed, four exact parent controls) failed at least one unchanged gate; worst candidate 112.546 ms worker p95, drift 2552.703 ms and only 5/16 landed. The detailed run identified grounded walk wall-time spikes with no stream/GC overlap in the worst three intervals; no causal claim about host or solver CPU. 100-client arena fault test passed p95 58.44 ms, drift -1.09 ms. No new browser, Internet or physical-device qualification.",
       "remaining": "Profile Rapier character-controller calculation versus world step on repeatable grounded command streams, then repeat ordinary worker timing and mixed-browser checks. Keep original gates."
+    },
+    "browserDoorAndSolver": {
+      "build": "283f4c95f64cd0f6",
+      "evidence": "evidence/door-browser-runtime.md",
+      "scope": "Shared authority door/pose trial rejected after national HTTP timing risk. Retained changes isolate optimization to browser facade and preserve authority physics, soldier and district game byte-for-byte. All 57,600 exact paired human reports and all five Rapier counters match parent. Optional local solver profile, unchanged acceptance gates, no fresh mixed browser qualification. Phase remains open. The retained ordinary national rooms passed 1/6, worker p95 misses 60.113–63.125 ms; both later exact-parent controls also failed. 100-client arena gate passed p95 58.55 ms. Nested solver and stream time evidence retained. No stage or acceptance threshold weakened."
     }
   },
   "24": {

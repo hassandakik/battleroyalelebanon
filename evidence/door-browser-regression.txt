@@ -1,0 +1,101 @@
+=== full
+✔ browser door snapshot skips unchanged polling and tracks every physical transition (4.059838ms)
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (468.41579ms)
+ℹ tests 273
+ℹ pass 273
+ℹ fail 0
+{ build: '283f4c95f64cd0f6', bytes: 1876062, gzip: 863152 }
+{ south: 1700333, gzip: 1255478 }
+{ build: '283f4c95f64cd0f6', bytes: 1876062, gzip: 863152 }
+{ south: 1700333, gzip: 1255478 }
+Lebanon-South.html { raw: 1700333, gzip: 1255478, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1876062, gzip: 863152, overRaw: 0, overGzip: 0 }
+=== reduced
+Physics gzip 581613 447967
+360 matching roof contact ticks, six drop probes
+72000 matching ticks training
+3600 matching ticks Downtown
+3600 matching ticks Hamra
+3600 matching ticks Achrafieh
+3600 matching ticks Karantina
+3600 matching ticks Dora
+3600 matching ticks Bourj Hammoud
+3600 matching ticks Jounieh
+3600 matching ticks Byblos
+3600 matching ticks Tripoli
+3600 matching ticks Sidon
+3600 matching ticks Tyre
+3600 matching ticks Zahle
+3600 matching ticks Baalbek
+3600 matching ticks Bekaa · Chtaura
+3600 matching ticks Mount Lebanon · Bsharri
+3600 matching ticks Faraya
+3600 matching ticks Beirut airport approach
+3600 matching ticks Nabatieh
+3600 matching ticks Jezzine
+3600 matching ticks Marjayoun
+3600 matching ticks Khiam
+3600 matching ticks Bint Jbeil
+3600 matching ticks Tibnine
+3600 matching ticks Naqoura
+3600 matching ticks Hasbaya
+3600 matching ticks Qana
+3600 matching ticks Sarafand
+✔ browser door snapshot skips unchanged polling and tracks every physical transition (4.123634ms)
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (1048.542993ms)
+ℹ tests 273
+ℹ pass 273
+ℹ fail 0
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== soak
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== facade-soak
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== browser
+[pid=1475][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+[2m  - [pid=1475][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found[22m
+browser exit 1
+AF_UNIX socket [Errno 1] Operation not permitted
+=== browser door red
+✖ failing tests:
+
+test at tests/pose-cache.test.js:79:1
+✖ browser door snapshot skips unchanged polling and tracks every physical transition (13.846978ms)
+  AssertionError [ERR_ASSERTION]: unchanged flags do not cross WASM again
+
+  2928 !== 48
+
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/pose-cache.test.js:91:11)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2928,
+    expected: 48,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+=== browser door green
+✔ physics pose reads share one post-step sample, but callers never receive the cached vector (28.550554ms)
+✔ uncached authority keeps direct WASM pose reads and matches opt-in client motion (208.531278ms)
+✔ client facade invalidates for contact-affecting calls, keeps read-only queries safe (2.065017ms)
+✔ browser door snapshot skips unchanged polling and tracks every physical transition (3.406181ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 445.763493
+=== reproducible package comparison (six cmp comparisons passed)
+f4a1069390f4d7f90ecfc88227c01884f04e6186746a651dc795822a97dc768a  dist/Lebanon-South.html
+a5c8baefac4aff712ca2e031ca85390fb837f820f22107cd58ef0697045d232f  dist/Lebanon-Training.html
+3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107  dist/lebanon.bin

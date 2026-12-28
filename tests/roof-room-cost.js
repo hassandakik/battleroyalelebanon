@@ -18,8 +18,20 @@ if(process.env.QUERIES)for(const name of ['castRay','castShape','intersectionWit
 const translation=R.RigidBody.prototype.translation
 if(process.env.QUERIES){queries.translation=0;R.RigidBody.prototype.translation=function(...args){queries.translation++;return translation.apply(this,args)}}
 let steps=0,airSteps=0
-const cpu=process.env.PROFILE?process.threadCpuUsage():null
 R.World.prototype.step=function(...args){steps++;return original.apply(this,args)}
+const solver={},solverMethods=[]
+// Opt-in only: wall time inside the two public Rapier operations, not thread
+// CPU. It may include scheduler pauses and profiler overhead.
+if(process.env.SOLVER_PROFILE==='1')for(const [proto,name] of [
+ [R.World.prototype,'step'],[R.KinematicCharacterController.prototype,'computeColliderMovement']
+]){
+ const saved=proto[name],data=solver[name]={calls:0,ms:0,tick:0,air:[],ground:[]}
+ solverMethods.push([proto,name,saved])
+ proto[name]=function(...args){const start=performance.now();try{return saved.apply(this,args)}finally{const ms=performance.now()-start;data.calls++;data.ms+=ms;data.tick+=ms}}
+}
+const enabled=R.Collider.prototype.isEnabled
+if(process.env.QUERIES){queries.isEnabled=0;R.Collider.prototype.isEnabled=function(...args){queries.isEnabled++;return enabled.apply(this,args)}}
+const cpu=process.env.PROFILE?process.threadCpuUsage():null
 try{
  for(let t=0;t<600;t++){
    const start=performance.now(),priorSteps=steps,reports=[]
@@ -42,6 +54,7 @@ try{
    const elapsed=performance.now()-start
    times.push(elapsed);(falling?air:ground).push(elapsed)
    if(falling)airSteps+=steps-priorSteps
+   for(const data of Object.values(solver)){(falling?data.air:data.ground).push(data.tick);data.tick=0}
    if(hash)hash.update(JSON.stringify(reports))
  }
  assert.equal(game.state.t,600,'round must run through the measurement window')
@@ -52,5 +65,5 @@ try{
  const p=(a,q)=>a.length?+a.slice().sort((x,y)=>x-y)[Math.floor(a.length*q)].toFixed(3):null,r=v=>+v.toFixed(3)
  console.log(JSON.stringify({area,humans:ids.length,bots:40-ids.length,ticks:times.length,alive:game.state.alive,
    totalMs:r(times.reduce((a,b)=>a+b,0)),p50:p(times,.5),p95:p(times,.95),max:r(Math.max(...times)),
-   airTicks:air.length,airP95:p(air,.95),groundP95:p(ground,.95),steps,airSteps,cpuMs:cpuMs??undefined,roofGroups:roofs?.size,roofMeshBytes:meshBytes,digest:hash?.digest('hex'),...(methods.size?{queries}:{})}))
-}finally{R.World.prototype.step=original;for(const [name,method] of methods)R.World.prototype[name]=method;R.RigidBody.prototype.translation=translation;game.close()}
+   airTicks:air.length,airP95:p(air,.95),groundP95:p(ground,.95),steps,airSteps,cpuMs:cpuMs??undefined,roofGroups:roofs?.size,roofMeshBytes:meshBytes,digest:hash?.digest('hex'),...(methods.size?{queries}:{}),...(solverMethods.length?{solver:Object.fromEntries(Object.entries(solver).map(([name,d])=>[name,{calls:d.calls,totalMs:r(d.ms),airP95:p(d.air,.95),groundP95:p(d.ground,.95),groundMax:d.ground.length?r(Math.max(...d.ground)):null}]))}:{})}))
+}finally{for(const [proto,name,saved] of solverMethods)proto[name]=saved;R.World.prototype.step=original;for(const [name,method] of methods)R.World.prototype[name]=method;R.RigidBody.prototype.translation=translation;R.Collider.prototype.isEnabled=enabled;game.close()}

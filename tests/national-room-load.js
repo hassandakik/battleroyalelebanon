@@ -94,7 +94,15 @@ try{
    result.physicsP95=Object.fromEntries(groups.map(k=>[k,{calls:p95(district.map(d=>d.physics[k].calls)),ms:p95(district.map(d=>d.physics[k].ms))}]))
    result.physicsTotals=Object.fromEntries(groups.map(k=>[k,{calls:district.reduce((n,d)=>n+d.physics[k].calls,0),ms:district.reduce((n,d)=>n+d.physics[k].ms,0)}]))
  }
- result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]])),...(d.physics?{physics:d.physics}:{})}))
+ if(process.env.BRL_SOLVER_PROFILE==='1'){
+   const groups=['worldStep','controller']
+   for(const d of district)for(const k of groups){
+     const v=d.solver?.[k]
+     assert.ok(v&&Number.isSafeInteger(v.calls)&&v.calls>=0&&Number.isFinite(v.ms)&&v.ms>=0&&Number.isFinite(v.maxMs)&&v.maxMs>=0&&v.maxMs<=v.ms&&(v.cpuMs===null||Number.isFinite(v.cpuMs)&&v.cpuMs>=0),'invalid solver detail')
+   }
+   result.solverP95=Object.fromEntries(groups.map(k=>[k,{calls:p95(district.map(d=>d.solver[k].calls)),ms:p95(district.map(d=>d.solver[k].ms)),cpuMs:district.every(d=>d.solver[k].cpuMs!==null)?p95(district.map(d=>d.solver[k].cpuMs)):null}]))
+ }
+ result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]])),...(d.physics?{physics:d.physics}:{}),...(d.solver?{solver:d.solver}:{})}))
  console.log(JSON.stringify(result))
  if(process.env.BRL_TRACE_FILE)writeFileSync(process.env.BRL_TRACE_FILE,JSON.stringify({result,times,costs,delays,district,spikes})+'\n')
  assert.ok(Math.abs(drift)<50&&p95(times)<60,'existing clock gate')

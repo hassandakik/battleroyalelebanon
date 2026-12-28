@@ -1,0 +1,532 @@
+{
+  "pairs": [
+    {
+      "parent": {
+        "area": 0,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 39,
+        "totalMs": 3021.054,
+        "p50": 4.315,
+        "p95": 10.219,
+        "max": 31.124,
+        "airTicks": 493,
+        "airP95": 10.219,
+        "groundP95": 9.993,
+        "steps": 28957,
+        "airSteps": 23807,
+        "cpuMs": 3202.759,
+        "roofGroups": 41,
+        "roofMeshBytes": 345960,
+        "digest": "88b8f6c57283a249c4f7014c4c0e317895db9a93802c14afde05256bc874a677",
+        "queries": {
+          "castRay": 22363,
+          "castShape": 22363,
+          "intersectionWithShape": 44710,
+          "translation": 92837,
+          "isEnabled": 38400
+        },
+        "solver": {
+          "step": {
+            "calls": 28957,
+            "totalMs": 1279.225,
+            "airP95": 3.874,
+            "groundP95": 3.773,
+            "groundMax": 7.251
+          },
+          "computeColliderMovement": {
+            "calls": 6437,
+            "totalMs": 397.003,
+            "airP95": 0.924,
+            "groundP95": 5.775,
+            "groundMax": 9.863
+          }
+        }
+      },
+      "retained": {
+        "area": 0,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 39,
+        "totalMs": 4066.574,
+        "p50": 4.953,
+        "p95": 12.09,
+        "max": 597.458,
+        "airTicks": 493,
+        "airP95": 12.051,
+        "groundP95": 12.263,
+        "steps": 28957,
+        "airSteps": 23807,
+        "cpuMs": 4286.771,
+        "roofGroups": 41,
+        "roofMeshBytes": 345960,
+        "digest": "88b8f6c57283a249c4f7014c4c0e317895db9a93802c14afde05256bc874a677",
+        "queries": {
+          "castRay": 22363,
+          "castShape": 22363,
+          "intersectionWithShape": 44710,
+          "translation": 92837,
+          "isEnabled": 38400
+        },
+        "solver": {
+          "step": {
+            "calls": 28957,
+            "totalMs": 1584.438,
+            "airP95": 4.987,
+            "groundP95": 3.037,
+            "groundMax": 5.808
+          },
+          "computeColliderMovement": {
+            "calls": 6437,
+            "totalMs": 472.957,
+            "airP95": 1.097,
+            "groundP95": 5.021,
+            "groundMax": 65.217
+          }
+        }
+      }
+    },
+    {
+      "parent": {
+        "area": 1,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 38,
+        "totalMs": 2949.143,
+        "p50": 3.99,
+        "p95": 10.354,
+        "max": 43.695,
+        "airTicks": 477,
+        "airP95": 10.459,
+        "groundP95": 8.322,
+        "steps": 28964,
+        "airSteps": 23041,
+        "cpuMs": 3170.516,
+        "roofGroups": 41,
+        "roofMeshBytes": 313560,
+        "digest": "e5336f58f89dadf9284c3f3d9e4a05ef6fbad430fecdbc95e426bbe938af0de7",
+        "queries": {
+          "castRay": 22371,
+          "castShape": 22299,
+          "intersectionWithShape": 44582,
+          "translation": 92973,
+          "isEnabled": 38400
+        },
+        "solver": {
+          "step": {
+            "calls": 28964,
+            "totalMs": 1161.485,
+            "airP95": 4.669,
+            "groundP95": 3.376,
+            "groundMax": 8.409
+          },
+          "computeColliderMovement": {
+            "calls": 6501,
+            "totalMs": 287.351,
+            "airP95": 0.537,
+            "groundP95": 3.217,
+            "groundMax": 5.307
+          }
+        }
+      },
+      "retained": {
+        "area": 1,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 38,
+        "totalMs": 2621.374,
+        "p50": 2.884,
+        "p95": 6.838,
+        "max": 416.842,
+        "airTicks": 477,
+        "airP95": 7.13,
+        "groundP95": 5.318,
+        "steps": 28964,
+        "airSteps": 23041,
+        "cpuMs": 2794.782,
+        "roofGroups": 41,
+        "roofMeshBytes": 313560,
+        "digest": "e5336f58f89dadf9284c3f3d9e4a05ef6fbad430fecdbc95e426bbe938af0de7",
+        "queries": {
+          "castRay": 22371,
+          "castShape": 22299,
+          "intersectionWithShape": 44582,
+          "translation": 92973,
+          "isEnabled": 38400
+        },
+        "solver": {
+          "step": {
+            "calls": 28964,
+            "totalMs": 941.074,
+            "airP95": 2.96,
+            "groundP95": 1.765,
+            "groundMax": 4.272
+          },
+          "computeColliderMovement": {
+            "calls": 6501,
+            "totalMs": 233.502,
+            "airP95": 0.55,
+            "groundP95": 2.454,
+            "groundMax": 3.103
+          }
+        }
+      }
+    },
+    {
+      "parent": {
+        "area": 100,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 2705.522,
+        "p50": 3.154,
+        "p95": 9.123,
+        "max": 75.98,
+        "airTicks": 499,
+        "airP95": 9.123,
+        "groundP95": 9.12,
+        "steps": 28962,
+        "airSteps": 24098,
+        "cpuMs": 2910.776,
+        "roofGroups": 62,
+        "roofMeshBytes": 344904,
+        "digest": "09fe4446caa0dd9d727beb2d73f67824a9cc195be699a9898fb2855e4552c9bd",
+        "queries": {
+          "castRay": 23232,
+          "castShape": 23191,
+          "intersectionWithShape": 46366,
+          "translation": 92050,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28962,
+            "totalMs": 866.56,
+            "airP95": 2.699,
+            "groundP95": 2.627,
+            "groundMax": 5.864
+          },
+          "computeColliderMovement": {
+            "calls": 5609,
+            "totalMs": 271.005,
+            "airP95": 0.478,
+            "groundP95": 4.217,
+            "groundMax": 7.67
+          }
+        }
+      },
+      "retained": {
+        "area": 100,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 2743.998,
+        "p50": 2.973,
+        "p95": 7.196,
+        "max": 429.844,
+        "airTicks": 499,
+        "airP95": 7.868,
+        "groundP95": 4.732,
+        "steps": 28962,
+        "airSteps": 24098,
+        "cpuMs": 2945.073,
+        "roofGroups": 62,
+        "roofMeshBytes": 344904,
+        "digest": "09fe4446caa0dd9d727beb2d73f67824a9cc195be699a9898fb2855e4552c9bd",
+        "queries": {
+          "castRay": 23232,
+          "castShape": 23191,
+          "intersectionWithShape": 46366,
+          "translation": 92050,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28962,
+            "totalMs": 821.674,
+            "airP95": 2.657,
+            "groundP95": 1.502,
+            "groundMax": 2.023
+          },
+          "computeColliderMovement": {
+            "calls": 5609,
+            "totalMs": 203.67,
+            "airP95": 0.397,
+            "groundP95": 2.463,
+            "groundMax": 3.931
+          }
+        }
+      }
+    },
+    {
+      "parent": {
+        "area": 200,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 2639.747,
+        "p50": 2.704,
+        "p95": 7.199,
+        "max": 476.291,
+        "airTicks": 484,
+        "airP95": 5.465,
+        "groundP95": 9.139,
+        "steps": 28957,
+        "airSteps": 23374,
+        "cpuMs": 2815.627,
+        "roofGroups": 58,
+        "roofMeshBytes": 309120,
+        "digest": "ddad50f3d966a261577e72a0c08b01cf009d486fe3a94e919c7def20f14e4956",
+        "queries": {
+          "castRay": 22461,
+          "castShape": 22389,
+          "intersectionWithShape": 44762,
+          "translation": 92883,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28957,
+            "totalMs": 768.383,
+            "airP95": 1.931,
+            "groundP95": 3.381,
+            "groundMax": 6.673
+          },
+          "computeColliderMovement": {
+            "calls": 6411,
+            "totalMs": 265.252,
+            "airP95": 0.627,
+            "groundP95": 3.735,
+            "groundMax": 7.7
+          }
+        }
+      },
+      "retained": {
+        "area": 200,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 2319.451,
+        "p50": 2.507,
+        "p95": 8.222,
+        "max": 64.64,
+        "airTicks": 484,
+        "airP95": 7.058,
+        "groundP95": 10.127,
+        "steps": 28957,
+        "airSteps": 23374,
+        "cpuMs": 2507.701,
+        "roofGroups": 58,
+        "roofMeshBytes": 309120,
+        "digest": "ddad50f3d966a261577e72a0c08b01cf009d486fe3a94e919c7def20f14e4956",
+        "queries": {
+          "castRay": 22461,
+          "castShape": 22389,
+          "intersectionWithShape": 44762,
+          "translation": 92883,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28957,
+            "totalMs": 730.572,
+            "airP95": 2.26,
+            "groundP95": 3.175,
+            "groundMax": 4.201
+          },
+          "computeColliderMovement": {
+            "calls": 6411,
+            "totalMs": 316.708,
+            "airP95": 0.657,
+            "groundP95": 4.27,
+            "groundMax": 5.821
+          }
+        }
+      }
+    },
+    {
+      "parent": {
+        "area": 208,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 3484.761,
+        "p50": 3.82,
+        "p95": 11.022,
+        "max": 343.93,
+        "airTicks": 470,
+        "airP95": 11.481,
+        "groundP95": 7.622,
+        "steps": 28964,
+        "airSteps": 22707,
+        "cpuMs": 3725.337,
+        "roofGroups": 88,
+        "roofMeshBytes": 605376,
+        "digest": "0f89664b30fd9404ec25592b54ffacc36355c003d3a2d0195668b9ae73e57796",
+        "queries": {
+          "castRay": 22074,
+          "castShape": 22074,
+          "intersectionWithShape": 44132,
+          "translation": 93126,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28964,
+            "totalMs": 1150.989,
+            "airP95": 3.843,
+            "groundP95": 2.493,
+            "groundMax": 4.251
+          },
+          "computeColliderMovement": {
+            "calls": 6726,
+            "totalMs": 289.683,
+            "airP95": 0.248,
+            "groundP95": 3.116,
+            "groundMax": 3.77
+          }
+        }
+      },
+      "retained": {
+        "area": 208,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 40,
+        "totalMs": 3504.634,
+        "p50": 4.176,
+        "p95": 11.418,
+        "max": 152.32,
+        "airTicks": 470,
+        "airP95": 11.578,
+        "groundP95": 10.924,
+        "steps": 28964,
+        "airSteps": 22707,
+        "cpuMs": 3758.673,
+        "roofGroups": 88,
+        "roofMeshBytes": 605376,
+        "digest": "0f89664b30fd9404ec25592b54ffacc36355c003d3a2d0195668b9ae73e57796",
+        "queries": {
+          "castRay": 22074,
+          "castShape": 22074,
+          "intersectionWithShape": 44132,
+          "translation": 93126,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28964,
+            "totalMs": 1178.427,
+            "airP95": 3.996,
+            "groundP95": 3.261,
+            "groundMax": 38.125
+          },
+          "computeColliderMovement": {
+            "calls": 6726,
+            "totalMs": 375.825,
+            "airP95": 0.301,
+            "groundP95": 4.786,
+            "groundMax": 64.747
+          }
+        }
+      }
+    },
+    {
+      "parent": {
+        "area": 212,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 38,
+        "totalMs": 1875.917,
+        "p50": 2.343,
+        "p95": 5.306,
+        "max": 147.586,
+        "airTicks": 489,
+        "airP95": 5.432,
+        "groundP95": 3.845,
+        "steps": 28965,
+        "airSteps": 23621,
+        "cpuMs": 2044.401,
+        "roofGroups": 77,
+        "roofMeshBytes": 168300,
+        "digest": "bee0948a9e5da3e4bbd95638c0adcbb3300f58827b1641194db69201c705af8e",
+        "queries": {
+          "castRay": 22206,
+          "castShape": 22206,
+          "intersectionWithShape": 44396,
+          "translation": 92994,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28965,
+            "totalMs": 684.577,
+            "airP95": 1.858,
+            "groundP95": 1.204,
+            "groundMax": 2.388
+          },
+          "computeColliderMovement": {
+            "calls": 6594,
+            "totalMs": 194.559,
+            "airP95": 0.482,
+            "groundP95": 1.856,
+            "groundMax": 2.021
+          }
+        }
+      },
+      "retained": {
+        "area": 212,
+        "humans": 16,
+        "bots": 24,
+        "ticks": 600,
+        "alive": 38,
+        "totalMs": 2295.094,
+        "p50": 2.419,
+        "p95": 9.805,
+        "max": 154.432,
+        "airTicks": 489,
+        "airP95": 6.022,
+        "groundP95": 15.229,
+        "steps": 28965,
+        "airSteps": 23621,
+        "cpuMs": 2470.441,
+        "roofGroups": 77,
+        "roofMeshBytes": 168300,
+        "digest": "bee0948a9e5da3e4bbd95638c0adcbb3300f58827b1641194db69201c705af8e",
+        "queries": {
+          "castRay": 22206,
+          "castShape": 22206,
+          "intersectionWithShape": 44396,
+          "translation": 92994,
+          "isEnabled": 19200
+        },
+        "solver": {
+          "step": {
+            "calls": 28965,
+            "totalMs": 809.502,
+            "airP95": 2.011,
+            "groundP95": 4.26,
+            "groundMax": 40.324
+          },
+          "computeColliderMovement": {
+            "calls": 6594,
+            "totalMs": 352.189,
+            "airP95": 0.654,
+            "groundP95": 5.062,
+            "groundMax": 35.518
+          }
+        }
+      }
+    }
+  ]
+}

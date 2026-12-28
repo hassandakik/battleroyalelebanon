@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {districtGame} from '../server/district-game.js'
+import * as R from '@dimforge/rapier3d-compat'
+import {solverProfile} from '../server/solver-profile.js'
 
 test('measured authority counts catch-up and silent commands without changing match snapshots',()=>{
  const options={ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:13,count:20}
@@ -57,5 +59,34 @@ test('optional physics profiling accounts for command stages while preserving ev
    assert.ok(landed&&streamed>0)
    const normal={};plain.step(normal)
    assert.equal(normal.physics,undefined)
+ }finally{plain.close();measured.close()}
+})
+
+
+test('worker solver instrumentation is synchronous, scoped and preserves actual command replay',()=>{
+ const options={ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:13,count:20}
+ const plain=districtGame(options),measured=districtGame(options)
+ const step=R.World.prototype.step,controller=R.KinematicCharacterController.prototype.computeColliderMovement
+ let walks=0,steps=0
+ try{
+   assert.throws(()=>solverProfile(()=>{throw Error('test failure')}),/test failure/)
+   assert.equal(R.World.prototype.step,step)
+   assert.equal(R.KinematicCharacterController.prototype.computeColliderMovement,controller)
+   for(let t=0;t<320;t++){
+     const commands=Array.from({length:3},(_,j)=>({n:t*3+j+1,a:.4,b:-.7,y:.3,f:t%70===0?2:0}))
+     for(const g of [plain,measured])g.receive('P1',{commands,view:g.state.t})
+     plain.step()
+     const data=solverProfile(()=>measured.step({}))
+     assert.deepEqual(measured.reports(()=>undefined),plain.reports(()=>undefined))
+     for(const v of Object.values(data)){
+       assert.ok(Number.isSafeInteger(v.calls)&&v.calls>=0&&v.ms>=v.maxMs&&v.maxMs>=0)
+       if(!v.calls){assert.equal(v.ms,0);assert.equal(v.maxMs,0)}
+       if(process.threadCpuUsage)assert.ok(Number.isFinite(v.cpuMs)&&v.cpuMs>=0);else assert.equal(v.cpuMs,null)
+     }
+     walks+=data.controller.calls;steps+=data.worldStep.calls
+     assert.equal(R.World.prototype.step,step)
+     assert.equal(R.KinematicCharacterController.prototype.computeColliderMovement,controller)
+   }
+   assert.ok(walks>0&&steps>=walks)
  }finally{plain.close();measured.close()}
 })
