@@ -11,7 +11,7 @@ async function participant(){
  const page=await browser.newPage({viewport:{width:480,height:320}})
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low'})))
- await page.goto('http://127.0.0.1:'+host.address().port+'/')
+ await page.goto('http://127.0.0.1:'+host.address().port+'/Lebanon-Training.html')
  await page.click('#battle')
  return page
 }

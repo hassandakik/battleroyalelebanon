@@ -10,7 +10,7 @@ try{
  page.on('pageerror',e=>{console.error(e);errors.push(e)})
  page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text())}})
  const open=async()=>{
-   await page.goto(process.env.URL||'http://localhost:5173/')
+   await page.goto(process.env.URL||'http://localhost:5173/index.html')
    await page.waitForSelector('#start:enabled',{timeout:20000})
    const info=await page.innerText('#info')
    console.log(info)

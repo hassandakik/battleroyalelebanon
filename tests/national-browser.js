@@ -7,7 +7,7 @@ import {local} from '../server/local.js'
 
 const host=local()
 await once(host,'listening')
-const base='http://127.0.0.1:'+host.address().port+'/'
+const base='http://127.0.0.1:'+host.address().port+'/Lebanon-Training.html'
 const gpu=process.env.GPU==='1'
 const battleArea=Number(process.env.BATTLE_AREA||212)
 assert.ok(Number.isInteger(battleArea)&&battleArea>=200&&battleArea<227)
@@ -19,7 +19,7 @@ try{
  p.setDefaultTimeout(90000)
  const errors=[]
  let requests=0
- p.on('request',r=>{if(r.url()===base+'lebanon.bin')requests++})
+ p.on('request',r=>{if(r.url()===new URL('/lebanon.bin',base).href)requests++})
  p.on('pageerror',e=>errors.push(String(e)))
  p.on('console',m=>{if(/invalid shader|failed to compile|validation error|invalid_operation/i.test(m.text()))errors.push(m.text())})
  await p.addInitScript(weather=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon',weather})),process.env.WEATHER||'Clear')

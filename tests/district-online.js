@@ -43,7 +43,7 @@ async function open(area){
  page.on('pageerror',e=>errors.push(e.stack))
  page.on('console',m=>{if(m.type()==='error'&&!/400/.test(m.text()))errors.push(m.text())})
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',shadows:'Off'})))
- await page.goto(base+(area>=100&&area<200?'Lebanon-South.html':'')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
+ await page.goto(base+(area>=100&&area<200?'Lebanon-South.html':'Lebanon-Training.html')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
  return page
 }
 const status=(p,re,timeout=90000)=>p.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),re.source,{timeout,polling:200})

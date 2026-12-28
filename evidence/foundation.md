@@ -1,5 +1,12 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 8e6ecf804db0642c
+
+- Clean rebuild passed (two independent offline installs; index.html, game.html, both standalone HTML files, South and national map exact comparisons). Dependency checks passed, including original pinned dependencies, fingerprints, notices, references and decoded byte checks.
+- Both standalone pages within the production budget: Training raw 1,889,078 / gzip 867,177, South raw 1,706,705 / gzip 1,258,076 (215-byte headroom). The independent web lobby is 16,667 raw / 7,064 gzip bytes, with no eager 3D import. BRL7 exactly restores the same South map; no threshold change. [Lobby, hash and local test evidence](lobby-upgrade.md).
+
+## Previous qualification · a3a302e37d50dfd2
+
 2026-12-28 · Linux · Node 24.24.0 · build a3a302e37d50dfd2
 
 - Clean rebuild passed across two independent offline installs and the working copy. All six cmp comparisons passed for both standalone pages and the national asset. The second initial concurrent build was killed during Vite transformation and passed on an isolated retry. Dependency checks passed, including pinned versions, integrity metadata, source fingerprint, embedded notices, offline asset references and byte-exact restored content.

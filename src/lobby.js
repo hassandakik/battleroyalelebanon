@@ -1,0 +1,122 @@
+import {timeout} from './recovery.js'
+// No renderer, map geometry, WASM, or game engine in the first-screen bundle.
+import {login,profileUI,rememberProfile,wantsProfile} from './identity.js'
+import {journal} from './practice.js'
+import {lobbyStatus,launchAddress,roomCode} from './lobby-routes.js'
+import {preset} from './quality.js'
+
+const $=id=>document.getElementById(id),profile=profileUI()
+const places='Downtown|Hamra|Achrafieh|Karantina|Dora|Bourj Hammoud|Jounieh|Byblos|Tripoli|Sidon|Tyre|Zahle|Baalbek|Bekaa · Chtaura|Mount Lebanon · Bsharri|Faraya|Beirut airport approach|Nabatieh|Jezzine|Marjayoun|Khiam|Bint Jbeil|Tibnine|Naqoura|Hasbaya|Qana|Sarafand'.split('|')
+const south=[9,10,17,18,19,20,21,22,23,24,25,26]
+for(const [name,ids,offset] of [['Districts',places.map((_,i)=>i),0],['South Lebanon · connected',south,100],['Lebanon · connected',places.map((_,i)=>i),200]]){
+ const group=document.createElement('optgroup');group.label=name
+ ids.forEach((i,n)=>group.append(new Option(places[i],offset+n)))
+ $('area').append(group)
+}
+const game=$('training').getAttribute('href')
+// Existing shared area URLs remain valid without loading the wrong map.
+const oldArea=new URLSearchParams(location.search).get('area')
+if(oldArea!==null&&/^\d+$/.test(oldArea)&&[...$('area').options].some(o=>o.value===oldArea)){
+ const previous=new URL(game,location.href)
+ previous.search=location.search;previous.hash=location.hash
+ location.replace(previous)
+}
+const modes=$('gameMode').innerHTML
+function selection(){
+ const district=+$('area').value>=0
+ $('gameMode').innerHTML=district?'<option value="District">District battle</option>':modes
+ $('gameMode').disabled=district
+ $('team').disabled=false
+}
+$('area').onchange=selection
+$('gameMode').onchange=()=>{$('team').disabled=$('gameMode').value==='FFA'}
+const pref='brl.preferences.1'
+function readPrefs(){try{return JSON.parse(localStorage.getItem(pref))||{}}catch{return {}}}
+const graphics=$('graphics'),saved=readPrefs().quality
+if([...graphics.options].some(o=>o.value===saved))graphics.value=saved
+graphics.options[0].textContent='Auto ('+preset(navigator)+')'
+graphics.onchange=()=>{try{localStorage.setItem(pref,JSON.stringify({...readPrefs(),quality:graphics.value}))}catch{}}
+let live=false,key=null,signed=false,busy=false,checking=false
+function buttons(){
+ for(const id of ['matchmaking','enterCode'])$(id).disabled=!live
+ $('signIn').disabled=!live||busy
+ $('signOut').disabled=busy
+ $('passOutfit').disabled=!live||busy
+}
+async function post(data){
+ const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout(3000)})
+ const result=await r.json()
+ if(!r.ok||result.error)throw Error(result.error||'Room server unavailable')
+ return result
+}
+async function request(data){
+ if(!key)key=(await post({op:'hello'})).key
+ return post({...data,key})
+}
+async function account(op){
+ if(!live||busy)return
+ busy=true;buttons()
+ try{
+   const data=op==='identify'?await login(request):await request(op==='equip'?{op,outfit:$('passOutfit').value}:{op})
+   signed=!!data.self;rememberProfile(signed);profile(data)
+   $('profileMessage').textContent=''
+ }catch(error){
+   if(error.message==='Session expired')key=null
+   if(op==='identify'||error.message==='Session expired'||error.message==='Profile suspended'){
+     signed=false;rememberProfile(false);profile(null)
+   }
+   $('profileMessage').textContent=error.message
+ }finally{busy=false;buttons()}
+}
+$('signIn').onclick=()=>account('identify')
+$('signOut').onclick=()=>{
+ if(live)return account('guest')
+ signed=false;key=null;rememberProfile(false);profile(null);buttons()
+}
+$('passOutfit').onchange=()=>account('equip')
+let first=true
+async function refresh(){
+ if(checking||document.hidden)return
+ checking=true
+ try{
+   const res=await fetch('/lobby-status',{cache:'no-store',signal:timeout(2500)})
+   if(!res.ok)throw Error()
+   const status=lobbyStatus(await res.json())
+   if(!status)throw Error()
+   live=true;$('presence').dataset.live='yes'
+   $('presence').textContent=status.players+' players in rooms · '+status.waiting+' waiting · '+status.active+' live matches'
+   $('availability').textContent='Choose Online rooms to find a match or create a private room.'
+   if(first&&wantsProfile())await account('identify')
+   else if(signed&&!busy)await account('profile')
+   first=false
+ }catch{
+   live=false;delete $('presence').dataset.live
+   $('presence').textContent='Offline play · room server unavailable'
+   $('availability').textContent='Online rooms require the same-origin room server. Bots and training remain available.'
+ }finally{checking=false;buttons()}
+}
+if(location.protocol==='file:'){$('presence').textContent='Offline play';$('availability').textContent='Start the room server to play online.'}
+else{refresh();setInterval(refresh,10000);addEventListener('online',refresh);addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh)}
+function proceed(menu,invite=false){
+ const code=invite?roomCode($('inviteCode').value):''
+ if(invite&&!code){$('error').textContent='Enter a 10-character room code.';return}
+ try{
+   sessionStorage.removeItem('brl.invite.1')
+   if(code)sessionStorage.setItem('brl.invite.1',code)
+ }catch{if(code){$('error').textContent='Room invites need session storage.';return}}
+ graphics.onchange()
+ // Re-authentication on the destination uses the existing device key;
+ // never put a session key, private key, or profile ID in the URL.
+ const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:+$('team').value,skill:$('botSkill').selectedIndex,menu})
+ location.assign(url)
+}
+$('offline').onclick=()=>proceed('bots')
+$('matchmaking').onclick=()=>proceed('online')
+$('enterCode').onclick=()=>proceed('online',true)
+$('exploreMap').onclick=()=>proceed('explore')
+$('training').onclick=()=>graphics.onchange()
+journal().read().then(data=>{
+ $('practiceLevel').textContent='Level '+(1+Math.floor(data.xp/200))
+ const totals=Object.values(data.modes).reduce((a,s)=>[a[0]+s.rounds,a[1]+s.wins,a[2]+s.kills],[0,0,0])
+ $('practiceTotals').textContent=totals[0]+' rounds · '+totals[1]+' wins · '+totals[2]+' eliminations · '+data.xp+' XP'
+})

@@ -10,7 +10,7 @@ const el=id=>{
 }
 let moved
 globalThis.location={href:'http://127.0.0.1:8080/Lebanon-South.html?area=100',search:'?area=100',protocol:'http:',hostname:'127.0.0.1',assign(url){moved=String(url)}}
-globalThis.document={getElementById:id=>id==='region'?{}:el(id),addEventListener(){},body:{classList:{add(){}}}}
+globalThis.document={querySelector:()=>({content:'on'}),getElementById:id=>id==='region'?{}:el(id),addEventListener(){},body:{classList:{add(){}}}}
 globalThis.addEventListener=()=>{}
 globalThis.sessionStorage={getItem:k=>writes.get(k),setItem:(k,v)=>writes.set(k,v),removeItem:k=>writes.delete(k)}
 const {deploy}=await import('../src/deploy.js')

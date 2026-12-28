@@ -226,16 +226,20 @@ test('apartment glazing covers four sides at both detail levels without adding w
    const perFloor=front?7:6
    assert.equal(position.count,24+4*4*perFloor)
    assert.equal(g.index.count,36+4*6*perFloor)
-   const sides=new Set(),lit=new Set()
+   const sides=new Set(),lit=new Set(),shades=new Map()
    for(let i=36;i<g.index.count;i+=3){
      const [a,b,c]=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(position,g.index.getX(i+j)))
      const n=new T.Vector3().fromBufferAttribute(normal,g.index.getX(i))
      assert.ok(b.sub(a).cross(c.sub(a)).normalize().dot(n)>.999)
      assert.ok(a.dot(n)>(n.x?6:5))
      sides.add(n.toArray().join())
+     const vertex=g.index.getX(i),key=n.toArray().join()
+     if(!shades.has(key))shades.set(key,g.attributes.color.getX(vertex))
      lit.add(glow.getX(g.index.getX(i))>0)
    }
    assert.equal(sides.size,4);assert.equal(lit.size,2)
+   assert.ok(shades.get('0,0,1')>shades.get('0,0,-1'))
+   assert.ok([...shades.values()].every(v=>Number.isFinite(v)&&v>0&&v<1))
    g.dispose();mesh.material.dispose()
  }
 })

@@ -12,7 +12,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-webgpu']})
  host=local(0,undefined,':memory:',{now:()=>time})
  await once(host,'listening')
- const root='http://127.0.0.1:'+host.address().port+'/'
+ const root='http://127.0.0.1:'+host.address().port+'/Lebanon-Training.html'
  const errors=[]
  async function open(area,mobile){
    const context=await browser.newContext(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:720}})

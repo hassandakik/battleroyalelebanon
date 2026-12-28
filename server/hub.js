@@ -170,8 +170,12 @@ export function hub(accounts,district=null,now=Date.now){
      check(r&&q&&q!==p)
      if(op==='friend'){
        check(allowed(p,q))
-       if(p.asks.delete(id)){p.friends.add(id);q.friends.add(p.id)}
+       if(p.account&&q.account)accounts.friend(p.account,q.account)
+       else if(p.asks.delete(id)){p.friends.add(id);q.friends.add(p.id)}
        else q.asks.add(p.id)
+     }else if(op==='unfriend'){
+       if(p.account&&q.account)accounts.unfriend(p.account,q.account)
+       p.friends.delete(id);q.friends.delete(p.id);p.asks.delete(id);q.asks.delete(p.id)
      }else if(op==='mute'||op==='block'){
        p[op].add(id);p.messages=p.messages.filter(m=>m.from!==id)
        if(op==='block'){
@@ -195,8 +199,9 @@ export function hub(accounts,district=null,now=Date.now){
    // recipient an entire roster on the same four ticks.
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
-   return {id:p.id,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,
-     roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
+   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,
+     roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,
+       ...(p.account&&m.account&&p!==m?accounts.friendship(p.account,m.account):{friend:p.friends.has(m.id),ask:p.asks.has(m.id)}),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
      waiting:room.public&&!room.game?{
        need:Math.max(0,room.size*2-room.members.size),
@@ -258,5 +263,14 @@ export function hub(accounts,district=null,now=Date.now){
      }
    }
  }
- return {request,advance,rooms,featured}
+ function presence(){
+   let players=0,waiting=0,active=0
+   for(const r of rooms.values()){
+     players+=r.members.size
+     if(r.public&&!r.game)waiting+=r.members.size
+     if(r.game?.state.winner===null)active++
+   }
+   return {version:1,players,waiting,active}
+ }
+ return {request,advance,rooms,featured,presence}
 }

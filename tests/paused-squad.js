@@ -47,7 +47,7 @@ try{
  page.on('request',r=>{if(r.method()==='POST'&&r.postDataJSON().op==='pings')pings++})
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',mode:'Touch',quality:'Low'})))
- await page.goto('http://127.0.0.1:'+server.address().port+'/?area=0')
+ await page.goto('http://127.0.0.1:'+server.address().port+'/Lebanon-Training.html?area=0')
  await page.click('#online')
  await page.selectOption('#squad','2')
  await page.click('#private')

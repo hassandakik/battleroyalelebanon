@@ -1,3 +1,5 @@
+export function wantsProfile(){try{return sessionStorage.getItem('brl.profile.1')==='1'}catch{return false}}
+export function rememberProfile(on){try{sessionStorage.setItem('brl.profile.1',on?'1':'0')}catch{}}
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')
 
 // Generate a candidate before the write transaction so simultaneous first
@@ -42,10 +44,11 @@ export function profileUI(){
        item.textContent=m.label+' · '+m.progress+'/'+m.goal
        return item
      }))
-     el('outfit').replaceChildren(new Option('Cedar','Cedar'),...pass.outfits.filter(o=>o.owned).map(o=>new Option(o.name,o.name)))
-     el('outfit').value=pass.outfit
+     el('passOutfit').replaceChildren(new Option('Cedar','Cedar'),...pass.outfits.filter(o=>o.owned).map(o=>new Option(o.name,o.name)))
+     el('passOutfit').value=pass.outfit
      el('outfitUnlocks').textContent=pass.outfits.map(o=>o.name+(o.owned?' unlocked':' · '+o.xp+' XP'+(o.wins?' + '+o.wins+' wins':''))).join(' / ')
    }
+   el('friends').textContent=(data?.friends||[]).map(f=>'Cedar '+f.id+(f.accepted?'':' · pending')).join(' / ')||'Add friends from a room roster.'
    el('standings').replaceChildren(...(data?.top||[]).map(row=>{
      const li=document.createElement('li')
      li.textContent='Cedar '+row.id+' · '+row.xp+' XP · '+row.wins+(row.wins===1?' win':' wins')

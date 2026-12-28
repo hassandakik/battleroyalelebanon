@@ -294,3 +294,6 @@ body.district .arena{display:none!important}
 @keyframes intro-out{0%,81%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(max-height:420px){.intro-name{font-size:clamp(54px,26vh,132px)}.intro-tagline{margin-top:9px}}
 @media(prefers-reduced-motion:reduce){#brandIntro{display:none}}
+
+/* Reveal the first completed scene without an abrupt flash. */
+@media(prefers-reduced-motion:no-preference){#view canvas{animation:sceneIn .22s ease-out}@keyframes sceneIn{from{opacity:.65}to{opacity:1}}}

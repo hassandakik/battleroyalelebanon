@@ -1,4 +1,5 @@
-import {login,profileUI} from './identity.js'
+import {timeout} from './recovery.js'
+import {login,profileUI,rememberProfile,wantsProfile} from './identity.js'
 import {voice} from './voice.js'
 import {unpack} from './wire.js'
 import {placeOf} from './region.js'
@@ -26,7 +27,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  async function post(data,attempt=0){
    let result
    try{
-     const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(3000)})
+     const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout(3000)})
      result=await r.json()
    }catch(error){
      // After changing districts the first poll has no local room code yet.
@@ -69,7 +70,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
        row.append(b)
      }
      if(!m.blocked){
-       if(!m.friend)button(m.ask?'Accept friend':'Add friend','friend')
+       if(m.friend)button('Remove friend','unfriend');else button(m.ask?'Accept friend':'Add friend','friend')
        if(!m.muted)button('Mute','mute')
        button('Block','block')
      }
@@ -131,6 +132,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
      ;(mission?.move||redirect)(r.mode==='District'?r.area:-1,{key,id});return
    }
    code=r.code
+   signed=!!r.signed
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
@@ -184,7 +186,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
      const request=data=>post({...data,key})
      if(['identify','guest','equip','profile'].includes(item.op)){
        const data=item.op==='identify'?await login(request):await request(item)
-       signed=!!data.self
+       signed=!!data.self;rememberProfile(signed)
        profile(data);show('roomError','')
        return
      }
@@ -196,14 +198,15 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
      if(!$('roomError').dataset.offline)show('roomError',error.message)
      if(code&&performance.now()-last>3000)interrupted()
      if(error.message==='Profile suspended'||error.message==='Session expired'||code&&performance.now()-last>30000){
-       reset();key=null;signed=false;profile(null);disconnected();show('roomError',error.message==='Profile suspended'?error.message:'Connection lost · rejoin the room')
+       reset();key=null;signed=false;rememberProfile(false);profile(null);disconnected();show('roomError',error.message==='Profile suspended'?error.message:'Connection lost · rejoin the room')
      }
    }finally{busy=false;if(pending.length)pump()}
  }
  const timer=setInterval(pump,100),rapid=mission&&setInterval(volley,50)
+ try{if(wantsProfile()&&!sessionStorage.getItem('brl.room.1'))send('identify')}catch{}
  $('signIn').onclick=()=>send('identify')
  $('signOut').onclick=()=>send('guest')
- $('outfit').onchange=()=>send('equip',{outfit:$('outfit').value})
+ $('passOutfit').onchange=()=>send('equip',{outfit:$('passOutfit').value})
  $('accounts').ontoggle=()=>{if(signed&&!code&&$('accounts').open)send('profile')}
  $('private').onclick=()=>send('create',settings())
  $('queue').onclick=()=>send('queue',settings())

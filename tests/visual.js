@@ -9,7 +9,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile/i.test(m.text()))errors.push(m.text())})
-  await page.goto(process.env.URL||'http://localhost:5173/')
+  await page.goto(process.env.URL||'http://localhost:5173/index.html')
   await page.waitForSelector('#start:enabled')
   const info=await page.innerText('#info')
   console.log(info)

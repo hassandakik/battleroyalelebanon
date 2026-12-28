@@ -31,7 +31,7 @@ try{
      return stream
    }
  })
- await page.goto('http://127.0.0.1:'+server.address().port+'/')
+ await page.goto('http://127.0.0.1:'+server.address().port+'/Lebanon-Training.html')
  await page.click('#battle')
  assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
  await page.click('#private')

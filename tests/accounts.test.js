@@ -268,3 +268,34 @@ test('ranked settlement awards daily missions and permanent outfits once and sur
    assert.ok(persisted.outfits.every(o=>o.owned))
  }finally{db.close();rmSync(dir,{recursive:true,force:true})}
 })
+
+test('signed friendship is mutual, persists after new sessions and restart, and blocking removes it',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'brl-friends-')),file=join(dir,'friends.sqlite')
+ const ka=identity(),kb=identity()
+ let db=accounts(file)
+ try{
+   let h=hub(db),a=guest(h),b=guest(h)
+   const aid=login(a,ka).self.id,bid=login(b,kb).self.id
+   const {code}=a('create',config);b('join',{code})
+   const pa=a('poll').id,pb=b('poll').id
+   a('friend',{id:pb})
+   assert.ok(b('poll').roster.find(r=>r.id===pa).ask)
+   assert.equal(a('poll').roster.find(r=>r.id===pb).friend,false)
+   b('friend',{id:pa})
+   assert.equal(a('poll').roster.find(r=>r.id===pb).friend,true)
+   a('leave');b('leave')
+   assert.deepEqual(a('profile').friends,[{id:bid,accepted:1}])
+   db.close();db=accounts(file);h=hub(db);a=guest(h);b=guest(h)
+   assert.deepEqual(login(a,ka).friends,[{id:bid,accepted:1}])
+   assert.deepEqual(login(b,kb).friends,[{id:aid,accepted:1}])
+   const room=a('create',config);b('join',{code:room.code})
+   assert.ok(a('poll').roster.find(r=>r.id===b('poll').id).friend)
+   a('unfriend',{id:b('poll').id});assert.equal(a('poll').roster.find(r=>r.id===b('poll').id).friend,false)
+   a('friend',{id:b('poll').id});b('friend',{id:a('poll').id})
+   b('block',{id:a('poll').id})
+   a('leave');b('leave')
+   assert.deepEqual(a('profile').friends,[])
+   assert.deepEqual(b('profile').friends,[])
+   assert.throws(()=>db.friend(aid,bid),/unavailable/)
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
+})

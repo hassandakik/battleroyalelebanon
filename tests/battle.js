@@ -9,13 +9,13 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bi
 ]})
 const server=local()
 await once(server,'listening')
-const base='http://127.0.0.1:'+server.address().port+'/'
+const base='http://127.0.0.1:'+server.address().port+'/Lebanon-Training.html'
 const errors=[],outages=new Set()
 async function open(url){
  const page=await browser.newPage({viewport:gpu?{width:800,height:480}:{width:390,height:740},hasTouch:!gpu})
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('console',m=>{
-   if(outages.has(page)&&m.location().url===base+'match'&&m.text()==='Failed to load resource: net::ERR_INTERNET_DISCONNECTED')return
+   if(outages.has(page)&&m.location().url===new URL('/match',base).href&&m.text()==='Failed to load resource: net::ERR_INTERNET_DISCONNECTED')return
    if(m.type()==='error'||/validation error/i.test(m.text())){console.error(m.text());errors.push(m.text())}})
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low'})))
  await page.addInitScript(()=>{

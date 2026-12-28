@@ -26,7 +26,7 @@ export function budget(ceiling){
   const levels=['Low','Medium','High']
   let index=levels.indexOf(ceiling),scale=1,headroom=0
   return fps=>{
-    if(fps<28){
+    if(fps<30){
       headroom=0
       if(index>0)index--
       scale=Math.max(.55,scale-(fps<19?.2:.1))

@@ -13,9 +13,11 @@ export const label=area<0?'Enter training  →':'Explore '+(area<connected?place
 // Address of another area. The connected map has its own page.
 export function address(i){
   const url=new URL(location.href)
-  if(i>=national&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
-  if(i>=connected&&i<national&&!south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-South.html')
-  if(i<connected&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
+  const bundled=url.pathname.endsWith('/game.html')||import.meta.env?.DEV===true
+  if(!bundled&&i>=national&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
+  if(!bundled&&i>=connected&&i<national&&!south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-South.html')
+  if(!bundled&&i<connected&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
+  for(const k of ['menu','mode','size','skill'])url.searchParams.delete(k)
   if(i<0)url.searchParams.delete('area')
   else url.searchParams.set('area',i)
   return url
@@ -61,7 +63,7 @@ export function atlas(){
   $('course').onclick=()=>move(-1)
   $('south').hidden=area>=connected;$('south').onclick=()=>move(connected)
   // The built game keeps this map in its own file.
-  if(!south&&area>=connected&&area<national&&import.meta.env?.PROD)location.replace(address(area))
+  if(!south&&area>=connected&&area<national&&import.meta.env?.PROD&&!location.pathname.endsWith('/game.html'))location.replace(address(area))
   $('source').onclick=()=>{
     const a=document.createElement('a')
     if(source){

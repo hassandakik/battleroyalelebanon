@@ -15,7 +15,13 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
  const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
  const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
  const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
- pages['/']=pages['/Lebanon-Training.html']
+ // Offline recovery may restore just the game pair; refuse a mismatched
+ // front page and keep the restored game accessible at the traditional URL.
+ const training=pages['/Lebanon-Training.html'].text,build=text=>text.match(/name="build" content="([a-f0-9]{16})"/)?.[1]
+ let front=training
+ try{const candidate=page('index.html');if(build(candidate)===build(training))front=candidate}catch{}
+ pages['/']={text:front,packed:gzipSync(front)}
+ pages['/index.html']=pages['/']
  // Keep the immutable map with the HTML for this server's lifetime. Avoid
  // synchronous multi-megabyte file reads on the live match clock, and let
  // returning browsers revalidate the unchanged public asset without a body.
@@ -38,6 +44,12 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
+   if(req.method==='GET'&&path==='/lobby-status'){
+     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.presence()))
+   }
+   if(req.method==='GET'&&path==='/'&&new URL(req.url,'http://localhost').searchParams.has('area')){
+     return res.writeHead(302,{Location:'/Lebanon-Training.html'+new URL(req.url,'http://localhost').search}).end()
+   }
    if(req.method==='GET'&&path==='/featured'){
      if(!national)return res.writeHead(503).end()
      return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.featured()))

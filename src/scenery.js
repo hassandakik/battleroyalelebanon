@@ -50,7 +50,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
        positions.push(nx*distance+nz*along,cy+v*h/2,nz*distance-nx*along)
        normals.push(nx,0,nz)
        const shade=v>0?sky:sill
-       const light=1+u*.13+nx*.08
+       const light=(1+u*.13+nx*.08)*(nz>0?1:nx?.94:.86)
        colors.push(shade.r*light,shade.g*light,shade.b*light)
        lights.push(lit?.22:0)
      }

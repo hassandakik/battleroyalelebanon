@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "a3a302e37d50dfd2",
+    "build": "8e6ecf804db0642c",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -604,7 +604,7 @@
     }
   },
   "24": {
-    "state": "verified",
+    "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",
     "checks": [
@@ -624,6 +624,13 @@
       "build": "a3a302e37d50dfd2",
       "evidence": "evidence/arena-progression.md",
       "scope": "Local software evidence for Control, Circuit, final elimination clip delivery and balanced unranked team admission. New browser and device review blocked. Historical scoped evidence retained."
+    },
+    "priorVerifiedBuild": "416ab087fb1383a2",
+    "lobbyUpgrade": {
+      "build": "8e6ecf804db0642c",
+      "evidence": "evidence/lobby-upgrade.md",
+      "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
+      "remaining": "Two actual browser contexts on the new lobby and engine menu, public matchmaking, invitation and cross-area selection, persistent friend request/accept/remove UI."
     }
   },
   "25": {
@@ -640,7 +647,7 @@
     }
   },
   "26": {
-    "state": "verified",
+    "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",
     "checks": [
@@ -656,6 +663,13 @@
       "build": "a3a302e37d50dfd2",
       "evidence": "evidence/arena-progression.md",
       "scope": "Local ranked settlement, replay protection, daily and seasonal rollover, permanent unlocks, outfit selection and backup/restore tested. New browser profile UI review pending."
+    },
+    "priorVerifiedBuild": "416ab087fb1383a2",
+    "lobbyUpgrade": {
+      "build": "8e6ecf804db0642c",
+      "evidence": "evidence/lobby-upgrade.md",
+      "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
+      "remaining": "Actual browser device profile reauthentication between menu and gameplay, progression/equipped outfit selection, friend/standings UI and browser storage/recovery."
     }
   },
   "27": {

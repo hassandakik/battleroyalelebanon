@@ -16,6 +16,9 @@ export function accounts(file=':memory:',clock=Date.now){
      game TEXT NOT NULL, player INTEGER REFERENCES players(id), PRIMARY KEY(game,player));
    CREATE TABLE IF NOT EXISTS blocks(
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id), PRIMARY KEY(owner,target));
+   CREATE TABLE IF NOT EXISTS friends(
+     owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
+     PRIMARY KEY(owner,target), CHECK(owner<>target));
    CREATE TABLE IF NOT EXISTS flags(
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
      room TEXT, created INTEGER, PRIMARY KEY(owner,target,room));
@@ -25,6 +28,12 @@ export function accounts(file=':memory:',clock=Date.now){
  const one=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE id=?')
  const credit=db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?)')
  const increment=db.prepare('UPDATE players SET played=played+1,wins=wins+?,kills=kills+?,xp=xp+? WHERE id=?')
+ const hasFriend=db.prepare('SELECT 1 FROM friends WHERE owner=? AND target=?')
+ const addFriend=db.prepare('INSERT OR IGNORE INTO friends VALUES(?,?)')
+ const removeFriend=db.prepare('DELETE FROM friends WHERE (owner=? AND target=?) OR (owner=? AND target=?)')
+ const friendList=db.prepare(`SELECT f.target AS id, EXISTS(SELECT 1 FROM friends b WHERE b.owner=f.target AND b.target=f.owner) AS accepted
+   FROM friends f WHERE f.owner=? ORDER BY accepted DESC,id LIMIT 100`)
+ const friendCount=db.prepare('SELECT count(*) AS n FROM friends WHERE owner=?')
  const banned=db.prepare('SELECT 1 FROM blocks WHERE owner=? AND target=?')
  return {
    ...review,
@@ -43,11 +52,27 @@ export function accounts(file=':memory:',clock=Date.now){
      if(review.suspended(id))throw Error('Profile suspended')
      return id
    },
-   profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id)}},
+   profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id),friends:friendList.all(id).map(row=>({...row}))}},
    equip:pass.equip,
    outfit:pass.outfit,
    blocked:(a,b)=>!!(a&&b&&(banned.get(a,b)||banned.get(b,a))),
-   block:(a,b)=>db.prepare('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(a,b),
+   friend(a,b){
+     if(a===b||!a||!b||banned.get(a,b)||banned.get(b,a))throw Error('Friend unavailable')
+     if(!hasFriend.get(a,b)&&friendCount.get(a).n>=100)throw Error('Friend list full')
+     addFriend.run(a,b)
+   },
+   friendship(a,b){
+     const mine=!!hasFriend.get(a,b),theirs=!!hasFriend.get(b,a)
+     return {friend:mine&&theirs,ask:theirs&&!mine}
+   },
+   unfriend:(a,b)=>removeFriend.run(a,b,b,a),
+   block(a,b){
+     db.exec('BEGIN IMMEDIATE')
+     try{
+       db.prepare('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(a,b)
+       removeFriend.run(a,b,b,a);db.exec('COMMIT')
+     }catch(e){db.exec('ROLLBACK');throw e}
+   },
    start(room){
      const teams=new Set()
      const signed=new Map()

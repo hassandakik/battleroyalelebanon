@@ -1,7 +1,7 @@
 // Byte-normalized range asymmetric numeral systems (rANS). Encoding
 // records probabilities at build time, then pushes the bits in reverse.
 // The browser only needs the running counts and one decoded map.
-const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,v5=0x354c5242,magic=0x364c5242
+const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,v5=0x354c5242,v6=0x364c5242,magic=0x374c5242
 function invalid(){throw Error('Invalid packed South map')}
 function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.length)}
 function checksum(bytes){
@@ -13,8 +13,8 @@ function checksum(bytes){
 // Each context has its own bit tree. Rescale the counts before the
 // smaller branch could receive a zero-width interval.
 function* model(raw,bit,lookup,version=magic){
- const extended=version===magic
- const counts=new Uint16Array(512*(extended?160:140)).fill(1)
+ const grouped=version===magic,extended=grouped||version===v6
+ const counts=new Uint16Array(512*(grouped?196:extended?160:140)).fill(1)
  const size=view(raw).getUint32(0,true)+4
  if(size>raw.length||size>65536)invalid()
  const {nx,nz,ways}=JSON.parse(new TextDecoder().decode(raw.subarray(4,size)))
@@ -113,7 +113,7 @@ function* model(raw,bit,lookup,version=magic){
      // The first, interior and last points have different reuse patterns.
      // Escape at 255 to reference the rest of the 511-point history.
      const offset=distance
-     const reuse=extended?142+Math.min(8,j)+9*Number(j===n-1):!j?74:j===n-1?75:76
+     const reuse=grouped?160+Math.min(5,j)+6*Number(j===n-1)+12*Math.min(2,Math.floor(type/3)):extended?142+Math.min(8,j)+9*Number(j===n-1):!j?74:j===n-1?75:76
      distance=code(reuse,Math.min(255,distance))
      if(extended&&distance===255){
        const extra=lookup?offset-255:0
@@ -179,7 +179,7 @@ export async function decodeMap(input,progress){
  const v=view(input)
  if(input.length<4)return input
  const version=v.getUint32(0,true)
- if(version!==magic&&version!==v5&&version!==v4&&version!==legacy)return input
+ if(version!==magic&&version!==v6&&version!==v5&&version!==v4&&version!==legacy)return input
  if(input.length<20)invalid()
  const n=v.getUint32(4,true),header=4+v.getUint32(16,true)
  let at=16+header,state=v.getUint32(12,true)

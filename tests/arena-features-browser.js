@@ -10,7 +10,7 @@ try{
  })
  host=local()
  await once(host,'listening')
- const url='http://127.0.0.1:'+host.address().port+'/'
+ const url='http://127.0.0.1:'+host.address().port+'/Lebanon-Training.html'
  const errors=[]
  async function open(touch){
    const page=await browser.newPage({hasTouch:touch,viewport:touch?{width:390,height:800}:{width:1180,height:760}})

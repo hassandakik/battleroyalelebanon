@@ -8,8 +8,15 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-20 of 30 phases have documented verification in their stated scope. 02, 04–07, 23 and 27–29 are implemented with acceptance open. 30 is a prototype. Phase 01 rechecked on build a3a302e37d50dfd2; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+18 of 30 phases have documented verification in their stated scope. 02, 04–07, 23–24 and 26–29 are implemented with acceptance open (24 and 26 reopened for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 8e6ecf804db0642c; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Independent Castavo lobby and connected player experience · 2026-12-28
+
+- Started from 18f55af; integrated concurrent deployment guidance e817581 without changing it. Required Windows ancestry verified. Added a genuine independent web front screen (7,064 gzip bytes, no eager renderer, map or physics), all 27 district and national choices plus South, original mode settings, practice, same-origin real human room counts, invitation handoff, explicit offline status, profiles, daily missions, free pass and durable mutual account friendships. Private invitation codes stay out of URLs, real match initiation remains an explicit action after loading; guest relationships remain transient. Fixed the practice/ranked outfit ID collision. Static Cloudflare Pages cannot provide the authoritative room service on its own.
+- Added fresh WebGL retry if WebGPU initialization throws, older-browser request timeout fallback, auto graphics response below 30 FPS and an original scene entrance/ordered facade tint change without extra geometry. No physical performance or new visual claim. All 299 local tests passed, actual lobby/room HTTP, host restart, featured national worker and objective arena checks passed. 100-client fault test p95 56.52 ms, drift -0.10 ms, 20.01 Hz. National mixed/browser timing remains open.
+- Build 8e6ecf804db0642c: Training 867,177 gzip, South 1,258,076 (215 bytes headroom), lobby 7,064. Original raw/gzip limits retained; BRL7 saves 543 encoded map bytes, decodes the exact original South and keeps older formats. Two independent clean builds matched all four HTML pages and both map files. [Measurements, hashes, test commands and limits](evidence/lobby-upgrade.md).
+- Reopened 24 and 26 for actual two-context browser matchmaking, profile handoff and persistent-friend UI; previous scoped acceptance remains attached to its old builds. Browser launch blocked by missing Chromium executable; TriggerCMD has no available computer. No physical iPhone/Android/desktop testing, new reviewed render footage, independent security signoff, public room host or CI claim. Next: browser test new front page and profile flow, physical-device gates, measure renewed 3D visual polish, stable national/mixed Internet timing and signed-room workloads, then security and final release. 18/30 verified in documented scope, eleven implemented/open, one prototype.
 
 ### LAST 961 progression, replay and objective arenas · 2026-12-28
 
@@ -527,9 +534,9 @@ Start in Beirut including Downtown, Hamra, Achrafieh and Karantina. Cover Dora, 
 ## Online play
 
 - [ ] 23 Authoritative multiplayer and synchronization. Test loss, latency, reconnect and scale from 8–16 to 32, 50 and 100 as measured targets.
-- [x] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
+- [ ] 24 Parties, friends, invite codes, private rooms and matchmaking. Test solo through five-person squads, team deathmatch and free for all.
 - [x] 25 Opt-in voice, text, pings, mute, block, reports and moderation. Verify privacy defaults.
-- [x] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.
+- [ ] 26 Accounts, profiles, progression, statistics and ranking. Test permissions and persistence.
 
 ## Release
 

@@ -10,3 +10,10 @@ export function reportFailure(problem,graphics){
   tryGL.hidden=!graphics||location.hash==='#webgl'
   tryGL.onclick=()=>{location.hash='webgl';location.reload()}
 }
+
+export function timeout(ms){
+ if(AbortSignal.timeout)return AbortSignal.timeout(ms)
+ const controller=new AbortController()
+ setTimeout(()=>controller.abort(),ms)
+ return controller.signal
+}

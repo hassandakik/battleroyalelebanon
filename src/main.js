@@ -21,6 +21,7 @@ import {ready,step,advance} from './physics.js'
 import {clientSimulation} from './client-physics.js'
 import {lookScale,normalFov} from './sight.js'
 import {controls} from './input.js'
+import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist} from './drill.js'
 
@@ -297,6 +298,8 @@ function fail(error){
   $('reset').hidden=$('exit').hidden=true
   $('start').disabled=false;$('start').textContent='Reload'
   $('start').onclick=()=>location.reload()
+  $('mainLobby').hidden=location.protocol==='file:'
+  $('mainLobby').onclick=()=>location.assign('./')
   reportFailure(error,loader==='graphics')
   if(loader==='map'){
     $('info').textContent=area>=national?'Lebanon map unavailable. Reload or return to rooftop training.':'South Lebanon map unavailable. Reload or return to rooftop training.'
@@ -327,9 +330,14 @@ async function boot(){
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   tier=initial
-  renderer=new WebGPURenderer({antialias:initial==='High',forceWebGL:!navigator.gpu||location.hash==="#webgl"})
-  renderer.shadowMap.enabled=true
-  await renderer.init()
+  const forceWebGL=!navigator.gpu||location.hash==='#webgl'
+  const make=forceWebGL=>{const r=new WebGPURenderer({antialias:initial==='High',forceWebGL});r.shadowMap.enabled=true;return r}
+  renderer=make(forceWebGL)
+  try{await renderer.init()}catch(error){
+    if(forceWebGL)throw error
+    try{renderer.dispose()}catch{}
+    renderer=make(true);await renderer.init()
+  }
   renderer.info.autoReset=false
   performance.mark('brl-renderer')
   light=environment(scene,level.roof,renderer.coordinateSystem)
@@ -387,6 +395,24 @@ async function boot(){
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
   if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},notify:text=>game.notify(text)})
+  $('mainLobby').hidden=location.protocol==='file:'
+  $('mainLobby').onclick=()=>location.assign('./')
+  const intent=launchIntent(location.search,area)
+  if(intent){
+    $('format').value=intent.mode
+    $('squad').value=$('royaleSquad').value=String(intent.size)
+    $('skill').selectedIndex=$('royaleSkill').selectedIndex=intent.skill
+    if(area<0)$('format').onchange()
+    try{
+      $('invite').value=roomCode(sessionStorage.getItem('brl.invite.1')||'')
+      sessionStorage.removeItem('brl.invite.1')
+    }catch{}
+    if($('lobby').hidden){
+      if(area<0&&intent.menu!=='explore')$('battle').click()
+      else if(area>=0&&intent.menu==='online'&&online)$('online').click()
+      else if(area>=0&&intent.menu==='bots')$('royale').focus()
+    }
+  }
   $('pause').onclick=()=>menu()
   addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
   document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})

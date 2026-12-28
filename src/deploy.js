@@ -1,10 +1,11 @@
+import {timeout} from './recovery.js'
 // Online rooms on a district page. The lobby markup is shared with the arena.
 import {rooms} from './rooms.js'
 import {link} from './link.js'
 import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
-export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'||['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'
+export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'
 export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
  let live=null,round=null,ping=null,schedule=null,retry=0,checking=false,closed=false
  const caption=$('featuredStatus'),button=$('featuredQueue')
@@ -17,7 +18,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
    if(checking||now<retry)return
    checking=true
    try{
-     const response=await fetch('/featured',{signal:AbortSignal.timeout(3000)})
+     const response=await fetch('/featured',{signal:timeout(3000)})
      if(!response.ok)throw Error('Unavailable')
      const {area,next,remaining}=await response.json()
      if(closed)return
