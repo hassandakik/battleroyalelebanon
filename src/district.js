@@ -3,18 +3,18 @@ import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
 import {building} from './building.js'
-import {monument,scenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
+import {monument,scenery,collisionScenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 
 const palettes={
  stone:[0xe1bb89,0x237169],urban:[0xe0ccae,0xa44737],
  coast:[0xffe6c6,0x286995],ridge:[0xbba287,0x873e2c],
  valley:[0xdcb47d,0x7a4934],port:[0xb2bab1,0x315978]
 }
-export function district(index,dusk=uniform(0)){
+export function district(index,dusk=uniform(0),draw=true){
  const scene=new T.Scene(),site=plan(places[index])
  const {origin,place,clear,ground,landmarks}=site
- const tileset=tiles(ground),mat=land(scene,site,tileset,dusk)
- const kit=scenery(scene,dusk),{solids,doors,box,sign}=kit
+ const tileset=tiles(ground),mat=draw?land(scene,site,tileset,dusk):null
+ const kit=draw?scenery(scene,dusk):collisionScenery(),{solids,doors,box,sign}=kit
  const palette=palettes[place.style],ridge=['ridge','valley'].includes(place.style)
  building(kit,palette)
  for(const m of landmarks){
@@ -49,7 +49,7 @@ export function district(index,dusk=uniform(0)){
      roofTank(kit,x-2,y+h+.96,z,glass)
    }
    const side=z<0?1:-1,close=Math.hypot(x,z)<=120
-   kit.windows(x,y,z,width,floors,close?side:0)
+   kit.windows?.(x,y,z,width,floors,close?side:0)
    if(!close)continue
    for(let f=0;f<floors;f++){
      const cy=y+1.55+f*3.25,cz=z+side*5
@@ -88,8 +88,8 @@ export function district(index,dusk=uniform(0)){
    box(s*6.36,.92,10.29,2.5,.55,.12,0xa4714c)
  }
  sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
- kit.finish()
- mat.aoMap=districtExposure(solids,ground)
+ kit.finish?.()
+ if(mat)mat.aoMap=districtExposure(solids,ground)
  return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,
    roof:{mat,dusk,solids,wet:{value:0},district:true,base:site.base}}
 }

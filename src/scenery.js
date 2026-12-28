@@ -127,6 +127,13 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  return {box,windows,cone,sign,finish,add,solids,doors}
 }
 
+// Same ordered physical descriptors, without allocating paint, meshes or
+// canvases. Shared by countryside collision and authoritative districts.
+export function collisionScenery(){
+ const solids=[],doors=[]
+ return {solids,doors,box(x,y,z,w,h,d,c,solid){if(solid)solids.push([x,y,z,w,h,d])},cone(){},sign(){}}
+}
+
 // Batch nearby roof surfaces and fixtures into a static mesh collider.
 // Relative coordinates survive origin shifts; each part retains its shape.
 const roofGroups=new WeakMap()
@@ -144,7 +151,7 @@ function roofPart(kit,x,y,z,w,h,d,kind=0,facade=false){
 }
 export function hipRoof(kit,x,y,z,width){
  const w=width*.78,d=7.7,h=2.6
- kit.add(new T.ConeGeometry(1,h,4).rotateY(Math.PI/4).scale(w,1,d),x,y,z,0x984534)
+ kit.add?.(new T.ConeGeometry(1,h,4).rotateY(Math.PI/4).scale(w,1,d),x,y,z,0x984534)
  roofPart(kit,x,y,z,w*Math.SQRT2,h,d*Math.SQRT2)
 }
 export function roofBox(kit,x,y,z,w,h,d,color,facade=false){
@@ -171,7 +178,7 @@ export function monument({box,cone,add,solids},m,x,y,z){
      for(let j=0;j<9;j++)box(x,y+2.5+.5*j,z+s*2,1.2,.13,.11,sand)
    }
    for(const s of [-1,1]){
-     add(new T.CylinderGeometry(1.26,1.26,.2,32).rotateX(Math.PI/2),x,y+12.5,z+s*2.15,0xfff5ce)
+     add?.(new T.CylinderGeometry(1.26,1.26,.2,32).rotateX(Math.PI/2),x,y+12.5,z+s*2.15,0xfff5ce)
      for(let k=0;k<12;k++){
        const a=k*Math.PI/6
        box(x+Math.cos(a)*1.05,y+12.5+Math.sin(a)*1.05,z+s*2.26,.12,.12,.06,bronze)
@@ -181,7 +188,7 @@ export function monument({box,cone,add,solids},m,x,y,z){
    }
  }else{
    box(x,y+6,z,27,22,27,sand,true)
-   add(new T.SphereGeometry(9.6,24,14),x,y+16,z,blue)
+   add?.(new T.SphereGeometry(9.6,24,14),x,y+16,z,blue)
    cone(x,y+27,z,.24,0,4,0xffc163)
    for(const s of [-1,1])for(const t of [-1,1]){
      const a=x+14*s,b=z+14*t
@@ -189,11 +196,11 @@ export function monument({box,cone,add,solids},m,x,y,z){
      solids.push([a,y+16,b,3.1,41,3.1])
      cone(a,y+40,b,1.45,0,8,blue)
      for(const h of [21,28,35])cone(a,y+h,b,1.35,1.86,1.2,sand)
-     add(new T.SphereGeometry(4.1,16,8),x+9*s,y+17,z+9*t,blue)
+     add?.(new T.SphereGeometry(4.1,16,8),x+9*s,y+17,z+9*t,blue)
    }
    for(let i=-2;i<=2;i++)for(const s of [-1,1]){
      box(x+5*i,y+6,z+13.53*s,2.5,10,.1,bronze)
-     add(new T.CylinderGeometry(1.25,1.25,.14,16).rotateX(Math.PI/2),x+i*5,y+11,z+s*13.53,bronze)
+     add?.(new T.CylinderGeometry(1.25,1.25,.14,16).rotateX(Math.PI/2),x+i*5,y+11,z+s*13.53,bronze)
      box(x+5*i,y+6,z+s*13.62,.12,10,.13,sand)
      for(const side of [-1,1])box(x+5*i+side*1.59,y+6,z+s*13.7,.31,12,.52,0xffe6af)
      box(x+13.53*s,y+6,z+5*i,.1,10,2.5,bronze)

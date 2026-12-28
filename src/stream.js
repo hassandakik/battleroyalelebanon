@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import {strip} from './district-data.js'
 import {plan,places,roads,distance} from './geo.js'
 import {district} from './district.js'
-import {scenery,tree,roofBox} from './scenery.js'
+import {scenery,collisionScenery,tree,roofBox} from './scenery.js'
 
 const {width,dz,heights}=strip,span=width-512
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -45,7 +45,7 @@ export function routeData(area){
 }
 function corridor(level,path){
   const {ox,oz,offset:[dx,dy,dz2],segments}=path
-  const west=district(level.area===1?0:1,level.roof.dusk)
+  const draw=!!level.roof.mat,west=district(level.area===1?0:1,level.roof.dusk,draw)
   for(const mesh of [...west.scene.children]){
     mesh.position.add(new T.Vector3(dx,dy,dz2))
     level.scene.add(mesh)
@@ -57,45 +57,44 @@ function corridor(level,path){
     for(let k=0;k<tile.vertices.length;k+=3){
       tile.vertices[k]+=dx;tile.vertices[k+1]+=dy;tile.vertices[k+2]+=dz2
     }
-    tile.mesh.position.set(0,0,0)
-    tile.mesh.geometry.computeBoundingSphere()
+    if(tile.mesh){tile.mesh.position.set(0,0,0);tile.mesh.geometry.computeBoundingSphere()}
   }
   level.solids.push(...west.solids);level.doors.push(...west.doors)
   level.tiles.push(...west.tiles)
   level.limit=path.limit
   level.site.route=path
-  const cv=document.createElement('canvas')
-  cv.width=3072;cv.height=896
-  const g=cv.getContext('2d')
-  g.fillStyle='#a59a83';g.fillRect(0,0,cv.width,cv.height)
-  const point=p=>[(p.x+width-256)*cv.width/span,(p.z+256+(p.x+256)*dz/span)*cv.height/512]
-  g.lineCap='round'
-  for(const pass of [0,1,2])for(const s of segments){
-    if(pass===2&&s.type>4)continue
-    g.strokeStyle=['#d1c5b0','#373b42','#ffd988'][pass]
-    g.lineWidth=[s.width+2,s.width,.22][pass]*1.78
-    g.setLineDash(pass===2?[6,7]:[])
-    g.beginPath();g.moveTo(...point(s.a));g.lineTo(...point(s.b));g.stroke()
-  }
-  g.setLineDash([])
-  for(const [w,c] of [[9,'#c7b79a'],[7.6,'#515359'],[6.9,'#e9ded0'],[6.6,'#41464a']]){
-    g.lineWidth=w*1.75;g.strokeStyle=c
+  if(draw){
+    const cv=document.createElement('canvas')
+    cv.width=3072;cv.height=896
+    const g=cv.getContext('2d')
+    g.fillStyle='#a59a83';g.fillRect(0,0,cv.width,cv.height)
+    const point=p=>[(p.x+width-256)*cv.width/span,(p.z+256+(p.x+256)*dz/span)*cv.height/512]
+    g.lineCap='round'
+    for(const pass of [0,1,2])for(const s of segments){
+      if(pass===2&&s.type>4)continue
+      g.strokeStyle=['#d1c5b0','#373b42','#ffd988'][pass]
+      g.lineWidth=[s.width+2,s.width,.22][pass]*1.78
+      g.setLineDash(pass===2?[6,7]:[])
+      g.beginPath();g.moveTo(...point(s.a));g.lineTo(...point(s.b));g.stroke()
+    }
+    g.setLineDash([])
+    for(const [w,c] of [[9,'#c7b79a'],[7.6,'#515359'],[6.9,'#e9ded0'],[6.6,'#41464a']]){
+      g.lineWidth=w*1.75;g.strokeStyle=c
+      g.beginPath();g.moveTo(0,511);g.lineTo(cv.width,511);g.stroke()
+    }
+    g.strokeStyle='#ff9c3a';g.setLineDash([6,3]);g.lineWidth=1.3
     g.beginPath();g.moveTo(0,511);g.lineTo(cv.width,511);g.stroke()
+    path.map=cv
+    const map=new T.CanvasTexture(cv)
+    map.colorSpace=T.SRGBColorSpace
+    map.anisotropy=4
+    const material=new T.MeshStandardNodeMaterial({map})
+    carriageway(material,0,level.roof.dusk)
+    level.roof.routeMats=[material,west.roof.mat]
+    for(const t of path.tiles)t.material=material
   }
-  g.strokeStyle='#ff9c3a';g.setLineDash([6,3]);g.lineWidth=1.3
-  g.beginPath();g.moveTo(0,511);g.lineTo(cv.width,511);g.stroke()
-  path.map=cv
-  const map=new T.CanvasTexture(cv)
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
-  const material=new T.MeshStandardNodeMaterial({map})
-  carriageway(material,0,level.roof.dusk)
-  level.roof.routeMats=[material,west.roof.mat]
-  for(const t of path.tiles){
-    t.material=material
-    level.tiles.push(t)
-  }
-  const kit=scenery(level.scene,level.roof.dusk)
+  level.tiles.push(...path.tiles)
+  const kit=draw?scenery(level.scene,level.roof.dusk):collisionScenery()
   for(let u=-272;u>256-width+10;u-=30)for(let v=-219;v<220;v+=32){
     if(Math.abs(v-36+(u+256)*dz/span)<15||segments.some(s=>distance(u,v,s)<s.width/2+10))continue
     const x=u+ox,z=v+oz,y=path.ground(x,z)
@@ -108,7 +107,7 @@ function corridor(level,path){
       roofBox(kit,x,y+k-.83,z+sign*5.95,10,.19,1.1,0xe2dac3,true)
     }
   }
-  kit.finish();level.solids.push(...kit.solids)
+  kit.finish?.();level.solids.push(...kit.solids)
 }
 
 // Raw geographic records stay offline. Only nearby physics and drawing resources

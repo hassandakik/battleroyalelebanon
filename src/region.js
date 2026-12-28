@@ -9,7 +9,7 @@ import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
-import {scenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
+import {scenery,collisionScenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
 export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
@@ -131,8 +131,7 @@ for(let n=0;n<4096;n++){
  whole[a]=k;whole[a+1]=whole[a+3]=k+65
  whole[a+2]=whole[a+5]=k+1;whole[a+4]=k+66
 }
-const quiet=()=>{const solids=[];return {solids,box(x,y,z,w,h,d,c,solid){if(solid)solids.push([x,y,z,w,h,d])},cone(){},add(){}}}
-export function country(data,start){
+export function country(data,start,draw=true){
  const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
  const {spots}=data
  const lift=(x,z)=>data.height(x,z)-base
@@ -221,7 +220,7 @@ export function country(data,start){
      return Array.from(list,data.segment).map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
    }}
  function town(t){
-   const level=prepare(district(t.id,dusk),-1)
+   const level=prepare(district(t.id,dusk,draw),-1)
    const dx=t.x-origin.x,dy=t.site.base-base,dz=t.z-origin.z
    for(const b of level.solids){b[0]+=dx;b[1]+=dy;b[2]+=dz}
    for(const d of level.doors){d.shape[0]+=dx;d.shape[1]+=dy;d.shape[2]+=dz}
@@ -234,7 +233,7 @@ export function country(data,start){
      for(let j=Math.floor((p.z+origin.z-r)/size);j<=Math.floor((p.z+origin.z+r)/size);j++)yield [i,j]
  }
  function lots(i,j){
-   const kit=quiet();furnish(kit,i,j)
+   const kit=collisionScenery();furnish(kit,i,j)
    for(const b of kit.solids){b[0]+=i*size-origin.x;b[2]+=j*size-origin.z}
    return kit.solids
  }

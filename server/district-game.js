@@ -15,11 +15,6 @@ import {approach,drop} from '../src/drill.js'
 import {snapshot} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 await ready
-// District building draws a few textures. The server needs only the shapes.
-if(!globalThis.document){
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
-}
 const cache=new Map()
 let map
 let whole
@@ -28,10 +23,9 @@ const south=()=>map??=decode(gunzipSync(readFileSync(new URL('../public/south.bi
 export function terrain(area){
  let entry=cache.get(area)
  if(!entry){
-   const level=area>=200?country(lebanon(),area-200).server():area>=connected?country(south(),area-connected).server():prepare(district(area),area),reach=(level.half||216)+24
+   const level=area>=200?country(lebanon(),area-200,false).server():area>=connected?country(south(),area-connected,false).server():prepare(district(area,undefined,false),area),reach=(level.half||216)+24
    const grid=field(level.site.ground,level.solids.filter(b=>withinField(b,reach)),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
-   // Drawing resources are never used here.
-   level.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});level.scene=null
+   level.scene=null // No drawing resources were built.
    entry={level:{...level,half:grid.half,solidWindow:collisionWindow(level.solids),roofMeshes:new Map()},grid}
    if(cache.size>=6)cache.delete(cache.keys().next().value)
  }
