@@ -2,7 +2,7 @@
 //   node tools/backup-accounts.js DATABASE FOLDER [KEEP]
 //   node tools/backup-accounts.js --check FILE
 import {DatabaseSync,backup} from 'node:sqlite'
-import {existsSync,mkdirSync,readdirSync,renameSync,rmSync} from 'node:fs'
+import {existsSync,mkdirSync,readdirSync,realpathSync,renameSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const shape=/^accounts-\d{8}T\d{9}Z\.sqlite$/
@@ -28,7 +28,8 @@ export async function save(source,folder,keep=14,now=new Date()){
  for(const old of readdirSync(folder).filter(f=>shape.test(f)).sort().slice(0,-keep))rmSync(join(folder,old))
  return {file,players}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+// The installed copy is reached through a link, so compare real paths.
+if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
  const [a,b,keep]=process.argv.slice(2)
  if(a==='--check')console.log(check(b)+' players')
  else{const r=await save(a,b,keep?Number(keep):undefined);console.log(r.file+' · '+r.players+' players')}

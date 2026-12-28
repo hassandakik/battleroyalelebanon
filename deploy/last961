@@ -264,14 +264,20 @@ do_restore(){
   local file=${1:-} kept
   [ -f "$file" ] || die 'usage: last961 restore FILE'
   file=$(readlink -f "$file")
-  "$ROOT/node/bin/node" "$ROOT/current/tools/backup-accounts.js" --check "$file" || die 'that file is not a good backup; nothing changed'
+  # Its answer must be seen, not only its exit code.
+  "$ROOT/node/bin/node" "$ROOT/current/tools/backup-accounts.js" --check "$file" | grep -qE '^[0-9]+ players$' || die 'that file is not a good backup; nothing changed'
   kept=$DATA/before-restore-$(date -u +%Y%m%dT%H%M%SZ).sqlite
   systemctl stop last961
   if [ -f $DATA/rooftop.sqlite-journal ]; then systemctl start last961; die 'the database has unfinished work; try again'; fi
   if [ -f $DATA/rooftop.sqlite ]; then mv $DATA/rooftop.sqlite "$kept"; fi
   install -o last961 -g last961 -m 600 "$file" $DATA/rooftop.sqlite
   systemctl start last961
-  healthy || die "the server did not start; the previous accounts are in $kept"
+  if ! healthy; then
+    systemctl stop last961
+    if [ -f "$kept" ]; then mv "$kept" $DATA/rooftop.sqlite; else rm -f $DATA/rooftop.sqlite; fi
+    systemctl start last961
+    die 'the server did not start with that backup, so the previous accounts are back'
+  fi
   say "restored; the previous accounts are in $kept"
 }
 

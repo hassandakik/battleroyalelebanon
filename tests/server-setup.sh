@@ -51,7 +51,12 @@ n "d.exec(\"INSERT INTO players(pub) VALUES('extra')\")"
 last961 restore "$saved"
 [ "$(n 'console.log(d.prepare("SELECT count(*) n FROM players").get().n)')" = 0 ] || fail restore
 head -c 5000 /dev/urandom > /tmp/bad.sqlite
-! last961 restore /tmp/bad.sqlite 2>/dev/null || fail 'restored a damaged file'
+! last961 restore /tmp/bad.sqlite 2>/tmp/bad.log || fail 'restored a damaged file'
+grep -q 'nothing changed' /tmp/bad.log || fail 'a damaged file must be refused before stopping the server'
+# Readable, but not an accounts database this server can use.
+/opt/last961/node/bin/node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/tmp/odd.sqlite').exec('CREATE TABLE players(x)')"
+! last961 restore /tmp/odd.sqlite 2>/tmp/odd.log || fail 'restored a foreign database'
+grep -q 'previous accounts are back' /tmp/odd.log || fail "foreign database: $(cat /tmp/odd.log)"
 ready; pass 'backup, restore and damaged file'
 
 # A version that cannot start must leave the old one running.

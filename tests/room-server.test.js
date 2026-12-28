@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {roomServer,connect,disconnect,openPage} from '../tools/room-server.js'
@@ -31,4 +32,9 @@ test('account backups are complete, checked and rotated while the server runs',a
  assert.equal(check(join(out,'accounts-20270104T000000000Z.sqlite')),0)
  const broken=join(dir,'broken.sqlite');writeFileSync(broken,'not a database at all'.repeat(100))
  assert.throws(()=>check(broken))
+ // The server runs the tool through a link to the current release.
+ const linked=join(dir,'current');symlinkSync(process.cwd(),linked)
+ const run=file=>execFileSync(process.execPath,[join(linked,'tools/backup-accounts.js'),'--check',file],{encoding:'utf8',stdio:'pipe'})
+ assert.equal(run(join(out,'accounts-20270104T000000000Z.sqlite')),'0 players\n')
+ assert.throws(()=>run(broken))
 })
