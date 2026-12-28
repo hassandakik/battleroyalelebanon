@@ -8,8 +8,15 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 590b6461d973367f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build b88b5f36c64f3a0e; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Release held controls during room reconnect · 2026-12-29
+
+- Based on live 50170b0 with Windows ancestor 2b98a32. Rooftop and district rooms clear old held controls on interruption and require fresh input after recovery. District recovery drops unsent predictions and reconciles from the room's authoritative snapshot.
+- Both packaged clients passed loopback disconnect and reconnect with held controls. Reviewed the recovered HUDs. All 331 Node tests, four native/fallback boot checks and the keyboard/touch lifecycle regressions passed.
+- Build b88b5f36c64f3a0e. Two clean packages match byte for byte. South gzip is 1,258,177 bytes, 114 below the unchanged limit. The original physical Phase 05 gates and Phase 23 internet qualifications remain open. Next, extend the dropout check to a driven vehicle and to sustained jitter on the connected map. [Reproduction and measured budgets](evidence/reconnect-input-b88b5f36.md).
+- A `[skip release]` marker keeps development-only commits out of both direct and scheduled release publishing. Version numbers already assigned to other commits stay stable. Use it alongside `[skip ci]` for development runs with no release or deployment approval.
 
 ### Cancel stale gestures on orientation changes · 2026-12-28
 

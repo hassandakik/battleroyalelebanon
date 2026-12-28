@@ -352,7 +352,8 @@ async function boot(){
   avatar=actor(level.solids);scene.add(avatar.rig)
   sim=clientSimulation(level.solids,level.bounds,level)
   follow=chase([],sim.cameraSweep)
-  if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
+  const canControl=()=>playing&&!game?.fight()?.link?.offline
+  if(level.site)navigate=navigation(level.site,sim,()=>canControl()&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   tier=initial
@@ -380,8 +381,8 @@ async function boot(){
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,()=>playing&&$('pack').hidden,()=>+$('speed').value*lookScale(camera.fov))
-  game=actions(level,sim,input,camera,()=>playing&&!test,touch,()=>tier)
+  input=controls(renderer.domElement,()=>canControl()&&$('pack').hidden,()=>+$('speed').value*lookScale(camera.fov))
+  game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){
     let windowStart=0,framesInWindow=0,lastBattleFrame=0
@@ -422,7 +423,7 @@ async function boot(){
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
-  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},notify:text=>game.notify(text)})
+  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},release(){input.clear();game.clear()},notify:text=>game.notify(text)})
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
   const intent=launchIntent(location.search,area)

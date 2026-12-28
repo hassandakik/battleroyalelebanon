@@ -17,7 +17,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  const audio=effects($('battleVolume'),$('volumeReadout'))
  const me=()=>state?.players.find(p=>p.id===id)
  const settings=()=>({size:$('format').value==='FFA'?1:+$('squad').value,mode:$('format').value,skill:$('skill').selectedIndex,cap:10})
- const {clear,command}=arenaInput(()=>!!raf,me,(p,mouse)=>view.aim(p,mouse,state),pause)
+ const {clear,command}=arenaInput(()=>!!raf&&(session||!net?.offline()),me,(p,mouse)=>view.aim(p,mouse,state),pause)
  function panel(title){
    coach.clear();audio.pause();cancelAnimationFrame(raf);cancelAnimationFrame(replayFrame);raf=replayFrame=0;clear()
    $('panel').hidden=false;$('combatHUD').hidden=true
@@ -149,7 +149,6 @@ export function battle(scene,camera,render,restore,touch,fail){
  $('backBattle').onclick=quit
  $('resumeSolo').onclick=$('continue').onclick=play
  $('roundPause').onclick=pause
- addEventListener('keydown',e=>{if(replayFrame&&e.code==='Escape')pause()})
  $('micLive').onclick=()=>{
    $('voiceOpt').checked=false
    $('voiceOpt').dispatchEvent(new Event('change'))
@@ -173,7 +172,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    id=who;session=null;state=s
    if(fresh){ping=null;play()}
    else if(!raf&&s.winner!==null&&prior?.winner===null)finish()
- },()=>{session=state=null;view.hide();panel('Last squad standing');restore()},m=>{ping={...m,until:performance.now()+4000}})
+ },()=>{session=state=null;view.hide();panel('Last squad standing');restore()},m=>{ping={...m,until:performance.now()+4000}},null,clear)
  // Arrived here from an invite opened on a district page.
  if(local)try{
    const s=JSON.parse(sessionStorage.getItem('brl.room.1'))

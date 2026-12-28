@@ -174,6 +174,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
      const link=fight?.link,brake=brakes.size>0
+     if(link?.offline)return
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
        for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())level.doors[i].open=!!open

@@ -8,12 +8,12 @@ const run = (command, args) => execFileSync(command, args, {encoding: 'utf8', ma
 const git = (...args) => run('git', args)
 const gh = (...args) => run('gh', args)
 
-export function planReleases(history, baseline = BASELINE) {
+export function planReleases(history, baseline = BASELINE, withheld = new Set()) {
   const start = history.indexOf(baseline)
   if (start < 0) throw new Error('Release baseline is not on main first-parent history; fetch full history and check for a rewritten main.')
   return history.slice(start + 1).map((sha, index) => ({
     tag: 'v0.1.' + (index + 1), sha, previous: history[start + index]
-  }))
+  })).filter(({sha}) => !withheld.has(sha))
 }
 
 const clean = value => value
@@ -58,7 +58,11 @@ export function main() {
   const repository = process.env.GITHUB_REPOSITORY
   if (repository !== 'hassandakik/battleroyalelebanon') throw new Error('Run the release publisher only in the LAST 961 repository.')
   const history = git('rev-list', '--first-parent', '--reverse', 'HEAD').split('\n').filter(Boolean)
-  const plan = planReleases(history)
+  // Keep assigned versions stable while honoring development commits that
+  // must never be picked up by the scheduled publishing recovery.
+  const withheld = new Set(git('log', '--first-parent', '--format=%H', '--fixed-strings',
+    '--grep=[skip release]', 'HEAD').split('\n').filter(Boolean))
+  const plan = planReleases(history, BASELINE, withheld)
   // Read the entire release list first; an API failure must never look like
   // an empty list and create duplicate releases.
   const output = gh('api', '--paginate', 'repos/' + repository + '/releases?per_page=100', '--jq', '.[] | [.tag_name, (.draft|tostring)] | @tsv')

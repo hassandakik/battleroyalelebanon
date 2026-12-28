@@ -7,7 +7,7 @@ import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'
-export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
+export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  let live=null,round=null,ping=null,schedule=null,retry=0,checking=false,closed=false
  const caption=$('featuredStatus'),button=$('featuredQueue')
  $('featured').hidden=false
@@ -63,7 +63,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
      sessionStorage.setItem(saved,JSON.stringify(session))
      location.assign(address(to))
    },area
- })
+ },offline=>{live?.connection(offline);release()})
  $('online').onclick=()=>panel(title)
  $('backBattle').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;$('online').focus()}
  $('continue').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;if(live)begin(live,true)}

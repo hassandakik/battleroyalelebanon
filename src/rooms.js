@@ -11,7 +11,7 @@ function redirect(area,session){
  location.assign(address(area))
 }
 // mission carries district matches: {area,outgoing,receive,move}.
-export function rooms(settings,command,receive,disconnected,signal,mission=null){
+export function rooms(settings,command,receive,disconnected,signal,mission=null,connection=()=>{}){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
  let over,tick=0,signed=false,connectionEpoch=0,closed=false
@@ -82,7 +82,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  }
  function recovered(epoch){
    if(epoch===connectionEpoch&&$('roomError').dataset.offline){
-     delete $('roomError').dataset.offline;show('roomError','Reconnected')
+     delete $('roomError').dataset.offline;connection(false);show('roomError','Reconnected')
    }
  }
  function interrupted(){
@@ -90,7 +90,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    connectionEpoch++
    $('roomError').dataset.offline='yes'
    show('roomError','Connection interrupted · retrying')
-   silence()
+   connection(true);silence()
  }
  // An offline event can arrive between polls, including during a long
  // render. Stop microphone capture immediately. Only a fresh room reply
@@ -244,5 +244,5 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    reset()
    if(leave)post({op:'leave',key}).catch(()=>{})
  }
- return {shutdown,connected:()=>!!code,live:()=>over===null,ping:()=>send('pings'),resume(s){key=s.key;id=s.id;send('poll')}}
+ return {shutdown,connected:()=>!!code,offline:()=>!!$('roomError').dataset.offline,live:()=>over===null,ping:()=>send('pings'),resume(s){key=s.key;id=s.id;send('poll')}}
 }

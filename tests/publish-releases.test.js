@@ -15,6 +15,15 @@ test('each first-parent main commit has a stable increasing version', () => {
   assert.throws(() => planReleases(history, 'absent'), /baseline/)
 })
 
+test('a withheld development commit keeps its version reserved and is never published', () => {
+  const published = []
+  const filtered = planReleases(history, 'baseline', new Set(['b', 'c']))
+  assert.deepEqual(filtered, [plan[0]])
+  assert.deepEqual(reconcile(filtered, new Map(), () => null, ({sha}) => published.push(sha)), ['v0.1.1'])
+  assert.deepEqual(published, ['a'])
+  assert.deepEqual(planReleases(history, 'baseline', new Set(['b'])), [plan[0], plan[2]])
+})
+
 test('catch-up generates only missing releases; reruns cannot duplicate', () => {
   const releases = new Map([['v0.1.1', {draft: false}]])
   const tags = new Map([['v0.1.1', 'a'], ['v0.1.2', 'b']])

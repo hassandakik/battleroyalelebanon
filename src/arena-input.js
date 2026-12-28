@@ -59,9 +59,9 @@ export function arenaInput(active,player,aim,pause){
  trigger.onpointerdown=press
  $('arenaReload').onclick=()=>{if(active())reload=true}
  addEventListener('keydown',e=>{
+   if(e.code==='Escape'&&!shortcut(e))return pause()
    if(!active())return
    if(shortcut(e))return clearKeys()
-   if(e.code==='Escape')return pause()
    if(e.code==='Space'){
      if(e.target?.closest?.('button:focus-visible'))return
      e.preventDefault()

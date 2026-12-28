@@ -10,7 +10,15 @@ export function link(id,first){
  // Commands from before a page reload may still be queued on the server.
  let n=first.me.ack+1000,acts=[],aim=null,pending=[],history=[],latest=first.me,applied=first.me.hp>0,hits=first.me.hits,noted=first.me.notes.at(-1)?.[0]??0,door=0
  const [x,y,z]=first.me.at
+ let offline=false,resync=false
  return {
+   get offline(){return offline},
+   connection(lost){
+     offline=lost
+     // Discard predictions made against the old connection but retain the
+     // sequence so acknowledged commands cannot be sent again.
+     if(lost){pending=[];history=[];acts=[];aim=null;door=0;resync=true}
+   },
    id,state,start:{x,y,z},falling:first.me.falling,first:first.me,
    act(key){if(acts.length<6)acts.push(key);if(key==='door')door=n+1},
    fire(d){aim=[r4(d.x),r4(d.y),r4(d.z)]},
@@ -54,7 +62,8 @@ export function link(id,first){
      while(history.length&&history[0].n<m.ack)history.shift()
      const known=history[0]?.n===m.ack
      if(!known&&history.length)return
-     if(!known&&m.ack<n&&n>first.me.ack+1000)return
+     if(!known&&!resync&&m.ack<n&&n>first.me.ack+1000)return
+     resync=false
      const now=()=>{const p=sim.position();return {x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:cars.current?[cars.cars.indexOf(cars.current),cars.mine]:null,car:cars.current&&{...cars.current},load:load(s)}}
      const h=known?history[0]:now(),later=known?history:[]
      const server={hp:m.hp,armor:m.armor,mag:m.mag,reload:m.reload,heal:m.heal,cool:m.cool,...m.bag}
