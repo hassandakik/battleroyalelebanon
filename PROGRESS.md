@@ -16,24 +16,39 @@ Working checkpoint for resuming after an interruption. ROADMAP.md and acceptance
 | 2026-12-28 | Public game (build a3a302e37d50dfd2) stopped at boot in every fresh browser: two elements shared `id="outfit"` | Fixed in 8674bcd but not deployed because of its skip marker. Regression test in tests/markup.test.js |
 | 2026-12-28 | brand-intro suite clicked after the 2.4 s ident ended on fast hardware | Test freezes the ident while sending input |
 | 2026-12-28 | arena-features suite matched two account summaries | Uses the account summary id |
+| 2026-12-28 | First rooftop round froze 650–870 ms while shaders compiled | Arena is drawn behind the menu first; longest frame about 17 ms on the M2 |
+| 2026-12-28 | Turning the microphone off (or losing the connection) during voice setup could stop a player's room polling for good. The server dropped them after 30 s with no message | WebRTC never settles work on a closed connection; closing a link now releases it. tests/voice-close.test.js fails on the old code. The two-browser suite failed 2 of 8 runs before and 0 of 12 after |
+| 2026-12-28 | One visitor could hold all 256 room sessions | At most 16 live sessions per network when a trusted proxy header is configured |
+| 2026-12-28 | lifecycle suite sent touches under the ident; device-loss suite expected a slash before `#webgl`; finished suites waited minutes on Chrome's pipes | Test and preload corrections only |
 
-## Hardware browser results · Chrome 158, Apple M2 (Metal)
+## Hardware browser results · Chrome 158, Apple M2 (Metal) · merged with 2685537
+
+All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 | Suite | WebGL 2 | WebGPU |
 |---|---|---|
-| tests/browser.js (smoke) | passed | passed |
-| tests/brand-intro.js | passed | not run |
-| tests/battle.js (offline round, audio, practice record) | passed | passed |
-| tests/battle.js --rooms (two clients, voice, reconnect, reports) | not run | not run |
-| tests/arena-features-browser.js | passed | not run |
-| tests/district-battle.js, Downtown | passed | pending |
-| tests/play.js (training) | passed | pending |
-| tests/lobby-browser.js | no 3D on lobby; passed | – |
-| tests/visitor.js (new visitor, desktop and phone layout) | – | passed |
+| browser.js smoke, frame-pace.js (before the 2685537 merge) | passed | passed |
+| battle.js offline round, audio, practice record | passed | passed |
+| battle.js --rooms (friend, chat, synthetic voice, reconnect, report, ping, remove) | 12 of 12 | not run |
+| arena-features-browser.js FFA, Relay, Control | FFA and Relay passed | all three passed |
+| district-battle.js Downtown, area 9, South (drop, landing, shot, restart) | phone layout passed | passed |
+| district-battle.js FULL=1, to results and rematch: Downtown (20), South (40) | passed | not run |
+| play.js, lifecycle.js, device-loss.js, field-input.js | passed | passed |
+| district-online.js, paused-squad.js, spectator.js, featured-browser.js, national-browser.js, south-browser.js | passed | not run |
+| flight, drop-planner, brand-intro, arena-input, quality-switch, radar, guidance, trigger, practice, rain, cues, map-recovery | passed | not run |
+| lobby-browser.js, lobby-social-browser.js (device link, presence, invitation, revocation) | no 3D; passed | – |
+| touch-layout, arena-layout, field-layout ALL_SIZES, district-layout | passed | – |
+
+Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
+
+## Cannot pass here
+
+- mouse-chord.js and bag.js: automated Chrome refuses pointer lock, even on a blank page. The drag-to-look path is covered.
+- fleet-browser.js needs reference screenshots from an old build.
 
 ## Next
 
-1. Finish the remaining hardware suites and fix failures (tests/touch-layout.js failed on first run, not yet diagnosed).
-2. Frame time, memory and load time on the M2.
-3. Safari: needs "Allow remote automation" enabled by the owner.
+1. Endurance, memory and latency on the M2. Downtown in WebGL 2 at High ran 51.7 FPS with p95 33.4 ms (Low Power Mode, on battery).
+2. Safari: needs "Allow remote automation" enabled by the owner. Not tested.
+3. Physical iPhone and Android checks. Not tested.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.
