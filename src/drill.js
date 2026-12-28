@@ -20,9 +20,46 @@ export function approach(level,angle){
  for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
  return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
 }
+// Speed changes per tick. Full sprint takes 0.13 s on the ground, so a press
+// still answers on its first tick. Steering in the air is weaker.
+const grip=1,drift=.35
+export const slide={ticks:48,rest:90,from:10,to:3,need:6.5}
+// Move with the stored velocity and keep the speed actually covered, which is
+// zero against a wall whatever the input asks for.
+function travel(sim,m,jump,sliding){
+ const {x,z}=sim.position()
+ sim.tick(m.x,m.z,jump,sliding)
+ const p=sim.position()
+ m.pace=Math.hypot(p.x-x,p.z-z)*60
+}
 export function walk(sim,{a,b,run,yaw,jump}){
- const speed=(run?8:4.5)/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
- sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
+ const m=sim.motion,c=Math.cos(yaw),s=Math.sin(yaw)
+ if(m.rest)m.rest--
+ // Jumping out of a slide needs the headroom to stand.
+ if(m.slide&&jump)sim.crouch(false)
+ if(m.slide){
+   const v=(slide.to+(slide.from-slide.to)*m.slide/slide.ticks)/Math.hypot(m.x,m.z)
+   m.x*=v;m.z*=v
+   travel(sim,m,false,true)
+   // A wall ends the slide. At its end a held sprint returns to the feet.
+   m.slide=m.pace<Math.hypot(m.x,m.z)/2?0:m.slide-1
+   if(!m.slide&&run&&(a||b))sim.crouch(false)
+   return
+ }
+ const speed=(sim.crouched()?2.3:run?8:4.5)/Math.max(1,Math.hypot(a,b))
+ const dx=(a*c+b*s)*speed-m.x,dz=(b*c-a*s)*speed-m.z
+ const part=Math.min(1,(sim.grounded()?grip:drift)/(Math.hypot(dx,dz)||1))
+ m.x+=dx*part;m.z+=dz*part
+ travel(sim,m,jump)
+}
+// The crouch control slides at sprinting speed. The rest period and the
+// falling speed keep repeated slides slower than running.
+export function duck(sim){
+ const m=sim.motion,down=!sim.crouched()
+ const quick=down&&!m.rest&&sim.grounded()&&m.pace>slide.need
+ if(!sim.crouch(down))return false
+ if(quick){m.slide=slide.ticks;m.rest=slide.rest}
+ return true
 }
 // flags.chute stays open once pulled. Returns true on touchdown.
 export function glide(sim,ground,limit,inside,{a,b,yaw,jump},flags){

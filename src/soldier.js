@@ -1,9 +1,10 @@
 // A person in an online match, simulated by the room server from their commands.
-import {walk,glide,residency,reachable} from './drill.js'
+import {walk,duck,glide,residency,reachable} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
 import {loadout} from './loadout.js'
 import {strikeZone,total} from './royale.js'
+const r2=v=>Math.round(v*100)/100
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
  let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
@@ -37,7 +38,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(cars.current){if(key==='seat')cars.change();return}
    if(key==='take')return take()
    if(key==='door'){sim.interact();return}
-   if(key==='crouch'){sim.crouch(!sim.crouched());return}
+   if(key==='crouch'){duck(sim);return}
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
    state.action(key)
@@ -77,7 +78,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
-   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
+   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),slide:!!sim.motion.slide,yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated)match.down(id)
@@ -120,7 +121,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    report(){
      const p=sim.position(),v=cars.current
-     return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
+     return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),motion:[r2(sim.motion.x),r2(sim.motion.z),sim.motion.slide,sim.motion.rest],ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
        hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,bag:state.bag,hits,notes}
    },

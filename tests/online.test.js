@@ -4,7 +4,7 @@ import {districtGame,terrain} from '../server/district-game.js'
 import {districts,known} from '../server/district-host.js'
 import {hub} from '../server/hub.js'
 import {simulation} from '../src/physics.js'
-import {walk,glide,residency} from '../src/drill.js'
+import {walk,duck,glide,residency} from '../src/drill.js'
 import {fleet,crewed} from '../src/fleet.js'
 import {loadout} from '../src/loadout.js'
 import {link,load} from '../src/link.js'
@@ -32,7 +32,7 @@ function browser(area,id,first){
      for(const k of keys){
        net.act(k)
        if(k==='ride')cars.current?cars.exit():cars.enter()
-       else if(k==='crouch')sim.crouch(!sim.crouched())
+       else if(k==='crouch')duck(sim)
        else if(k==='vault')sim.vault(c.yaw||0)
        else combat.state.action(k)
      }
@@ -75,6 +75,29 @@ test('prediction matches the server through the drop, walking, jumping and firin
  assert.ok(jumps<=3,'visible corrections '+jumps)
  assert.ok(c.combat.state.mag<24||c.combat.state.reload||at.hp<=0)
  c.close();game.close()
+})
+test('slides stay in step with the server at 200 ms, with and without packet loss',()=>{
+ for(const lossy of [false,true]){
+   const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1'))
+   let n=0,landed=0,slid=0,served=0
+   const step=wire(game,'P1',c,2,()=>lossy&&landed>0&&++n%9===0)
+   for(let i=0;i<900;i++){
+     step((b,k)=>{
+       if(b.fight.falling)return b.tick({b:-1,yaw:.7})
+       landed||=k
+       const t=k-landed
+       b.tick({b:-1,run:true,yaw:Math.floor(t/600)*1.6,jump:t%400===390},t%200===60?['crouch']:[])
+       slid+=!!b.sim.motion.slide
+     })
+     served+=game.report('P1').me.motion[2]>0
+   }
+   assert.ok(slid>150&&served>50,'slides '+slid+'/'+served)
+   assert.ok(c.errors.filter(e=>e>.05).length<=3,'visible corrections '+c.errors.filter(e=>e>.05).length)
+   for(let i=0;i<60;i++)step(b=>b.tick())
+   const p=c.sim.position(),[x,y,z]=game.report('P1').me.at
+   assert.ok(Math.hypot(p.x-x,p.y-y,p.z-z)<.05)
+   c.close();game.close()
+ }
 })
 test('packet loss and a long stall recover to the server position',()=>{
  let n=0,down=false

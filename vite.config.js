@@ -61,6 +61,9 @@ function packDistricts(){
 }
 export default {
   base:'./',
+  // The standalone South page has a fixed download budget. Terser packs the
+  // same module about 11 KB smaller than the default minifier.
+  build:{minify:'terser',terserOptions:{ecma:2022,compress:{passes:2}}},
   plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:(html,ctx)=>html.replace('__BUILD__',build).replace('</body>',ctx.server?'<script type="module" src="/drop-planner.js"></script></body>':'</body>'),
     configureServer(server){
       server.middlewares.use((req,res,next)=>{

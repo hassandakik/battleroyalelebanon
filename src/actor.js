@@ -131,8 +131,8 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   outfit('Cedar')
   let facing=1,lateral=0
-  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false){
+  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,skid=0,low=0,wasAir=false
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,sliding=false){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -148,13 +148,22 @@ export function actor(solids=[],overhead=false,skin=null){
     spine.rotation.set(0,0,-lean*.14)
     air+=(Number(jumping)-air)*blend
     harness=jumping?harness+(Number(chute)-harness)*blend:0
+    skid+=(Number(sliding)-skid)*blend
+    // Lower into a crouch over a few frames. A still pose applies it at once.
+    low+=(Number(crouch)-low)*(dt?1-Math.exp(-dt*18):1)
+    if(skid<.001)skid=0
     const metresPerRad=Math.max(.25,speed/19)
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
     const floating=jumping?air*T.MathUtils.smoothstep(clearance,0,.6):0
-    hips.position.y=.897-(crouch?.29:0)-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
-    spine.rotation.x=-.045-(crouch?.58:0)-.19*pace+.016*Math.sin(clock*3)
-    spine.rotation.y=.11*Math.sin(stride)*walk
+    hips.position.y=.897-.29*low-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
+    spine.rotation.x=-.045-.58*low-.19*pace+.016*Math.sin(clock*3)
+    if(skid){
+      // Sit back on the trailing hip with the leading leg stretched ahead.
+      hips.position.y+=(.42-hips.position.y)*skid
+      spine.rotation.x+=(.4-spine.rotation.x)*skid
+    }
+    spine.rotation.y=.11*Math.sin(stride)*walk*(1-skid)
     head.rotation.y=-spine.rotation.y
     const hipHeight=hips.position.y
     alignSupport(rig,hips,spine,jumping?null:normal)
@@ -193,6 +202,13 @@ export function actor(solids=[],overhead=false,skin=null){
         leg.rotation.x=T.MathUtils.lerp(leg.rotation.x,.15,harness)
         knee.rotation.x=T.MathUtils.lerp(knee.rotation.x,-.24,harness)
       }
+      if(skid){
+        const [hip,bend,out]=s<0?[1.25,-.12,-.08]:[1.3,-2.5,.34]
+        leg.rotation.x=T.MathUtils.lerp(leg.rotation.x,hip,skid)
+        leg.rotation.z=T.MathUtils.lerp(leg.rotation.z,out,skid)
+        knee.rotation.x=T.MathUtils.lerp(knee.rotation.x,bend,skid)
+        foot.rotation.x=T.MathUtils.lerp(foot.rotation.x,.1,skid)
+      }
       if(riding){
         arm.rotation.set(1.76,0,0);elbow.rotation.x=.4
         leg.rotation.set(1.18,0,s*.26);knee.rotation.x=-1.54
@@ -202,7 +218,7 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   function reset(){
     facing=1;lateral=0
-    stride=pace=air=clock=lean=landing=harness=0
+    stride=pace=air=clock=lean=landing=harness=skid=low=0
     wasAir=false
     pose(0,0,false)
   }

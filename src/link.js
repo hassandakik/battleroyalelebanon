@@ -77,6 +77,8 @@ export function link(id,first){
        if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car}
        sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
        if(sim.crouched()!==m.duck)sim.crouch(m.duck)
+       // Continue the server's run or slide instead of restarting from rest.
+       if(m.motion)[sim.motion.x,sim.motion.z,sim.motion.slide,sim.motion.rest]=m.motion
      }
      if(!same||error>(m.car?4:1.5))return snap()
      if(m.car){

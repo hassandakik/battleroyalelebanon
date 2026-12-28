@@ -164,7 +164,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),slide:!!sim.motion.slide,ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
      else me().hp=s.hp
@@ -292,7 +292,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        chute.visible=false
        continue
      }
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute)
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute,p.slide)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air)weapons.add(hand,q.yaw+Math.PI)
    }

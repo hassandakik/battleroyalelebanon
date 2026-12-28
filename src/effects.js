@@ -2,7 +2,7 @@ import {sight} from './round.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42}[kind]
+ const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42,slide:.6}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -12,6 +12,7 @@ export function sample(kind,rate){
    low+=(noise-low)*(kind==='wind'?.035:.21)
    const thud=Math.sin(2*Math.PI*t*(115-47*u))
    const x=kind==='prop'?(.25*Math.sin(2*Math.PI*43*t)+.19*Math.sin(2*Math.PI*86*t)+.12*low)*(1+.2*Math.cos(t*2*Math.PI*7)):
+     kind==='slide'?(.5*low+.2*noise)*Math.sin(Math.PI*Math.sqrt(u)):
      kind==='chute'?(.52*noise+.45*low)*Math.sin(Math.PI*u)**2:
      kind==='engine'?.32*Math.sin(2*Math.PI*73*t)+.24*Math.sin(2*Math.PI*146*t)+.27*low:
      kind==='rain'?(noise*.23+low*.35)*(1+.3*Math.sin(t*58)):
@@ -72,7 +73,7 @@ export function cues(last=-1){
 }
 export function effects(slider,notice){
  let context,bus,wind,windGain,active=false,events=cues()
- let driving,shower,propeller,field,volley=0,stage
+ let driving,shower,propeller,field,volley=0,stage,skid=false
  const buffers={},sources=new Set()
  function loop(name,prior,volume,rate=1){
    if(!volume){
@@ -104,7 +105,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute','slide']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -137,7 +138,7 @@ export function effects(slider,notice){
      sources.add(voice);voice.start()
  }
  const charging=new Set()
- function explore(dt,speed,grounded,combat,vehicle,rain,camera,fight,flight){
+ function explore(dt,speed,grounded,combat,vehicle,rain,camera,fight,flight,sliding=false){
    if(!wind||!active)return
    if(fight){
      if(fight.t<volley)volley=0
@@ -151,6 +152,8 @@ export function effects(slider,notice){
    propeller=loop('prop',propeller,next==='board'?.52:0)
    if(next==='chute'&&stage==='fall')play({kind:'chute',pan:0,level:.7})
    stage=next
+   if(sliding&&!skid)play({kind:'slide',pan:0,level:.5})
+   skid=sliding
    // Camera-relative warning as the ring starts contracting. Do not
    // repeat while a drone is already charging.
    let hurtPan=0,newest=0

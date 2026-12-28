@@ -67,6 +67,8 @@ export function simulation(boxes,bounds=null,level={}){
   controller.enableSnapToGround(.14)
   controller.enableAutostep(.25,.18,false)
   let vertical=0,ground=false,duck=false,path=[]
+  // Horizontal velocity and slide timers, advanced by walk() in drill.js.
+  const motion={x:0,z:0,pace:0,slide:0,rest:0},still=()=>{motion.x=motion.z=motion.pace=motion.slide=motion.rest=0}
   const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
   const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
   // Sweep a small near-plane guard through the live world. A centre
@@ -85,7 +87,7 @@ export function simulation(boxes,bounds=null,level={}){
   }
   function teleport(p){
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
-    vertical=buffer=grace=0;ground=false;stepWorld()
+    vertical=buffer=grace=0;ground=false;still();stepWorld()
   }
   function stance(next){
     if(next===duck)return true
@@ -94,7 +96,7 @@ export function simulation(boxes,bounds=null,level={}){
     if(!next&&!free(p))return false
     capsule.setHalfHeight(next?.30:.55)
     body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
-    duck=next;return true
+    duck=next;motion.slide=0;return true
   }
   let buffer=0,grace=0
   function nearby(){
@@ -112,6 +114,7 @@ export function simulation(boxes,bounds=null,level={}){
   }
   stepWorld()
   return {
+    motion,
     stream(wanted,p){
       let changed=false
       for(const t of wanted)if(!terrain.has(t)){
@@ -243,14 +246,14 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
-    tick(x,z,jump){
+    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;still();stepWorld()},
+    tick(x,z,jump,sliding=false){
       if(path.length){
         const q=path.shift()
         if(free(q)){teleport(q);return}
         path=[]
       }
-      if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
+      if(duck){jump=false;const scale=sliding?1:Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
       // Retain a tap through landing and tolerate a single short ledge step.
       buffer=jump?.14:Math.max(0,buffer-step)
       grace=ground?.08:Math.max(0,grace-step)

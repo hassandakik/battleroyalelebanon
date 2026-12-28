@@ -114,7 +114,10 @@ function render(dt=0,speed=0){
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
-    camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
+    // Ease the view between stances; the feet stay exactly on the capsule.
+    const low=sim.crouched(),sole=p.y-(low?.635:.885)
+    eye+=((sim.motion.slide?.82:low?1.015:1.565)-eye)*(1-Math.exp(-dt*16))
+    camera.position.set(p.x,sole+eye,p.z)
     let chuteView=0
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else{
@@ -131,7 +134,7 @@ function render(dt=0,speed=0){
     position=p
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
-    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!!sim.motion.slide)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(game.driving()?.kind==='Bike'){
       const bike=game.driving()
@@ -152,10 +155,11 @@ function render(dt=0,speed=0){
   if(playing&&!test){
     const fight=game.fight()
     const flight=mate?{boarded:mate.boarded,falling:mate.air,chute:mate.chute}:fight&&{boarded:fight.boarded,falling:fight.falling,chute:fight.flags.chute}
-    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight)
+    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight,!!sim.motion.slide)
   }
   submitFrame()
 }
+let eye=1.565
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
 function frame(now){
   try{draw(now)}catch(error){fail(error)}

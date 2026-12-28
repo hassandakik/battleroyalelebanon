@@ -5,7 +5,7 @@ import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
-import {walk} from './drill.js'
+import {walk,duck} from './drill.js'
 import {load} from './link.js'
 
 const $=id=>document.getElementById(id)
@@ -82,7 +82,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(key==='pack')return setPack(!pack.open)
    if(key==='take')combat.pickup()
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
-   if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
+   if(key==='crouch'&&!duck(sim))notify('No headroom')
    combat.state.action(key)
  }
  for(const b of document.querySelectorAll('[data-do]')){
