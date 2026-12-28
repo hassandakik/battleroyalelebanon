@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "ce5921f04c9f387d",
+    "build": "c3f52fcd65d1cc85",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -161,6 +161,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "mapPlanning": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
     }
   },
   "12": {
@@ -174,6 +179,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "mapPlanning": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
     }
   },
   "13": {
@@ -197,6 +207,11 @@
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
       "scope": "Supplemental actual mesh/ray/capsule correspondence for corridor caps and district/national ledges; exact mesh buffer and body digest, district geometry budget."
+    },
+    "mapPlanning": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
     }
   },
   "14": {
@@ -223,6 +238,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "mapPlanning": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
     }
   },
   "16": {
@@ -257,6 +277,11 @@
       "build": "ce5921f04c9f387d",
       "evidence": "evidence/field-paths.md",
       "scope": "Supplemental ordered navigation topology unchanged in six district and connected-map fields; direct boundary traversal and first-segment correction prevent rejected grid shortcuts. Existing streaming tests pass. No new physical residency or road-driving qualification."
+    },
+    "mapPlanning": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental exact 27-district origins, road-clearance oracle, terrain and national decode parity; CPU loading diagnostic only. Earlier geographic, visual and gameplay evidence retained."
     }
   },
   "17": {
@@ -422,6 +447,11 @@
       "build": "ce5921f04c9f387d",
       "evidence": "evidence/field-paths.md",
       "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524–55.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
+    },
+    "framePacking": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235–54.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
     }
   },
   "24": {
@@ -484,6 +514,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Independent security, privacy and abuse-policy review."
+    },
+    "framePacking": {
+      "build": "c3f52fcd65d1cc85",
+      "evidence": "evidence/map-frame-cost.md",
+      "scope": "Local rival-health, hidden coordinates, spectator, loot-version and release isolation regressions. Independent security review remains open."
     }
   },
   "29": {

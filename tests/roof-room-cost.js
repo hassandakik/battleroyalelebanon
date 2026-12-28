@@ -21,8 +21,9 @@ try{
      game.receive(id,{commands,view:game.state.t,loot:loot.get(id)})
    }
    game.step()
+   const batch=process.env.BATCH&&game.reports?.(id=>loot.get(id))
    for(const id of ids){
-     const r=game.report(id,loot.get(id))
+     const r=batch?batch[id]:game.report(id,loot.get(id))
      assert.equal(r.players.length,40)
      assert.ok(r.me.at.every(Number.isFinite))
      assert.equal(r.me.ack,3*(t+1))

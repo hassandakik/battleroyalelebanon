@@ -5,7 +5,7 @@ const game=districtGame(workerData),loot={}
 const publish=start=>{
  const frame={winner:game.state.winner,t:game.state.t,
    players:workerData.ids.map(id=>{const p=game.state.players.find(q=>q.id===id);return {id,team:p.team,x:p.x,z:p.z,hp:p.hp,kills:p.kills,bot:p.bot}}),
-   reports:Object.fromEntries([...game.people.keys()].map(id=>[id,game.report(id,loot[id])]))}
+   reports:game.reports(id=>loot[id])}
  if(start!==undefined){
    const at=performance.now()
    frame.profile={at,cost:at-start,t:frame.t}

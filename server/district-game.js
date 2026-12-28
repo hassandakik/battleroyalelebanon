@@ -12,7 +12,7 @@ import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
 import {approach,drop} from '../src/drill.js'
-import {snapshot} from '../src/duty.js'
+import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 await ready
 const cache=new Map()
@@ -62,6 +62,10 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
      p.receive(data.commands,data.view)
    },
    report(id,loot){return people.has(id)?snapshot(match.state,id,people.get(id).report(),loot):undefined},
+   reports(loot){
+     const report=snapshotBatch(match.state)
+     return Object.fromEntries([...people].map(([id,p])=>[id,report(id,p.report(),loot(id))]))
+   },
    release(id){match.release(id);people.get(id)?.close();people.delete(id)},
    close(){for(const p of people.values())p.close();people.clear()}
  }

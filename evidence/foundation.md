@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build c3f52fcd65d1cc85
+
+- Fresh main af6b957, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,874,059 raw / 862,217 gzip bytes, SHA-256 58896c4f5c28d31314d9c52c2cf2afbbb994145588b497f16dd81f07f9c74a24. South 1,699,398 raw / 1,254,755 gzip bytes, SHA-256 c072bb26566788d26d6ac803ea05d81ecbeceaf366512fa79758a4c7f856f919 (3,536 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged 447,967 gzip bytes.
+- No new dependencies or assets. Existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js on the first clean candidate failed before a page opened: wrapper points to missing /usr/lib/chromium/chromium, exit 127. AF_UNIX probe still returned EPERM. No new browser or physical-device evidence; prior reports below apply to their recorded builds. No hosted CI or publication.
+
+## Previous qualification · ce5921f04c9f387d
+
 2026-12-28 · Linux · Node 24.24.0 · build ce5921f04c9f387d
 
 - Fresh main 460fefd, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.

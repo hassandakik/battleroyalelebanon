@@ -1,22 +1,35 @@
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
-export function snapshot(state,viewer,extra,lootVersion){
- const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me,z=state.zone
- const row=p=>{
-   const mate=p.team===me.team
-   // Distant rivals stay hidden, so a modified client cannot map the whole match.
-   const known=mate||p.hp<=0||Math.hypot(p.x-eyes.x,p.z-eyes.z)<far
-   if(!known)return [p.id,p.team,-1,p.kills]
-   const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)
-   const shot=p.shot&&state.t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
-   return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),mate?p.hp:0,shot]
+// Capture one synchronous publication. Shared values and rows are wire
+// data, never live player records. Do not cache across match ticks.
+export function snapshotBatch(state){
+ const {t,alive,teams,winner,events,lootVersion}=state,z=state.zone
+ const zone={x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to}
+ const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew])
+ const doors=state.doors.map(d=>+!!d.open)
+ let loot
+ const rows=state.players.map(p=>{
+   let hidden,rival,mate
+   const pack=hp=>{
+     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)
+     const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
+     return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot]
+   }
+   return (me,eyes)=>{
+     if(p.team===me.team)return mate??=pack(p.hp)
+     // Do not reuse a team row for a rival, or a known row for a hidden rival.
+     if(!(p.hp<=0||Math.hypot(p.x-eyes.x,p.z-eyes.z)<far))return hidden??=[p.id,p.team,-1,p.kills]
+     return rival??=pack(0)
+   }
+ })
+ return (viewer,extra,seenLoot)=>{
+   const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
+   return {t,alive,teams,winner,place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,lootVersion,
+     loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
  }
- return {t:state.t,alive:state.alive,teams:state.teams,winner:state.winner,place:state.places[me.team]??null,events:state.events,
-   zone:{x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to},
-   players:state.players.map(row),
-   vehicles:state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew]),
-   doors:state.doors.map(d=>+!!d.open),lootVersion:state.lootVersion,
-   loot:lootVersion===state.lootVersion?undefined:state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
+}
+export function snapshot(state,viewer,extra,lootVersion){
+ return snapshotBatch(state)(viewer,extra,lootVersion)
 }
 export function blankState(){
  return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}

@@ -43,13 +43,34 @@ export function plan(place){
     const [x,z]=local(place,m.lat,m.lon)
     return {...m,x,z}
   }):[]
-  const clear=(x,z,r)=>landmarks.every(m=>Math.hypot(m.x-x,m.z-z)>m.r+r)
-    &&segments.every(s=>distance(x,z,s)>r+s.width/2)
+  // Most road segments cannot touch a proposed lot. Use conservative
+  // axis-aligned bounds before the exact projection, retaining boundary
+  // contacts, widths and the original source order.
+  const bounds=new Float64Array(segments.length*4)
+  for(const [i,{a,b}] of segments.entries()){
+    bounds[i*4]=Math.min(a.x,b.x);bounds[i*4+1]=Math.max(a.x,b.x)
+    bounds[i*4+2]=Math.min(a.z,b.z);bounds[i*4+3]=Math.max(a.z,b.z)
+  }
+  const outside=(x,z,r,k)=>x<bounds[k]-r||x>bounds[k+1]+r||z<bounds[k+2]-r||z>bounds[k+3]+r
+  function clear(x,z,r){
+    if(!landmarks.every(m=>Math.hypot(m.x-x,m.z-z)>m.r+r))return false
+    for(let i=0;i<segments.length;i++){
+      const s=segments[i],reach=r+s.width/2
+      if(!outside(x,z,Math.max(0,reach)+1e-7,i*4)&&!(distance(x,z,s)>reach))return false
+    }
+    return true
+  }
+  function closest(x,z){
+    let nearest=Infinity
+    for(let i=0;i<segments.length;i++)if(!outside(x,z,nearest+1e-7,i*4))
+      nearest=Math.min(nearest,distance(x,z,segments[i]))
+    return nearest
+  }
   let origin,score=Infinity
   for(let z=-120;z<=120;z+=6)for(let x=-120;x<=120;x+=6){
     const d=Math.hypot(x,z)
     if(d>=score||!clear(x,z-3,12)||!clear(x,z+8,3))continue
-    const nearest=Math.min(...segments.map(s=>distance(x,z+10,s)))
+    const nearest=closest(x,z+10)
     const cost=d+2*nearest
     if(cost<score){score=cost;origin={x,z}}
   }
