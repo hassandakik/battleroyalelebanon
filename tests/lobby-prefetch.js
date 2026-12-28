@@ -76,12 +76,13 @@ try{
  assert.ok(labels&&/Loading [1-9]\d?%/.test(shown),'progress: '+shown)
  assert.equal(heavy().filter(([n,s])=>/js$/.test(n)&&s===200).length,1,'the download is not restarted')
  assert.deepEqual(eager.page.errors,[]);await eager.context.close()
- // A stalled download releases the player after six seconds.
+ // A stalled download is retried in the lobby after six seconds.
  stall=true
  const stuck=await visit();await stuck.page.waitForTimeout(900)
  setTimeout(()=>stall=false,3000)
  const rescued=await play(stuck.page)
  assert.ok(rescued>4000&&rescued<14000,'stalled download '+rescued)
+ assert.equal(heavy().filter(([n,s])=>/js$/.test(n)&&s===200).length,2,'one stalled request and one retry')
  assert.deepEqual(stuck.page.errors,[]);await stuck.context.close()
  console.log('Playing mid-download',partial,'ms, after a stalled download',rescued,'ms')
  console.log('Slow host: lobby to arena',cold,'ms without and',warm,'ms with background download; reused once, data saver respected')

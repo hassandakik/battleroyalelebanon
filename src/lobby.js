@@ -87,24 +87,35 @@ const engine=document.body.dataset.engine,warmed=new Map()
 function warm(entry){
  const link=navigator.connection
  if(!entry||warmed.has(entry)||link?.saveData||/2g/.test(link?.effectiveType))return
- const [file,size]=entry.split(' '),job={got:0,size:+size,moved:performance.now(),done:false}
+ const [file,size]=entry.split(' '),job={got:0,size:+size,done:false}
  warmed.set(entry,job)
- fetch(file,{priority:'low'}).then(async r=>{
+ pull(file,job).then(()=>job.done=true,()=>warmed.delete(entry))
+}
+// The host can stop sending for good halfway. Ask again after six silent
+// seconds here, where progress shows, not on the game page, which cannot.
+async function pull(file,job,tries=4){
+ const abort=new AbortController(),stalled={}
+ let timer
+ const soon=work=>Promise.race([work,new Promise((_,no)=>{clearTimeout(timer);timer=setTimeout(no,6000,stalled)})])
+ try{
+   const r=await soon(fetch(file,{priority:'low',signal:abort.signal}))
    if(!r.ok)throw 0
    const reader=r.body.getReader()
-   for(;;){
-     const {done,value}=await reader.read()
-     if(done)break
-     job.got+=value.length;job.moved=performance.now()
+   for(let sum=0;;){
+     const {done,value}=await soon(reader.read())
+     if(done)return
+     sum+=value.length;job.got=Math.max(job.got,sum)
    }
-   job.done=true
- }).catch(()=>warmed.delete(entry))
+ }catch(error){
+   abort.abort()
+   if(error!==stalled||tries<2)throw error
+   return pull(file,job,tries-1)
+ }finally{clearTimeout(timer)}
 }
 const needs=()=>engine?[engine,document.body.dataset[areaScope(+$('area').value)]].filter(Boolean):[]
 const prepare=()=>needs().forEach(warm)
 // Leaving the page cancels a download, so let one in progress finish first.
-// A failed or stalled one must not hold the player here: the game page asks
-// for the file again.
+// One that failed is dropped, and the game page asks for the file itself.
 let leaving=false
 function launch(url,entries=needs()){
  if(leaving)return
@@ -112,8 +123,8 @@ function launch(url,entries=needs()){
  const button=$('offline'),label=button.textContent
  entries.forEach(warm)
  function step(){
-   const jobs=entries.map(e=>warmed.get(e)).filter(Boolean),left=jobs.filter(j=>!j.done&&performance.now()-j.moved<6000)
-   if(!left.length){leaving=false;button.textContent=label;location.assign(url);return}
+   const jobs=entries.map(e=>warmed.get(e)).filter(Boolean)
+   if(jobs.every(j=>j.done)){leaving=false;button.textContent=label;location.assign(url);return}
    const sum=key=>jobs.reduce((n,j)=>n+j[key],0)
    button.textContent='Loading '+Math.min(99,Math.floor(100*sum('got')/sum('size')))+'%'
    setTimeout(step,80)
