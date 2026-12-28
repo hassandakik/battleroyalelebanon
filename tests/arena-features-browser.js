@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {local} from '../server/local.js'
 
-const mode=process.env.MODE==='FFA'?'FFA':'Control'
+const mode=['FFA','Relay'].includes(process.env.MODE)?process.env.MODE:'Control'
 let browser,host
 try{
  browser=await chromium.launch({
@@ -19,7 +19,7 @@ try{
    await page.goto(url)
    await page.locator('#battle').click()
    await page.selectOption('#format',mode)
-   if(mode==='Control')await page.selectOption('#squad','2')
+   if(mode!=='FFA')await page.selectOption('#squad','2')
    return page
  }
  const a=await open(false),b=await open(true)

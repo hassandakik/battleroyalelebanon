@@ -314,3 +314,7 @@ body:has(#touchContrast option:nth-child(2):checked) :is(#stick,#hud #jump,#hud 
  body:has(#touchSize option:nth-child(3):checked) #combatHUD #shoot{width:94px;height:94px}
 }
 body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHUD #shoot){background-color:#a53716}
+
+#hud.descending #footActions button:not([data-do="pack"]){display:none}
+
+#hud.descending #vitals{display:none}

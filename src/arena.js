@@ -158,7 +158,7 @@ export function arena(scene,camera){
      body.outfit(p.outfit||(p===me?'Cedar':friend?'Coast':'Dune'))
      body.rig.position.set(p.x,p.y,p.z)
      body.rig.rotation.y=p.yaw+Math.PI
-     body.pose(dt,p.speed,!!p.y,1,0,null,1,false,p.y?null:0)
+     body.pose(dt,p.speed,!!p.y,1,0,null,1,false,p.y?null:0,false,p.chute)
 
      chute.visible=!!p.chute
      chute.position.copy(body.rig.position)

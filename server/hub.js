@@ -1,11 +1,11 @@
-import {randomBytes} from 'node:crypto'
+import {randomBytes,createHash} from 'node:crypto'
 import {match,objectiveMode} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
 // district supplies the online district matches: {known,start}.
 export function hub(accounts,district=null,now=Date.now){
- const rooms=new Map(),sessions=new Map(),reports=[]
+ const rooms=new Map(),sessions=new Map(),reports=[],links=new Map(),invites=new Map()
  let tick=0,serial=0,arrivals=0
  const featured=()=>district?.featured?.(now())
  function leave(p){
@@ -24,6 +24,26 @@ export function hub(accounts,district=null,now=Date.now){
  }
  const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)&&!accounts?.blocked(p.account,q.account)
  const eligible=(p,r)=>!r.bans.has(p.id)&&!r.excluded.has(p.account)&&[...r.members.values()].every(q=>allowed(p,q))
+ // Only verified, mutually accepted friends can see opt-in presence.
+ const mutual=(a,b)=>!!(a&&b&&a!==b&&!accounts.blocked(a,b)&&accounts.friendship(a,b).friend)
+ const active=p=>tick-p.seen<=600
+ const visible=id=>[...sessions.values()].some(p=>p.account===id&&p.visible&&active(p))&&!accounts.suspended(id)
+ function privateRoom(id){
+   return [...rooms.values()].find(r=>!r.public&&!r.game&&r.members.size<r.cap&&
+     r.members.get(r.host)?.account===id&&active(r.members.get(r.host)))
+ }
+ function invitationValid(i){
+   const room=rooms.get(i.code)
+   return tick<i.until&&mutual(i.from,i.to)&&!accounts.suspended(i.from)&&!accounts.suspended(i.to)&&room&&privateRoom(i.from)===room&&
+     !room.excluded.has(i.to)&&[...room.members.values()].every(m=>!accounts.blocked(i.to,m.account))
+ }
+ function social(p){
+   const data=accounts.profile(p.account)
+   return {...data,social:{visible:!!p.visible,canInvite:!!privateRoom(p.account),devices:accounts.linkStatus(p.account,p.pub),contacts:data.friends.filter(f=>f.accepted).map(f=>({id:f.id,online:visible(f.id)})),
+     invitations:[...invites.values()].filter(i=>i.to===p.account&&invitationValid(i)).map(({id,from})=>({id,from}))}}
+ }
+ const hash=token=>createHash('sha256').update(token).digest('hex')
+ function cancelLink(p){for(const [digest,row] of links)if(row.issuer===p)links.delete(digest)}
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
    check(eligible(p,r),'Room restricted')
@@ -65,7 +85,7 @@ export function hub(accounts,district=null,now=Date.now){
    const p=sessions.get(data.key)
    check(p,'Session expired')
    if(p.account&&tick>=(p.checkedAt??0)){
-     if(accounts.suspended(p.account)){leave(p);sessions.delete(data.key);throw Error('Profile suspended')}
+     if(accounts.suspended(p.account)||!accounts.credential(p.account,p.pub)){const message=accounts.suspended(p.account)?'Profile suspended':'Device link revoked';cancelLink(p);leave(p);sessions.delete(data.key);throw Error(message)}
      p.checkedAt=tick+20
    }
    const r=p.room,q=r?.members.get(id)
@@ -73,9 +93,9 @@ export function hub(accounts,district=null,now=Date.now){
    check(++p.actions<=40,'Slow down')
    if(op==='voice')check(++p.signals<=12,'Slow down')
    p.seen=tick
-   if(['challenge','identify','profile','guest','equip'].includes(op)){
+   if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite'].includes(op)){
      check(accounts&&!r,'Leave the room first')
-     if(op==='guest'){p.account=null;p.nonce=null;return {id:p.id}}
+     if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;return {id:p.id}}
      if(op==='challenge'){
        check(tick>=(p.loginAt??0),'Slow down')
        p.loginAt=tick+20
@@ -83,14 +103,68 @@ export function hub(accounts,district=null,now=Date.now){
        p.expires=tick+400
        return {nonce:p.nonce}
      }
-     if(op==='identify'){
+     if(op==='identify'||op==='linkClaim'){
        const nonce=p.nonce
        p.nonce=null
        check(nonce&&tick<p.expires,'Challenge expired')
-       p.account=accounts.identify(data.pub,data.proof,nonce);p.checkedAt=tick+20
+       if(op==='linkClaim'){
+         check(!p.account,'Switch to guest before linking')
+         check(typeof data.token==='string'&&/^[0-9a-f]{32}$/.test(data.token),'Invalid or expired link code')
+         const digest=hash(data.token),row=links.get(digest)
+         check(row&&tick<row.until&&row.issuer.account===row.owner,'Invalid or expired link code')
+         p.account=accounts.attach(row.owner,data.pub,data.proof,nonce)
+         links.delete(digest)
+       }else{
+         const id=accounts.identify(data.pub,data.proof,nonce)
+         if(p.account!==id){cancelLink(p);p.visible=false}
+         p.account=id
+       }
+       p.pub=data.pub;p.checkedAt=tick+20
      }
      check(p.account,'Sign in first')
      if(op==='equip')accounts.equip(p.account,data.outfit)
+     if(op==='linkStart'){
+       check(tick>=(p.linkAt??0),'Slow down')
+       p.linkAt=tick+100
+       for(const [digest,row] of links)if(row.owner===p.account)links.delete(digest)
+       const token=randomBytes(16).toString('hex')
+       links.set(hash(token),{owner:p.account,issuer:p,until:tick+6000})
+       return {token,seconds:300}
+     }
+     if(op==='linkCancel'){cancelLink(p);return {}}
+     if(op==='revokeLinks'){
+       accounts.revokeLinks(p.account,p.pub)
+       for(const [digest,row] of links)if(row.owner===p.account)links.delete(digest)
+       for(const [key,other] of sessions)if(other.account===p.account&&!accounts.credential(other.account,other.pub)){
+         cancelLink(other);leave(other);sessions.delete(key)
+       }
+       return social(p)
+     }
+     if(op==='social'){
+       if(typeof data.visible==='boolean')p.visible=data.visible
+       return social(p)
+     }
+     if(op==='friendInvite'){
+       check(tick>=(p.inviteAt??0),'Slow down');p.inviteAt=tick+100
+       const to=data.account,room=privateRoom(p.account)
+       check(Number.isSafeInteger(to)&&mutual(p.account,to)&&visible(to)&&room,'Friend or private room unavailable')
+       const row={id:code(),from:p.account,to,code:room.code,until:tick+2400}
+       check(invitationValid(row),'Friend or private room unavailable')
+       for(const [id,i] of invites)if(!invitationValid(i)||i.from===row.from&&i.to===to)invites.delete(id)
+       check(invites.size<256&&[...invites.values()].filter(i=>i.from===p.account).length<10,'Too many outstanding invitations')
+       invites.set(row.id,row)
+       return social(p)
+     }
+     if(op==='acceptInvite'||op==='declineInvite'){
+       const i=invites.get(data.invite)
+       check(i&&i.to===p.account,'Invitation unavailable')
+       invites.delete(i.id)
+       if(op==='declineInvite')return social(p)
+       check(invitationValid(i),'Invitation unavailable')
+       check(![...sessions.values()].some(m=>m.account===p.account&&m.room),'Profile already playing')
+       const r=rooms.get(i.code)
+       return {code:r.code,area:r.area??-1,mode:r.mode,size:r.size,skill:r.skill??1}
+     }
      return accounts.profile(p.account)
    }
    if(op==='create'||op==='queue'||op==='join'||op==='live'){
@@ -217,19 +291,23 @@ export function hub(accounts,district=null,now=Date.now){
  }
  function advance(){
    tick++
-   if(tick%20===0)arrivals=0
+   if(tick%20===0){
+     arrivals=0
+     for(const [digest,row] of links)if(row.until<=tick||row.issuer.account!==row.owner||!active(row.issuer))links.delete(digest)
+     for(const [id,i] of invites)if(i.until<=tick)invites.delete(id)
+   }
    if(accounts&&tick%72000===0){
      try{accounts.prune()}catch{console.warn('Report expiry deferred')}
    }
    for(const [key,p] of sessions){
      if(p.account&&p.room&&tick>=p.checkedAt){
        let suspended=true
-       try{suspended=accounts.suspended(p.account)}catch{}
+       try{suspended=accounts.suspended(p.account)||!accounts.credential(p.account,p.pub)}catch{}
        if(suspended){leave(p);sessions.delete(key);continue}
        p.checkedAt=tick+20
      }
      if(tick-p.seen===61){p.voice=false;p.messages=p.messages.filter(m=>m.type!=='voice')}
-     if(tick-p.seen>600){leave(p);sessions.delete(key)}
+     if(tick-p.seen>600){cancelLink(p);leave(p);sessions.delete(key)}
    }
    for(const r of rooms.values()){
      if(!r.game){

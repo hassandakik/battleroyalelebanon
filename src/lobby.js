@@ -13,7 +13,8 @@ function meter(parent,label,value,max){
 }
 function profile(data){
  paintProfile(data)
- if(!data?.pass)return
+ $('linkSource').hidden=!data?.self;$('linkTarget').hidden=!!data?.self
+ if(!data?.pass){clearLink();$('friendContacts').replaceChildren();$('friendInvites').replaceChildren();$('friendPresence').checked=false;return}
  const pass=data.pass
  for(const [i,m] of pass.missions.entries()){
    const item=$('missions').children[i]
@@ -36,6 +37,8 @@ function profile(data){
    }
    return row
  }))
+ if(data.social)paintSocial(data.social)
+
 }
 const places='Downtown|Hamra|Achrafieh|Karantina|Dora|Bourj Hammoud|Jounieh|Byblos|Tripoli|Sidon|Tyre|Zahle|Baalbek|Bekaa · Chtaura|Mount Lebanon · Bsharri|Faraya|Beirut airport approach|Nabatieh|Jezzine|Marjayoun|Khiam|Bint Jbeil|Tibnine|Naqoura|Hasbaya|Qana|Sarafand'.split('|')
 const south=[9,10,17,18,19,20,21,22,23,24,25,26]
@@ -60,7 +63,7 @@ $('area').value=String(savedDeploy.area)
 $('team').value=String(savedDeploy.size)
 $('botSkill').selectedIndex=savedDeploy.skill
 const scopeButtons=[...document.querySelectorAll('[data-scope]')],lastArea={arena:-1,district:0,south:100,national:200}
-const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',District:'Board the transport, choose your drop and survive the closing ring.'}
+const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',Relay:'Hold each active station for four uninterrupted seconds. Each capture earns five points and activates the next station.',District:'Board the transport, choose your drop and survive the closing ring.'}
 function selection(){
  const area=+$('area').value,scope=areaScope(area),district=area>=0,mode=$('gameMode')
  lastArea[scope]=area
@@ -86,12 +89,14 @@ const graphics=$('graphics'),saved=readPrefs().quality
 if([...graphics.options].some(o=>o.value===saved))graphics.value=saved
 graphics.options[0].textContent='Auto ('+preset(navigator)+')'
 graphics.onchange=()=>{try{localStorage.setItem(pref,JSON.stringify({...readPrefs(),quality:graphics.value}))}catch{}}
-let live=false,key=null,signed=false,busy=false,checking=false
+let live=false,key=null,signed=false,busy=false,checking=false,codeTimer
 function buttons(){
  for(const id of ['matchmaking','enterCode'])$(id).disabled=!live
  $('signIn').disabled=!live||busy
  $('signOut').disabled=busy
  $('passOutfit').disabled=!live||busy
+ for(const id of ['linkStart','linkCancel','linkClaim','revokeLinks','friendPresence'])$(id).disabled=!live||busy
+ for(const b of document.querySelectorAll('#friendContacts button,#friendInvites button'))b.disabled=!live||busy
 }
 async function post(data){
  const r=await fetch('/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout(3000)})
@@ -107,12 +112,14 @@ async function account(op){
  if(!live||busy)return
  busy=true;buttons()
  try{
-   const data=op==='identify'?await login(request):await request(op==='equip'?{op,outfit:$('passOutfit').value}:{op})
-   signed=!!data.self;rememberProfile(signed);profile(data)
+   let data=op==='identify'?await login(request):await request(op==='equip'?{op,outfit:$('passOutfit').value}:{op})
+   signed=!!data.self;rememberProfile(signed)
+   if(signed&&op!=='social')data=await request({op:'social'})
+   profile(data)
    $('profileMessage').textContent=''
  }catch(error){
-   if(error.message==='Session expired')key=null
-   if(op==='identify'||error.message==='Session expired'||error.message==='Profile suspended'){
+   if(['Session expired','Device link revoked'].includes(error.message))key=null
+   if(op==='identify'||error.message==='Session expired'||error.message==='Profile suspended'||error.message==='Device link revoked'){
      signed=false;rememberProfile(false);profile(null)
    }
    $('profileMessage').textContent=error.message
@@ -124,6 +131,61 @@ $('signOut').onclick=()=>{
  signed=false;key=null;rememberProfile(false);profile(null);buttons()
 }
 $('passOutfit').onchange=()=>account('equip')
+function clearLink(){
+ clearTimeout(codeTimer);$('linkCreated').hidden=true;$('linkOutput').value=''
+}
+async function socialAction(op,data={}){
+ if(!live||busy)return
+ busy=true;buttons()
+ try{
+   const result=op==='linkClaim'?await login(d=>request(d.op==='identify'?{...d,op,token:data.token}:d)):await request({op,...data})
+   if(op==='linkStart'){
+     clearLink();$('linkOutput').value=result.token;$('linkCreated').hidden=false
+     $('linkOutput').focus();$('linkOutput').select()
+     codeTimer=setTimeout(clearLink,result.seconds*1000)
+   }else if(op==='linkCancel')clearLink()
+   else if(op==='revokeLinks'){clearLink();profile(result)}
+   else if(op==='acceptInvite'){
+     $('area').value=String(result.area);selection()
+     if(result.area<0){arena=result.mode;selection()}
+     $('team').value=String(Math.min(4,result.size));$('botSkill').selectedIndex=result.skill;selection()
+     $('inviteCode').value=result.code;proceed('online',true)
+   }else{
+     if(op==='linkClaim'){
+       signed=true;rememberProfile(true);profile(await request({op:'social'}));$('deviceLink').open=false
+     }else profile(result)
+   }
+   $('profileMessage').textContent=op==='friendInvite'?'Invitation sent.':op==='linkClaim'?'Device linked.':''
+ }catch(error){
+   $('profileMessage').textContent=error.message
+   if(['Session expired','Profile suspended','Device link revoked'].includes(error.message)){key=null;signed=false;rememberProfile(false);profile(null)}
+ }finally{if(op==='linkClaim')$('linkInput').value='';busy=false;buttons()}
+}
+$('linkStart').onclick=()=>socialAction('linkStart')
+$('linkCancel').onclick=()=>socialAction('linkCancel')
+$('revokeLinks').onclick=()=>{if(confirm('Remove every linked device? This original device keeps its profile.'))socialAction('revokeLinks')}
+$('linkClaim').onclick=()=>{
+ const token=$('linkInput').value.trim().toLowerCase()
+ if(!/^[a-f0-9]{32}$/.test(token)){$('profileMessage').textContent='Enter the 32-character link code.';return}
+ socialAction('linkClaim',{token})
+}
+$('friendPresence').onchange=()=>socialAction('social',{visible:$('friendPresence').checked})
+function paintSocial(data){
+ $('friendPresence').checked=data.visible
+ $('linkedCount').textContent=data.devices.count+' of 4 linked devices'+(data.devices.primary?'':' · use the original device to remove links')
+ $('revokeLinks').hidden=!data.devices.primary||!data.devices.count
+ $('inviteHint').textContent=data.canInvite?'Invite mutual friends to your private waiting room.':'Create a private room in another tab to invite friends here.'
+ const row=(label,actions)=>{
+   const div=document.createElement('div');div.textContent=label
+   for(const [title,fn] of actions){const b=document.createElement('button');b.textContent=title;b.onclick=fn;div.append(b)}
+   return div
+ }
+ $('friendContacts').replaceChildren(...data.contacts.map(f=>row('Cedar '+f.id+' · '+(f.online?'Online':'Not sharing presence'),
+   data.canInvite&&f.online?[['Invite',()=>socialAction('friendInvite',{account:f.id})]]:[])))
+ $('friendInvites').replaceChildren(...data.invitations.map(i=>row('Private room invitation from Cedar '+i.from,[
+   ['Accept',()=>socialAction('acceptInvite',{invite:i.id})],['Decline',()=>socialAction('declineInvite',{invite:i.id})]])))
+}
+
 let first=true
 async function refresh(){
  if(checking||document.hidden)return
@@ -137,10 +199,10 @@ async function refresh(){
    $('presence').textContent=status.players+' players in rooms · '+status.waiting+' waiting · '+status.active+' live matches'
    $('availability').textContent='Choose Online rooms to find a match or create a private room.'
    if(first&&wantsProfile())await account('identify')
-   else if(signed&&!busy)await account('profile')
+   else if(signed&&!busy)await account('social')
    first=false
  }catch{
-   live=false;delete $('presence').dataset.live
+   live=false;clearLink();delete $('presence').dataset.live
    $('presence').textContent='Offline play · room server unavailable'
    $('availability').textContent='Online rooms require the same-origin room server. Bots and training remain available.'
  }finally{checking=false;buttons()}

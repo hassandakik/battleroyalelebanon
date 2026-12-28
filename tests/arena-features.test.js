@@ -160,3 +160,40 @@ test('public unranked FFA admission never inherits or deletes an existing score'
  room.game.state.scores[human.team]=10
  assert.throws(()=>c('live',cfg),/No live arena seat/)
 })
+
+test('Relay scores only full uncontested four-second captures and advances stations',()=>{
+ const game=match({mode:'Relay',ids:['A','B'],count:2}),s=game.state,[a,b]=s.players
+ const occupy=p=>Object.assign(p,{x:s.objective.x,z:s.objective.z,shield:0})
+ occupy(a);occupy(b)
+ for(let i=0;i<80;i++)game.step()
+ assert.equal(s.objective.contested,true);assert.equal(s.objective.progress,0);assert.equal(s.scores[0],0)
+ Object.assign(b,{x:16,z:20})
+ for(let i=0;i<79;i++)game.step()
+ assert.equal(s.objective.progress,79);assert.equal(s.scores[0],0)
+ occupy(b);game.step()
+ assert.equal(s.objective.progress,0)
+ Object.assign(b,{x:16,z:20})
+ for(let i=0;i<80;i++)game.step()
+ assert.equal(s.scores[0],5);assert.equal(s.objective.x,-10);assert.equal(s.objective.progress,0)
+ for(let k=0;k<5;k++){
+   occupy(a)
+   for(let i=0;i<80;i++)game.step()
+ }
+ assert.equal(s.scores[0],30);assert.equal(s.winner,0)
+ assert.deepEqual(unpack(pack(s)).objective,s.objective)
+ const data=blank();delete data.modes.Relay
+ assert.equal(credit(data,{mode:'Relay',winner:0,players:[{id:'You',team:0,kills:0}]}).modes.Relay.wins,1)
+})
+
+test('Relay bots finish matches and private/public round rules keep team assignments',()=>{
+ for(let seed=1;seed<=10;seed++){
+   const game=match({mode:'Relay',count:10,seed})
+   for(let i=0;i<2400&&game.state.winner===null;i++)game.step()
+   assert.notEqual(game.state.winner,null)
+ }
+ const h=hub(),guest=()=>{const {key}=h.request({op:'hello'});return(op,data={})=>h.request({op,key,...data})}
+ const a=guest(),b=guest(),cfg={mode:'Relay',size:2,cap:8}
+ const {code}=a('queue',cfg);const start=a('start'),join=b('live',cfg)
+ assert.equal(join.round,start.round);assert.equal(join.code,code)
+ assert.notEqual(join.game.players.find(p=>p.id===join.id).team,start.game.players.find(p=>p.id===start.id).team)
+})

@@ -93,3 +93,20 @@ test('airborne clearance anticipates landing without changing motion',t=>{
  }
  assert.ok(high>=.6&&sim.clearance()===0)
 })
+
+test('parachute pose eases arms overhead without changing ground contact after landing',()=>{
+ const a=actor(),bone=name=>a.model.skeleton.getBoneByName(name)
+ // Both gloves move up when a chute opens instead of holding a rifle.
+ const gloves=[bone('glove-1'),bone('glove1')]
+ assert.ok(gloves.every(Boolean))
+ a.pose(.2,0,true,1,0,null,10,false,null,false,false)
+ a.rig.updateMatrixWorld(true)
+ const before=gloves.map(g=>g.getWorldPosition(new Vector3()).y)
+ for(let i=0;i<24;i++)a.pose(1/60,0,true,1,0,null,10,false,null,false,true)
+ a.rig.updateMatrixWorld(true)
+ const after=gloves.map(g=>g.getWorldPosition(new Vector3()).y)
+ assert.ok(after.every((v,i)=>v>before[i]+.25),[before,after])
+ for(let i=0;i<30;i++)a.pose(1/60,0,false)
+ for(const b of feet(a))assert.ok(Math.abs(sole(b).y)<.004)
+ a.reset()
+})

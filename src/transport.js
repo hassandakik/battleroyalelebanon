@@ -18,6 +18,7 @@ export function transport(route){
  for(const side of [-1,1]){
    for(let z=-2.7;z<=2.7;z+=.9)windows.push(new T.BoxGeometry(.055,.29,.42).translate(side*1.22,.12,z))
    stripe.push(new T.BoxGeometry(.06,.1,5.8).translate(side*1.18,-.3,0))
+   windows.push(new T.BoxGeometry(.07,.95,.72).translate(side*1.18,-.11,-3.65))
  }
  for(const [pieces,m] of [[windows,dark],[stripe,cream]]){
    part(mergeGeometries(pieces),m,0,0,0)

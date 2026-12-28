@@ -39,6 +39,10 @@ button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.act
 .cosmetic{margin:7px 0}.cosmetic strong{display:block;color:var(--text)}.complete{color:#a2ebc7;border-color:#76cf9f66!important}
 progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--accent)}
 .complete progress{accent-color:#76cf9f}
+.presence-choice{display:flex;align-items:center;gap:8px}.presence-choice input{width:22px;min-height:22px;flex:none}
+#linkCreated input{font:13px ui-monospace,monospace}#friendContacts>div,#friendInvites>div{border-top:1px solid var(--line);padding:9px 0}
+#friendContacts button,#friendInvites button{font-size:13px;min-height:42px}
+
 </style></head>
 <body><main>
 <header><strong>CASTAVO</strong><div id="presence" role="status">Checking room server…</div></header>
@@ -50,7 +54,7 @@ progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--a
 <button type="button" data-scope="arena" aria-pressed="true">Rooftops</button><button type="button" data-scope="district" aria-pressed="false">District</button><button type="button" data-scope="south" aria-pressed="false">South</button><button type="button" data-scope="national" aria-pressed="false">All Lebanon</button>
 </div>
 <div class="map-field"><label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select></div>
-<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option></select></div>
+<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option></select></div>
 <div><label for="team">Squad</label><select id="team"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></div></div>
 <div class="two"><div><label for="botSkill">Bot difficulty</label><select id="botSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></div>
 <div><label for="graphics">Graphics</label><select id="graphics"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></div></div>
@@ -66,8 +70,12 @@ progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--a
 <aside class="stack">
 <section class="card"><h2>Player profile</h2><h3 id="accountName">Guest · unranked</h3><p id="accountStats"></p>
 <button id="signIn" disabled>Use device profile</button><button id="signOut" hidden>Switch to guest</button>
-<p class="hint">Server profiles belong to this browser and server. Guest and offline records remain separate.</p><p id="profileMessage" role="status"></p>
-<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><div class="hint" id="outfitUnlocks"></div></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p></div></div>
+<p class="hint">Server profiles use this device’s private key. Link another device while you still have access here. Guest and offline records stay separate.</p><p id="profileMessage" role="status"></p>
+<details id="deviceLink"><summary>Link another device</summary>
+<div id="linkSource" hidden><p class="hint">Create a single-use code for a new browser. Keep this lobby open; the code expires after five minutes. Never share it with anyone else.</p><button id="linkStart">Create link code</button><div id="linkCreated" hidden><label for="linkOutput">Your private link code</label><input id="linkOutput" readonly autocomplete="off" spellcheck="false"><button id="linkCancel">Cancel code</button></div><p class="hint" id="linkedCount"></p><button id="revokeLinks" hidden>Remove all linked devices</button></div>
+<div id="linkTarget"><label for="linkInput">Code from your signed-in device</label><input id="linkInput" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="linkClaim" disabled>Link this new browser</button><p class="hint">A browser with a different existing profile cannot be merged. Linking does not recover an account if every trusted device is lost.</p></div>
+</details>
+<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><div class="hint" id="outfitUnlocks"></div></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p><label class="presence-choice"><input id="friendPresence" type="checkbox"> Show online to mutual friends while this lobby is open</label><p class="hint" id="inviteHint"></p><div id="friendContacts"></div><div id="friendInvites"></div></div></div>
 <details><summary>Server standings</summary><ol id="standings"></ol></details></section>
 <section class="card"><h2>Practice record</h2><h3 id="practiceLevel">Level 1</h3><p id="practiceTotals">Your local practice record is stored in this browser.</p></section>
 </aside></div>

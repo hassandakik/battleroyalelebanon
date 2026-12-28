@@ -208,11 +208,12 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const v=driving(),s=combat.state
      const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
-     const aboard=show&&!mate&&!s.eliminated&&fight?.boarded
+     const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      bail.hidden=!aboard
      $('hud').classList.toggle('boarding',!!aboard)
+     $('hud').classList.toggle('descending',air&&!aboard)
      $('playUI').hidden=!show||!!mate||!!aboard
-     combat.render(camera,third,show&&!v&&!aboard)
+     combat.render(camera,third,show&&!v&&!aboard,air)
      if(!show)return
      if(mate||aboard){
        $('reticle').hidden=true
@@ -228,12 +229,12 @@ export function actions(level,sim,input,camera,active,touch,quality){
        arrow.style.opacity=t.wound?Math.min(1,t.wound/18):1
      }
      if(v)cars.camera(camera,v,dt)
-     $('reticle').hidden=!!v
+     $('reticle').hidden=!!v||air
      if(!v)drawSight($('reticle'),combat,fov===opticFov)
      const mobile=touch()
      $('actions').hidden=!mobile
-     $('trigger').hidden=!mobile
-     $('zoom').hidden=!mobile||!!v||!s.bag.optic||!$('pack').hidden
+     $('trigger').hidden=!mobile||air
+     $('zoom').hidden=!mobile||air||!!v||!s.bag.optic||!$('pack').hidden
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
@@ -247,7 +248,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('trigger'),v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
      write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
-     const near=!v&&combat.nearby()
+     const near=!v&&!air&&combat.nearby()
      if(!notice)write($('message'),near?(mobile?'Collect with Loot':'F · Collect supplies'):sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
