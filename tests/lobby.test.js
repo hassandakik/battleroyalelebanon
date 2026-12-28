@@ -55,3 +55,13 @@ test('automatic graphics reduces below the 30 FPS mobile target and old browsers
  await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}))
  assert.equal(signal.aborted,true)
 })
+
+test('saved deployment is safely restored with valid battlefield scope and arena mode',async()=>{
+ const {deployment,areaScope}=await import('../src/lobby-routes.js')
+ for(const [area,scope] of [[-1,'arena'],[0,'district'],[26,'district'],[100,'south'],[111,'south'],[200,'national'],[226,'national']]){
+   assert.equal(areaScope(area),scope)
+   assert.deepEqual(deployment({area,arena:'Control',size:4,skill:2}),{area,arena:'Control',mode:area===-1?'Control':'District',size:4,skill:2})
+ }
+ assert.deepEqual(deployment({area:112,arena:'bad',size:999,skill:4}),{area:-1,arena:'Royale',mode:'Royale',size:1,skill:1})
+ assert.equal(areaScope(227),null)
+})

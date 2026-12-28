@@ -12,6 +12,9 @@ export function accounts(file=':memory:',clock=Date.now){
    CREATE TABLE IF NOT EXISTS players(
      id INTEGER PRIMARY KEY, pub TEXT NOT NULL UNIQUE,
      played INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, kills INTEGER DEFAULT 0, xp INTEGER DEFAULT 0);
+   CREATE TABLE IF NOT EXISTS device_keys(
+     pub TEXT PRIMARY KEY, player INTEGER NOT NULL REFERENCES players(id), revoked INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX IF NOT EXISTS device_player ON device_keys(player);
    CREATE TABLE IF NOT EXISTS credits(
      game TEXT NOT NULL, player INTEGER REFERENCES players(id), PRIMARY KEY(game,player));
    CREATE TABLE IF NOT EXISTS blocks(
@@ -35,22 +38,55 @@ export function accounts(file=':memory:',clock=Date.now){
    FROM friends f WHERE f.owner=? ORDER BY accepted DESC,id LIMIT 100`)
  const friendCount=db.prepare('SELECT count(*) AS n FROM friends WHERE owner=?')
  const banned=db.prepare('SELECT 1 FROM blocks WHERE owner=? AND target=?')
+ // Verify possession for both ordinary sign-in and trusted-device linking.
+ const original=db.prepare('SELECT id FROM players WHERE pub=?')
+ const linked=db.prepare('SELECT player AS id,revoked FROM device_keys WHERE pub=?')
+ const owner=pub=>original.get(pub)||linked.get(pub)
+ function prove(pub,proof,nonce){
+   if(typeof pub!=='string'||!/^[0-9a-f]{130}$/.test(pub)||!pub.startsWith('04')||
+      typeof proof!=='string'||!/^[0-9a-f]{128}$/.test(proof))throw Error('Invalid profile proof')
+   const raw=Buffer.from(pub,'hex')
+   let ok=false
+   try{
+     const key=createPublicKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:raw.subarray(1,33).toString('base64url'),y:raw.subarray(33).toString('base64url')}})
+     ok=verify('sha256',Buffer.from(nonce),{key,dsaEncoding:'ieee-p1363'},Buffer.from(proof,'hex'))
+   }catch{}
+   if(!ok)throw Error('Invalid profile proof')
+ }
  return {
    ...review,
    identify(pub,proof,nonce){
-     if(typeof pub!=='string'||!/^[0-9a-f]{130}$/.test(pub)||!pub.startsWith('04')||
-        typeof proof!=='string'||!/^[0-9a-f]{128}$/.test(proof))throw Error('Invalid profile proof')
-     const raw=Buffer.from(pub,'hex')
-     let ok=false
-     try{
-       const key=createPublicKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:raw.subarray(1,33).toString('base64url'),y:raw.subarray(33).toString('base64url')}})
-       ok=verify('sha256',Buffer.from(nonce),{key,dsaEncoding:'ieee-p1363'},Buffer.from(proof,'hex'))
-     }catch{}
-     if(!ok)throw Error('Invalid profile proof')
-     db.prepare('INSERT OR IGNORE INTO players(pub) VALUES(?)').run(pub)
-     const id=db.prepare('SELECT id FROM players WHERE pub=?').get(pub).id
+     prove(pub,proof,nonce)
+     let row=owner(pub)
+     if(!row){
+       db.prepare('INSERT OR IGNORE INTO players(pub) VALUES(?)').run(pub)
+       row=owner(pub)
+     }
+     if(row.revoked)throw Error('Device link revoked')
+     if(review.suspended(row.id))throw Error('Profile suspended')
+     return row.id
+   },
+   attach(id,pub,proof,nonce){
+     prove(pub,proof,nonce)
      if(review.suspended(id))throw Error('Profile suspended')
+     db.exec('BEGIN IMMEDIATE')
+     try{
+       const existing=owner(pub)
+       if(existing&&existing.id!==id)throw Error('This device already belongs to another profile')
+       if(!existing||existing.revoked){
+         if(db.prepare('SELECT count(*) AS n FROM device_keys WHERE player=? AND revoked=0').get(id).n>=4)throw Error('Linked device limit reached')
+         if(!existing&&db.prepare('SELECT count(*) AS n FROM device_keys WHERE player=?').get(id).n>=64)throw Error('Lifetime linked device limit reached')
+         db.prepare('INSERT INTO device_keys(pub,player) VALUES(?,?) ON CONFLICT(pub) DO UPDATE SET revoked=0').run(pub,id)
+       }
+       db.exec('COMMIT')
+     }catch(error){db.exec('ROLLBACK');throw error}
      return id
+   },
+   credential(id,pub){const row=owner(pub);return row?.id===id&&!row.revoked},
+   linkStatus(id,pub){return {primary:original.get(pub)?.id===id,count:db.prepare('SELECT count(*) AS n FROM device_keys WHERE player=? AND revoked=0').get(id).n}},
+   revokeLinks(id,pub){
+     if(original.get(pub)?.id!==id)throw Error('Use the original device to remove linked devices')
+     db.prepare('UPDATE device_keys SET revoked=1 WHERE player=?').run(id)
    },
    profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id),friends:friendList.all(id).map(row=>({...row}))}},
    equip:pass.equip,

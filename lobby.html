@@ -6,53 +6,77 @@
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--accent:#f7a454;--line:#ffffff24;--panel:#142027;--text:#f4f2e9}
-body{margin:0;color:var(--text);background:radial-gradient(ellipse at 90% 0,#4c5445,#172c31 40%,#0c161c 78%);font:16px/1.5 system-ui,sans-serif;min-height:100svh}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 85% 5%,#394940,#15272d 39%,#0a131a 78%);font:16px/1.5 system-ui,sans-serif;min-height:100svh}
 main{margin:auto;max-width:1180px;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 0 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 header strong{font-size:15px;letter-spacing:.18em;color:var(--accent)}#presence{font-size:13px;color:#c8d8d2}#presence[data-live]{color:#a2ebc7}
-.hero{position:relative;isolation:isolate;padding:38px 0 34px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
-.hero h1{font:900 clamp(76px,13vw,150px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.055em}.hero h1 span{color:var(--accent)}
+.hero{position:relative;isolation:isolate;padding:24px 0 30px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.hero h1{font:900 clamp(62px,11vw,112px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.055em}.hero h1 span{color:var(--accent)}
 .hero h1,.hero p{text-shadow:0 2px 24px #07131a}.skyline{position:absolute;z-index:-1;right:0;bottom:0;width:min(760px,100%);height:auto;mask:linear-gradient(90deg,#0000,#000 38%)}.brand{display:flex;align-items:center;gap:12px}.arabic{display:block;margin-top:4px;font-weight:700;color:var(--accent);text-align:left}#error:empty,#profileMessage:empty,#accountStats:empty{display:none}.layout{align-items:start}
 .hero p{font-size:19px;color:#becac6;margin:16px 0 0}
 .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}
-.card{border:1px solid var(--line);border-radius:14px;background:#142027eF;padding:22px;box-shadow:0 12px 36px #07101640;min-width:0}
+.card{border:1px solid var(--line);border-radius:10px;background:#142027eF;padding:22px;box-shadow:0 12px 36px #07101640;min-width:0}
 h2,h3{margin:0 0 12px;line-height:1.15}h2{font-size:24px}h3{font-size:16px}p{color:#c0cec9;margin:8px 0 16px}
 label{display:block;font-weight:650;margin:12px 0 5px;color:#d4e4dc;font-size:13px}
 select,input,button,a.action{font:inherit;color:var(--text);background:#25363c;border:1px solid #708383;border-radius:7px;padding:10px 12px;min-height:46px}
 select,input{width:100%;min-width:0}button,a.action{display:block;text-align:left;width:100%;cursor:pointer;text-decoration:none;font-weight:700;margin-top:8px}
-#offline{font-size:19px;min-height:58px;text-align:center;letter-spacing:.02em}
 button.primary,a.primary{background:var(--accent);color:#171b1a;border-color:transparent}
 button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.action:hover{filter:brightness(1.13)}:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.stack{display:grid;gap:18px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:13px;color:#bccac6}.item{padding:12px 0;border-top:1px solid var(--line)}
-#profileMessage,#error{overflow-wrap:anywhere;color:#ffd29a;min-height:1.5em}ul,ol{padding-left:22px;font-size:14px}summary{cursor:pointer;padding:8px 0}footer{font-size:12px;color:#9fada9;margin-top:22px}footer a{color:#c4ded4}
+#profileMessage,#error{overflow-wrap:anywhere;color:#ffd29a}#profileMessage:empty,#error:empty{display:none}ul,ol{padding-left:22px;font-size:14px}summary{cursor:pointer;padding:8px 0}footer{font-size:12px;color:#9fada9;margin-top:22px}footer a{color:#c4ded4}
 @media(prefers-reduced-motion:no-preference){.hero{animation:arrival .5s ease-out}@keyframes arrival{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}
 @media(max-width:750px){.layout,.split{grid-template-columns:1fr}.hero{padding:28px 0 18px}.card{padding:16px}header{gap:8px}}
 @media(max-width:370px){.two{grid-template-columns:1fr}}
+.deployment{display:grid;gap:16px}.deployment h2{margin:0}.scope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.scope button{margin:0;text-align:center;font-size:12px;padding:7px 3px;min-height:48px;background:#1b2c33}.scope button[aria-pressed=true]{border-color:#ffc078;color:#ffd496;background:#4c3929}
+.map-field label{margin-top:0}.briefing{border-left:3px solid var(--accent);background:#0d181f;padding:12px 14px;border-radius:3px;display:grid;gap:5px}.briefing strong{font-size:16px}.briefing p{margin:0;font-size:13px}
+.deployment-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.deployment-actions button{margin:0;min-height:56px;text-align:center}.deployment-actions .primary{box-shadow:0 5px 18px #f7a45424}
+#availability{margin:0}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#accountName{margin-bottom:4px}.item li{padding:3px 0}.training-card .two{align-items:stretch}.training-card .action,.training-card button{text-align:center}
+@media(max-width:750px){.hero h1{font-size:clamp(54px,15vw,84px)}.hero p{font-size:15px;margin-top:9px}.hero{padding:20px 0 17px}.scope button{font-size:11px}.deployment{gap:12px}.card{padding:16px}.deployment-actions button{font-size:14px}}
+@media(max-width:370px){.scope{grid-template-columns:1fr 1fr}.deployment-actions{grid-template-columns:1fr}}
+
+#missions{list-style:none;padding:0;display:grid;gap:8px}
+#missions li,.cosmetic{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#0d181f}
+.cosmetic{margin:7px 0}.cosmetic strong{display:block;color:var(--text)}.complete{color:#a2ebc7;border-color:#76cf9f66!important}
+progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--accent)}
+.complete progress{accent-color:#76cf9f}
+.presence-choice{display:flex;align-items:center;gap:8px}.presence-choice input{width:22px;min-height:22px;flex:none}
+#linkCreated input{font:13px ui-monospace,monospace}#friendContacts>div,#friendInvites>div{border-top:1px solid var(--line);padding:9px 0}
+#friendContacts button,#friendInvites button{font-size:13px;min-height:42px}
+
 </style></head>
 <body><main>
 <header><div class="brand"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><path fill="#f7a454" d="M24 0 9 16h9L4 27h12L0 38h21v9h6v-9h21L32 27h12L30 16h9z"/></svg><strong>CASTAVO</strong></div><div id="presence" role="status">Checking online rooms…</div></header>
 <div class="hero"><svg class="skyline" viewBox="0 0 760 220" aria-hidden="true"><circle cx="610" cy="52" r="26" fill="#f7c27a" opacity=".85"/><path fill="#31505a" d="M0 220V150L90 92l60 34 95-74 80 58 70-44 105 82 80-50 90 56 90-40v106z"/><path fill="#dfe8e4" opacity=".8" d="m245 52-34 27 18-3 12 9 14-10 18 6zM395 66l-24 15 16 0 11 7 12-6 12 3zM580 98l-22 14 20 1 17 2z"/><path fill="#17272e" d="M40 220v-96h34v96zM80 220v-78h30v78zM116 220v-104h40v104zM162 220v-70h36v70zM204 220v-112h30v112zM240 220v-88h44v88zM290 220v-60h30v60zM470 220v-84h36v84zM512 220v-108h32v108zM550 220v-72h40v72zM596 220v-98h30v98zM632 220v-80h46v80zM684 220v-64h40v64zM340 220v-54a34 34 0 0 1 68 0v54zM328 220V84l4-14 4 14v136zM412 220V84l4-14 4 14v136zM436 220v-92l11-14 11 14v92z"/><circle cx="447" cy="138" r="6" fill="#f4e6c4"/><path fill="#f7a454" opacity=".75" d="M46 134h4v6h-4zM46 149h4v6h-4zM56 149h4v6h-4zM56 164h4v6h-4zM86 152h4v6h-4zM86 167h4v6h-4zM96 167h4v6h-4zM96 182h4v6h-4zM122 126h4v6h-4zM122 141h4v6h-4zM132 141h4v6h-4zM132 156h4v6h-4zM142 156h4v6h-4zM142 171h4v6h-4zM168 190h4v6h-4zM178 160h4v6h-4zM188 160h4v6h-4zM188 175h4v6h-4zM210 118h4v6h-4zM210 133h4v6h-4zM210 178h4v6h-4zM220 133h4v6h-4zM220 148h4v6h-4zM246 142h4v6h-4zM246 157h4v6h-4zM256 157h4v6h-4zM256 172h4v6h-4zM266 172h4v6h-4zM266 187h4v6h-4zM306 170h4v6h-4zM476 176h4v6h-4zM486 146h4v6h-4zM496 146h4v6h-4zM496 161h4v6h-4zM518 122h4v6h-4zM518 137h4v6h-4zM528 137h4v6h-4zM528 152h4v6h-4zM556 188h4v6h-4zM566 158h4v6h-4zM576 158h4v6h-4zM576 173h4v6h-4zM602 132h4v6h-4zM602 147h4v6h-4zM612 147h4v6h-4zM612 162h4v6h-4zM638 150h4v6h-4zM638 165h4v6h-4zM648 165h4v6h-4zM648 180h4v6h-4zM658 180h4v6h-4zM668 150h4v6h-4zM690 166h4v6h-4zM690 181h4v6h-4zM700 181h4v6h-4z"/><path fill="#0f1c22" d="M0 212h760v8H0z"/></svg><div><h1>LAST <span>961</span></h1><p>One country. One survivor. <span lang="ar" dir="rtl" class="arabic">بلد واحد، ناجي واحد.</span></p></div></div>
 <div class="layout">
 <div class="stack">
-<section class="card"><h2>Choose your deployment</h2>
-<label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select>
-<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option></select></div>
+<section class="card deployment"><h2>Deploy</h2>
+<div class="scope" role="group" aria-label="Battlefield scale">
+<button type="button" data-scope="arena" aria-pressed="true">Rooftops</button><button type="button" data-scope="district" aria-pressed="false">District</button><button type="button" data-scope="south" aria-pressed="false">South</button><button type="button" data-scope="national" aria-pressed="false">All Lebanon</button>
+</div>
+<div class="map-field"><label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select></div>
+<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option></select></div>
 <div><label for="team">Squad</label><select id="team"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></div></div>
 <div class="two"><div><label for="botSkill">Bot difficulty</label><select id="botSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></div>
 <div><label for="graphics">Graphics</label><select id="graphics"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></div></div>
-<div class="two"><button class="primary" id="offline">Play now →</button><button id="matchmaking" disabled>Online rooms</button></div>
+<div class="briefing" aria-live="polite"><strong id="missionName">Beirut rooftops · Battle royale</strong><p id="missionBrief">Loot, survive the closing ring and fight for the last position.</p></div>
+<div class="deployment-actions"><button class="primary" id="offline">Play now →</button><button id="matchmaking" disabled>Online rooms</button></div>
 <p id="availability" class="hint">Every map is ready to play with bots.</p>
 <div class="two" id="inviteRow" hidden><div><label for="inviteCode">Private room code</label><input id="inviteCode" maxlength="10" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room code"></div><button id="enterCode" disabled>Open invite</button></div>
 <p id="error" role="status"></p></section>
-<section class="card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>
+<section class="card training-card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>
 <div class="two"><a class="action" id="training" href="__GAME__">Rooftop training</a><button id="exploreMap">Explore selected map</button></div>
 <p class="hint">If 3D cannot start, return here and choose Low graphics or the WebGL fallback.</p></section>
 </div>
 <aside class="stack">
 <section class="card"><h2>Player profile</h2><h3 id="accountName">Guest · unranked</h3><p id="accountStats"></p>
 <button id="signIn" disabled>Use device profile</button><button id="signOut" hidden>Switch to guest</button>
-<p class="hint">Profiles unlock ranked rooms, missions and outfits. They stay in this browser.</p><p id="profileMessage" role="status"></p>
-<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><p class="hint" id="outfitUnlocks"></p></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p></div></div>
+<p class="hint">Server profiles use this device’s private key. Link another device while you still have access here. Guest and offline records stay separate.</p><p id="profileMessage" role="status"></p>
+<details id="deviceLink"><summary>Link another device</summary>
+<div id="linkSource" hidden><p class="hint">Create a single-use code for a new browser. Keep this lobby open; the code expires after five minutes. Never share it with anyone else.</p><button id="linkStart">Create link code</button><div id="linkCreated" hidden><label for="linkOutput">Your private link code</label><input id="linkOutput" readonly autocomplete="off" spellcheck="false"><button id="linkCancel">Cancel code</button></div><p class="hint" id="linkedCount"></p><button id="revokeLinks" hidden>Remove all linked devices</button></div>
+<div id="linkTarget"><label for="linkInput">Code from your signed-in device</label><input id="linkInput" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="linkClaim" disabled>Link this new browser</button><p class="hint">A browser with a different existing profile cannot be merged. Linking does not recover an account if every trusted device is lost.</p></div>
+</details>
+<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><div class="hint" id="outfitUnlocks"></div></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p><label class="presence-choice"><input id="friendPresence" type="checkbox"> Show online to mutual friends while this lobby is open</label><p class="hint" id="inviteHint"></p><div id="friendContacts"></div><div id="friendInvites"></div></div></div>
 <details><summary>Server standings</summary><ol id="standings"></ol></details></section>
 <section class="card"><h2>Practice record</h2><h3 id="practiceLevel">Level 1</h3><p id="practiceTotals">Your local practice record is stored in this browser.</p></section>
 </aside></div>

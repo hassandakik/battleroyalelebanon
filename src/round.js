@@ -2,7 +2,8 @@
 export const cover=[[-5,0,2],[5,-6,2.4],[7,5,1.3],[-8,-12,3],[0,-9,.8],[-1,15,1]]
 export const walls=[...cover.map(([x,z,h])=>[x,z,1.5,1,h]),[-13,5,3,4,6.2],[13,5,3,4,6.2]]
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
-export const objectiveMode=mode=>mode==='Control'||mode==='Circuit'
+export const objectiveMode=mode=>mode==='Control'||mode==='Circuit'||mode==='Relay'
+export const liveMode=mode=>mode==='FFA'||mode==='TDM'||objectiveMode(mode)
 const stations=[{x:2,z:8},{x:-10,z:-4},{x:9,z:-11}]
 const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
 function walkable(x,z){
@@ -92,7 +93,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
  }
  const state={players,mode,scores,t:0,radius:29,winner:null,events:[]}
  if(objective)state.objective={...stations[0],radius:3,team:null,contested:false}
- let held=0
+ let held=0,relay=0
  const brains=new Map(),frames=[]
  let lastKill
  function pose(p){
@@ -128,10 +129,24 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    const owner=contested?null:team
    if(point.team!==owner)held=0
    point.team=owner;point.contested=contested
-   if(owner!==null&&++held===20){scores[owner]++;held=0}
+   if(mode==='Relay'){
+     // Complete a four-second capture to score five and activate the next
+     // station. An empty or contested station loses its partial capture.
+     if(owner===null)held=0
+     else if(++held===80){
+       scores[owner]+=5;held=0
+       Object.assign(point,stations[++relay%stations.length],{team:null})
+       brains.clear()
+     }
+     point.progress=held
+   }else if(owner!==null&&++held===20){scores[owner]++;held=0}
  }
  function seat(){
-   if(state.winner!==null||state.t>=2000||!(mode==='TDM'||objective))return null
+   if(state.winner!==null||state.t>=2000||!liveMode(mode))return null
+   // In FFA the slot owns an individual score. Only a zero-score bot
+   // can be replaced; do not inherit eliminations or erase another score.
+   if(mode==='FFA')return Math.max(...Object.values(scores))>=10?null:
+     players.find(p=>p.bot&&scores[p.team]===0)||null
    const humans=[0,0]
    for(const p of players)if(!p.bot)humans[p.team]++
    const candidates=players.filter(p=>p.bot&&humans[p.team]<=humans[1-p.team])

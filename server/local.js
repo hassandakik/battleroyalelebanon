@@ -13,7 +13,9 @@ import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
 export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null}={}){
  const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
- const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
+ let planner
+ try{planner=readFileSync(new URL('../dist/drop-planner.js',import.meta.url))}catch{}
+ const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"').replace('</body>',planner&&name.startsWith('Lebanon-')?'<script type="module" src="./drop-planner.js"></script></body>':'</body>')
  const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
  // Offline recovery may restore just the game pair; refuse a mismatched
  // front page and keep the restored game accessible at the traditional URL.
@@ -44,6 +46,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
+   if(req.method==='GET'&&path==='/drop-planner.js'&&planner)return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':planner.length}).end(planner)
    if(req.method==='GET'&&path==='/lobby-status'){
      return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.presence()))
    }

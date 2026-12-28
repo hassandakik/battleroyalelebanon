@@ -6,13 +6,21 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "0d14d5ddcd9a7ef8",
-    "evidence": "evidence/foundation.md",
+    "build": "87ff50cccba14240",
+    "evidence": "evidence/relay-trusted-device.md",
     "checks": [
-      "Clean rebuild passed",
-      "Both standalone pages within the production budget",
-      "Dependency checks passed"
-    ]
+      "Two independent clean offline builds match seven artifacts and all assets byte for byte",
+      "Both standalone pages pass original production budgets",
+      "Pinned dependency and exact payload reconstruction checks passed"
+    ],
+    "previousFoundation": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/foundation.md"
+    },
+    "previousRelayFoundation": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md"
+    }
   },
   "02": {
     "state": "implemented",
@@ -21,6 +29,21 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Real desktop and mobile lifecycle and device loss on supported backends."
+    },
+    "touchIntro": {
+      "build": "fff3925cceb0304d",
+      "evidence": "evidence/touch-intro.md",
+      "scope": "Software WebGL boot and play passed. Lifecycle reached the resize loop before the Chromium target crashed. Physical lifecycle and loss gates remain open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Four actual offline Training/South native/legacy software WebGL boots, exact embedded physics digest. Real device loss/lifecycle remains open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Four packaged native and legacy software WebGL boots. Real lifecycle/device-loss remains open."
     }
   },
   "03": {
@@ -90,6 +113,21 @@
       "build": "0544cd30aca6ef6f",
       "evidence": "evidence/pose-cache-runtime.md",
       "scope": "Supplemental CPU-only browser facade workload: 69.97% fewer total translation API calls, 78.34% lower median repeated-read time, exact position digest. No new browser raster, FPS, GPU or thermal acceptance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Original aircraft window/stripe batches, bounded geometry/disposal and reviewed software frame. Sustained physical GPU, allocations, FPS and thermal gate remains open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Actual packaged software WebGL flight and new independent lobby <12 KiB gzip; original physical frame, memory and thermal gates remain open."
     }
   },
   "05": {
@@ -99,6 +137,26 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Physical touch, keyboard, safe areas and focus order on the target matrix."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchIntro": {
+      "build": "fff3925cceb0304d",
+      "evidence": "evidence/touch-intro.md",
+      "scope": "Packaged startup overlay fix, intro-only dismissal, 1,352 headless layout cases and two-thumb Sidon gameplay passed. Physical touch, keyboard and safe-area gates remain open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Persistent size/contrast; layout checks and actual compact two-thumb Sidon fire/aim, rotation and cancellation. Physical input and safe areas remain open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Three actual lobby viewports, independent social flow, airborne HUD and two-thumb cancellation/rotation. Physical touch and lifecycle remain open."
     }
   },
   "06": {
@@ -500,6 +558,21 @@
       "evidence": "evidence/aircraft.md",
       "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
       "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Unranked public zero-score FFA seat, bounded admission, room rules and actual HTTP/two-browser tests. Full required arena verification remains open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "New Relay bots complete seeded matches; shared scoring and room rules; district round qualification still open."
     }
   },
   "22": {
@@ -529,6 +602,21 @@
       "evidence": "evidence/aircraft.md",
       "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
       "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Actual Sidon transport orbit, manual jump, chute view and audio pause; national departure HTTP with unchanged authority. Full rounds, hardware/WebGPU and online qualification remain open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Actual Sidon flight, raised-arm chute pose and unobscured canopy software review; physical landing and complete match/rematch coverage still open."
     }
   },
   "23": {
@@ -548,27 +636,27 @@
     "local": {
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
-      "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099–56.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
+      "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099\u201356.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
     },
     "facades": {
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
-      "scope": "Supplemental three actual 16-human/24-bot national loopback worker runs, contiguous 602 ticks per area, p95 55.107–57.156 ms and drift below 50 ms; single-interval maximum 157.595 ms. No new browser or Internet-scale gate."
+      "scope": "Supplemental three actual 16-human/24-bot national loopback worker runs, contiguous 602 ticks per area, p95 55.107\u201357.156 ms and drift below 50 ms; single-interval maximum 157.595 ms. No new browser or Internet-scale gate."
     },
     "terrain": {
       "build": "83bed981b875fb06",
       "evidence": "evidence/server-terrain.md",
-      "scope": "Supplemental headless authority setup, 42.18% median elapsed setup reduction across 13 area starts and exact ordered physical data and match snapshots; three 16-human/24-bot loopback worker timing tests passed p95 and drift gates (54.901–56.032 ms, maximum absolute drift 2.087 ms). No new Internet-scale or physical-device qualification."
+      "scope": "Supplemental headless authority setup, 42.18% median elapsed setup reduction across 13 area starts and exact ordered physical data and match snapshots; three 16-human/24-bot loopback worker timing tests passed p95 and drift gates (54.901\u201356.032 ms, maximum absolute drift 2.087 ms). No new Internet-scale or physical-device qualification."
     },
     "paths": {
       "build": "ce5921f04c9f387d",
       "evidence": "evidence/field-paths.md",
-      "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524–55.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
+      "scope": "Supplemental corrected-control exact route and 48,000 authoritative snapshot digests; isolated 20.94% matched elapsed pathing reduction. Three 16-human/24-bot loopback worker tests passed p95 54.524\u201355.622 ms and maximum absolute drift 1.476 ms, but Baalbek had a 198.263 ms worker interval. No whole-room speedup, fresh browser, internet or physical-device claim."
     },
     "framePacking": {
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
-      "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235–54.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
+      "scope": "Supplemental shared per-publication wire variants, 57,600 exact paired human snapshots and three local 16-human national runs; worker p95 53.235\u201354.407 ms, absolute drift at most 2.314 ms. Not an Internet-scale or device test."
     },
     "terrainSampling": {
       "build": "33d1e104e4ccaacf",
@@ -596,7 +684,7 @@
     "browserDoorAndSolver": {
       "build": "283f4c95f64cd0f6",
       "evidence": "evidence/door-browser-runtime.md",
-      "scope": "Shared authority door/pose trial rejected after national HTTP timing risk. Retained changes isolate optimization to browser facade and preserve authority physics, soldier and district game byte-for-byte. All 57,600 exact paired human reports and all five Rapier counters match parent. Optional local solver profile, unchanged acceptance gates, no fresh mixed browser qualification. Phase remains open. The retained ordinary national rooms passed 1/6, worker p95 misses 60.113–63.125 ms; both later exact-parent controls also failed. 100-client arena gate passed p95 58.55 ms. Nested solver and stream time evidence retained. No stage or acceptance threshold weakened."
+      "scope": "Shared authority door/pose trial rejected after national HTTP timing risk. Retained changes isolate optimization to browser facade and preserve authority physics, soldier and district game byte-for-byte. All 57,600 exact paired human reports and all five Rapier counters match parent. Optional local solver profile, unchanged acceptance gates, no fresh mixed browser qualification. Phase remains open. The retained ordinary national rooms passed 1/6, worker p95 misses 60.113\u201363.125 ms; both later exact-parent controls also failed. 100-client arena gate passed p95 58.55 ms. Nested solver and stream time evidence retained. No stage or acceptance threshold weakened."
     },
     "queueMapReplay": {
       "build": "283f4c95f64cd0f6",
@@ -613,6 +701,11 @@
       "build": "a3a302e37d50dfd2",
       "evidence": "evidence/arena-progression.md",
       "scope": "100-client loopback arena faults passed p95 53.84 ms and drift +0.43 ms. Reconnect, stale-input handling, isolation, live seats and national worker startup checked. Existing mixed-browser, stable national timing and Internet gates remain open."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "24": {
@@ -643,6 +736,21 @@
       "evidence": "evidence/lobby-upgrade.md",
       "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
       "remaining": "Two actual browser contexts on the new lobby and engine menu, public matchmaking, invitation and cross-area selection, persistent friend request/accept/remove UI."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Actual local FFA live admission in two browser contexts. Full mixed-device mode/invite/reconnect qualification remains open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Actual two-context Relay play/late join and three-context private invitation join. Internet, physical device and mixed room acceptance open."
     }
   },
   "25": {
@@ -682,6 +790,21 @@
       "evidence": "evidence/lobby-upgrade.md",
       "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
       "remaining": "Actual browser device profile reauthentication between menu and gameplay, progression/equipped outfit selection, friend/standings UI and browser storage/recovery."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Real authenticated guest lobby and server-owned mission/cosmetic meters at three viewport sizes. Cross-device recovery, full competitive qualification remain open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Signed independent browser linking/reload, revocation and mutual presence; local SQLite restart evidence only. Independent security and recovery review open."
     }
   },
   "27": {
@@ -693,6 +816,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Local ar-LB speech and listening review on supported devices."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Original transport and deployment cues, loop ownership and mute/pause, altitude attenuation. Actual listening/pronunciation, all supported modes and hardware remain open."
     }
   },
   "28": {
@@ -709,6 +837,11 @@
       "build": "c3f52fcd65d1cc85",
       "evidence": "evidence/map-frame-cost.md",
       "scope": "Local rival-health, hidden coordinates, spectator, loot-version and release isolation regressions. Independent security review remains open."
+    },
+    "relayTrustedDevice": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md",
+      "scope": "Bounded credentials, proof/token/revocation and invitation isolation tests, no independent security review or public authorization."
     }
   },
   "29": {

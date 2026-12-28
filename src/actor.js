@@ -131,8 +131,8 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   outfit('Cedar')
   let facing=1,lateral=0
-  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false){
+  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -147,6 +147,7 @@ export function actor(solids=[],overhead=false,skin=null){
     lean+=(side*pace-lean)*blend
     spine.rotation.set(0,0,-lean*.14)
     air+=(Number(jumping)-air)*blend
+    harness=jumping?harness+(Number(chute)-harness)*blend:0
     const metresPerRad=Math.max(.25,speed/19)
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
@@ -183,6 +184,15 @@ export function actor(solids=[],overhead=false,skin=null){
         arm.rotation.z=0
         elbow.rotation.x=s>0?1.72:.73
       }
+      if(harness){
+        // Suspend from the canopy risers instead of holding a weapon
+        // or using the free-fall tuck. Ease into the braced harness pose.
+        arm.rotation.x=T.MathUtils.lerp(arm.rotation.x,.52,harness)
+        arm.rotation.z=T.MathUtils.lerp(arm.rotation.z,s*2.38,harness)
+        elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,.7,harness)
+        leg.rotation.x=T.MathUtils.lerp(leg.rotation.x,.15,harness)
+        knee.rotation.x=T.MathUtils.lerp(knee.rotation.x,-.24,harness)
+      }
       if(riding){
         arm.rotation.set(1.76,0,0);elbow.rotation.x=.4
         leg.rotation.set(1.18,0,s*.26);knee.rotation.x=-1.54
@@ -192,7 +202,7 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   function reset(){
     facing=1;lateral=0
-    stride=pace=air=clock=lean=landing=0
+    stride=pace=air=clock=lean=landing=harness=0
     wasAir=false
     pose(0,0,false)
   }
@@ -204,10 +214,10 @@ export function chase(solids,cast=null){
     new T.Vector3(x,y,z),new T.Vector3(w,h,d)).expandByScalar(.16))
   const ray=new T.Ray(),hit=new T.Vector3()
   const arm=cameraDistance()
-  return (camera,dt)=>{
+  return (camera,dt,air=0)=>{
     ray.origin.copy(camera.position)
-    ray.direction.set(.54,.31,3.1).applyQuaternion(camera.quaternion).normalize()
-    let distance=3.16
+    ray.direction.set(.54,.31-.31*air,3.1+4.4*air).applyQuaternion(camera.quaternion).normalize()
+    let distance=3.16+4.4*air
     for(const bounds of boxes){
       if(bounds.containsPoint(ray.origin))return false
       if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))

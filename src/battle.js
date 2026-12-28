@@ -5,7 +5,7 @@ import {effects} from './effects.js'
 import {practice} from './practice.js'
 import {arena} from './arena.js'
 import {mapPainter} from './radar.js'
-import {match,objectiveMode} from './round.js'
+import {match,objectiveMode,liveMode} from './round.js'
 import {rooms} from './rooms.js'
 import {hosted} from './deploy.js'
 const $=id=>document.getElementById(id)
@@ -70,7 +70,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
    const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
    const objective=state.objective
-   const goal=objective?(objective.contested?'Contested':objective.team===p.team?'Securing':objective.team===null?'Move to the marked zone':'Enemy controls the zone')+' · First to 30':'First to 12'
+   const goal=objective?(objective.contested?'Contested':objective.team===p.team?'Securing':objective.team===null?'Move to the marked zone':'Enemy controls the zone')+(state.mode==='Relay'?' · Capture '+Math.floor((objective.progress||0)*100/80)+'%':'')+' · First to 30':'First to 12'
    const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):goal+' · '+Math.ceil((2400-state.t)/20)+'s'
    const score=objective?state.scores[p.team]+' – '+state.scores[1-p.team]:'Score '+state.scores[p.team]
    text('roundStatus',(royale?alive+' alive':score)+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
@@ -154,7 +154,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  $('format').onchange=()=>{
    const mode=$('format').value
    $('squad').disabled=mode==='FFA'
-   $('joinLive').hidden=!(local&&(mode==='TDM'||objectiveMode(mode)))
+   $('joinLive').hidden=!(local&&liveMode(mode))
    text('solo',$('format').value==='Royale'?'Drop with bots →':'Play with bots →')
  }
  $('solo').onclick=()=>{

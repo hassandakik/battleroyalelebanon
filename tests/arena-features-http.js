@@ -57,6 +57,18 @@ try{
  assert.ok(Object.values(state.scores).some(Boolean),'No authority objective score in 16 seconds')
  console.log('Arena HTTP: published match, same-round live seats, block/mode isolation and real authority objective score',state.scores)
  await a('leave')
+ // New unranked FFA room: a second client joins via the real endpoint.
+ const e=await guest(),f=await guest(),ffa={mode:'FFA',size:1,cap:8}
+ const queued=await e('queue',ffa),startedFFA=await e('start')
+ const admitted=await f('live',ffa),live=unpack(admitted.game)
+ assert.equal(admitted.code,queued.code)
+ assert.equal(admitted.round,startedFFA.round)
+ const entrant=live.players.find(p=>p.id===admitted.id)
+ assert.ok(entrant&&!entrant.bot&&entrant.hp===100&&entrant.kills===0)
+ assert.equal(live.scores[entrant.team],0)
+ assert.equal((await e('poll')).round,startedFFA.round)
+ await f('leave');await e('leave')
+ console.log('FFA HTTP: same-round live admission with a fresh zero-score seat')
 }finally{
  host.close();host.closeAllConnections()
 }

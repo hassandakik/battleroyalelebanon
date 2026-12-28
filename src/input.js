@@ -1,8 +1,9 @@
 import {walk} from './drill.js'
+import {stickVector,stickSprint} from './stick.js'
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false
-  let guide=false
+  let guide=false,sprint=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
     const k=.00055*sensitivity()
@@ -39,24 +40,25 @@ export function controls(canvas,active,sensitivity){
   }
   function endLook(e){if(e.pointerId===lookId)lookId=null}
   trigger.onpointercancel=canvas.onpointercancel=canvas.onlostpointercapture=endLook
+  addEventListener('pointerup',endLook)
   trigger.addEventListener('lostpointercapture',endLook)
   function drag(e){
     if(moveId!==e.pointerId)return
     const b=stick.getBoundingClientRect()
-    x=e.clientX-b.x-b.width/2;z=e.clientY-b.y-b.height/2
-    const travel=b.width/3,norm=Math.max(travel,Math.hypot(x,z))
-    if(Math.hypot(x,z)<5)x=z=0
-    x/=norm;z/=norm
+    const travel=b.width/3
+    ;[x,z]=stickVector(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2,travel)
+    sprint=stickSprint(x,z,sprint)
     knob.style.transform='translate('+x*(travel-2)+'px,'+z*(travel-2)+'px)'
   }
   stick.onpointerdown=e=>{
-    if(moveId!=null)return
+    if(!active()||moveId!=null)return
     moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
   }
   stick.onpointermove=drag
   stick.onpointercancel=e=>stick.onlostpointercapture(e)
-  stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;moveId=null;knob.style.transform=''}
-  document.querySelector('#jump').onpointerdown=()=>{jump=true}
+  stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;sprint=false;moveId=null;knob.style.transform=''}
+  addEventListener('pointerup',e=>stick.onlostpointercapture(e))
+  document.querySelector('#jump').onpointerdown=()=>{if(active())jump=true}
   return {
     beginLook,yaw:heading,requestJump(){jump=true},
     face(angle){yaw=angle;pitch=-.19;guide=true},
@@ -74,7 +76,7 @@ export function controls(canvas,active,sensitivity){
     sample(){
       const round=v=>Math.round(Math.max(-1,Math.min(1,v))*100)/100
       const a=round(x+keys.has('KeyD')-keys.has('KeyA')),b=round(z+keys.has('KeyS')-keys.has('KeyW'))
-      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(x,z)>.94,yaw:heading(),jump}
+      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint,yaw:heading(),jump}
       jump=false
       return command
     },

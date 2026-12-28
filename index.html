@@ -40,7 +40,7 @@
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
 <button id="watchReplay" class="arena" hidden>Watch final elimination</button>
 <div id="createOptions">
-<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option></select></label>
+<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option></select></label>
 <label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option class="arena">5</option></select></label>
 <label>Bot skill<select id="skill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
 <button id="solo" class="primary arena">Drop with bots →</button>
@@ -55,7 +55,7 @@
 <div id="servers" hidden>
 <details id="accounts"><summary id="accountName">Guest · unranked</summary>
 <p id="accountStats"></p>
-<p>Device profiles are browser-specific. Anyone using this browser can access them. Clearing site data loses access. Ranked results need profiles on opposing teams.</p>
+<p>Anyone using this browser can access its profile. Link another device in the web lobby before clearing site data. Ranked results need profiles on opposing teams.</p>
 <button id="signIn">Use device profile</button>
 <button id="signOut" hidden>Switch to guest</button>
 <details id="pass" hidden><summary>Daily missions &amp; free battle pass</summary>
@@ -109,6 +109,8 @@
 <label>Shadows<select id="shadows"><option>On</option><option>Off</option></select></label>
 <label>Ambient occlusion<select id="ao"><option>On</option><option>Off</option></select></label>
 <label>Controls<select id="mode"><option>Auto</option><option>Touch</option><option>Keyboard</option></select></label>
+<label>Touch size<select id="touchSize"><option>Standard</option><option>Compact</option><option>Large</option></select></label>
+<label>Touch contrast<select id="touchContrast"><option>Standard</option><option>Strong</option></select></label>
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
 <label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
@@ -173,7 +175,7 @@
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
 </div>
 <div id="credit" hidden>© OpenStreetMap contributors · ODbL · Mapzen / USGS</div>
-<div id="brandIntro" role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
+<div id="brandIntro" hidden role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
 <div class="intro-copy" aria-hidden="true">
 <div class="intro-studio">CASTAVO <span>PRESENTS</span></div>
 <div class="intro-name">LAST <b>961</b></div>
@@ -187,9 +189,8 @@
  const intro=document.getElementById('brandIntro'),panel=document.getElementById('panel')
  let seen=false
  try{seen=sessionStorage.getItem('brl.intro.1')==='1';sessionStorage.setItem('brl.intro.1','1')}catch{}
- if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){intro.hidden=true;return}
+ if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const skip=document.getElementById('skipIntro')
- panel.inert=true
  const previous=document.activeElement
  const key=e=>{if(e.key==='Escape'){e.preventDefault();finish()}}
  const finish=()=>{
@@ -208,6 +209,7 @@
  intro.addEventListener('animationend',e=>{if(e.target===intro)finish()})
  intro.addEventListener('click',finish)
  document.addEventListener('keydown',key,true)
+ panel.inert=true;intro.hidden=false
  skip.focus({preventScroll:true})
 })()
 </script>

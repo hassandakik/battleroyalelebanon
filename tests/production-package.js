@@ -31,3 +31,10 @@ for(const name of pages){
  else inspect(file)
 }
 assert.deepEqual(violations,[],'Phase 01 standalone package budget exceeded')
+
+// The extra web tactical planner is independent of the offline payload.
+const planner=readFileSync('dist/drop-planner.js')
+assert.ok(gzipSync(planner).length<4*1024,'Planner web module budget exceeded')
+assert.ok(readFileSync('dist/game.html','utf8').includes('src="./drop-planner.js"'))
+for(const name of pages)assert.ok(!readFileSync('dist/'+name,'utf8').includes('src="./drop-planner.js"'))
+console.log('Web planner',{raw:planner.length,gzip:gzipSync(planner).length})

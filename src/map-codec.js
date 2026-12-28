@@ -1,7 +1,7 @@
 // Byte-normalized range asymmetric numeral systems (rANS). Encoding
 // records probabilities at build time, then pushes the bits in reverse.
 // The browser only needs the running counts and one decoded map.
-const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,v5=0x354c5242,v6=0x364c5242,magic=0x374c5242
+const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,v5=0x354c5242,v6=0x364c5242,v7=0x374c5242,magic=0x384c5242
 function invalid(){throw Error('Invalid packed South map')}
 function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.length)}
 function checksum(bytes){
@@ -13,8 +13,11 @@ function checksum(bytes){
 // Each context has its own bit tree. Rescale the counts before the
 // smaller branch could receive a zero-width interval.
 function* model(raw,bit,lookup,version=magic){
- const grouped=version===magic,extended=grouped||version===v6
+ const shared=version===magic,grouped=shared||version===v7,extended=grouped||version===v6
  const counts=new Uint16Array(512*(grouped?196:extended?160:140)).fill(1)
+ // Share a small adaptive prior across similar fields. This improves
+ // cold contexts without changing any original map bytes or old formats.
+ const prior=shared?new Uint16Array(5*512).fill(1):null
  const size=view(raw).getUint32(0,true)+4
  if(size>raw.length||size>65536)invalid()
  const {nx,nz,ways}=JSON.parse(new TextDecoder().decode(raw.subarray(4,size)))
@@ -23,12 +26,23 @@ function* model(raw,bit,lookup,version=magic){
  let at=size
  function code(context,symbol){
    const start=context*512
+   const group=(context<11||context>=80&&context<110?0:context>=110&&context<140?1:context>=160?2:context<34?3:4)*512
    let node=1
    for(let j=7;j>=0;j--){
      const i=start+2*node,a=counts[i],b=counts[i+1]
-     const zero=(a*scale/(a+b))|0
+     let zero=(a*scale/(a+b))|0
+     const p=group+2*node
+     if(prior){
+       const pa=prior[p],pb=prior[p+1]
+       // Integer arithmetic (within Number's exact integer range).
+       zero=Math.max(1,Math.min(scale-1,Math.floor((a*(pa+pb)+8*pa)*scale/((a+b+8)*(pa+pb)))))
+     }
      const next=bit(zero,(symbol>>j)&1)
      counts[i+next]++
+     if(prior){
+       prior[p+next]++
+       if(prior[p]+prior[p+1]>4095){prior[p]=(prior[p]+1)>>1;prior[p+1]=(prior[p+1]+1)>>1}
+     }
      if(a+b>=4095){
        counts[i]=(counts[i]+1)>>1
        counts[i+1]=(counts[i+1]+1)>>1
@@ -179,7 +193,7 @@ export async function decodeMap(input,progress){
  const v=view(input)
  if(input.length<4)return input
  const version=v.getUint32(0,true)
- if(version!==magic&&version!==v6&&version!==v5&&version!==v4&&version!==legacy)return input
+ if(version!==magic&&version!==v7&&version!==v6&&version!==v5&&version!==v4&&version!==legacy)return input
  if(input.length<20)invalid()
  const n=v.getUint32(4,true),header=4+v.getUint32(16,true)
  let at=16+header,state=v.getUint32(12,true)

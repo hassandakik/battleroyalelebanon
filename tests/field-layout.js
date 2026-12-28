@@ -24,10 +24,11 @@ try{
    })
    for(const [width,height] of [[360,410],[410,360],[375,667],[360,540],[320,480],[390,844],[375,812],[812,375],[740,360],[540,960],[540,720],[720,540],[1024,540],[1280,720],[667,375],[800,600],[600,800],[640,480],[480,320],[568,300],[1024,600],[320,568],[360,640],[390,760],[430,932],[480,700],[768,1024],[480,300],[568,320],[640,360],[760,390],[844,390],[896,414],[1024,768],[600,480],[667,500]]){
      await p.setViewportSize({width,height})
-     for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false])for(const rounds of ['24 / 96   2×   GRIP','23 / 144 · Reload…','24 / 144 · Heal…']){
+     for(const size of (process.env.ALL_SIZES?["Standard","Compact","Large"]:["Standard"]))for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false])for(const rounds of ['24 / 96   2×   GRIP','23 / 144 · Reload…','24 / 144 · Heal…']){
        count++
-       const issues=await p.evaluate(({inset,fight,stats,badges,rounds})=>{
+       const issues=await p.evaluate(({inset,fight,stats,badges,rounds,size})=>{
          const el=id=>document.getElementById(id)
+         el('touchSize').value=size
          const x=inset&&innerWidth>innerHeight?36:0,y=inset&&!x?44:0,bottom=inset?21:0
          for(const [k,v] of Object.entries({left:x,right:x,top:y,bottom}))
            document.documentElement.style.setProperty('--test-'+k,v+'px')
@@ -76,8 +77,8 @@ try{
            if(el('matchStatus').textContent!=='Solo'||el('matchStatus').children.length)bad.push('stale roster')
          }
          return bad
-       },{inset,fight,stats,badges,rounds})
-       if(issues.length)errors.push([width,height,inset,fight,stats,badges,rounds,...issues])
+       },{inset,fight,stats,badges,rounds,size})
+       if(issues.length)errors.push([width,height,inset,size,fight,stats,badges,rounds,...issues])
      }
    }
  }

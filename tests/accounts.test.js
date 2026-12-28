@@ -299,3 +299,148 @@ test('signed friendship is mutual, persists after new sessions and restart, and 
    assert.throws(()=>db.friend(aid,bid),/unavailable/)
  }finally{db.close();rmSync(dir,{recursive:true,force:true})}
 })
+
+test('trusted-device linking proves a new key, is single-use and persists without merging other profiles',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'brl-links-')),file=join(dir,'links.sqlite')
+ const aKey=identity(),bKey=identity(),otherKey=identity()
+ let db=accounts(file)
+ try{
+   let h=hub(db),a=guest(h),b=guest(h),c=guest(h),other=guest(h)
+   const aid=login(a,aKey).self.id,oid=login(other,otherKey).self.id
+   assert.notEqual(aid,oid)
+   assert.throws(()=>b('linkStart'),/Sign in/)
+   const {token}=a('linkStart')
+   assert.match(token,/^[0-9a-f]{32}$/)
+   assert.throws(()=>b('linkClaim',{token,...bKey('wrong')}),/Challenge expired/)
+   const proof=bKey(b('challenge').nonce)
+   assert.throws(()=>b('linkClaim',{token,...proof,proof:'0'.repeat(128)}),/Invalid profile proof/)
+   assert.throws(()=>b('linkClaim',{token,...proof}),/Challenge expired/)
+   other('guest');for(let i=0;i<20;i++)h.advance()
+   assert.throws(()=>other('linkClaim',{token,...otherKey(other('challenge').nonce)}),/another profile/)
+   const linked=b('linkClaim',{token,...bKey(b('challenge').nonce)})
+   assert.equal(linked.self.id,aid)
+   assert.throws(()=>c('linkClaim',{token,...identity()(c('challenge').nonce)}),/Invalid or expired/)
+   for(let i=0;i<100;i++)h.advance()
+   const cancelled=a('linkStart').token
+   a('linkCancel')
+   assert.throws(()=>c('linkClaim',{token:cancelled,...identity()(c('challenge').nonce)}),/Invalid or expired/)
+   for(let i=0;i<100;i++)h.advance()
+   const stale=a('linkStart').token
+   a('guest')
+   for(let i=0;i<20;i++)h.advance()
+   assert.throws(()=>c('linkClaim',{token:stale,...identity()(c('challenge').nonce)}),/Invalid or expired/)
+   db.close();db=accounts(file);h=hub(db);a=guest(h);b=guest(h)
+   assert.equal(login(a,aKey).self.id,aid)
+   assert.equal(login(b,bKey).self.id,aid)
+   const code=a('create',config).code
+   assert.throws(()=>b('join',{code}),/Profile already playing/)
+   a('leave')
+   assert.equal(login(guest(h),otherKey).self.id,oid)
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
+})
+
+test('link codes expire even with the issuer active, a lost issuer cannot be used, and linked keys are bounded',()=>{
+ const db=accounts(),h=hub(db),a=guest(h),ka=identity()
+ try{
+   login(a,ka)
+   const stale=a('linkStart').token
+   for(let i=0;i<6000;i++){if(i%200===0)a('profile');h.advance()}
+   const b=guest(h)
+   assert.throws(()=>b('linkClaim',{token:stale,...identity()(b('challenge').nonce)}),/Invalid or expired/)
+   for(let i=0;i<5;i++){
+     const token=a('linkStart').token,c=guest(h),key=identity(),proof=key(c('challenge').nonce)
+     if(i<4)assert.equal(c('linkClaim',{token,...proof}).self.id,a('profile').self.id)
+     else assert.throws(()=>c('linkClaim',{token,...proof}),/device limit/)
+     for(let j=0;j<100;j++)h.advance()
+   }
+   const token=a('linkStart').token
+   for(let i=0;i<621;i++)h.advance()
+   const c=guest(h)
+   assert.throws(()=>c('linkClaim',{token,...identity()(c('challenge').nonce)}),/Invalid or expired/)
+ }finally{db.close()}
+})
+
+test('mutual friend presence is opt-in and private invitations expire, isolate recipients and respect blocks',()=>{
+ const db=accounts(),h=hub(db),a=guest(h),b=guest(h),c=guest(h),host=guest(h)
+ const ka=identity(),kb=identity(),kc=identity()
+ try{
+   const aid=login(a,ka).self.id,bid=login(b,kb).self.id,cid=login(c,kc).self.id
+   login(host,ka)
+   assert.deepEqual(a('social',{visible:true}).social.contacts,[])
+   const first=host('create',config)
+   b('join',{code:first.code});const bidRoom=b('poll').id
+   host('friend',{id:bidRoom})
+   assert.deepEqual(a('social').social.contacts,[])
+   b('friend',{id:host('poll').id})
+   b('leave')
+   assert.deepEqual(a('social').social.contacts,[{id:bid,online:false}])
+   b('social',{visible:true})
+   assert.deepEqual(a('social').social.contacts,[{id:bid,online:true}])
+   assert.equal(a('social').social.canInvite,true)
+   assert.throws(()=>a('friendInvite',{account:cid}),/unavailable/)
+   for(let i=0;i<100;i++)h.advance()
+   a('friendInvite',{account:bid})
+   const invite=b('social').social.invitations[0]
+   assert.deepEqual(Object.keys(invite).sort(),['from','id'])
+   assert.equal(invite.from,aid)
+   assert.deepEqual(c('social').social.invitations,[])
+   assert.throws(()=>c('acceptInvite',{invite:invite.id}),/unavailable/)
+   assert.equal(b('acceptInvite',{invite:invite.id}).code,first.code)
+   assert.throws(()=>b('acceptInvite',{invite:invite.id}),/unavailable/)
+   b('join',{code:first.code})
+   const bsession=b('poll').id
+   b('leave')
+   for(let i=0;i<100;i++)h.advance()
+   a('friendInvite',{account:bid})
+   const expired=b('social').social.invitations[0].id
+   for(let i=0;i<2400;i++){if(i%200===0){host('poll');a('social');b('social')}h.advance()}
+   assert.deepEqual(b('social').social.invitations,[])
+   assert.throws(()=>b('acceptInvite',{invite:expired}),/unavailable/)
+   a('friendInvite',{account:bid})
+   const blocked=b('social').social.invitations[0].id
+   b('join',{code:first.code})
+   host('block',{id:b('poll').id});b('leave')
+   assert.deepEqual(b('social').social.invitations,[])
+   assert.throws(()=>b('acceptInvite',{invite:blocked}),/unavailable/)
+   assert.deepEqual(a('social').social.contacts,[])
+   assert.ok(bsession)
+ }finally{db.close()}
+})
+
+test('the original device can revoke all links, evict active linked sessions and explicitly re-link',()=>{
+ const db=accounts(),h=hub(db),a=guest(h),b=guest(h),c=guest(h),ka=identity(),kb=identity()
+ try{
+   const aid=login(a,ka).self.id
+   const token=a('linkStart').token
+   assert.equal(b('linkClaim',{token,...kb(b('challenge').nonce)}).self.id,aid)
+   assert.equal(b('social').social.devices.primary,false)
+   assert.throws(()=>b('revokeLinks'),/original device/)
+   assert.equal(a('social').social.devices.count,1)
+   const room=b('create',config)
+   assert.equal(a('revokeLinks').social.devices.count,0)
+   assert.equal(h.rooms.has(room.code),false)
+   assert.throws(()=>b('poll'),/Session expired/)
+   assert.throws(()=>login(c,kb),/Device link revoked/)
+   for(let i=0;i<100;i++)h.advance()
+   const replacement=a('linkStart').token
+   assert.equal(c('linkClaim',{token:replacement,...kb(c('challenge').nonce)}).self.id,aid)
+   assert.equal(a('social').social.devices.count,1)
+ }finally{db.close()}
+})
+
+test('revoked credential records are bounded without silently reassigning old devices',()=>{
+ const db=accounts(),nonce='test nonce',primary=identity()(nonce)
+ try{
+   const id=db.identify(primary.pub,primary.proof,nonce),first=identity()(nonce)
+   db.attach(id,first.pub,first.proof,nonce);db.revokeLinks(id,primary.pub)
+   for(let i=1;i<64;i++){
+     const key=identity()(nonce)
+     db.attach(id,key.pub,key.proof,nonce);db.revokeLinks(id,primary.pub)
+   }
+   const another=identity()(nonce)
+   assert.throws(()=>db.attach(id,another.pub,another.proof,nonce),/Lifetime linked device limit/)
+   assert.throws(()=>db.identify(first.pub,first.proof,nonce),/Device link revoked/)
+   assert.equal(db.attach(id,first.pub,first.proof,nonce),id)
+   assert.equal(db.identify(first.pub,first.proof,nonce),id)
+ }finally{db.close()}
+})

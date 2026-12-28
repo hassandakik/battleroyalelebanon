@@ -157,7 +157,7 @@ export function range(scene,sim,district,notify){
       t.timer=100
     }
   }
-  function render(camera,third,enabled){
+  function render(camera,third,enabled,unarmed=false){
     beam.visible=flash>0&&enabled
     let n=0
     if(enabled)for(const t of targets)if(t.trace){
@@ -186,7 +186,7 @@ export function range(scene,sim,district,notify){
       if(visible&&!o.parent)scene.add(o)
       else if(!visible&&o.parent)scene.remove(o)
     }
-    gun.root.visible=enabled&&!state.eliminated&&!sim.vaulting()
+    gun.root.visible=enabled&&!unarmed&&!state.eliminated&&!sim.vaulting()
     gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
     gun.root.quaternion.copy(camera.quaternion)
     if(third){

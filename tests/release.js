@@ -43,7 +43,7 @@ function checkPhysics(page){
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
@@ -66,8 +66,8 @@ assert.ok(south===await packSouth(uncompressed),'Standalone page differs from cl
 checkPhysics(uncompressed)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
 const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')
-assert.ok(packed.equals(gzipSync(encodeMap(original),{level:9})))
-assert.ok(original.equals(await decodeMap(gunzipSync(packed))))
+assert.ok(packed.equals(encodeMap(original)))
+assert.ok(original.equals(await decodeMap(packed)))
 assert.ok(Buffer.byteLength(south)<3.5*1024**2)
 assert.ok(gzipSync(south).length<1.2*1024**2)
 console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})
