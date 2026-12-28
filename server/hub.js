@@ -99,7 +99,7 @@ export function hub(accounts,district=null){
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue'
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
          room={code:code(),mode,size,cap,area,skill,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)

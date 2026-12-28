@@ -1,0 +1,60 @@
+{
+  "parent": [
+    {
+      "startupMs": 135.185045,
+      "retained": {
+        "rss": 16957440,
+        "heapUsed": 7296024,
+        "external": 2215426,
+        "arrayBuffers": 2184163
+      }
+    },
+    {
+      "startupMs": 152.08095300000002,
+      "retained": {
+        "rss": 17108992,
+        "heapUsed": 7296024,
+        "external": 2215426,
+        "arrayBuffers": 2184163
+      }
+    },
+    {
+      "startupMs": 506.877652,
+      "retained": {
+        "rss": 16596992,
+        "heapUsed": 7296024,
+        "external": 2215426,
+        "arrayBuffers": 2184163
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "startupMs": 136.546546,
+      "retained": {
+        "rss": 19779584,
+        "heapUsed": 7309760,
+        "external": 4973716,
+        "arrayBuffers": 4942453
+      }
+    },
+    {
+      "startupMs": 144.605381,
+      "retained": {
+        "rss": 17276928,
+        "heapUsed": 7305688,
+        "external": 4973716,
+        "arrayBuffers": 4942453
+      }
+    },
+    {
+      "startupMs": 134.43077399999999,
+      "retained": {
+        "rss": 17248256,
+        "heapUsed": 7305688,
+        "external": 4973716,
+        "arrayBuffers": 4942453
+      }
+    }
+  ]
+}

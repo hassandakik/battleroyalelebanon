@@ -4,6 +4,7 @@ import {threadTime,cpuSince} from '../server/thread-time.js'
 schedule()
 import {local} from '../server/local.js'
 const times=[],costs=[],delays=[],district=[]
+const replay=process.env.BRL_REPLAY_FILE?[]:null
 const districtProfile=process.env.BRL_DISTRICT_PROFILE==='1'
 const districtLast=new Map()
 let districtActive=false
@@ -29,7 +30,7 @@ const server=local(0,(dt,cost,delay)=>{
  if(previous)frames.push({from:previous.at,to:current.at,requests,
    cpu:cpuSince(previous.cpu,current.cpu),idle:current.idle-previous.idle})
  previous=current;requests=0
-},':memory:',{measureDistrict:districtProfile?measureDistrict:null})
+},':memory:',{measureDistrict:districtProfile?measureDistrict:null,measureReplay:replay?r=>{if(replay.length<1802)replay.push(r)}:null})
 if(profile){
  previous=sample()
  server.on('request',()=>requests++)
@@ -51,7 +52,7 @@ process.on('message',m=>{
  if(m==='start'){district.length=0;districtActive=true;startLate=lastLate;frames.length=gc.length=times.length=costs.length=delays.length=0;process.send('ready')}
  if(m==='end'){
    districtActive=false
-   process.send({times,costs,delays,startLate,endLate:lastLate,spikes:spikes(),district})
+   process.send({times,costs,delays,startLate,endLate:lastLate,spikes:spikes(),district,replay})
    // The driver closes IPC only after receiving the entire timing trace.
    // Closing here can lose the final multi-buffer reply on Windows.
    server.close();server.closeAllConnections()

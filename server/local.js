@@ -1,5 +1,6 @@
 import {schedule} from './scheduling.js'
 import {createServer} from 'node:http'
+import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -10,11 +11,20 @@ import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null}={}){
- const ledger=accounts(file),game=hub(ledger,districts(matches,undefined,measureDistrict)),cache=new WeakMap()
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null}={}){
+ const ledger=accounts(file),game=hub(ledger,districts(matches,undefined,measureDistrict,measureReplay)),cache=new WeakMap()
  const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
  const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
  pages['/']=pages['/Lebanon-Training.html']
+ // Keep the immutable map with the HTML for this server's lifetime. Avoid
+ // synchronous multi-megabyte file reads on the live match clock, and let
+ // returning browsers revalidate the unchanged public asset without a body.
+ let national
+ try{
+   const bytes=readFileSync(new URL('../public/lebanon.bin',import.meta.url))
+   national={bytes,tag:'"'+createHash('sha256').update(bytes).digest('hex')+'"'}
+ }catch{} // Training and the embedded South map remain available.
+
  const site=origin&&new URL(origin)
  if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
  if(!site&&bind!=='127.0.0.1')throw Error('Set BRL_ORIGIN before accepting outside connections')
@@ -29,10 +39,13 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
    if(req.method==='GET'&&path==='/lebanon.bin'){
-     try{
-       const bytes=readFileSync(new URL('../public/lebanon.bin',import.meta.url))
-       return res.writeHead(200,{'Content-Type':'application/octet-stream'}).end(bytes)
-     }catch{return res.writeHead(503).end()}
+     if(!national)return res.writeHead(503).end()
+     const {bytes,tag}=national
+     const validators=(req.headers['if-none-match']||'').split(',').map(v=>v.trim())
+     res.setHeader('Cache-Control','public, no-cache')
+     res.setHeader('ETag',tag)
+     if(validators.some(v=>v==='*'||v===tag||v==='W/'+tag))return res.writeHead(304).end()
+     return res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':bytes.length}).end(bytes)
    }
    if(req.method==='GET'&&Object.hasOwn(pages,path)){
      const packed=/\bgzip\b/.test(req.headers['accept-encoding']||'')

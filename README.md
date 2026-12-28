@@ -102,6 +102,8 @@ Existing cases migrate on first open. Make a private backup before upgrading. Th
 
 ### Reproducing multiplayer timing
 
+For an opt-in generated-command recording, run `AREA=212 DURATION=60 BRL_REPLAY_FILE=/tmp/brl-replay.json node tests/national-room-load.js` against the local test host, then `node tests/replay-room.js /tmp/brl-replay.json`. Replay verifies each report digest, preserving delivered packet order, loot versions, releases and tick boundaries; `BRL_REPLAY_DETAIL=1` adds intrusive per-operation timing. Recording/replay are diagnostics, not substitutes for ordinary timing gates. `BRL_MAP_RELOADS=1` adds four cold national downloads and sixteen conditional reloads during the HTTP test. The local host retains its public map bytes alongside its HTML until restart; an unchanged SHA-256 ETag returns 304 with no body, while match responses remain no-store.
+
 On Linux with taskset installed, an optional `BRL_SERVER_CPU=0 npm run rooms` pins the room process to logical CPU 0. Use an allowed CPU on your machine. This setting cannot reserve physical capacity from other workloads. Leave it unset on other platforms.
 
 For a local server timing trace after building, use Node 24 and `BRL_PROFILE=1 BRL_FAULTS=1 node tests/load.js --clients=100`. The three longest intervals include simulation time, start delay, request count, main thread CPU, event loop idle time and observed garbage collection. These values can overlap. The full sample still determines p95 and drift.

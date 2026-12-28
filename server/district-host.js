@@ -4,12 +4,12 @@ import {check} from '../src/orders.js'
 // 0 to 26 are single districts. 100 to 111 start from a town on the connected south.
 export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=100&&area<112||area>=200&&area<200+places.length)
 // Same interface as districtGame, run in a separate thread.
-export function districts(limit=6,WorkerImpl=Worker,measure=null){
+export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=null){
  let running=0
  return {known,available:()=>running<limit,count:area=>area>=100?40:20,start(cfg){
    if(running>=limit)throw Error('All district servers are busy')
    const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
-   const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:measure?{...cfg,profile:true}:cfg})
+   const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})
    running++
    let reports={},ready=false,due=0,open=true
    function close(){if(open){open=false;running--;worker.terminate()}}
@@ -17,6 +17,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null){
      if(!open)return
      if(due)due--
      if(measure&&m.profile)measure(cfg.seed,m.profile,performance.now())
+     if(measureReplay&&m.capture)measureReplay(m.capture)
      ready=true;reports=m.reports
      Object.assign(state,{t:m.t,winner:m.winner,players:m.players})
      // The thread is not needed once the result is known.

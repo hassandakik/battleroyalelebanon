@@ -90,3 +90,17 @@ test('worker solver instrumentation is synchronous, scoped and preserves actual 
    assert.ok(walks>0&&steps>=walks)
  }finally{plain.close();measured.close()}
 })
+
+test('detailed solver wrappers are restored even after an injected exception',()=>{
+ const methods=[[R.World.prototype,'step'],[R.World.prototype,'createCollider'],[R.World.prototype,'removeCollider'],
+   [R.RigidBody.prototype,'translation'],[R.RigidBody.prototype,'setNextKinematicTranslation'],
+   [R.KinematicCharacterController.prototype,'computeColliderMovement'],
+   [R.KinematicCharacterController.prototype,'computedMovement'],[R.KinematicCharacterController.prototype,'computedGrounded']]
+ const originals=methods.map(([proto,name])=>proto[name])
+ assert.ok(originals.every(fn=>typeof fn==='function'))
+ assert.throws(()=>solverProfile(()=>{
+   methods.forEach(([proto,name],i)=>assert.notEqual(proto[name],originals[i]))
+   throw Error('injected replay step failure')
+ },true),/injected replay step failure/)
+ methods.forEach(([proto,name],i)=>assert.equal(proto[name],originals[i]))
+})

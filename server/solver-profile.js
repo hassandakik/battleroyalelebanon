@@ -1,15 +1,23 @@
 // Opt-in, worker-local Rapier instrumentation. Scope the wrappers to the
-// synchronous game step, restoring both methods even when the step fails.
+// synchronous game step, restoring every wrapped method even when the step fails.
 import * as R from '@dimforge/rapier3d-compat'
 import {threadTime,cpuSince} from './thread-time.js'
 const methods=[
  [R.World.prototype,'step','worldStep'],
  [R.KinematicCharacterController.prototype,'computeColliderMovement','controller']
 ]
-export function solverProfile(run){
+const detailMethods=[
+ [R.World.prototype,'createCollider','createCollider'],
+ [R.World.prototype,'removeCollider','removeCollider'],
+ [R.RigidBody.prototype,'translation','translation'],
+ [R.RigidBody.prototype,'setNextKinematicTranslation','nextTranslation'],
+ [R.KinematicCharacterController.prototype,'computedMovement','computedMovement'],
+ [R.KinematicCharacterController.prototype,'computedGrounded','computedGrounded']
+]
+export function solverProfile(run,detail=false){
  const data={},saved=[]
  try{
-   for(const [proto,name,key] of methods){
+   for(const [proto,name,key] of detail?[...methods,...detailMethods]:methods){
      const fn=proto[name],bucket=data[key]={calls:0,ms:0,maxMs:0,cpuMs:threadTime()===null?null:0}
      saved.push([proto,name,fn])
      proto[name]=function(...args){

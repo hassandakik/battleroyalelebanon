@@ -1,0 +1,52 @@
+# District queue isolation, national map revalidation, exact worker replay
+
+2026-12-28. Starting remote main dc8944c997dd4e43c1786147954ed60d03c56d52, including Windows integration 2b98a322ec24a8b213b3e9b1acf1e61f70517647. No client graphics, physical geometry, collision radius, solver timestep or package thresholds changed. The server's public national map is loaded alongside its HTML at startup; restart to replace the build. The match and account routes remain no-store. No hosted CI, publication, paid service or actual device test.
+
+## Gameplay and transfer
+
+* A public District queue previously matched on area, mode, squad size and capacity but not bot difficulty. Six generated players requesting easy/default-normal/hard collapsed into one room (red test). The corrected matcher keeps three rooms and launches two players per room with skills 0/1/2. The default is still 1. Private invites and existing arena queue rules are unchanged.
+* A national map download previously did a synchronous 2,758,290-byte read on every request, with no validator. The local host now keeps one immutable buffer and a strong SHA-256 ETag, and supports conditional GET (including weak and multi-value validators). Real HTTP tests checked exact bytes, zero-length 304 bodies, stale validators returning the full map, origin rejection, and no-store on the match route. This moves map file reads off the live HTTP match clock, at the cost of one 2.76 MB buffer per host. No cold-download body reduction; no claim of browser cache behavior without a browser test. Three alternating isolated host starts per tree (node --expose-gc tests/map-cache-cost.js) retained exactly 2,758,290 additional array-buffer bytes each time. Startup median 152.081 ms parent vs 136.547 ms candidate, noisy (parent maximum 506.878 ms); no startup-speed claim. [Actual footprint samples](replay-map-cache-footprint.json).
+* Mixed 16-human/24-bot Baalbek HTTP workload plus four clients each loading the map once and revalidating it four times: exact parent 20 full responses (55,165,800 body bytes); candidate 4 full + 16 unchanged (11,033,160 bytes). 44,132,640 body bytes avoided (80%). Parent worker p95 61.017 ms failed; candidate p95 58.126 ms, drift -1.022 ms, passed. A second candidate run after the final fixture and HTTP capture-leak assertion repeated the identical 4 full + 16 unchanged responses and body bytes, but failed the worker drift gate (51.475 ms; p95 57.962 ms, all landed, final debt 2). Two mixed candidate runs, one pass. No sustained whole-room speedup claim. All traffic was generated on loopback; neither actual browser cache behavior nor Internet bandwidth was measured.
+* Red and green focused test outputs: [regressions](replay-map-regression.txt).
+
+## Exact delivered-command replay
+
+Use a built local test host with Node 24:
+    AREA=212 DURATION=60 BRL_PROFILE=1 BRL_REPLAY_FILE=/tmp/brl-replay.json BRL_TRACE_FILE=/tmp/brl-clock.json node tests/national-room-load.js
+    node tests/replay-room.js /tmp/brl-replay.json
+    BRL_REPLAY_DETAIL=1 node tests/replay-room.js /tmp/brl-replay.json
+
+The explicit generated-traffic test records only the match configuration, ordered delivered movement packets (projected to simulation fields), loot version, releases, step boundaries and SHA-256 report digests. It never exposes capture in match reports or records session keys, profile credentials or arbitrary packet fields. Bounds are 1,800 steps, 30,000 events and 180,000 commands; overflow invalidates the capture. The runner checks the initial and every subsequent report, rejects missing steps and altered digests, and restores all wrapped Rapier methods even on exceptions. Tests include duplicate/out-of-order arrivals, a 30-command catch-up cap, silent intervals, releases, overflow and actual landing.
+
+The recorded 60-second Baalbek match used seed 17, sixteen generated P1–P16 humans and 24 bots. Capture included the ready/warmup ticks: 1,206 exact step digests, 9,717 delivered order packets and 58,302 commands, peak six attempts per human, all sixteen landed. Capture timing passed (worker p95 56.747 ms, drift 1.713 ms, final debt 0; lobby p95 51.181 ms, drift -0.999 ms). Replay on final gameplay source matched every digest, including final a35a0c34b9459c35a971c034a283706360b914defb5becf9f5d8c811db6cf1bb. The exact same 1,206 digests also matched using the reduced browser Rapier module, p95 6.076 ms and max 134.816 ms in a separate local replay; different costs confirm timing is not deterministic. This is report equivalence, not physical-device or timing equivalence.
+
+- [Losslessly compressed generated replay](baalbek-generated-replay.json.xz). Decompress with xz -dc or Python's lzma module. Raw SHA-256 d13f5f6d77680a55d8628ccfbc4c24e76481e0f9de0f29a0ee9eee9157216e45. Compressed SHA-256 9d93e79dd26e6f75488bd08e839fc3f0d114f90d83d07568636e177022d6cf4b.
+- [Actual capture clock and worker trace](baalbek-generated-clock.json.gz), [plain and detailed replay timings](baalbek-replay-results.json).
+- Intrusive detailed replay separates world step, controller, collider insertion/removal, rigid-body translation and next-position setters, and both controller result getters. Worst step 512: 262.749 ms total, 234.460 ms human wall and 236.230 ms human thread CPU, 171.18 ms walk, 81.94 ms controller, 40.95 ms world step, 30.30 ms translation, zero created/removed colliders. Plain replay of the exact same arrivals p95 7.075 ms, maximum 53.107 ms at step 260; detailed p95 8.664 ms. Slow ticks differ across passes: do not infer a stable per-location stall or a proven solver optimization. Capture hashing/serialization and nested timing are intrusive diagnostic work, not ordinary load evidence.
+- Rejected an alternate 60 m residency-grid index (exact radius stayed 120 m): candidate selection counts fell 18,337,484 to 12,244,335 across 120,000 probes, identical ordered result digest. Retained heap per Baalbek index increased from 1,180,135 to 2,126,984 bytes across 24-copy forced-GC measurements, with no demonstrated whole-room gain. Keep the original 120 m and 48 m vehicle indexes. [Trial values](residency-window-trial.json), run node tests/residency-window-cost.js and node --expose-gc tests/vehicle-window-memory.js (for the alternate, separate bin cell=60 from exact radius=120 in server/collision-window.js). No alternate index or changed physics is retained.
+
+## Unchanged ordinary clock gates
+
+Six ordinary 30-second tests per side, alternated on the same local host (three national starts, twice per tree). Compare against freshly checked exact parent source and the candidate, without replay capture. The passed/failed values below are actual exit outcomes, not rounded retests.
+
+| Area / trial | Parent worker p95 / drift ms | Candidate worker p95 / drift ms |
+| --- | --- | --- |
+| 200 first | 57.330 / 49.074 pass | 58.410 / 98.928 fail |
+| 200 repeat | 57.456 / 50.384 fail | 59.771 / -2.232 pass |
+| 208 first | 59.748 / 50.597 fail | 60.088 / -1.956 fail |
+| 208 repeat | 60.819 / 99.826 fail | 58.311 / 1.243 pass |
+| 212 first | 58.529 / -10.689 pass | 56.722 / 0.295 pass |
+| 212 repeat | 55.988 / 2.009 pass | 59.296 / -0.071 pass |
+
+Candidate 4/6, exact parent 3/6; all sixteen landed on every test, candidate final debt max 2. Existing worker p95 <60 ms, absolute drift <50 ms, contiguous trace and progress gates unchanged. Failures remain failures even where missed by <1 ms. No sustained national timing qualification. The exact hub interval/cost/delay and worker category samples and complete results for every run (including mixed) are retained in [area 200](replay-map-room-200.json.xz), [area 208](replay-map-room-208.json.xz), [area 212](replay-map-room-212.json.xz), [mixed area 212](replay-map-room-212-mixed.json.xz). Reproduce with AREA=200/208/212 DURATION=30 BRL_PROFILE=1 node tests/national-room-load.js; add BRL_MAP_RELOADS=1 for the mixed map workload.
+
+100-client arena with faults/reconnect/isolation: passed, p95 52.70 ms, drift -22.36 ms, 602 ticks, 23,962 samples. [Actual output](replay-map-arena100.txt).
+
+## Final local qualification
+
+- Node 24.24.0, final full npm run check:local passed all 278 tests, build and release-package inspection. Final reduced Rapier suite passed all 278 tests with a one-logical-CPU test runner (same assertions), 169,200 exact paired movement ticks across training and 27 national areas, 360 roof-contact ticks, and two 72,000-tick reduced direct soaks. Full direct and browser-physics-facade software soaks each passed two more 72,000-tick runs (six total). Physics gzip 447,967 bytes under 450,000.
+- Preserve failed attempts: the first full and first reduced concurrent test-file processes hit a native V8 fatal error during repeated native worker lifecycle fixtures. Host-level capture routing now uses a deterministic worker-interface fixture, retaining the real 600-step worker capture/replay and actual HTTP tests. A subsequent parallel reduced run was killed (137) before completion; a serial test-runner rerun passed the unchanged assertions. No production cause or physical-hardware claim. Failure outputs in replay-map-regression.txt.
+- Browser build fingerprint 283f4c95f64cd0f6 is unchanged. Fresh build matched the previously tested HTML and map SHA-256 byte-for-byte: South raw 1,700,333 / gzip 1,255,478 (2,813 bytes headroom); Training raw 1,876,062 / gzip 863,152. Production package gates passed. No client-source or map changes, no fresh visual claim; previous clean-build and route evidence applies to the identical browser bytes.
+- Real process restart, durable account login, replay protection, expired session, origin and UTF-8 body limits, plus map HTTP tests passed. National-browser launch attempted: /usr/bin/chromium wrapper cannot find /usr/lib/chromium/chromium (exit 127), so no browser scene rendered. Read-only TriggerCMD command inventory returned no computers; no remote commands run. Physical-device, listening, reviewer and mixed-browser gates remain open.
+- Decompressed all fifteen retained ordinary/mixed room sample series and recomputed the hub and worker p95 and drift, matching every recorded result (not rounded). Prior browser visual/physical, mixed browser and national endurance gates remain open.
+- Local readiness reports 20/30; release-mode assertion refuses closure at 20 versus required 30. Phase 23 remains implemented/open. No hosted CI or publication.

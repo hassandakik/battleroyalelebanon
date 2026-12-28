@@ -7,7 +7,7 @@ import {mkdtempSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
-import {generateKeyPairSync,sign} from 'node:crypto'
+import {createHash,generateKeyPairSync,sign} from 'node:crypto'
 import {local} from '../server/local.js'
 
 const dir=mkdtempSync(join(tmpdir(),'brl-profile-'))
@@ -54,7 +54,24 @@ try{
  const map=await fetch(root+'/lebanon.bin')
  assert.equal(map.status,200)
  assert.equal(map.headers.get('content-type'),'application/octet-stream')
- assert.deepEqual(Buffer.from(await map.arrayBuffer()),(await import('node:fs')).readFileSync('public/lebanon.bin'))
+ const bytes=Buffer.from(await map.arrayBuffer())
+ assert.deepEqual(bytes,(await import('node:fs')).readFileSync('public/lebanon.bin'))
+ const tag='"'+createHash('sha256').update(bytes).digest('hex')+'"'
+ assert.equal(map.headers.get('etag'),tag)
+ assert.equal(map.headers.get('cache-control'),'public, no-cache')
+ for(const value of [tag,'W/'+tag,'"stale", W/'+tag,'*']){
+   const repeated=await fetch(root+'/lebanon.bin',{headers:{'If-None-Match':value}})
+   assert.equal(repeated.status,304)
+   assert.equal(repeated.headers.get('etag'),tag)
+   assert.equal((await repeated.arrayBuffer()).byteLength,0)
+ }
+ const stale=await fetch(root+'/lebanon.bin',{headers:{'If-None-Match':'"stale"'}})
+ assert.equal(stale.status,200)
+ assert.deepEqual(Buffer.from(await stale.arrayBuffer()),bytes)
+ assert.equal((await fetch(root+'/lebanon.bin',{headers:{Origin:'http://localhost:3000','If-None-Match':tag}})).status,403)
+ const hello=await fetch(root+'/match',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"op":"hello"}'})
+ assert.equal(hello.headers.get('cache-control'),'no-store')
+ console.log('Map revalidation: '+bytes.byteLength+' body bytes avoided on each unchanged reload')
  for(const path of ['/south.bin','/../package.json','/constructor'])assert.equal((await fetch(root+path)).status,404)
  host.close();host.closeAllConnections()
  // A public address must be https, and outside binding needs one.

@@ -1,0 +1,407 @@
+{
+  "detailed": {
+    "steps": 1206,
+    "events": 9717,
+    "commands": 58302,
+    "releases": 0,
+    "peakAttempts": 6,
+    "landed": 16,
+    "digest": "a35a0c34b9459c35a971c034a283706360b914defb5becf9f5d8c811db6cf1bb",
+    "costP95": 8.663876999999957,
+    "costMax": 262.7490939999998,
+    "spikes": [
+      {
+        "t": 512,
+        "ms": 262.7490939999998,
+        "physics": {
+          "stream": {
+            "calls": 0,
+            "ms": 0
+          },
+          "doors": {
+            "calls": 16,
+            "ms": 1.5003150000006826
+          },
+          "walk": {
+            "calls": 84,
+            "ms": 171.18082900000582
+          },
+          "teleport": {
+            "calls": 0,
+            "ms": 0
+          },
+          "free": {
+            "calls": 0,
+            "ms": 0
+          },
+          "ray": {
+            "calls": 0,
+            "ms": 0
+          },
+          "landing": {
+            "calls": 0,
+            "ms": 0
+          },
+          "pose": {
+            "calls": 116,
+            "ms": 30.655856000004405
+          },
+          "actions": {
+            "calls": 0,
+            "ms": 0
+          },
+          "vehicles": {
+            "calls": 384,
+            "ms": 0.4633369999937713
+          }
+        },
+        "humanMs": 234.45617300000004,
+        "botMs": 20.236611999999695,
+        "humanCpuMs": 236.23299999999972,
+        "botCpuMs": 19.618999999999687,
+        "commandAttempts": 84,
+        "peakAttempts": 6,
+        "solver": {
+          "worldStep": {
+            "calls": 84,
+            "ms": 40.94962799999439,
+            "maxMs": 22.141888999999992,
+            "cpuMs": 41.20900000000029
+          },
+          "controller": {
+            "calls": 84,
+            "ms": 81.9351190000043,
+            "maxMs": 48.38720599999988,
+            "cpuMs": 78.6019999999994
+          },
+          "createCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "removeCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "translation": {
+            "calls": 284,
+            "ms": 30.299361000000317,
+            "maxMs": 15.519964999999956,
+            "cpuMs": 40.42099999999982
+          },
+          "nextTranslation": {
+            "calls": 84,
+            "ms": 0.1963839999971242,
+            "maxMs": 0.04374600000028295,
+            "cpuMs": 0
+          },
+          "computedMovement": {
+            "calls": 84,
+            "ms": 4.937719999997171,
+            "maxMs": 3.852824999999939,
+            "cpuMs": 2.7149999999996908
+          },
+          "computedGrounded": {
+            "calls": 84,
+            "ms": 0.04332300000169198,
+            "maxMs": 0.00680000000011205,
+            "cpuMs": 0
+          }
+        }
+      },
+      {
+        "t": 904,
+        "ms": 117.1094090000006,
+        "physics": {
+          "stream": {
+            "calls": 0,
+            "ms": 0
+          },
+          "doors": {
+            "calls": 16,
+            "ms": 0.5832609999988563
+          },
+          "walk": {
+            "calls": 48,
+            "ms": 32.01849900000252
+          },
+          "teleport": {
+            "calls": 0,
+            "ms": 0
+          },
+          "free": {
+            "calls": 0,
+            "ms": 0
+          },
+          "ray": {
+            "calls": 0,
+            "ms": 0
+          },
+          "landing": {
+            "calls": 0,
+            "ms": 0
+          },
+          "pose": {
+            "calls": 80,
+            "ms": 1.2338010000021313
+          },
+          "actions": {
+            "calls": 0,
+            "ms": 0
+          },
+          "vehicles": {
+            "calls": 384,
+            "ms": 0.13419299999804934
+          }
+        },
+        "humanMs": 38.47221600000012,
+        "botMs": 3.386862000000292,
+        "humanCpuMs": 35.50799999999981,
+        "botCpuMs": 3.918999999999869,
+        "commandAttempts": 48,
+        "peakAttempts": 3,
+        "solver": {
+          "worldStep": {
+            "calls": 48,
+            "ms": 14.493956999998773,
+            "maxMs": 3.6351470000008703,
+            "cpuMs": 7.117000000000189
+          },
+          "controller": {
+            "calls": 48,
+            "ms": 8.504442000004019,
+            "maxMs": 1.7069760000003953,
+            "cpuMs": 9.557000000000698
+          },
+          "createCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "removeCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "translation": {
+            "calls": 176,
+            "ms": 1.9690109999937704,
+            "maxMs": 0.566635999999562,
+            "cpuMs": 4.006999999999607
+          },
+          "nextTranslation": {
+            "calls": 48,
+            "ms": 0.8326100000003862,
+            "maxMs": 0.5505409999996118,
+            "cpuMs": 0
+          },
+          "computedMovement": {
+            "calls": 48,
+            "ms": 0.45188100000086706,
+            "maxMs": 0.13084799999978713,
+            "cpuMs": 4.033999999999651
+          },
+          "computedGrounded": {
+            "calls": 48,
+            "ms": 0.029306000002179644,
+            "maxMs": 0.00421600000026956,
+            "cpuMs": 0
+          }
+        }
+      },
+      {
+        "t": 31,
+        "ms": 116.1641669999999,
+        "physics": {
+          "stream": {
+            "calls": 0,
+            "ms": 0
+          },
+          "doors": {
+            "calls": 16,
+            "ms": 0.17123800000035772
+          },
+          "walk": {
+            "calls": 0,
+            "ms": 0
+          },
+          "teleport": {
+            "calls": 36,
+            "ms": 15.421552000000474
+          },
+          "free": {
+            "calls": 72,
+            "ms": 5.118085000000747
+          },
+          "ray": {
+            "calls": 36,
+            "ms": 11.403821999999991
+          },
+          "landing": {
+            "calls": 36,
+            "ms": 15.437826000000996
+          },
+          "pose": {
+            "calls": 104,
+            "ms": 0.8175300000009429
+          },
+          "actions": {
+            "calls": 0,
+            "ms": 0
+          },
+          "vehicles": {
+            "calls": 384,
+            "ms": 0.39948500000195963
+          }
+        },
+        "humanMs": 57.868120999999974,
+        "botMs": 12.973520000000008,
+        "humanCpuMs": 55.98000000000002,
+        "botCpuMs": 12.069999999999936,
+        "commandAttempts": 36,
+        "peakAttempts": 6,
+        "solver": {
+          "worldStep": {
+            "calls": 36,
+            "ms": 12.090175000001182,
+            "maxMs": 10.149008000000094,
+            "cpuMs": 8.045000000000073
+          },
+          "controller": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "createCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "removeCollider": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "translation": {
+            "calls": 104,
+            "ms": 0.685881000001018,
+            "maxMs": 0.39561699999990196,
+            "cpuMs": 0
+          },
+          "nextTranslation": {
+            "calls": 36,
+            "ms": 1.2725839999993696,
+            "maxMs": 1.2307769999999891,
+            "cpuMs": 3.9869999999998527
+          },
+          "computedMovement": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          },
+          "computedGrounded": {
+            "calls": 0,
+            "ms": 0,
+            "maxMs": 0,
+            "cpuMs": 0
+          }
+        }
+      }
+    ]
+  },
+  "plain": {
+    "steps": 1206,
+    "events": 9717,
+    "commands": 58302,
+    "releases": 0,
+    "peakAttempts": 6,
+    "landed": 16,
+    "digest": "a35a0c34b9459c35a971c034a283706360b914defb5becf9f5d8c811db6cf1bb",
+    "costP95": 7.075260000000526,
+    "costMax": 53.10653700000012,
+    "spikes": [
+      {
+        "t": 260,
+        "ms": 53.10653700000012,
+        "humanMs": 52.53747700000031,
+        "botMs": 0.24773400000003676,
+        "humanCpuMs": 39.29300000000012,
+        "botCpuMs": 0,
+        "commandAttempts": 60,
+        "peakAttempts": 6
+      },
+      {
+        "t": 701,
+        "ms": 51.64406500000041,
+        "humanMs": 51.203410000000076,
+        "botMs": 0.21106799999961368,
+        "humanCpuMs": 50.04100000000017,
+        "botCpuMs": 0,
+        "commandAttempts": 48,
+        "peakAttempts": 3
+      },
+      {
+        "t": 1061,
+        "ms": 50.322901999999885,
+        "humanMs": 27.69007000000056,
+        "botMs": 22.28146099999958,
+        "humanCpuMs": 28.00799999999981,
+        "botCpuMs": 13.539999999999964,
+        "commandAttempts": 48,
+        "peakAttempts": 3
+      }
+    ]
+  },
+  "reducedPlain": {
+    "steps": 1206,
+    "events": 9717,
+    "commands": 58302,
+    "releases": 0,
+    "peakAttempts": 6,
+    "landed": 16,
+    "digest": "a35a0c34b9459c35a971c034a283706360b914defb5becf9f5d8c811db6cf1bb",
+    "costP95": 6.076431999999841,
+    "costMax": 134.81623299999956,
+    "spikes": [
+      {
+        "t": 578,
+        "ms": 134.81623299999956,
+        "humanMs": 121.93195399999968,
+        "botMs": 4.4491360000001805,
+        "humanCpuMs": 119.9960000000001,
+        "botCpuMs": 4.018000000000029,
+        "commandAttempts": 60,
+        "peakAttempts": 6
+      },
+      {
+        "t": 714,
+        "ms": 66.055703,
+        "humanMs": 45.584562999999434,
+        "botMs": 0.10339600000042992,
+        "humanCpuMs": 43.74799999999959,
+        "botCpuMs": 0,
+        "commandAttempts": 48,
+        "peakAttempts": 3
+      },
+      {
+        "t": 1079,
+        "ms": 61.295382999999674,
+        "humanMs": 49.11411800000042,
+        "botMs": 10.6068209999994,
+        "humanCpuMs": 47.996000000000095,
+        "botCpuMs": 12.035000000000764,
+        "commandAttempts": 48,
+        "peakAttempts": 3
+      }
+    ]
+  }
+}

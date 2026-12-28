@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict'
 import {fork} from 'node:child_process'
 import {once} from 'node:events'
-import {writeFileSync} from 'node:fs'
+import {writeFileSync,readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {setTimeout as sleep} from 'node:timers/promises'
 const cap=16,area=Number(process.env.AREA||208)
 const duration=Number(process.env.DURATION||30)
@@ -38,7 +39,23 @@ try{
  }))
  server.send('start');await message()
  const start=performance.now(),lag=[]
- await Promise.all(clients.map(async(c,i)=>{
+ // Optional mixed asset traffic: four returning clients download the actual
+ // national map, then revalidate it four times during the same live match.
+ // Keep this separate from the ordinary timing gate.
+ const mapReloads=process.env.BRL_MAP_RELOADS==='1'?{requests:0,full:0,unchanged:0,bodyBytes:0}:null
+ const mapCheck=mapReloads?Promise.all(Array.from({length:4},async(_,i)=>{
+   const path='http://127.0.0.1:'+port+'/lebanon.bin',expected=readFileSync(new URL('../public/lebanon.bin',import.meta.url))
+   const tag='"'+createHash('sha256').update(expected).digest('hex')+'"'
+   for(let n=0;n<5;n++){
+     await sleep(n?4000:i*70)
+     const response=await fetch(path,{headers:n?{'If-None-Match':tag}:{}})
+     const body=Buffer.from(await response.arrayBuffer())
+     mapReloads.requests++;mapReloads.bodyBytes+=body.length
+     if(n&&response.status===304){assert.equal(body.length,0);assert.equal(response.headers.get('etag'),tag);mapReloads.unchanged++}
+     else{assert.equal(response.status,200);assert.deepEqual(body,expected);mapReloads.full++}
+   }
+ })):null
+ await Promise.all([mapCheck,Promise.all(clients.map(async(c,i)=>{
    const offset=i*5
    await sleep(offset)
    while(performance.now()-start<duration*1000){
@@ -47,6 +64,7 @@ try{
      assert.equal(r.id,c.id);assert.equal(r.round,round);assert.equal(r.code,room.code)
      const d=r.duty
      assert.ok(d&&d.players.length===40&&d.t>=c.worker&&d.me.at.every(Number.isFinite))
+     assert.equal(d.capture,undefined,'private replay capture leaked into duty')
      assert.ok(d.me.ack>=c.ack&&d.me.ack<=c.n)
      const debt=(r.tick-c.tick)-(d.t-c.worker)
      c.debt=(c.debt||0)+debt
@@ -55,13 +73,18 @@ try{
      lag.push(c.debt)
      await sleep(95)
    }
- }))
+ }))])
  const seconds=(performance.now()-start)/1000
  const reply=message()
  server.send('end')
- const [{times,costs,delays,district,spikes}]=await reply
+ const [{times,costs,delays,district,spikes,replay}]=await reply
  server.disconnect()
  assert.deepEqual(await stopped,[0,null])
+ if(process.env.BRL_REPLAY_FILE){
+   assert.ok(replay?.length>1,'missing generated replay')
+   writeFileSync(process.env.BRL_REPLAY_FILE,JSON.stringify(replay)+'\n')
+   assert.ok(!replay.some(r=>r.type==='overflow'),'replay capture overflow')
+ }
  const p95=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length*.95)]
  const drift=times.reduce((s,t)=>s+t-50,0)
  const intervals=district.map(d=>d.interval),workerCosts=district.map(d=>d.cost)
@@ -83,6 +106,7 @@ try{
    d.gcMs=gc.reduce((n,[a,b])=>n+Math.max(0,Math.min(d.at,b)-Math.max(d.from,a)),0)
  }
  result.workerComponentsP95=Object.fromEntries([...fields,'gcMs'].map(k=>[k,district.every(d=>d[k]!==null)?p95(district.map(d=>d[k])):null]))
+ if(mapReloads)result.mapReloads=mapReloads
  if(spikes)result.hubSpikes=spikes
  result.workerGcOverflow=district.reduce((n,d)=>n+d.gcOverflow,0)
  if(process.env.BRL_PHYSICS_PROFILE==='1'){

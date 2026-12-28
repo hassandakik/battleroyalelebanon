@@ -1,0 +1,21 @@
+{
+  "parent": "dc8944c997dd4e43c1786147954ed60d03c56d52",
+  "queriesPerSample": 120000,
+  "orderedSelectionDigest": "af1778e001e64aa918437c613644ee74ccab9b53e6216a5c49d0256762624f67",
+  "selected": 8032151,
+  "baseline": {
+    "gridMetres": 120,
+    "candidates": 18337484,
+    "timesMs": [438.773108,336.44903,386.531894,357.698177,382.844174],
+    "heapBytesPerIndex": 1180135
+  },
+  "trial": {
+    "gridMetres": 60,
+    "unchangedExactResidencyRadiusMetres": 120,
+    "candidates": 12244335,
+    "timesMs": [320.498752,347.347621,325.633559,404.173112,265.595245],
+    "heapBytesPerIndex": 2126984
+  },
+  "heapSample": "24 separately allocated Baalbek indexes with forced GC; Node heap only",
+  "decision": "Rejected: isolated selection cost reduction only, 946849 additional retained heap bytes per index, no proven whole-room gain. No grid change retained."
+}

@@ -4,9 +4,11 @@ import {PerformanceObserver} from 'node:perf_hooks'
 import {districtGame} from './district-game.js'
 import {threadTime,cpuSince} from './thread-time.js'
 import {solverProfile} from './solver-profile.js'
+import {districtCapture} from './district-replay.js'
 const measureSolver=!!workerData.profile&&process.env.BRL_SOLVER_PROFILE==='1'
 const game=districtGame({...workerData,profilePhysics:!!workerData.profile&&process.env.BRL_PHYSICS_PROFILE==='1'}),loot={}
 // Profile records are opt-in, bounded and never added to player reports.
+const capture=workerData.captureReplay?districtCapture(workerData):null
 const gc=[],collect=entries=>{
  for(const e of entries){
    if(gc.length<256)gc.push([e.startTime,e.startTime+e.duration])
@@ -28,6 +30,7 @@ const publish=(start,profile)=>{
      ordersMs,orderCount,previousSendMs:lastSendMs,gc:gc.splice(0),gcOverflow}
    gcOverflow=ordersMs=orderCount=0
  }
+ if(capture)frame.capture=frame.t===0?capture.start(frame.reports):capture.step(frame.t,frame.reports)
  parentPort.postMessage(frame)
  if(profile)lastSendMs=performance.now()-frame.profile.at
 }
@@ -41,10 +44,10 @@ parentPort.on('message',([op,id,data])=>{
      publish(start,profile)
    }else{game.step();publish()}
  }
- else if(op==='release')game.release(id)
+ else if(op==='release'){game.release(id);capture?.release(id)}
  else{
    const start=observer&&performance.now()
-   loot[id]=data.loot;game.receive(id,data)
+   loot[id]=data.loot;game.receive(id,data);capture?.receive(id,data)
    if(observer){ordersMs+=performance.now()-start;orderCount++}
  }
 })

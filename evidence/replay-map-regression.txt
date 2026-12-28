@@ -1,0 +1,227 @@
+=== red: existing public queue mixes skills ===
+✖ failing tests:
+
+test at tests/rooms.test.js:226:1
+✖ district matchmaking keeps selected bot difficulty separate through automatic launch (4.269174ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 3
+
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/rooms.test.js:235:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+=== green: public queue ===
+✔ late controls from a previous round cannot steer the rematch or consume its sequence (0.54295ms)
+✔ district matchmaking keeps selected bot difficulty separate through automatic launch (0.570501ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 353.498706
+=== red: missing ETag ===
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ null
+- '"3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107"'
+
+    at file:///workspace/scratch/88d4ab543a95/candidate/tests/host.js:60:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: '"3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107"',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+=== green: repeated map + accounts ===
+Map revalidation: 2758290 body bytes avoided on each unchanged reload
+Real process restart, durable profile login, replay, expired session, origin and UTF-8 body limits passed
+=== red: replay harness not implemented ===
+✖ tests/district-replay.test.js (259.051153ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 283.282426
+
+✖ failing tests:
+
+test at tests/district-replay.test.js:1:1
+✖ tests/district-replay.test.js (259.051153ms)
+  'test failed'
+=== green: replay ===
+using deprecated parameters for the initialization function; pass a single object instead
+using deprecated parameters for the initialization function; pass a single object instead
+✔ capture is explicit server-side option; it never enters client reports (1308.684663ms)
+✔ capture rejects incomplete bounded streams rather than silently dropping packets (2.399141ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4355.313774
+=== first full suite attempt: native V8 test-process failure ===
+✔ local worker capture exactly replays ordered arrivals, queue cap, silent intervals, and release (2180.755117ms)
+using deprecated parameters for the initialization function; pass a single object instead
+
+
+#
+# Fatal error in , line 0
+# Check failed: (location_) != nullptr.
+#
+#
+#
+#FailureMessage Object: 0x7f1a6132fc90
+----- Native stack trace -----
+
+ 1: 0x9d1e51  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 2: 0x290c387 V8_Fatal(char const*, ...) [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 3: 0x12d358e  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 4: 0xd0ba70  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 5: 0x7f184be768f6
+✖ tests/district-replay.test.js (2998.949328ms)
+ℹ pass 276
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99715.634644
+
+✖ failing tests:
+
+test at tests/district-replay.test.js:1:1
+✖ tests/district-replay.test.js (2998.949328ms)
+  'test failed'
+=== isolated rerun before lifecycle correction ===
+✔ capture is explicit server-side option; it never enters client reports (1358.042608ms)
+✔ capture rejects incomplete bounded streams rather than silently dropping packets (3.027ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4089.789192
+=== ordered worker termination and focused rerun ===
+✔ capture is explicit server-side option; it never enters client reports (998.863148ms)
+✔ capture rejects incomplete bounded streams rather than silently dropping packets (1.428727ms)
+using deprecated parameters for the initialization function; pass a single object instead
+✔ measured authority counts catch-up and silent commands without changing match snapshots (555.644695ms)
+✔ optional physics profiling accounts for command stages while preserving every report (706.176403ms)
+✔ worker solver instrumentation is synchronous, scoped and preserves actual command replay (573.797463ms)
+✔ detailed solver wrappers are restored even after an injected exception (0.719926ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3732.812294
+=== second full suite before host fixture isolation ===
+ℹ tests 278
+ℹ pass 278
+ℹ fail 0
+=== first reduced suite: repeated native test-process error ===
+using deprecated parameters for the initialization function; pass a single object instead
+using deprecated parameters for the initialization function; pass a single object instead
+✔ local worker capture exactly replays ordered arrivals, queue cap, silent intervals, and release (1804.646962ms)
+using deprecated parameters for the initialization function; pass a single object instead
+
+
+#
+# Fatal error in , line 0
+# Check failed: (location_) != nullptr.
+#
+#
+#
+#FailureMessage Object: 0x7f0b42a8ec90
+----- Native stack trace -----
+
+ 1: 0x9d1e51  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 2: 0x290c387 V8_Fatal(char const*, ...) [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 3: 0x12d358e  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 4: 0xd0ba70  [/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node]
+ 5: 0x7f092be768f6
+✖ tests/district-replay.test.js (2626.423623ms)
+1 !== 0
+
+    at file:///workspace/scratch/88d4ab543a95/candidate/tests/physics-size.js:109:13 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+=== final full suite after isolating host fixture ===
+ℹ tests 278
+ℹ pass 278
+ℹ fail 0
+=== next reduced attempt: process killed with exit 137 before suite completed ===
+using deprecated parameters for the initialization function; pass a single object instead
+Physics gzip 581613 447967
+using deprecated parameters for the initialization function; pass a single object instead
+3600 matching ticks Sarafand
+✔ device challenge is single-use, expiring and bound to a session and key (13.725443ms)
+✔ server credits a finished room once, persists scores and blocks through restart (20.704853ms)
+✔ guest opposition has no ranking and request limits reset (4.225546ms)
+✔ Lebanese cues fall back to captions when only remote speech is available (0.676921ms)
+✔ room results determine rankings, logout cannot read standings and abandoned seats cannot claim rewards (3.154941ms)
+✔ operator review evicts active sessions, survives restart, permits reversal and expires old cases (6.436413ms)
+✔ a removed profile stays out of the same room across a fresh login (2.370347ms)
+✔ legacy reports migrate and the operator CLI records decisions without disclosing keys or room codes (397.349783ms)
+✔ failed settlement is rolled back and surfaced to the room (6.583344ms)
+✔ offline rendering interpolates positions without delaying hits, aim, or touchdown (2.010593ms)
+✔ room renders never blend dead players, teleports, roster changes or new rounds (1.134963ms)
+=== final serial reduced suite ===
+using deprecated parameters for the initialization function; pass a single object instead
+Physics gzip 581613 447967
+using deprecated parameters for the initialization function; pass a single object instead
+360 matching roof contact ticks, six drop probes
+72000 matching ticks training
+ℹ tests 278
+ℹ pass 278
+ℹ fail 0
+ℹ duration_ms 485049.020417
+using deprecated parameters for the initialization function; pass a single object instead
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== final package ===
+{ build: '283f4c95f64cd0f6', bytes: 1876062, gzip: 863152 }
+{ south: 1700333, gzip: 1255478 }
+Lebanon-South.html { raw: 1700333, gzip: 1255478, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1876062, gzip: 863152, overRaw: 0, overGzip: 0 }
+=== full soak ===
+
+using deprecated parameters for the initialization function; pass a single object instead
+72000 physics ticks completed, pass 1
+72000 physics ticks completed, pass 2
+=== browser launch blocker ===
+[pid=1143][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found

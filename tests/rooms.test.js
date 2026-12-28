@@ -222,3 +222,20 @@ test('late controls from a previous round cannot steer the rematch or consume it
  step(1)
  assert.equal(p.ammo,23)
 })
+
+test('district matchmaking keeps selected bot difficulty separate through automatic launch',()=>{
+ const launches=[]
+ const district={known:()=>true,count:()=>20,start(cfg){
+   launches.push(cfg)
+   return {state:{winner:null,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i]}))},step(){}}
+ }}
+ const h=hub(undefined,district),cfg={mode:'District',size:1,cap:8,area:9}
+ const queue=skill=>h.request({key:h.request({op:'hello'}).key,op:'queue',...cfg,...(skill===undefined?{}:{skill})})
+ const easy=queue(0),normal=queue(undefined),hard=queue(2)
+ assert.equal(new Set([easy.code,normal.code,hard.code]).size,3)
+ assert.equal(queue(0).code,easy.code)
+ assert.equal(queue(1).code,normal.code)
+ assert.equal(queue(2).code,hard.code)
+ for(let i=0;i<82;i++)h.advance()
+ assert.deepEqual(launches.map(c=>[c.skill,c.ids.length]),[[0,2],[1,2],[2,2]])
+})
