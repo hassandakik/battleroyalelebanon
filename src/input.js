@@ -13,8 +13,10 @@ export function controls(canvas,active,sensitivity){
   }
   addEventListener('keydown',e=>{
     if(!active()||e.target?.closest?.('button:focus-visible'))return
+    if(e.code==='Space')e.preventDefault()
+    if(e.repeat)return
     keys.add(e.code)
-    if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump=true}
+    if(e.code==='Space')jump=true
   })
   addEventListener('keyup',e=>keys.delete(e.code))
   let freshLock=false

@@ -1,15 +1,16 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const gpu=process.env.GPU==='1'
+const fallbackOnly=process.env.FALLBACK_ONLY==='1'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
   '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])
 ]})
 import {pathToFileURL} from 'node:url'
 import {readFile} from 'node:fs/promises'
 const url=pathToFileURL('dist/Lebanon-Training.html').href
-try{
- const page=await browser.newPage({viewport:{width:360,height:410},hasTouch:true})
- const errors=[]
+const errors=[]
+async function exerciseLifecycle(){
+ const page=await browser.newPage({viewport:{width:360,height:410},hasTouch:true,reducedMotion:'reduce'})
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{
    localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
@@ -89,9 +90,12 @@ try{
  assert.deepEqual(errors,[])
  console.log(browser.version(),report.backend,'20 lifecycle passes, three touches, partial export',report.build)
  await page.close()
+}
+try{
+ if(!fallbackOnly)await exerciseLifecycle()
  if(gpu){
    // A browser may expose WebGPU even when no adapter can be granted.
-   const fallback=await browser.newPage({viewport:{width:440,height:360}})
+   const fallback=await browser.newPage({viewport:{width:440,height:360},reducedMotion:'reduce'})
    fallback.on('pageerror',e=>errors.push(e.message))
    await fallback.addInitScript(()=>{
      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
@@ -115,11 +119,13 @@ try{
  }
  const unsupported=await browser.newPage()
  await unsupported.addInitScript(()=>{
+   if(navigator.gpu)navigator.gpu.requestAdapter=async()=>null
    const context=HTMLCanvasElement.prototype.getContext
    HTMLCanvasElement.prototype.getContext=function(kind,...args){return kind==='webgl2'?null:context.call(this,kind,...args)}
  })
- await unsupported.goto(url+'#webgl')
+ await unsupported.goto(url)
  await unsupported.waitForSelector('#start:enabled')
  assert.equal(await unsupported.textContent('#start'),'Reload')
+ assert.equal(await unsupported.isVisible('#fallback'),false)
  console.log('Unsupported startup handled')
 }finally{await browser.close()}

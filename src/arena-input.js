@@ -29,7 +29,7 @@ export function arenaInput(active,player,aim,pause){
    if(e.pointerId===stick)center()
    if(e.pointerId===fire){
      fire=null
-     if(e.type==='pointercancel')tap=open=false
+     if(e.type!=='pointerup')tap=open=false
    }
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,release)
@@ -56,16 +56,17 @@ export function arenaInput(active,player,aim,pause){
  addEventListener('keydown',e=>{
    if(!active())return
    if(e.code==='Escape')return pause()
-   if(e.code==='Space'){e.preventDefault();open=true}
-   if(e.code==='KeyJ'&&!e.repeat)tap=true
-   if(e.code==='KeyR'&&!e.repeat)reload=true
+   if(e.code==='Space'){
+     if(e.target?.closest?.('button:focus-visible'))return
+     e.preventDefault()
+   }
+   if(e.repeat)return
+   if(e.code==='Space')open=true
+   if(e.code==='KeyJ')tap=true
+   if(e.code==='KeyR')reload=true
    keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
- addEventListener('blur',clear)
- addEventListener('pagehide',pause)
- document.addEventListener('freeze',pause)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  function command(){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}

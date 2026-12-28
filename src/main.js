@@ -85,8 +85,12 @@ function resources(){
     geometries:memory.geometries,textures:memory.textures,draws:renderer.info.render.drawCalls,
     triangles:renderer.info.render.triangles}
 }
+function suspend(){
+  if(playing)menu()
+  battles?.pause()
+}
 function resize(){
-  if(!fit(tier,scale)){if(playing)menu();return}
+  if(!fit(tier,scale)){suspend();return}
   if(!playing&&!battles?.active()){try{render()}catch(error){fail(error)}}
 }
 function configure(){
@@ -308,7 +312,8 @@ function fail(error){
   $('start').onclick=()=>location.reload()
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
-  reportFailure(error,loader==='graphics')
+  reportFailure(error,loader==='graphics',loader==='graphics'&&
+    !!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl')
   if(loader==='map'){
     $('info').textContent=area>=national?'Lebanon map unavailable. Reload or return to rooftop training.':'South Lebanon map unavailable. Reload or return to rooftop training.'
     $('course').hidden=false
@@ -340,10 +345,12 @@ async function boot(){
   tier=initial
   const forceWebGL=!navigator.gpu||location.hash==='#webgl'
   const make=forceWebGL=>{const r=new WebGPURenderer({antialias:initial==='High',forceWebGL});r.shadowMap.enabled=true;return r}
+  if(forceWebGL)backend='WebGL 2'
   renderer=make(forceWebGL)
   try{await renderer.init()}catch(error){
     if(forceWebGL)throw error
     try{renderer.dispose()}catch{}
+    backend='WebGL 2'
     renderer=make(true);await renderer.init()
   }
   renderer.info.autoReset=false
@@ -391,7 +398,7 @@ async function boot(){
   started=true;configure()
   performance.mark('brl-submitted')
   if(failed)return
-  observeDisplay(()=>{if(playing)menu()},()=>{
+  observeDisplay(suspend,()=>{
     if(!failed)resize()
   })
   $('device').disabled=false;$('explore').disabled=false

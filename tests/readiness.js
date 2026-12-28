@@ -12,8 +12,10 @@ for(const [,mark,id] of rows){
   assert.ok(['prototype','implemented','verified'].includes(record.state))
   if(mark==='x'){
     const report=read(record.evidence)
-    assert.ok(report.includes('Phase '+id)&&report.includes(record.build)&&record.build.length===16)
-    assert.ok(record.checks.length>0&&record.checks.every(check=>report.includes(check)))
+    assert.ok(report.includes('Phase '+id)&&report.includes(record.build)&&record.build.length===16,
+      'Phase '+id+' evidence does not identify its phase and build: '+record.evidence)
+    assert.ok(record.checks.length>0,'Phase '+id+' has no acceptance checks')
+    for(const check of record.checks)assert.ok(report.includes(check),'Phase '+id+' evidence is missing: '+check)
     verified++
   }
 }

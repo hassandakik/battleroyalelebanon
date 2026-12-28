@@ -2,12 +2,14 @@ export function lockMouse(canvas){
   // Embedded browsers may throw synchronously or reject the permission.
   try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
 }
-export function reportFailure(problem,graphics){
+export function reportFailure(problem,graphics,canFallback){
   const info=document.getElementById('info')
   console.error(problem)
-  info.textContent=graphics?'Graphics stopped. Try WebGL 2 or enable hardware acceleration.':'Training could not load. Reload to try again.'
+  info.textContent=graphics
+    ? canFallback?'Graphics stopped. Reload or try WebGL 2.':'Graphics stopped. Reload to try again.'
+    : 'Training could not load. Reload to try again.'
   const tryGL=document.getElementById('fallback')
-  tryGL.hidden=!graphics||location.hash==='#webgl'
+  tryGL.hidden=!canFallback
   tryGL.onclick=()=>{location.hash='webgl';location.reload()}
 }
 

@@ -10,10 +10,14 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(()=>{
-    localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'unknown',mode:null,period:'other',stats:'no'}))
+    if(!localStorage.getItem('brl.preferences.1')){
+      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'unknown',mode:null,period:'other',stats:'no'}))
+    }
     HTMLCanvasElement.prototype.requestPointerLock=()=>{throw Error('Forbidden')}
   })
-  await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+'#webgl')
+  const url=new URL(process.env.URL||pathToFileURL('dist/Lebanon-Training.html'))
+  url.hash='webgl'
+  await page.goto(url.href)
   await page.waitForSelector('#start:enabled')
   assert.match(await page.innerText('#info'),/WebGL 2/)
   await page.click('#open')
@@ -42,8 +46,18 @@ try{
   console.log('Export verified',data)
   await page.click('#exit')
   await page.click('#start')
-  await page.evaluate(()=>document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await page.evaluate(()=>document.querySelector('#view canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   await page.locator('#start').filter({hasText:/^Reload$/}).waitFor({timeout:8000})
+  assert.equal(await page.isVisible('#fallback'),false)
+  await page.click('#start')
+  await page.waitForSelector('#view canvas')
+  await page.locator('#start:enabled').filter({hasNotText:'Reload'}).waitFor()
+  assert.match(await page.innerText('#info'),/WebGL 2/)
+  assert.equal(await page.inputValue('#mode'),'Keyboard')
+  await page.click('#start')
+  await page.waitForSelector('#hud:visible')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.textContent('#start'),'Resume')
   assert.deepEqual(errors,[])
-  console.log('WebGL context loss reached recovery screen')
+  console.log('WebGL context loss recovered through Reload and returned to playable training')
 }finally{await browser.close()}

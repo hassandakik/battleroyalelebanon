@@ -41,7 +41,10 @@ export function battle(scene,camera,render,restore,touch,fail){
  }
  function pause(){
    if(replayFrame)finish(false)
-   else if(raf)panel(session?'Paused':'Room · match continues')
+   else if(raf){
+     panel(session?'Paused':'Room · match continues')
+     $(session?'resumeSolo':'continue').focus()
+   }
  }
  const radar=mapPainter($('zoneMap')),motion=arenaMotion()
  function draw(now){
@@ -125,6 +128,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  }
  function play(){
    if(raf||replayFrame)return
+   if(document.hidden){panel(session?'Paused':'Room · match continues');return}
    $('zoneMap').hidden=$('ammo').hidden=$('shoot').hidden=false
    motion.reset();prior=null
    clear();audio.start(state.t);previous=performance.now();acc=0
@@ -182,5 +186,5 @@ export function battle(scene,camera,render,restore,touch,fail){
    audio.pause();coach.clear();clear()
    $('combatHUD').hidden=$('lobby').hidden=true
  }
- return {active:()=>!!(raf||replayFrame),shutdown}
+ return {active:()=>!!(raf||replayFrame),pause,shutdown}
 }

@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "87ff50cccba14240",
-    "evidence": "evidence/relay-trusted-device.md",
+    "build": "ccc048ac0e383cb5",
+    "evidence": "evidence/focus-recovery-ccc048ac.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -20,6 +20,10 @@
     "previousRelayFoundation": {
       "build": "2441f99ab4ee5ba4",
       "evidence": "evidence/touch-flight.md"
+    },
+    "priorDeviceLinks": {
+      "build": "87ff50cccba14240",
+      "evidence": "evidence/relay-trusted-device.md"
     }
   },
   "02": {
@@ -44,6 +48,11 @@
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md",
       "scope": "Four packaged native and legacy software WebGL boots. Real lifecycle/device-loss remains open."
+    },
+    "focusRecovery": {
+      "build": "1ed95e49657a96a1",
+      "evidence": "evidence/focus-recovery-ccc048ac.md",
+      "scope": "Software WebGL 2 and WebGPU resize/suspend, injected loss and recovery to play. Physical lifecycle and loss remain open."
     }
   },
   "03": {
@@ -84,6 +93,11 @@
       "build": "283f4c95f64cd0f6",
       "evidence": "evidence/door-browser-runtime.md",
       "scope": "Supplemental exact paired full/reduced movement and contact checks, two-world shared flag/door/reset/fall regression, six direct/facade soaks, and identical authority movement/pose reports. Earlier scoped visual and rate evidence retained."
+    },
+    "focusRecovery": {
+      "build": "1ed95e49657a96a1",
+      "evidence": "evidence/focus-recovery-ccc048ac.md",
+      "scope": "Supplemental normal and cached physics soaks, two 72,000-tick passes each. Earlier formal acceptance remains on its recorded build."
     }
   },
   "04": {
@@ -128,6 +142,11 @@
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md",
       "scope": "Actual packaged software WebGL flight and new independent lobby <12 KiB gzip; original physical frame, memory and thermal gates remain open."
+    },
+    "focusRecovery": {
+      "build": "1ed95e49657a96a1",
+      "evidence": "evidence/focus-recovery-ccc048ac.md",
+      "scope": "Actual exported software performance report and resize checks. Sustained physical frame, thermal and memory budgets remain open."
     }
   },
   "05": {
@@ -157,6 +176,11 @@
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md",
       "scope": "Three actual lobby viewports, independent social flow, airborne HUD and two-thumb cancellation/rotation. Physical touch and lifecycle remain open."
+    },
+    "focusRecovery": {
+      "build": "1ed95e49657a96a1",
+      "evidence": "evidence/focus-recovery-ccc048ac.md",
+      "scope": "Focus pause, touch recovery, keyboard resume and repeat suppression passed on software Chromium. Physical touch and layout acceptance remains open."
     }
   },
   "06": {
@@ -171,6 +195,11 @@
       "build": "e27cff2260153c6e",
       "evidence": "evidence/training.md",
       "scope": "Supplemental software static shadow bounds caching and sampled comparisons. Hardware timing, shadow/AO comparison and independent visual review remain open."
+    },
+    "focusRecovery": {
+      "build": "1ed95e49657a96a1",
+      "evidence": "evidence/focus-recovery-ccc048ac.md",
+      "scope": "Review of Downtown Noon software-rendered quality switching on both renderer paths. Full lighting comparisons and physical frame budgets remain open."
     }
   },
   "07": {
