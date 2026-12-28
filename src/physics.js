@@ -22,13 +22,25 @@ export function simulation(boxes,bounds=null,level={}){
   const active=new Map(),terrain=new Map()
   function solid([x,y,z,w,h,d,pitch=0,roof=0]){
     if(roof){
-      const points=[],faces=[]
-      for(const [u,v,t,w,h,d,kind=0] of roof){
-        const [vertices,indices]=roofShapes[kind],k=points.length/3
-        for(let i=0;i<vertices.length;i+=3)points.push(u+w*vertices[i],v+h*vertices[i+1],t+d*vertices[i+2])
-        for(const i of indices)faces.push(k+i)
+      let mesh=level.roofMeshes?.get(roof)
+      if(!mesh){
+        let pointCount=0,faceCount=0
+        for(const b of roof){
+          const [vertices,indices]=roofShapes[b[6]||0]
+          pointCount+=vertices.length;faceCount+=indices.length
+        }
+        const points=new Float32Array(pointCount),faces=new Uint32Array(faceCount)
+        let a=0,k=0
+        for(const [u,v,t,w,h,d,kind=0] of roof){
+          const [vertices,indices]=roofShapes[kind],offset=a/3
+          for(let i=0;i<vertices.length;i+=3){
+            points[a++]=u+w*vertices[i];points[a++]=v+h*vertices[i+1];points[a++]=t+d*vertices[i+2]
+          }
+          for(const i of indices)faces[k++]=offset+i
+        }
+        mesh=[points,faces];level.roofMeshes?.set(roof,mesh)
       }
-      return world.createCollider(R.ColliderDesc.trimesh(new Float32Array(points),new Uint32Array(faces),R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(x,y,z))
+      return world.createCollider(R.ColliderDesc.trimesh(...mesh,R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(x,y,z))
     }
     const box=R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z)
     if(pitch)box.setRotation({x:Math.sin(pitch/2),y:0,z:0,w:Math.cos(pitch/2)})
@@ -106,8 +118,17 @@ export function simulation(boxes,bounds=null,level={}){
         terrain.set(t,world.createCollider(R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(t.ox||0,t.oy||0,t.oz||0)));changed=true
       }
       for(const [t,c] of terrain)if(!wanted.has(t)){world.removeCollider(c,true);terrain.delete(t);changed=true}
-      for(const b of boxes){
-        const near=Math.abs(p.x-b[0])<120+b[3]/2&&Math.abs(p.z-b[2])<120+b[5]/2
+      const nearby=b=>Math.abs(p.x-b[0])<120+b[3]/2&&Math.abs(p.z-b[2])<120+b[5]/2
+      const window=level.solidWindow
+      let changes=boxes
+      if(window){
+        changes=window.at(p).filter(b=>nearby(b)&&!active.has(b))
+        for(const b of active.keys())if(!nearby(b))changes.push(b)
+        // Preserve insertion/removal order and hence Rapier handles.
+        changes.sort((a,b)=>window.order.get(a)-window.order.get(b))
+      }
+      for(const b of changes){
+        const near=nearby(b)
         if(near&&!active.has(b)){active.set(b,solid(b));changed=true}
         if(!near&&active.has(b)){world.removeCollider(active.get(b),true);active.delete(b);changed=true}
       }

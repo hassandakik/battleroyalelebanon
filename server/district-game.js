@@ -13,6 +13,7 @@ import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
 import {approach,drop} from '../src/drill.js'
 import {snapshot} from '../src/duty.js'
+import {collisionWindow} from './collision-window.js'
 await ready
 // District building draws a few textures. The server needs only the shapes.
 if(!globalThis.document){
@@ -31,7 +32,7 @@ export function terrain(area){
    const grid=field(level.site.ground,level.solids.filter(b=>withinField(b,reach)),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
    // Drawing resources are never used here.
    level.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});level.scene=null
-   entry={level:{...level,half:grid.half},grid}
+   entry={level:{...level,half:grid.half,solidWindow:collisionWindow(level.solids),roofMeshes:new Map()},grid}
    if(cache.size>=6)cache.delete(cache.keys().next().value)
  }
  cache.delete(area);cache.set(area,entry)

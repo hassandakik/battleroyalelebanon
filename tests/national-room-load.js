@@ -1,11 +1,11 @@
 // Maximum supported national human capacity over loopback HTTP.
 // Keep the existing server tick budgets; separately measure worker progress
-// through duty snapshots. Poll samples cannot measure worker p95 intervals.
+// through duty snapshots and the opt-in worker completion trace.
 import assert from 'node:assert/strict'
 import {fork} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as sleep} from 'node:timers/promises'
-const cap=16,area=Number(process.env.AREA||208),server=fork(new URL('./load-host.js',import.meta.url))
+const cap=16,area=Number(process.env.AREA||208),server=fork(new URL('./load-host.js',import.meta.url),{env:{...process.env,BRL_DISTRICT_PROFILE:'1'}})
 let samples=0,bytes=0
 try{
  const [port]=await once(server,'message')
@@ -53,17 +53,22 @@ try{
  const seconds=(performance.now()-start)/1000
  const reply=once(server,'message'),stopped=once(server,'exit')
  server.send('end')
- const [{times,costs,delays}]=await Promise.race([reply,stopped.then(([code,signal])=>{throw Error("Load host exited before timing report: "+[code,signal])})])
+ const [{times,costs,delays,district}]=await Promise.race([reply,stopped.then(([code,signal])=>{throw Error("Load host exited before timing report: "+[code,signal])})])
  server.disconnect()
  assert.deepEqual(await stopped,[0,null])
  const p95=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length*.95)]
  const drift=times.reduce((s,t)=>s+t-50,0)
+ const intervals=district.map(d=>d.interval),workerCosts=district.map(d=>d.cost)
  const result={area,cap,samples,seconds,ticks:times.length,hz:times.length/seconds,p95:p95(times),max:Math.max(...times),
    driftMs:drift,stepP95:p95(costs),lateP95:p95(delays),responseKBpsPerClient:bytes/seconds/cap/1000,
    workerTicksMin:Math.min(...clients.map(c=>c.workerProgress)),workerDebtMax:Math.max(...clients.map(c=>c.debt)),
-   sampledWorkerDebtMax:Math.max(...lag),landed:clients.filter(c=>c.landed).length}
+   sampledWorkerDebtMax:Math.max(...lag),landed:clients.filter(c=>c.landed).length,
+   workerIntervals:intervals.length,workerP95:p95(intervals),workerMax:Math.max(...intervals),
+   workerDriftMs:intervals.reduce((s,t)=>s+t-50,0),workerCostP95:p95(workerCosts),workerCostMax:Math.max(...workerCosts)}
  console.log(JSON.stringify(result))
  assert.ok(Math.abs(drift)<50&&p95(times)<60,'existing clock gate')
+ assert.ok(district.length>=times.length-8&&district.every((d,i)=>!i||d.id===district[i-1].id&&d.t===district[i-1].t+1),'incomplete worker trace')
+ assert.ok(Math.abs(result.workerDriftMs)<50&&result.workerP95<60,'worker clock gate')
  // Ready snapshots can differ by the four outstanding worker steps and
  // client polling phase. Verify sustained progress rather than accepting
  // a healthy lobby clock with a stalled match.

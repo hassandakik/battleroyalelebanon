@@ -10,8 +10,8 @@ import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6}={}){
- const ledger=accounts(file),game=hub(ledger,districts(matches)),cache=new WeakMap()
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null}={}){
+ const ledger=accounts(file),game=hub(ledger,districts(matches,undefined,measureDistrict)),cache=new WeakMap()
  const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
  const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
  pages['/']=pages['/Lebanon-Training.html']

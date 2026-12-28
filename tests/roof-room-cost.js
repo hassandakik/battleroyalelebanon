@@ -2,13 +2,20 @@
 // with generated commands at the maximum supported human room capacity.
 // Not the HTTP clock/load gate and not a physical-device performance test.
 import assert from 'node:assert/strict'
-import {districtGame} from '../server/district-game.js'
+import {createHash} from 'node:crypto'
+import * as R from '@dimforge/rapier3d-compat'
+import {districtGame,terrain} from '../server/district-game.js'
 const area=Number(process.env.AREA||208),ids=Array.from({length:16},(_,i)=>'P'+(i+1))
 const game=districtGame({ids,teams:ids.map((_,i)=>i>>2),size:4,area,seed:82,count:40})
-const loot=new Map(),times=[]
+const loot=new Map(),times=[],air=[],ground=[],hash=process.env.DIGEST?createHash('sha256'):null
+const original=R.World.prototype.step
+let steps=0,airSteps=0
+const cpu=process.env.PROFILE?process.threadCpuUsage():null
+R.World.prototype.step=function(...args){steps++;return original.apply(this,args)}
 try{
  for(let t=0;t<600;t++){
-   const start=performance.now()
+   const start=performance.now(),priorSteps=steps,reports=[]
+   let falling=0
    for(const [i,id] of ids.entries()){
      const commands=Array.from({length:3},(_,j)=>({n:t*3+j+1,a:.45*Math.sin(t/60+i),b:-.3,y:i*Math.PI/8,f:t%120===0?2:0}))
      game.receive(id,{commands,view:game.state.t,loot:loot.get(id)})
@@ -20,11 +27,21 @@ try{
      assert.ok(r.me.at.every(Number.isFinite))
      assert.equal(r.me.ack,3*(t+1))
      loot.set(id,r.lootVersion)
+     if(r.me.falling)falling++
+     if(hash)reports.push(r)
    }
-   times.push(performance.now()-start)
+   const elapsed=performance.now()-start
+   times.push(elapsed);(falling?air:ground).push(elapsed)
+   if(falling)airSteps+=steps-priorSteps
+   if(hash)hash.update(JSON.stringify(reports))
  }
  assert.equal(game.state.t,600,'round must run through the measurement window')
- const sorted=times.slice().sort((a,b)=>a-b),r=v=>+v.toFixed(3)
+ const usage=cpu&&process.threadCpuUsage(cpu)
+ const cpuMs=usage&&+( (usage.user+usage.system)/1000 ).toFixed(3)
+ const roofs=terrain(area).level.roofMeshes
+ const meshBytes=roofs&&[...roofs.values()].reduce((n,[v,i])=>n+v.byteLength+i.byteLength,0)
+ const p=(a,q)=>a.length?+a.slice().sort((x,y)=>x-y)[Math.floor(a.length*q)].toFixed(3):null,r=v=>+v.toFixed(3)
  console.log(JSON.stringify({area,humans:ids.length,bots:40-ids.length,ticks:times.length,alive:game.state.alive,
-   totalMs:r(times.reduce((a,b)=>a+b,0)),p50:r(sorted[Math.floor(times.length*.5)]),p95:r(sorted[Math.floor(times.length*.95)]),max:r(sorted.at(-1))}))
-}finally{game.close()}
+   totalMs:r(times.reduce((a,b)=>a+b,0)),p50:p(times,.5),p95:p(times,.95),max:r(Math.max(...times)),
+   airTicks:air.length,airP95:p(air,.95),groundP95:p(ground,.95),steps,airSteps,cpuMs:cpuMs??undefined,roofGroups:roofs?.size,roofMeshBytes:meshBytes,digest:hash?.digest('hex')}))
+}finally{R.World.prototype.step=original;game.close()}

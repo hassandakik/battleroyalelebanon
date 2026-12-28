@@ -66,3 +66,21 @@ test('a failed worker constructor does not consume district capacity',()=>{
  match.close()
  assert.equal(host.available(),true)
 })
+
+test('worker completion timing is opt-in and stays outside client snapshots',()=>{
+ FakeWorker.instances=[]
+ const observations=[],host=districts(1,FakeWorker,(id,m)=>observations.push([id,m]))
+ const match=host.start(cfg()),worker=FakeWorker.instances[0]
+ assert.equal(worker.options.workerData.profile,true)
+ const snapshot={lootVersion:1}
+ worker.emit('message',{t:0,winner:null,players:[],reports:{P1:snapshot}})
+ const profile={t:1,at:120.5,cost:3.2}
+ worker.emit('message',{t:1,winner:null,players:[],reports:{P1:snapshot},profile})
+ assert.deepEqual(observations,[[1,profile]])
+ assert.deepEqual(match.report('P1'),snapshot)
+ assert.equal(match.state.profile,undefined)
+ match.close()
+ const plain=districts(1,FakeWorker).start(cfg())
+ assert.equal(FakeWorker.instances[1].options.workerData.profile,undefined)
+ plain.close()
+})

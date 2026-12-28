@@ -2,7 +2,15 @@ import {PerformanceObserver} from 'node:perf_hooks'
 import {schedule} from '../server/scheduling.js'
 schedule()
 import {local} from '../server/local.js'
-const times=[],costs=[],delays=[]
+const times=[],costs=[],delays=[],district=[]
+const districtProfile=process.env.BRL_DISTRICT_PROFILE==='1'
+const districtLast=new Map()
+let districtActive=false
+function measureDistrict(id,m){
+ const prior=districtLast.get(id)
+ if(districtActive&&prior)district.push({id,t:m.t,interval:m.at-prior.at,cost:m.cost})
+ districtLast.set(id,m)
+}
 let lastLate=0,startLate=0
 // Optional tick-aligned diagnostics. Never delete slow samples from the gate.
 const profile=process.env.BRL_PROFILE==='1'
@@ -21,7 +29,7 @@ const server=local(0,(dt,cost,delay)=>{
  if(previous)frames.push({from:previous.at,to:current.at,requests,
    cpu:current.cpu-previous.cpu,idle:current.idle-previous.idle})
  previous=current;requests=0
-})
+},':memory:',{measureDistrict:districtProfile?measureDistrict:null})
 if(profile){
  previous=sample()
  server.on('request',()=>requests++)
@@ -40,9 +48,10 @@ function spikes(){
 }
 server.on('listening',()=>process.send(server.address().port))
 process.on('message',m=>{
- if(m==='start'){startLate=lastLate;frames.length=gc.length=times.length=costs.length=delays.length=0;process.send('ready')}
+ if(m==='start'){district.length=0;districtActive=true;startLate=lastLate;frames.length=gc.length=times.length=costs.length=delays.length=0;process.send('ready')}
  if(m==='end'){
-   process.send({times,costs,delays,startLate,endLate:lastLate,spikes:spikes()})
+   districtActive=false
+   process.send({times,costs,delays,startLate,endLate:lastLate,spikes:spikes(),district})
    // The driver closes IPC only after receiving the entire timing trace.
    // Closing here can lose the final multi-buffer reply on Windows.
    server.close();server.closeAllConnections()

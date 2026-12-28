@@ -1,5 +1,14 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build f71a0381cdadbb6a
+
+- Fresh main dcd52b1, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source installs with npm ci --no-audit --no-fund, npm run preview:offline and node tests/production-package.js produced identical standalone HTML and national map bytes to the working build. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,871,884 raw / 861,576 gzip bytes, SHA-256 3c2d7bcc84b1d1dafa21e1b461130adf0650c2725893010fb6ccaa8fd92c23e0. South 1,698,468 raw / 1,254,036 gzip bytes, SHA-256 4146afb57e9c45c83b037d199fddc37605b1df4c79ac88671029b28816efc901 (4,255 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip limits. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier still 447,967 gzip bytes and exact existing digest.
+- No new project dependency or assets; existing large-engine-chunk warning remains. Attempted an actual standalone Chromium launch (free Chromium 156.0.8078.159); the executable aborted before opening a game page because the environment denies AF_UNIX socket creation (EPERM, process_singleton_posix.cc). Neither renderer nor the offline decoder browser checks were rerun on this build. The previous software-browser evidence below remains attached to its own build; no new visual or physical qualification. No hosted CI or publication.
+
+## Previous qualification · e42c3092507f75d2
+
+
 2026-12-28 · Linux · Node 24.24.0 · build e42c3092507f75d2
 
 - Fresh main 954c454, Windows ancestor 2b98a32 verified. Two independent staged source exports ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both standalone HTML files and lebanon.bin matched the working build and each other byte for byte.

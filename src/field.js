@@ -108,15 +108,44 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    if((near||shell.length&&(covers(a)||covers(b)))&&(shell.some(s=>crosses(a,b,s))||doors.some(d=>!d.open&&crosses(a,b,d.shape))))return false
    return true
  }
+ // Open and vehicle lanes are already in row-major order. Index row
+ // ranges instead of scanning the entire national grid for a blocked goal.
+ const rows=list=>{
+   const offsets=new Int32Array(span+1)
+   for(let j=0,k=0;j<=span;j++){
+     while(k<list.length&&list[k]<j*span)k++
+     offsets[j]=k
+   }
+   return offsets
+ }
+ const walkRows=rows(open),driveRows=rows(lanes)
  function closest(x,z,drive=false){
    const mask=drive?wide:null,list=drive?lanes:open
    const k=index(Math.max(-half,Math.min(half-.01,x)),Math.max(-half,Math.min(half-.01,z)))
    if(mask?mask[k]:!blocked[k])return k
+   const p=center(k),row=Math.floor(k/span),offsets=drive?driveRows:walkRows
    let found=list[0],gap=Infinity
-   const p=center(k)
-   for(const q of list){
-     const c=center(q),d=(c.x-p.x)**2+(c.z-p.z)**2
-     if(d<gap){gap=d;found=q}
+   function search(j){
+     if(j<0||j>=span)return false
+     const dz=(mid(j)-p.z)**2
+     if(dz>gap)return false
+     const start=offsets[j],end=offsets[j+1],target=j*span+k%span
+     let lo=start,hi=end
+     while(lo<hi){
+       const m=(lo+hi)>>1
+       if(list[m]<target)lo=m+1;else hi=m
+     }
+     // Only the closest column on either side can win in this row.
+     for(let i=Math.max(start,lo-1);i<Math.min(end,lo+1);i++){
+       const q=list[i],d=(mid(q%span)-p.x)**2+dz
+       if(d<gap||d===gap&&q<found){gap=d;found=q}
+     }
+     return true
+   }
+   search(row)
+   for(let r=1;r<span;r++){
+     const above=search(row-r),below=search(row+r)
+     if(!above&&!below)break
    }
    return found
  }

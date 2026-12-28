@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "e42c3092507f75d2",
+    "build": "f71a0381cdadbb6a",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -36,6 +36,11 @@
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
+    },
+    "local": {
+      "build": "f71a0381cdadbb6a",
+      "evidence": "evidence/room-routing.md",
+      "scope": "Supplemental exact full/reduced parity and ordered collider return trips; earlier movement and roof evidence retained."
     }
   },
   "04": {
@@ -219,9 +224,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "e42c3092507f75d2",
-      "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental streamed rooftop fixtures, origin shift and national streaming route. Prior terrain LOD, district residency, corridor and fleet evidence retained in evidence/gameplay.md."
+      "build": "f71a0381cdadbb6a",
+      "evidence": "evidence/room-routing.md",
+      "scope": "Supplemental fixed authority collision windows, exact collider insertion/removal and ray/landing parity; earlier physical geometry and national streaming evidence retained."
     }
   },
   "17": {
@@ -306,9 +311,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "e42c3092507f75d2",
-      "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental rooftop bot sight matches rendered and Rapier shapes; all 27 national bot rounds passed. Prior instanced rifle and palette comparisons retained in evidence/operator.md."
+      "build": "f71a0381cdadbb6a",
+      "evidence": "evidence/room-routing.md",
+      "scope": "Supplemental exact nearest-cell search, identical ordered snapshot digests, all 27 national bot rounds. Earlier operator and browser round evidence retained."
     }
   },
   "22": {
@@ -344,9 +349,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "e42c3092507f75d2",
-      "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental deterministic roof collision, two-client browser workflows and two 16-human/24-bot national HTTP loopback checks within the existing lobby interval/drift limits and observed worker progression. Earlier arena timing/authority evidence retained; not precise worker interval p95 or internet capacity."
+      "build": "f71a0381cdadbb6a",
+      "evidence": "evidence/room-routing.md",
+      "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099–56.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
     }
   },
   "24": {
