@@ -73,6 +73,10 @@ try{
  assert.ok((await b.textContent('#roomCode')).endsWith(code))
  await a.check('#pingOpt');await b.check('#pingOpt')
  await a.click('#launch')
+ await Promise.all([a,b].map(p=>p.waitForSelector('#bail:visible',{timeout:90000})))
+ await a.screenshot({path:out+'/online-transport.jpg'})
+ await a.keyboard.press('Space')
+ // Guest stays aboard until the shared deadline.
  await Promise.all([a,b].map(p=>status(p,new RegExp(total+' alive[^]*(Free fall|Parachute)[^]*P\\d+ 100'))))
  await a.screenshot({path:out+'/online-fall.jpg'})
  await Promise.all([a,b].map(p=>status(p,/Ring clos/,120000)))

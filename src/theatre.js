@@ -10,6 +10,8 @@ import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
+import {flight,flightAt,exitAt} from './insertion.js'
+import {transport} from './transport.js'
 const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
@@ -53,7 +55,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const {site,scene}=level,link=cfg.link||null
  terrainGrid(level)
  const flags={chute:false},limit=grid.half-4,mine=link?link.id:'You'
- let falling=link?link.falling:true,previous=null,run=0,phase=-1,lastHit=null
+ let boarded=!!link?.first.boarded,falling=link?link.falling:true,previous=null,run=0,phase=-1,lastHit=null
  const doors=level.doors
  function see(p){
    const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+(sim.crouched()?.2:.45)-a.y,q.z-a.z),n=d.length()
@@ -61,6 +63,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  function place(){
    if(link)return
+   if(state.plane){boarded=true;sim.teleport(flightAt(state.plane,0));return}
    // Start high over the edge of the first circle, facing its center.
    const {angle,x,z}=approach(level,match.random()*Math.PI*2)
    input.face(angle)
@@ -75,7 +78,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    cars.scatter(parking(site,grid,random,level.vehicles||6))
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
      const s=combat.state,hp=s.hp
      if(by)s.hurt(n)
      else{s.hp=Math.max(0,s.hp-n);if(!s.hp)s.eliminated=true}
@@ -89,6 +92,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
+ const aircraft=state.plane&&transport(state.plane)
+ if(aircraft)root.add(aircraft.rig)
  const edge=new T.Mesh(new T.CylinderGeometry(1,1,1400,96,1,true),new T.MeshBasicMaterial({color:0x25bfee,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}))
  const sail=canopy(),own=sail.clone()
  root.add(edge,own)
@@ -119,7 +124,20 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    }
  })
  supplies()
+ let aboardTick=-1
+ function faceFlight(){
+   const {start,end}=state.plane
+   input.face(Math.atan2(start.x-end.x,start.z-end.z))
+ }
  function fall(c){
+   if(boarded){
+     if(!link&&(c.jump||state.t>=state.plane.until)){
+       boarded=false
+       sim.teleport(exitAt(state.plane,state.t,grid))
+       faceFlight()
+     }else if(aboardTick!==state.t){aboardTick=state.t;sim.teleport(flightAt(state.plane,state.t))}
+     return
+   }
    if(!glide(sim,grid.ground,limit,level.inside,c,flags))return
    falling=false;notify('Find supplies · stay inside the ring')
  }
@@ -146,7 +164,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
      else me().hp=s.hp
@@ -164,7 +182,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  const back=new T.Vector3(),arm=cameraDistance()
  let rider=null
- let watched=null,clock=0
+ let watched=null,clock=0,flightClock=state.t
  // After elimination follow a living squad mate until the squad is out.
  function spectate(){
    const p=me()
@@ -191,6 +209,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      q.x+=(p.x-q.x)*k;q.y+=(p.y-q.y)*k;q.z+=(p.z-q.z)*k
      q.yaw+=Math.atan2(Math.sin(p.yaw-q.yaw),Math.cos(p.yaw-q.yaw))*k
    }
+   flightClock=Math.min(state.t+1,Math.max(state.t,flightClock+dt*20))
+   aircraft?.draw(flightClock,dt)
+   if(boarded){avatar.visible=false;aircraft?.camera(camera)}
    const mate=spectate()
    const ride=mate?.ride&&cars.cars.find(v=>v.crew.includes(mate.id))
    let close=false
@@ -231,7 +252,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const spare=[]
    for(const p of state.players){
      const q=p.view
-     if(p===self||p.hidden||!q||p===mate&&close){p.shown=false;continue}
+     if(p===self||p.boarded||p.hidden||!q||p===mate&&close){p.shown=false;continue}
      if(p.shot&&state.t-p.shot.t<=3){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
@@ -277,7 +298,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  function hud(at,mate,self){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
-   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
+   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
    const offline=link&&$('roomError').dataset.offline
    const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')
@@ -291,7 +312,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      if(mate)return mate.air?landingHeight(sim,mate,grid.ground):0
      return falling?landingHeight(sim,p,grid.ground):0
    },
-   get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
+   get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    result(){
      const self=me(),place=self&&state.places[self.team]
@@ -303,7 +324,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    close(){
      $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger')
-     scene.remove(root);cars.scatter(null);cars.identify()
+     scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();weapons.dispose()

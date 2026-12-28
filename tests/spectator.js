@@ -22,7 +22,10 @@ try{
  await p.waitForSelector('#royale:enabled',{timeout:60000})
  await p.selectOption('#royaleSquad','4')
  await p.tap('#royale')
- await p.waitForSelector('#matchStatus:visible')
+ await p.waitForSelector('#bail:visible')
+ await p.tap('#bail')
+ await p.waitForFunction(()=>/Free fall/.test(document.querySelector('#matchStatus').textContent))
+ await p.waitForTimeout(200)
  const ids=await p.evaluate(()=>{
    const game=getGame(),fight=game.fight()
    game.notify('Before elimination')

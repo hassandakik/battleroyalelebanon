@@ -63,7 +63,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const act=key=>{
    if(!enabled())return
    if(pack.open&&!['pack','heal','plate','aim','view','ride'].includes(key))return
-   if(fight?.falling&&!['pack','view'].includes(key))return
+   if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
    if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
@@ -100,6 +100,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
    $('slots').append(b);slots.push({b,name,item})
  }
+ const bail=$('bail');bail.onclick=()=>{bail.blur();if(enabled()&&fight?.boarded)input.requestJump()}
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
@@ -151,7 +152,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  $('trigger').onlostpointercapture=endPointer
  function clear(){release();setPack(false,false)}
  function reset(){
-   clear();fight?.close();fight=null;level.fixed=false
+   clear();fight?.close();fight=null;level.fixed=false;bail.hidden=true;$('hud').classList.remove('boarding')
    combat.reset();cars?.reset();notice=0
    $('message').textContent=''
    stream?.(sim.position())
@@ -207,10 +208,13 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const v=driving(),s=combat.state
      const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
-     $('playUI').hidden=!show||!!mate
-     combat.render(camera,third,show&&!v)
+     const aboard=show&&!mate&&!s.eliminated&&fight?.boarded
+     bail.hidden=!aboard
+     $('hud').classList.toggle('boarding',!!aboard)
+     $('playUI').hidden=!show||!!mate||!!aboard
+     combat.render(camera,third,show&&!v&&!aboard)
      if(!show)return
-     if(mate){
+     if(mate||aboard){
        $('reticle').hidden=true
        return mate
      }

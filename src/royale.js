@@ -2,6 +2,7 @@
 // and are mirrored here with sync(). Rules, bots, loot, damage and the ring are
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
+import {flightAt,exitAt} from './insertion.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -12,7 +13,7 @@ const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,ai
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n)}){
  let serial=seed,crateId=0
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
@@ -35,8 +36,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    return field.center(field.closest(c.x,c.z))
  }
- const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait,from:null,to:null}
- const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages}
+ const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
+ const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -76,6 +77,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    to??={x:zone.x,z:zone.z}
    zone.from={x:zone.x,z:zone.z,r:zone.r};zone.to={x:to.x,z:to.z,r}
+ }
+ if(plane){
+   const at=flightAt(plane,0)
+   for(const p of players)Object.assign(p,at,{boarded:true})
+   // Human-led squads follow their leader. Other squads use seeded departure slots.
+   const slots=new Map()
+   for(const p of players)if(p.bot){
+     if(!slots.has(p.team))slots.set(p.team,24+Math.floor(random()*(plane.until-48)))
+     p.exit=slots.get(p.team)
+   }
  }
  plan()
  const event=(by,id)=>{state.events.unshift({by,id,t:state.t});state.events.length=Math.min(6,state.events.length)}
@@ -279,6 +290,15 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(!p.route.length)hop(p)
  }
  function move(p){
+   if(p.boarded){
+     const leader=players.find(q=>q.team===p.team&&!q.bot&&q.hp>0)
+     if(state.t<plane.until&&(leader?leader.boarded:state.t<(p.exit??plane.until))){
+       Object.assign(p,flightAt(plane,state.t));return
+     }
+     const at=exitAt(plane,state.t,field),land=field.center(field.closest(at.x+(p.n%3-1)*8,at.z+5))
+     Object.assign(p,at,{boarded:false,top:at.y,land,lean:{x:at.x-land.x,z:at.z-land.z}})
+     return
+   }
    if(p.air){
      // Squad mates steer for the ground under the person leading them.
      const f=p.follow

@@ -41,7 +41,7 @@ export function hub(accounts,district=null,now=Date.now){
      teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
      for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
    }
-   const game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,seed:++serial}):
+   const game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,transport:r.transport,seed:++serial}):
      match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
    r.game?.close?.()
    r.round=code()
@@ -112,6 +112,7 @@ export function hub(accounts,district=null,now=Date.now){
      }else if(op==='join'){
        const room=rooms.get(data.code)
        check(room&&!room.public,'Unknown invite')
+       check(!room.transport||data.transport===true,'Update the game to join this flight')
        join(p,room);p.party=!!data.party
      }else{
        const {mode,size,cap}=data,live=mode==='District'
@@ -120,10 +121,10 @@ export function hub(accounts,district=null,now=Date.now){
        check(['Royale','FFA','TDM'].includes(mode)||objectiveMode(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
-       const open=op==='queue'
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
+       const open=op==='queue',transport=live&&data.transport===true
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.transport===transport&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,area,skill,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
+         room={code:code(),mode,size,cap,area,skill,transport,host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open

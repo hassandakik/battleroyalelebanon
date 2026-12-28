@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "8e6ecf804db0642c",
+    "build": "0d14d5ddcd9a7ef8",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -454,7 +454,7 @@
     }
   },
   "21": {
-    "state": "verified",
+    "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",
     "checks": [
@@ -494,10 +494,16 @@
       "build": "1c27360f3ab88f4d",
       "evidence": "evidence/supply-routing-runtime.md",
       "scope": "Supplemental exact repeated walking and vehicle A* routes with reusable numeric heap, matched 57,600 paired human snapshots and all national seeded match tests. No new visual proof."
+    },
+    "aircraft": {
+      "build": "0d14d5ddcd9a7ef8",
+      "evidence": "evidence/aircraft.md",
+      "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
+      "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
     }
   },
   "22": {
-    "state": "verified",
+    "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",
     "checks": [
@@ -517,6 +523,12 @@
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
       "scope": "Supplemental collision/contact and squad ring-entry regression, not a new browser round review."
+    },
+    "aircraft": {
+      "build": "0d14d5ddcd9a7ef8",
+      "evidence": "evidence/aircraft.md",
+      "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
+      "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
     }
   },
   "23": {

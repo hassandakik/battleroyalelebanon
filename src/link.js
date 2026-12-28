@@ -41,7 +41,16 @@ export function link(id,first){
      for(const [k,text] of m.notes)if(k>noted){noted=k;notify(text)}
      if(m.hits>hits){hits=m.hits;combat.mark()}
      const s=combat.state
-     if(m.hp<=0){s.hp=0;s.eliminated=true;s.aim=false;fight.falling=false;if(cars.current)cars.release();return}
+     if(m.hp<=0){fight.boarded=false;s.hp=0;s.eliminated=true;s.aim=false;fight.falling=false;if(cars.current)cars.release();return}
+     if(fight.boarded){
+       if(m.boarded)return
+       // The room owns the exit moment, even during pause or packet delay.
+       history=[];fight.boarded=false;fight.falling=m.falling;fight.flags.chute=m.chute
+       sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
+       for(const k of ['hp','armor','mag','reload','heal','cool'])s[k]=m[k]
+       Object.assign(s.bag,m.bag)
+       return
+     }
      while(history.length&&history[0].n<m.ack)history.shift()
      const known=history[0]?.n===m.ack
      if(!known&&history.length)return

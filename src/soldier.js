@@ -1,11 +1,12 @@
 // A person in an online match, simulated by the room server from their commands.
 import {walk,glide,residency,reachable} from './drill.js'
+import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
 import {loadout} from './loadout.js'
 import {strikeZone,total} from './royale.js'
-export function soldier({level,sim,match,id,vehicles,start}){
+export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
- let falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
+ let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
  const note=text=>{notes.push([++noted,text]);if(notes.length>4)notes.shift()}
  const mate=other=>{const p=match.get(other);return p&&p.team===match.get(id).team}
  const cars=fleet(level,sim,note,{shared:vehicles,me:id,ally:mate}),stream=residency(level,sim),{ground}=level.site
@@ -41,9 +42,17 @@ export function soldier({level,sim,match,id,vehicles,start}){
    if(key.startsWith('drop:'))return put(key.slice(5))
    state.action(key)
  }
+ function eject(){
+   boarded=false
+   sim.teleport(exitAt(plane,match.state.t+1,field));stream(sim.position())
+ }
  function apply(c){
    yaw=c.y
    if(state.eliminated||match.state.winner!==null)return
+   if(boarded){
+     if(c.f&2)eject()
+     return
+   }
    for(const k of c.k||[])act(k)
    const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
    if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
@@ -67,7 +76,7 @@ export function soldier({level,sim,match,id,vehicles,start}){
    const person=match.get(id)
    if(person.hp<=0)return
    const p=sim.position()
-   match.sync(id,{chute:falling&&flags.chute})
+   match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
    match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
@@ -88,7 +97,10 @@ export function soldier({level,sim,match,id,vehicles,start}){
      const budget=credit
      while(credit>0&&queue.length){const c=queue.shift();ack=c.n;apply(c);credit--}
      // A silent client cannot hover above the match or freeze a vehicle.
-     if(idle>20)for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
+     if(boarded){
+       if(match.state.t+1>=plane.until)eject()
+       else sim.teleport(flightAt(plane,match.state.t+1))
+     }else if(idle>20)for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
      const p=sim.position()
      if(last)match.sync(id,{speed:Math.min(40,20*Math.hypot(p.x-last.x,p.z-last.z))})
      last={x:p.x,z:p.z};publish()
@@ -108,7 +120,7 @@ export function soldier({level,sim,match,id,vehicles,start}){
    },
    report(){
      const p=sim.position(),v=cars.current
-     return {ack,at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
+     return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
        hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,bag:state.bag,hits,notes}
    },

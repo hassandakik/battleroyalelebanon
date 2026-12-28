@@ -297,3 +297,6 @@ body.district .arena{display:none!important}
 
 /* Reveal the first completed scene without an abrupt flash. */
 @media(prefers-reduced-motion:no-preference){#view canvas{animation:sceneIn .22s ease-out}@keyframes sceneIn{from{opacity:.65}to{opacity:1}}}
+
+#hud #bail{bottom:max(10%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:48px;background:#ffd080;color:#10232b;font-weight:800;white-space:nowrap}
+#hud.boarding #mobile,#hud.boarding #use,#hud.boarding #mark{display:none}

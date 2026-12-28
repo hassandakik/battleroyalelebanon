@@ -26,3 +26,15 @@ test('module token decoder rejects truncation, corrupt code, output bomb and dup
  dup[8]=2
  assert.throws(()=>restoreTokens(dup),/Damaged/)
 })
+
+test('extended token dictionary preserves exact Unicode and rejects invalid escape/header',()=>{
+ const source=Buffer.from((Array.from({length:700},(_,i)=>'property_'+i).join(' ')+' لبنان é\n').repeat(5))
+ const packed=packTokens(source)
+ assert.equal(packed[8],255)
+ assert.ok(source.equals(restoreTokens(packed)))
+ assert.deepEqual(packed,packTokens(source))
+ const bad=packed.slice()
+ new DataView(bad.buffer).setUint16(9,769,true)
+ assert.throws(()=>restoreTokens(bad),/Damaged/)
+ assert.throws(()=>restoreTokens(packed.subarray(0,packed.length-1)),/Damaged/)
+})

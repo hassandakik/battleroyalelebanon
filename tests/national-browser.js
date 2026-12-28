@@ -52,7 +52,10 @@ try{
  assert.match(await p.textContent('#info'),gpu?/WebGPU/:/WebGL 2/)
  await p.evaluate(()=>window.restoreTestClock?.())
  await p.click('#royale')
- await p.waitForFunction(()=>/40 alive/.test(document.querySelector('#matchStatus').textContent))
+ await p.waitForSelector('#bail:visible')
+ await shot('transport-'+battleArea)
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>/40 alive[^]*Free fall/.test(document.querySelector('#matchStatus').textContent))
  await shot('battle-'+battleArea)
  console.log(await p.textContent('#matchStatus'))
  if(['Rain','Fog'].includes(process.env.WEATHER)){

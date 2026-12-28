@@ -12,6 +12,7 @@ import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
 import {approach,drop} from '../src/drill.js'
+import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 import {threadTime,cpuSince} from './thread-time.js'
@@ -34,13 +35,14 @@ export function terrain(area){
  cache.delete(area);cache.set(area,entry)
  return entry
 }
-export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false}){
+export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false}){
  const {level:base,grid}=terrain(area)
  const level={...base,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
  const people=new Map(),probe=profilePhysics?physicsProfile():null
- const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,size,skill,seed,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
+ const plane=transport?flight(level,grid,seed):null
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by)=>people.get(q.id).hurt(n,by)})
  const turn=random()*Math.PI*2
  for(const p of match.state.players)if(!p.bot){
@@ -49,7 +51,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    const at=approach(level,a),x=at.x+mates*4,z=at.z
    const own=level.guard?{...level,limit:level.guard()}:level
    const sim=simulation(own.solids,own.bounds,own)
-   people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
+   people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,plane,field:grid,start:plane?flightAt(plane,0):{x,y:grid.ground(x,z)+drop.height,z}}))
  }
  return {
    state:match.state,area,people,
