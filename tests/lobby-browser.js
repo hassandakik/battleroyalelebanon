@@ -61,7 +61,7 @@ try{
  const offline=await browser.newPage({viewport:{width:390,height:844}})
  await offline.route('**/lobby-status',route=>route.abort())
  await offline.goto(root)
- await offline.getByText('Offline play · room server unavailable',{exact:true}).waitFor()
+ await offline.getByText('Solo and squads with bots',{exact:true}).waitFor()
  assert.equal(await offline.locator('#matchmaking').isDisabled(),true)
  assert.equal(await offline.locator('#offline').isEnabled(),true)
  assert.equal(await offline.locator('canvas').count(),0)

@@ -12,7 +12,7 @@ try{
  await page.evaluate(()=>{
    for(const id of ['hud','playUI','mobile','stick','trigger','jump','zoom','footActions','actions','quickRide','use'])
      document.getElementById(id).hidden=false
-   document.querySelector('#panel').hidden=true
+   document.querySelector('#panel').hidden=document.querySelector('#brandIntro').hidden=true
  })
  for(const [w,h] of [[320,568],[360,640],[390,760],[430,932],[768,1024],[412,915]]){
    for(const [width,height] of [[w,h],[h,w]])for(const size of ["Standard","Compact","Large"]){

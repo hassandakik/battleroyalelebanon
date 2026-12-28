@@ -33,7 +33,14 @@ try{
    assert.ok(shot.length>2500)
    return shot
  }
- const first=await capture()
+ // Streamed scenery settles after the menu is enabled. Start from a stable frame.
+ let first=await capture()
+ for(let i=0;i<20;i++){
+   await page.waitForTimeout(250)
+   const next=await capture()
+   if(first.equals(next))break
+   first=next
+ }
  for(const tier of ['High','Medium']){
    assert.ok(!first.equals(await capture(tier)))
    assert.ok(first.equals(await capture('Low')),'district image failed to restore after '+tier)

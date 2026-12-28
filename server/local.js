@@ -11,7 +11,7 @@ import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now}={}){
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null}={}){
  const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
  let planner
  try{planner=readFileSync(new URL('../dist/drop-planner.js',import.meta.url))}catch{}
@@ -88,7 +88,9 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
      // Drain only the deadlines already due at receipt, in arrival order.
      // step bounds suspended-process debt to ten additional ticks.
      while(received>=deadline){cancel();step()}
-     const result=game.request(command)
+     // Only the operator's named proxy header is trusted, never a default one.
+     const source=own&&clientHeader?String(req.headers[clientHeader]||'unknown').slice(0,64):null
+     const result=game.request(command,source)
      let frameData
      if(result.game){
        const s=result.game
@@ -142,6 +144,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  schedule()
  const home=process.env.BRL_DATA||join(homedir(),'.brl'),port=+(process.env.PORT||8080),origin=process.env.BRL_ORIGIN||null
  mkdirSync(home,{mode:0o700,recursive:true})
- local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6)})
+ local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6),clientHeader:process.env.BRL_CLIENT_HEADER?.toLowerCase()||null})
    .once('listening',()=>console.log(origin?'Rooms for '+origin+' on port '+port:'Local rooftop rooms at http://127.0.0.1:'+port+'/'))
 }

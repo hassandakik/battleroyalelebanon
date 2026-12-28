@@ -37,7 +37,7 @@ try{
  await p.selectOption('#location','208')
  await shot('atlas')
  await p.click('#travel')
- await p.waitForURL('**/?area=208')
+ await p.waitForURL('**/*area=208')
  await p.waitForSelector('#start:enabled')
  assert.equal(requests,1)
  assert.match(await p.textContent('#destination'),/Tripoli/)

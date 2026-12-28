@@ -10,8 +10,9 @@ body{margin:0;color:var(--text);background:radial-gradient(ellipse at 85% 5%,#39
 main{margin:auto;max-width:1180px;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 0 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 header strong{font-size:15px;letter-spacing:.18em;color:var(--accent)}#presence{font-size:13px;color:#c8d8d2}#presence[data-live]{color:#a2ebc7}
-.hero{padding:24px 0 22px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
-.hero h1{font:900 clamp(62px,11vw,112px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.095em}.hero h1 span{color:var(--accent)}
+.hero{position:relative;isolation:isolate;padding:24px 0 30px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.hero h1{font:900 clamp(62px,11vw,112px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.055em}.hero h1 span{color:var(--accent)}
+.hero h1,.hero p{text-shadow:0 2px 24px #07131a}.skyline{position:absolute;z-index:-1;right:0;bottom:0;width:min(760px,100%);height:auto;mask:linear-gradient(90deg,#0000,#000 38%)}.brand{display:flex;align-items:center;gap:12px}.arabic{display:block;margin-top:4px;font-weight:700;color:var(--accent);text-align:left}#error:empty,#profileMessage:empty,#accountStats:empty{display:none}.layout{align-items:start}
 .hero p{font-size:19px;color:#becac6;margin:16px 0 0}
 .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}
 .card{border:1px solid var(--line);border-radius:10px;background:#142027eF;padding:22px;box-shadow:0 12px 36px #07101640;min-width:0}
@@ -31,7 +32,7 @@ button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.act
 .deployment-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.deployment-actions button{margin:0;min-height:56px;text-align:center}.deployment-actions .primary{box-shadow:0 5px 18px #f7a45424}
 #availability{margin:0}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #accountName{margin-bottom:4px}.item li{padding:3px 0}.training-card .two{align-items:stretch}.training-card .action,.training-card button{text-align:center}
-@media(max-width:750px){.hero h1{font-size:clamp(54px,15vw,84px)}.hero p{font-size:15px;margin-top:9px}.hero{padding:20px 0 17px}.scope button{font-size:11px}.deployment{gap:12px}.card{padding:16px}.deployment-actions button{font-size:14px}}
+@media(max-width:750px){.skyline{opacity:.35}.hero h1{font-size:clamp(54px,15vw,84px)}.hero p{font-size:15px;margin-top:9px}.hero{padding:20px 0 17px}.scope button{font-size:11px}.deployment{gap:12px}.card{padding:16px}.deployment-actions button{font-size:14px}}
 @media(max-width:370px){.scope{grid-template-columns:1fr 1fr}.deployment-actions{grid-template-columns:1fr}}
 
 #missions{list-style:none;padding:0;display:grid;gap:8px}
@@ -45,8 +46,8 @@ progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--a
 
 </style></head>
 <body><main>
-<header><strong>CASTAVO</strong><div id="presence" role="status">Checking room server…</div></header>
-<div class="hero"><div><h1>LAST <span>961</span></h1><p>One country. One survivor.</p></div></div>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><path fill="#f7a454" d="M24 0 9 16h9L4 27h12L0 38h21v9h6v-9h21L32 27h12L30 16h9z"/></svg><strong>CASTAVO</strong></div><div id="presence" role="status">Checking online rooms…</div></header>
+<div class="hero"><svg class="skyline" viewBox="0 0 760 220" aria-hidden="true"><circle cx="610" cy="52" r="26" fill="#f7c27a" opacity=".85"/><path fill="#31505a" d="M0 220V150L90 92l60 34 95-74 80 58 70-44 105 82 80-50 90 56 90-40v106z"/><path fill="#dfe8e4" opacity=".8" d="m245 52-34 27 18-3 12 9 14-10 18 6zM395 66l-24 15 16 0 11 7 12-6 12 3zM580 98l-22 14 20 1 17 2z"/><path fill="#17272e" d="M40 220v-96h34v96zM80 220v-78h30v78zM116 220v-104h40v104zM162 220v-70h36v70zM204 220v-112h30v112zM240 220v-88h44v88zM290 220v-60h30v60zM470 220v-84h36v84zM512 220v-108h32v108zM550 220v-72h40v72zM596 220v-98h30v98zM632 220v-80h46v80zM684 220v-64h40v64zM340 220v-54a34 34 0 0 1 68 0v54zM328 220V84l4-14 4 14v136zM412 220V84l4-14 4 14v136zM436 220v-92l11-14 11 14v92z"/><circle cx="447" cy="138" r="6" fill="#f4e6c4"/><path fill="#f7a454" opacity=".75" d="M46 134h4v6h-4zM46 149h4v6h-4zM56 149h4v6h-4zM56 164h4v6h-4zM86 152h4v6h-4zM86 167h4v6h-4zM96 167h4v6h-4zM96 182h4v6h-4zM122 126h4v6h-4zM122 141h4v6h-4zM132 141h4v6h-4zM132 156h4v6h-4zM142 156h4v6h-4zM142 171h4v6h-4zM168 190h4v6h-4zM178 160h4v6h-4zM188 160h4v6h-4zM188 175h4v6h-4zM210 118h4v6h-4zM210 133h4v6h-4zM210 178h4v6h-4zM220 133h4v6h-4zM220 148h4v6h-4zM246 142h4v6h-4zM246 157h4v6h-4zM256 157h4v6h-4zM256 172h4v6h-4zM266 172h4v6h-4zM266 187h4v6h-4zM306 170h4v6h-4zM476 176h4v6h-4zM486 146h4v6h-4zM496 146h4v6h-4zM496 161h4v6h-4zM518 122h4v6h-4zM518 137h4v6h-4zM528 137h4v6h-4zM528 152h4v6h-4zM556 188h4v6h-4zM566 158h4v6h-4zM576 158h4v6h-4zM576 173h4v6h-4zM602 132h4v6h-4zM602 147h4v6h-4zM612 147h4v6h-4zM612 162h4v6h-4zM638 150h4v6h-4zM638 165h4v6h-4zM648 165h4v6h-4zM648 180h4v6h-4zM658 180h4v6h-4zM668 150h4v6h-4zM690 166h4v6h-4zM690 181h4v6h-4zM700 181h4v6h-4z"/><path fill="#0f1c22" d="M0 212h760v8H0z"/></svg><div><h1>LAST <span>961</span></h1><p>One country. One survivor. <span lang="ar" dir="rtl" class="arabic">بلد واحد، ناجٍ واحد.</span></p></div></div>
 <div class="layout">
 <div class="stack">
 <section class="card deployment"><h2>Deploy</h2>
@@ -59,9 +60,9 @@ progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--a
 <div class="two"><div><label for="botSkill">Bot difficulty</label><select id="botSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></div>
 <div><label for="graphics">Graphics</label><select id="graphics"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></div></div>
 <div class="briefing" aria-live="polite"><strong id="missionName">Beirut rooftops · Battle royale</strong><p id="missionBrief">Loot, survive the closing ring and fight for the last position.</p></div>
-<div class="deployment-actions"><button class="primary" id="offline">Deploy with bots</button><button id="matchmaking" disabled>Online rooms</button></div>
-<p id="availability" class="hint">Solo practice and bots work without a room server.</p>
-<div class="two"><div><label for="inviteCode">Private room code</label><input id="inviteCode" maxlength="10" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room code"></div><button id="enterCode" disabled>Open invite</button></div>
+<div class="deployment-actions"><button class="primary" id="offline">Play now →</button><button id="matchmaking" disabled>Online rooms</button></div>
+<p id="availability" class="hint">Every map is ready to play with bots.</p>
+<div class="two" id="inviteRow" hidden><div><label for="inviteCode">Private room code</label><input id="inviteCode" maxlength="10" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room code"></div><button id="enterCode" disabled>Open invite</button></div>
 <p id="error" role="status"></p></section>
 <section class="card training-card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>
 <div class="two"><a class="action" id="training" href="__GAME__">Rooftop training</a><button id="exploreMap">Explore selected map</button></div>

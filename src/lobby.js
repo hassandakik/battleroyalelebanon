@@ -92,6 +92,7 @@ graphics.onchange=()=>{try{localStorage.setItem(pref,JSON.stringify({...readPref
 let live=false,key=null,signed=false,busy=false,checking=false,codeTimer
 function buttons(){
  for(const id of ['matchmaking','enterCode'])$(id).disabled=!live
+ $('inviteRow').hidden=!live
  $('signIn').disabled=!live||busy
  $('signOut').disabled=busy
  $('passOutfit').disabled=!live||busy
@@ -203,8 +204,8 @@ async function refresh(){
    first=false
  }catch{
    live=false;clearLink();delete $('presence').dataset.live
-   $('presence').textContent='Offline play · room server unavailable'
-   $('availability').textContent='Online rooms require the same-origin room server. Bots and training remain available.'
+   $('presence').textContent='Solo and squads with bots'
+   $('availability').textContent='Online rooms are not open on this site yet. Every map is ready to play with bots.'
  }finally{checking=false;buttons()}
 }
 if(location.protocol==='file:'){$('presence').textContent='Offline play';$('availability').textContent='Start the room server to play online.'}

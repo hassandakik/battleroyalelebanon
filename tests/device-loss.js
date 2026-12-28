@@ -42,7 +42,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#roundStatus').textContent.includes('alive'))
  if(gpu){
    await Promise.all([page.waitForEvent('load'),page.evaluate(()=>window.activeDevice.destroy())])
-   await page.waitForURL('**/#webgl')
+   await page.waitForURL(/#webgl$/)
  }else{
    await page.evaluate(()=>document.querySelector('#view canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
    await page.waitForFunction(()=>document.querySelector('#start').textContent==='Reload')

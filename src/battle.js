@@ -133,7 +133,15 @@ export function battle(scene,camera,render,restore,touch,fail){
    $('movePad').hidden=!touch()
    raf=requestAnimationFrame(draw)
  }
- $('battle').onclick=()=>{record.refresh();panel('Last squad standing')}
+ // A still of the drop behind the menu. Drawing canopies, rifles, rings and a
+ // tracer here compiles their shaders before the player's first seconds.
+ function backdrop(){
+   const {state}=match({count:10,ids:['You'],seed}),list=state.players
+   for(const [i,p] of list.entries()){p.chute=i%2<1;p.y=p.chute?9:0}
+   list[1].shot={x:0,z:0,t:0}
+   try{view.draw(state,list[0],0);render(0)}catch(error){fail(error)}
+ }
+ $('battle').onclick=()=>{record.refresh();panel('Last squad standing');backdrop()}
  $('backBattle').onclick=quit
  $('resumeSolo').onclick=$('continue').onclick=play
  $('roundPause').onclick=pause

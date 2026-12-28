@@ -7,7 +7,7 @@ try{
  await page.setContent(readFileSync('dist/Lebanon-Training.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''))
  await page.evaluate(()=>{
    const $=id=>document.getElementById(id)
-   $('panel').hidden=true
+   $('panel').hidden=$('brandIntro').hidden=true
    for(const id of ['combatHUD','signal','micLive','arenaReload'])$(id).hidden=false
    $('roundStatus').textContent='100 alive · 10 kills\nOutside · move in'
    $('feed').textContent='Reconnecting…'

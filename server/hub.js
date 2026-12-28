@@ -73,13 +73,20 @@ export function hub(accounts,district=null,now=Date.now){
    }
    r.ranked=accounts?.start(r)
  }
- function request(data){
+ // source identifies the visitor's network when a trusted proxy reports it.
+ // Without a bound one visitor could hold every session on a public host.
+ function request(data,source=null){
    check(data&&typeof data==='object'&&!Array.isArray(data))
    const {op,id}=data
    if(op==='hello'){
+     if(source!==null){
+       let held=0
+       for(const p of sessions.values())if(p.source===source)held++
+       check(held<16,'Too many sessions from this network')
+     }
      check(sessions.size<256&&++arrivals<=128,'Server full')
      const key=randomBytes(24).toString('hex')
-     const p={id:'P'+(++serial),seen:tick,input:{},seq:0,block:new Set(),mute:new Set(),friends:new Set(),asks:new Set(),messages:[],text:false,voice:false,pings:false}
+     const p={id:'P'+(++serial),source,seen:tick,input:{},seq:0,block:new Set(),mute:new Set(),friends:new Set(),asks:new Set(),messages:[],text:false,voice:false,pings:false}
      sessions.set(key,p);return {key,id:p.id}
    }
    const p=sessions.get(data.key)
