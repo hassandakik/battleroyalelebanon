@@ -1,0 +1,204 @@
+{
+  "base": "680eaaf3c4a2f82c3d35639a196479e6dcb2cb95",
+  "node": "24.24.0",
+  "trial24": {
+    "parentQueries": [
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 4258.585599,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 4542.825108999999,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 3924.25759,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      }
+    ],
+    "candidateQueries": [
+      {
+        "queries": 120000,
+        "candidates": 399704,
+        "checks": 372621,
+        "blocked": 15622,
+        "elapsedMs": 831.2632480000002,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 399704,
+        "checks": 372621,
+        "blocked": 15622,
+        "elapsedMs": 478.51650599999994,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 399704,
+        "checks": 372621,
+        "blocked": 15622,
+        "elapsedMs": 853.7665550000002,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      }
+    ],
+    "parentMemory": [
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13865000,
+        "bytesPerIndex": 577708.3333333334
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13865544,
+        "bytesPerIndex": 577731
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13879384,
+        "bytesPerIndex": 578307.6666666666
+      }
+    ],
+    "candidateMemory": [
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 67525480,
+        "bytesPerIndex": 2813561.6666666665
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 67524864,
+        "bytesPerIndex": 2813536
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 67547048,
+        "bytesPerIndex": 2814460.3333333335
+      }
+    ]
+  },
+  "final48": {
+    "parentQueries": [
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 4226.821765000001,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 3481.200358000001,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 18337484,
+        "checks": 17001790,
+        "blocked": 15622,
+        "elapsedMs": 4486.688900000001,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      }
+    ],
+    "candidateQueries": [
+      {
+        "queries": 120000,
+        "candidates": 857431,
+        "checks": 800557,
+        "blocked": 15622,
+        "elapsedMs": 864.9616679999999,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 857431,
+        "checks": 800557,
+        "blocked": 15622,
+        "elapsedMs": 890.8945380000005,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      },
+      {
+        "queries": 120000,
+        "candidates": 857431,
+        "checks": 800557,
+        "blocked": 15622,
+        "elapsedMs": 883.4118530000005,
+        "digest": "bc3833c3c0fa74c04e696408529fe9c454162438d50a6340aaea3e0567db0c16"
+      }
+    ],
+    "parentMemory": [
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13865712,
+        "bytesPerIndex": 577738
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13864560,
+        "bytesPerIndex": 577690
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 13865152,
+        "bytesPerIndex": 577714.6666666666
+      }
+    ],
+    "candidateMemory": [
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 28322496,
+        "bytesPerIndex": 1180104
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 28323744,
+        "bytesPerIndex": 1180156
+      },
+      {
+        "area": 212,
+        "solids": 3916,
+        "copies": 24,
+        "retainedBytes": 28323320,
+        "bytesPerIndex": 1180138.3333333333
+      }
+    ]
+  }
+}

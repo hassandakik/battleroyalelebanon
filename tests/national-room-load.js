@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {fork} from 'node:child_process'
 import {once} from 'node:events'
+import {writeFileSync} from 'node:fs'
 import {setTimeout as sleep} from 'node:timers/promises'
 const cap=16,area=Number(process.env.AREA||208)
 const duration=Number(process.env.DURATION||30)
@@ -84,8 +85,18 @@ try{
  result.workerComponentsP95=Object.fromEntries([...fields,'gcMs'].map(k=>[k,district.every(d=>d[k]!==null)?p95(district.map(d=>d[k])):null]))
  if(spikes)result.hubSpikes=spikes
  result.workerGcOverflow=district.reduce((n,d)=>n+d.gcOverflow,0)
- result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]]))}))
+ if(process.env.BRL_PHYSICS_PROFILE==='1'){
+   const groups=['stream','doors','walk','teleport','free','ray','landing','pose','actions','vehicles']
+   for(const d of district)for(const k of groups){
+     const v=d.physics?.[k]
+     assert.ok(v&&Number.isSafeInteger(v.calls)&&v.calls>=0&&Number.isFinite(v.ms)&&v.ms>=0,'invalid physics detail')
+   }
+   result.physicsP95=Object.fromEntries(groups.map(k=>[k,{calls:p95(district.map(d=>d.physics[k].calls)),ms:p95(district.map(d=>d.physics[k].ms))}]))
+   result.physicsTotals=Object.fromEntries(groups.map(k=>[k,{calls:district.reduce((n,d)=>n+d.physics[k].calls,0),ms:district.reduce((n,d)=>n+d.physics[k].ms,0)}]))
+ }
+ result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]])),...(d.physics?{physics:d.physics}:{})}))
  console.log(JSON.stringify(result))
+ if(process.env.BRL_TRACE_FILE)writeFileSync(process.env.BRL_TRACE_FILE,JSON.stringify({result,times,costs,delays,district,spikes})+'\n')
  assert.ok(Math.abs(drift)<50&&p95(times)<60,'existing clock gate')
  assert.ok(district.length>=times.length-8&&district.every((d,i)=>!i||d.id===district[i-1].id&&d.t===district[i-1].t+1),'incomplete worker trace')
  assert.ok(Math.abs(result.workerDriftMs)<50&&result.workerP95<60,'worker clock gate')

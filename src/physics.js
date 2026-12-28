@@ -243,7 +243,7 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open)setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()

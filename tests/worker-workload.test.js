@@ -27,3 +27,35 @@ test('measured authority counts catch-up and silent commands without changing ma
    assert.ok(burst&&silent)
  }finally{plain.close();measured.close()}
 })
+
+test('optional physics profiling accounts for command stages while preserving every report',()=>{
+ const options={ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:13,count:20}
+ const plain=districtGame(options),measured=districtGame({...options,profilePhysics:true})
+ let streamed=0,landed=false
+ try{
+   for(let t=1;t<=320;t++){
+     const commands=Array.from({length:3},(_,j)=>({n:3*(t-1)+j+1,a:.4,b:-.7,y:.3,f:t%70===0?2:0}))
+     for(const game of [plain,measured])game.receive('P1',{commands,view:game.state.t})
+     const profile={}
+     plain.step();measured.step(profile)
+     assert.deepEqual(plain.reports(()=>undefined),measured.reports(()=>undefined))
+     assert.ok(profile.physics)
+     for(const v of Object.values(profile.physics)){
+       assert.ok(Number.isInteger(v.calls)&&v.calls>=0)
+       assert.ok(Number.isFinite(v.ms)&&v.ms>=0)
+       if(!v.calls)assert.equal(v.ms,0)
+     }
+     assert.equal(profile.physics.doors.calls,2)
+     assert.ok(profile.physics.vehicles.calls>=2)
+     assert.ok(profile.physics.pose.calls>0)
+     streamed+=profile.physics.stream.calls
+     if(!measured.report('P1').me.falling){
+       landed=true
+       assert.ok(profile.physics.walk.calls>0||profile.physics.landing.calls>0)
+     }else assert.ok(profile.physics.landing.calls>0&&profile.physics.ray.calls>0)
+   }
+   assert.ok(landed&&streamed>0)
+   const normal={};plain.step(normal)
+   assert.equal(normal.physics,undefined)
+ }finally{plain.close();measured.close()}
+})

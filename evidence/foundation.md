@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build b638b34707d9f4d2
+
+- Fresh main 680eaaf, Windows ancestor 2b98a32 verified. Clean rebuild passed. Exported exact staged source tree d11cb97a96c7f27d076b63e58113f68be7b4d1f1 into two independent empty directories. Both ran npm ci --offline --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Six cmp comparisons (two offline pages and lebanon.bin against working) passed. Dependency checks passed including pins and integrity metadata, original notices, offline asset references, source fingerprint, exact loader, reduced physics and restored map/module bytes. No dependency or asset changes.
+- Both standalone pages within the production budget. Training 1,875,354 raw / 862,825 gzip bytes, SHA-256 abcb90e9523945d2d4cba0d673cf2c8ac1d7b3859cddf6f41ea25da1ae26d822. South 1,700,028 raw / 1,255,215 gzip bytes, SHA-256 f8b677b260f414c97a2fc032e74fcc9e8164539ea3db5923d2c25f3f17954331 (3,076 gzip bytes headroom). Same strict 3.5 MiB raw / 1.2 MiB gzip limits. National map exact SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Original reduced Rapier gzip 447,967 bytes.
+- CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on the matching working build. Chromium wrapper could not execute /usr/lib/chromium/chromium (exit 127); AF_UNIX socket creation denied (EPERM). No new browser scene, visual review or physical acceptance. Existing large-engine-chunk warning remains. No hosted CI or deployment.
+
+## Previous qualification · 0544cd30aca6ef6f
+
 2026-12-28 · Linux · Node 24.24.0 · build 0544cd30aca6ef6f
 
 - Fresh main eccbf2a, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source exports each ran npm ci --no-audit --no-fund --offline, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both standalone HTML files and lebanon.bin match each other and the working build byte for byte (cmp passed). Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.

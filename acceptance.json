@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "0544cd30aca6ef6f",
+    "build": "b638b34707d9f4d2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -51,6 +51,11 @@
       "build": "0544cd30aca6ef6f",
       "evidence": "evidence/pose-cache-runtime.md",
       "scope": "Supplemental 3,600 exact facade/direct movement ticks on both full and reduced Rapier, existing paired movement and roof gates, four direct and two cached soaks, and exact facade national return route. Original authoritative physics source retained byte for byte."
+    },
+    "doorReset": {
+      "build": "b638b34707d9f4d2",
+      "evidence": "evidence/vehicle-window-runtime.md",
+      "scope": "Supplemental shared-door flag/collider reset regression, full/reduced suite, exact 169,200 paired movement and 360 roof-contact ticks and six 72,000-tick soaks plus exact direct/browser-facade national streaming return route. Prior scoped rate/visual evidence remains on its recorded builds."
     }
   },
   "04": {
@@ -265,6 +270,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",
       "build": "d3f3a5fe6c786488"
+    },
+    "doorReset": {
+      "build": "b638b34707d9f4d2",
+      "evidence": "evidence/vehicle-window-runtime.md",
+      "scope": "Supplemental immediate collider and visible-flag closure when external state was already reset, plus full original indoor return route. Earlier keyboard and touch browser evidence is scoped to its original build; no new visual browser review."
     }
   },
   "15": {
@@ -421,6 +431,11 @@
       "build": "407b81f02052f69c",
       "evidence": "evidence/gameplay.md",
       "scope": "Supplemental fleet sharing, independent wheel state, collision and connected travel; earlier scoped fleet and control verification retained."
+    },
+    "vehicleWindow": {
+      "build": "b638b34707d9f4d2",
+      "evidence": "evidence/vehicle-window-runtime.md",
+      "scope": "Supplemental exact ordered obstruction parity over 39,366 real-map probes and actual paired Car/Bike/Truck drive-to-wall contact; 120,000-query targeted elapsed median 79.10% lower, 95.29% fewer tested descriptors; Baalbek index-only Node retained heap approximately 602,424 bytes higher. Earlier client control review not repeated."
     }
   },
   "21": {
@@ -544,6 +559,12 @@
       "evidence": "evidence/pose-cache-runtime.md",
       "scope": "Original shared physics file exact; 57,600 matched authoritative reports and exact Rapier query counts. Instrumented final national 208/200 30-second tests passed; 212 30-second drift 144.335 ms and 60-second p95 62.985 ms, drift 600.884 ms, final debt 12 failed unchanged gates. 100-client arena fault test passed p95 54.74 ms. Prior control/trial failures retained; no whole-room acceleration or new browser/device qualification.",
       "remaining": "Investigate intermittent human-physics, residency and host/worker delivery intervals with replayed commands; repeat full timing and mixed browser qualification."
+    },
+    "vehicleWindowAndProfile": {
+      "build": "b638b34707d9f4d2",
+      "evidence": "evidence/vehicle-window-runtime.md",
+      "scope": "All 57,600 paired authoritative human reports, steps and Rapier query counts exact in six areas. All 12 national timing attempts (eight candidate incl detailed, four exact parent controls) failed at least one unchanged gate; worst candidate 112.546 ms worker p95, drift 2552.703 ms and only 5/16 landed. The detailed run identified grounded walk wall-time spikes with no stream/GC overlap in the worst three intervals; no causal claim about host or solver CPU. 100-client arena fault test passed p95 58.44 ms, drift -1.09 ms. No new browser, Internet or physical-device qualification.",
+      "remaining": "Profile Rapier character-controller calculation versus world step on repeatable grounded command streams, then repeat ordinary worker timing and mixed-browser checks. Keep original gates."
     }
   },
   "24": {

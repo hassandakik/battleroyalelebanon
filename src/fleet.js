@@ -62,7 +62,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  function blocked(v){
    const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
    if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return true
-   if((level.solidWindow?.at(v)||level.solids).some(b=>overlaps(v,b))||level.doors?.some(d=>!d.open&&overlaps(v,d.shape)))return true
+   if((level.solidWindow?.vehicleAt?.(v)||level.solidWindow?.at(v)||level.solids).some(b=>overlaps(v,b))||level.doors?.some(d=>!d.open&&overlaps(v,d.shape)))return true
    return cars.some(w=>w!==current&&vehiclesOverlap(v,w))
  }
  function enter(){

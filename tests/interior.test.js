@@ -34,3 +34,15 @@ test('enter, climb to apartment, step out on balcony, reach roof and descend',t=
  go(1.4,-7,3.2);go(3.8,-7,3.2);go(3.8,1.8,0);go(0,1.8,0);go(0,5,0)
  s.reset();assert.ok(doors.every(d=>!d.open))
 })
+
+test('reset closes an open physical door even when the shared flag was already cleared',t=>{
+ const door={shape:[0,1,0,2,2,.2],open:true,mesh:{visible:false}}
+ const s=simulation([[0,-.5,0,20,1,20]],null,{doors:[door],resetDoors(){door.open=false}})
+ t.after(()=>s.dispose())
+ const from={x:0,y:1,z:2},direction={x:0,y:0,z:-1}
+ assert.equal(s.ray(from,direction,4),Infinity)
+ s.reset()
+ assert.equal(door.open,false)
+ assert.equal(door.mesh.visible,true,'closed door is drawn immediately after reset')
+ assert.ok(s.ray(from,direction,4)<2,'closed door blocks the same frame without waiting for a later doors() poll')
+})

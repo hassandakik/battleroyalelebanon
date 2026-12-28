@@ -3,7 +3,7 @@ import {parentPort,workerData} from 'node:worker_threads'
 import {PerformanceObserver} from 'node:perf_hooks'
 import {districtGame} from './district-game.js'
 import {threadTime,cpuSince} from './thread-time.js'
-const game=districtGame(workerData),loot={}
+const game=districtGame({...workerData,profilePhysics:!!workerData.profile&&process.env.BRL_PHYSICS_PROFILE==='1'}),loot={}
 // Profile records are opt-in, bounded and never added to player reports.
 const gc=[],collect=entries=>{
  for(const e of entries){

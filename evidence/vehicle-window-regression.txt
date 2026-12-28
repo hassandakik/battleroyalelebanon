@@ -1,0 +1,194 @@
+=== vehicle-red ===
+using deprecated parameters for the initialization function; pass a single object instead
+✖ tight vehicle windows preserve collision outcomes and avoid distant road props (371.243474ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1197.903107
+
+✖ failing tests:
+
+test at tests/collision-window.test.js:61:1
+✖ tight vehicle windows preserve collision outcomes and avoid distant road props (371.243474ms)
+  TypeError [Error]: window.vehicleAt is not a function
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/collision-window.test.js:72:52)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+=== door-red ===
+using deprecated parameters for the initialization function; pass a single object instead
+✖ reset closes an open physical door even when the shared flag was already cleared (45.735626ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 464.175799
+
+✖ failing tests:
+
+test at tests/interior.test.js:38:1
+✖ reset closes an open physical door even when the shared flag was already cleared (45.735626ms)
+  AssertionError [ERR_ASSERTION]: closed door is drawn immediately after reset
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/interior.test.js:46:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+=== profile-red ===
+using deprecated parameters for the initialization function; pass a single object instead
+✖ optional physics profiling accounts for command stages while preserving every report (377.420309ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 890.718384
+
+✖ failing tests:
+
+test at tests/worker-workload.test.js:31:1
+✖ optional physics profiling accounts for command stages while preserving every report (377.420309ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(profile.physics)
+
+      at TestContext.<anonymous> (file:///workspace/scratch/88d4ab543a95/candidate/tests/worker-workload.test.js:42:13)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+=== targeted-48 ===
+using deprecated parameters for the initialization function; pass a single object instead
+{
+  area: 0,
+  boxes: 1228,
+  probes: 625,
+  meanCandidates: 21.072,
+  ratio: 0.017159609120521172
+}
+{
+  area: 208,
+  boxes: 4558,
+  probes: 625,
+  meanCandidates: 117.816,
+  ratio: 0.025848179025888547
+}
+{
+  area: 212,
+  boxes: 3916,
+  probes: 625,
+  meanCandidates: 104.8288,
+  ratio: 0.02676935648621042
+}
+{ area: 0, blocked: 273, clear: 6288, broad: 273876, tight: 13320 }
+{ area: 1, blocked: 282, clear: 6279, broad: 273624, tight: 12699 }
+{ area: 100, blocked: 723, clear: 5838, broad: 696978, tight: 30852 }
+{ area: 200, blocked: 597, clear: 5964, broad: 682683, tight: 30291 }
+{ area: 208, blocked: 922, clear: 5639, broad: 879924, tight: 40551 }
+{ area: 212, blocked: 825, clear: 5736, broad: 793626, tight: 35268 }
+✔ fixed collision window retains every original nearby solid and vehicle obstruction in source order (6148.025879ms)
+✔ ordered collider updates and cached roof buffers match live-array contact across boundary return trips (671.253667ms)
+✔ tight vehicle windows preserve collision outcomes and avoid distant road props (3220.678217ms)
+✔ authoritative fleet drives across traffic bins and stops at the same wall with either index (41.90818ms)
+using deprecated parameters for the initialization function; pass a single object instead
+✔ enter, climb to apartment, step out on balcony, reach roof and descend (941.23873ms)
+✔ reset closes an open physical door even when the shared flag was already cleared (11.838574ms)
+using deprecated parameters for the initialization function; pass a single object instead
+✔ measured authority counts catch-up and silent commands without changing match snapshots (1272.687006ms)
+✔ optional physics profiling accounts for command stages while preserving every report (1271.153927ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11611.81587
+=== Concurrent first reduced run (24 m trial; file process failed) ===
+✖ tests/royale.test.js (18566.40772ms)
+ℹ tests 257
+ℹ pass 256
+ℹ fail 1
+ℹ duration_ms 87807.45878
+✖ failing tests:
+✖ tests/royale.test.js (18566.40772ms)
+
+test at tests/royale.test.js:1:1
+✖ tests/royale.test.js (18566.40772ms)
+  'test failed'
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: --test tests/*.test.js
+
+1 !== 0
+
+    at file:///workspace/scratch/88d4ab543a95/candidate/tests/physics-size.js:109:13 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+Parallel full run was interrupted after its output stopped at national travel. No acceptance based on either run.
+=== Final memory-bounded suite outcomes (48 m final) ===
+final-check-local
+ℹ tests 271
+ℹ pass 271
+ℹ fail 0
+ℹ duration_ms 133520.807633
+final-reduced
+ℹ tests 271
+ℹ pass 271
+ℹ fail 0
+ℹ duration_ms 129711.991105
+=== Final package outcomes (working, independent clean1, clean2) ===
+Lebanon-South.html { raw: 1700028, gzip: 1255215, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1875354, gzip: 862825, overRaw: 0, overGzip: 0 }
+clean1
+{ build: 'b638b34707d9f4d2', bytes: 1875354, gzip: 862825 }
+{ south: 1700028, gzip: 1255215 }
+Lebanon-South.html { raw: 1700028, gzip: 1255215, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1875354, gzip: 862825, overRaw: 0, overGzip: 0 }
+f8b677b260f414c97a2fc032e74fcc9e8164539ea3db5923d2c25f3f17954331  dist/Lebanon-South.html
+abcb90e9523945d2d4cba0d673cf2c8ac1d7b3859cddf6f41ea25da1ae26d822  dist/Lebanon-Training.html
+3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107  dist/lebanon.bin
+clean2
+{ build: 'b638b34707d9f4d2', bytes: 1875354, gzip: 862825 }
+{ south: 1700028, gzip: 1255215 }
+Lebanon-South.html { raw: 1700028, gzip: 1255215, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1875354, gzip: 862825, overRaw: 0, overGzip: 0 }
+f8b677b260f414c97a2fc032e74fcc9e8164539ea3db5923d2c25f3f17954331  dist/Lebanon-South.html
+abcb90e9523945d2d4cba0d673cf2c8ac1d7b3859cddf6f41ea25da1ae26d822  dist/Lebanon-Training.html
+3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107  dist/lebanon.bin

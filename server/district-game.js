@@ -15,6 +15,7 @@ import {approach,drop} from '../src/drill.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 import {threadTime,cpuSince} from './thread-time.js'
+import {physicsProfile} from './physics-profile.js'
 await ready
 const cache=new Map()
 let map
@@ -33,12 +34,12 @@ export function terrain(area){
  cache.delete(area);cache.set(area,entry)
  return entry
 }
-export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
+export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false}){
  const {level:base,grid}=terrain(area)
  const level={...base,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
- const people=new Map()
+ const people=new Map(),probe=profilePhysics?physicsProfile():null
  const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,size,skill,seed,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by)=>people.get(q.id).hurt(n,by)})
  const turn=random()*Math.PI*2
@@ -47,19 +48,22 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
    const a=turn+p.team*Math.PI*2/Math.ceil(ids.length/size),mates=ids.filter(id=>match.get(id).team===p.team).indexOf(p.id)
    const at=approach(level,a),x=at.x+mates*4,z=at.z
    const own=level.guard?{...level,limit:level.guard()}:level
-   people.set(p.id,soldier({level:own,sim:simulation(own.solids,own.bounds,own),match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
+   const sim=simulation(own.solids,own.bounds,own)
+   people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,start:{x,y:grid.ground(x,z)+drop.height,z}}))
  }
  return {
    state:match.state,area,people,
    step(profile){
      if(match.state.winner!==null)return
      if(!profile){for(const p of people.values())p.tick();match.step();return}
+     probe?.reset()
      const start=performance.now(),cpu=threadTime()
      let commands=0,peak=0
      for(const p of people.values()){
        const n=p.tick(true);commands+=n;peak=Math.max(peak,n)
      }
      const bots=performance.now(),botCpu=threadTime()
+     if(probe)profile.physics=probe.take()
      match.step()
      const end=performance.now()
      Object.assign(profile,{humanMs:bots-start,botMs:end-bots,

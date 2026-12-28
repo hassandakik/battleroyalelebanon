@@ -1,0 +1,1868 @@
+[
+  {
+    "run": "tripoli",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "030b39270d5f12967a8a04149914a90685edc5c7ed74677e4aab1a3a2f032967",
+    "result": {
+      "area": 208,
+      "cap": 16,
+      "samples": 4781,
+      "seconds": 30.083932543000003,
+      "ticks": 601,
+      "hz": 19.977441417971868,
+      "p95": 52.212744000000384,
+      "max": 103.5992499999993,
+      "driftMs": -1.209036000002925,
+      "stepP95": 1.3169229999984964,
+      "lateP95": 2.37039200000072,
+      "responseKBpsPerClient": 27.593919904369596,
+      "workerTicksMin": 599,
+      "workerDebtMax": 1,
+      "sampledWorkerDebtMax": 3,
+      "landed": 16,
+      "workerIntervals": 601,
+      "workerP95": 63.176470999998855,
+      "workerMax": 164.04732400000285,
+      "workerDriftMs": -0.4403859999993074,
+      "workerCostP95": 16.848385000000235,
+      "workerCostMax": 83.71128899999894,
+      "workerComponentsP95": {
+        "queueMs": 1.3537230000001728,
+        "humanMs": 14.666565999999875,
+        "botMs": 1.256666999999652,
+        "packMs": 1.0297339999997348,
+        "ordersMs": 0.4884680000013759,
+        "previousSendMs": 0.7197059999998601,
+        "deliveryMs": 3.393377000000328,
+        "commandAttempts": 90,
+        "peakAttempts": 6,
+        "humanCpuMs": 12.935999999999694,
+        "botCpuMs": 3.9729999999999563,
+        "packCpuMs": 3.876999999999498,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 403,
+          "intervalMs": 103.6,
+          "lateMs": 50.84,
+          "stepMs": 3.3,
+          "requests": 7,
+          "mainCpuMs": 67.49,
+          "idleMs": 35.09,
+          "gcMs": 0
+        },
+        {
+          "tick": 231,
+          "intervalMs": 56.97,
+          "lateMs": 3.83,
+          "stepMs": 4.79,
+          "requests": 11,
+          "mainCpuMs": 4.4,
+          "idleMs": 47.36,
+          "gcMs": 0
+        },
+        {
+          "tick": 254,
+          "intervalMs": 56.54,
+          "lateMs": 0.52,
+          "stepMs": 6.1,
+          "requests": 5,
+          "mainCpuMs": 4.74,
+          "idleMs": 47.21,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 406,
+          "interval": 164.04732400000285,
+          "cost": 55.322478000001865,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 8.492992999999842,
+          "humanMs": 47.99987599999804,
+          "botMs": 4.600213000001531,
+          "packMs": 2.4285149999996065,
+          "ordersMs": 0.06787099999928614,
+          "previousSendMs": 0.14503900000272552,
+          "deliveryMs": 2.3401620000004186,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 47.99200000000019,
+          "botCpuMs": 4.163000000000466,
+          "packCpuMs": 3.876999999999498
+        },
+        {
+          "t": 230,
+          "interval": 131.127328999999,
+          "cost": 83.71128899999894,
+          "gcMs": 2.2316379994153976,
+          "orderCount": 11,
+          "queueMs": 0.24067900000045483,
+          "humanMs": 3.9851500000004307,
+          "botMs": 79.51038499999959,
+          "packMs": 0.1971770000000106,
+          "ordersMs": 0.25922100000389037,
+          "previousSendMs": 0.2660309999992023,
+          "deliveryMs": 0.9873010000010254,
+          "commandAttempts": 66,
+          "peakAttempts": 6,
+          "humanCpuMs": 1.9279999999998836,
+          "botCpuMs": 41.48399999999947,
+          "packCpuMs": 0
+        },
+        {
+          "t": 4,
+          "interval": 108.57540699999981,
+          "cost": 58.98390900000004,
+          "gcMs": 0.4675859995186329,
+          "orderCount": 6,
+          "queueMs": 1.1936809999997422,
+          "humanMs": 58.19509900000003,
+          "botMs": 0.07471200000009048,
+          "packMs": 0.6688089999997828,
+          "ordersMs": 1.3083659999997508,
+          "previousSendMs": 0.15180899999995745,
+          "deliveryMs": 1.6396850000000995,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 58.23000000000002,
+          "botCpuMs": 0,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "downtown",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "existing clock gate",
+    "rawTraceSHA256": "3b640009c8244cf66876fd6bb8b340785920b1bee8e09adee4a06e309bfb1617",
+    "result": {
+      "area": 200,
+      "cap": 16,
+      "samples": 4421,
+      "seconds": 30.086594319,
+      "ticks": 600,
+      "hz": 19.94243660942022,
+      "p95": 52.83612599999833,
+      "max": 464.20374000000083,
+      "driftMs": 93.50571100000025,
+      "stepP95": 1.5301089999993565,
+      "lateP95": 28.084122000000207,
+      "responseKBpsPerClient": 26.77605111959299,
+      "workerTicksMin": 570,
+      "workerDebtMax": 28,
+      "sampledWorkerDebtMax": 28,
+      "landed": 16,
+      "workerIntervals": 576,
+      "workerP95": 62.38751100000081,
+      "workerMax": 714.4755489999989,
+      "workerDriftMs": 1289.828880999999,
+      "workerCostP95": 16.268393000000287,
+      "workerCostMax": 362.0458319999998,
+      "workerComponentsP95": {
+        "queueMs": 2.8992859999998473,
+        "humanMs": 15.445565999998507,
+        "botMs": 2.1591090000001714,
+        "packMs": 1.4375599999984843,
+        "ordersMs": 0.3364590000019234,
+        "previousSendMs": 1.2909079999990354,
+        "deliveryMs": 6.123161999999866,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 14.646999999999935,
+        "botCpuMs": 3.7350000000001273,
+        "packCpuMs": 3.8649999999997817,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 566,
+          "intervalMs": 464.2,
+          "lateMs": 343.79,
+          "stepMs": 81.15,
+          "requests": 7,
+          "mainCpuMs": 532.39,
+          "idleMs": 25.75,
+          "gcMs": 0
+        },
+        {
+          "tick": 578,
+          "intervalMs": 225.76,
+          "lateMs": 218.15,
+          "stepMs": 0.89,
+          "requests": 1,
+          "mainCpuMs": 227.27,
+          "idleMs": 0,
+          "gcMs": 0
+        },
+        {
+          "tick": 567,
+          "intervalMs": 217.77,
+          "lateMs": 585.13,
+          "stepMs": 7.58,
+          "requests": 0,
+          "mainCpuMs": 127.33,
+          "idleMs": 0,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 561,
+          "interval": 714.4755489999989,
+          "cost": 155.33708399999887,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 142.37750400000004,
+          "humanMs": 143.89958200000183,
+          "botMs": 5.44463800000085,
+          "packMs": 2.8882290000001376,
+          "ordersMs": 0.04209399999672314,
+          "previousSendMs": 0.447215000000142,
+          "deliveryMs": 499.87844699999914,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 143.40200000000004,
+          "botCpuMs": 4.467000000000553,
+          "packCpuMs": 4.210999999999331
+        },
+        {
+          "t": 539,
+          "interval": 502.9472980000028,
+          "cost": 362.0458319999998,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 43.73047000000224,
+          "humanMs": 349.16363999999885,
+          "botMs": 4.978444000000309,
+          "packMs": 3.009081000000151,
+          "ordersMs": 0.10610100000121747,
+          "previousSendMs": 1.1711780000005092,
+          "deliveryMs": 5.402948999999353,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 302.95899999999983,
+          "botCpuMs": 7.772000000000844,
+          "packCpuMs": 0
+        },
+        {
+          "t": 565,
+          "interval": 347.8127999999997,
+          "cost": 54.41659900000013,
+          "gcMs": 0,
+          "orderCount": 11,
+          "queueMs": 0.5307810000012978,
+          "humanMs": 46.35569400000168,
+          "botMs": 5.9426690000000235,
+          "packMs": 1.2706580000012764,
+          "ordersMs": 10.472727999997005,
+          "previousSendMs": 0.25477399999726913,
+          "deliveryMs": 1.4806250000001455,
+          "commandAttempts": 66,
+          "peakAttempts": 6,
+          "humanCpuMs": 43.96800000000076,
+          "botCpuMs": 3.5189999999993233,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "baalbek30",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "existing clock gate",
+    "rawTraceSHA256": "824ca6cdcb751fddbf4454ad3d378442df0868253d07b9c3cef145b4ebc89bef",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 3722,
+      "seconds": 30.038490531999997,
+      "ticks": 600,
+      "hz": 19.974372525837147,
+      "p95": 76.78764000000047,
+      "max": 365.23751300000004,
+      "driftMs": 1.0292800000006537,
+      "stepP95": 6.26252999999997,
+      "lateP95": 83.49008899999899,
+      "responseKBpsPerClient": 22.510891044263744,
+      "workerTicksMin": 548,
+      "workerDebtMax": 51,
+      "sampledWorkerDebtMax": 55,
+      "landed": 5,
+      "workerIntervals": 550,
+      "workerP95": 112.54583399999683,
+      "workerMax": 699.6088679999993,
+      "workerDriftMs": 2552.7029219999977,
+      "workerCostP95": 58.980075999999826,
+      "workerCostMax": 448.12229500000103,
+      "workerComponentsP95": {
+        "queueMs": 112.05205099999966,
+        "humanMs": 43.969608999999764,
+        "botMs": 6.959964999998192,
+        "packMs": 4.367061000000831,
+        "ordersMs": 0.5882559999972727,
+        "previousSendMs": 2.0695830000004207,
+        "deliveryMs": 18.230705000001763,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 43.76500000000124,
+        "botCpuMs": 7.984000000000378,
+        "packCpuMs": 4.087999999999738,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 258,
+          "intervalMs": 365.24,
+          "lateMs": 312.33,
+          "stepMs": 3.38,
+          "requests": 1,
+          "mainCpuMs": 324.48,
+          "idleMs": 15.25,
+          "gcMs": 0
+        },
+        {
+          "tick": 80,
+          "intervalMs": 287.91,
+          "lateMs": 291.73,
+          "stepMs": 4.58,
+          "requests": 1,
+          "mainCpuMs": 287.68,
+          "idleMs": 0,
+          "gcMs": 0
+        },
+        {
+          "tick": 267,
+          "intervalMs": 267.41,
+          "lateMs": 199.98,
+          "stepMs": 21.19,
+          "requests": 0,
+          "mainCpuMs": 218.45,
+          "idleMs": 48.1,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 80,
+          "interval": 699.6088679999993,
+          "cost": 71.38991200000055,
+          "gcMs": 0,
+          "orderCount": 10,
+          "queueMs": 5.845367999998416,
+          "humanMs": 70.71632599999975,
+          "botMs": 0.07537400000001071,
+          "packMs": 0.4834689999988768,
+          "ordersMs": 28.575557000001936,
+          "previousSendMs": 0.3495469999998022,
+          "deliveryMs": 3.5438690000009956,
+          "commandAttempts": 60,
+          "peakAttempts": 6,
+          "humanCpuMs": 48.95500000000084,
+          "botCpuMs": 0,
+          "packCpuMs": 0
+        },
+        {
+          "t": 234,
+          "interval": 453.4139819999982,
+          "cost": 448.12229500000103,
+          "gcMs": 0,
+          "orderCount": 7,
+          "queueMs": 2.196314999997412,
+          "humanMs": 428.29769600000145,
+          "botMs": 8.111972999999125,
+          "packMs": 10.049436000001151,
+          "ordersMs": 0.04188399999839021,
+          "previousSendMs": 0.20214499999929103,
+          "deliveryMs": 6.904696000001422,
+          "commandAttempts": 42,
+          "peakAttempts": 6,
+          "humanCpuMs": 406.58100000000013,
+          "botCpuMs": 7.949000000000524,
+          "packCpuMs": 12.015999999999622
+        },
+        {
+          "t": 180,
+          "interval": 400.1118660000011,
+          "cost": 247.87993800000004,
+          "gcMs": 0,
+          "orderCount": 8,
+          "queueMs": 40.704422000000704,
+          "humanMs": 231.38012600000002,
+          "botMs": 10.372535000000425,
+          "packMs": 5.300740000000587,
+          "ordersMs": 0.08792199999516015,
+          "previousSendMs": 0.11851899999965099,
+          "deliveryMs": 93.62280199999987,
+          "commandAttempts": 48,
+          "peakAttempts": 6,
+          "humanCpuMs": 227.92299999999977,
+          "botCpuMs": 5.030999999999949,
+          "packCpuMs": 4.0479999999997744
+        }
+      ]
+    }
+  },
+  {
+    "run": "baalbek60",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "a12eaa7f145d48e58cfea819238d417a63053c4323f8b453100491b0045fbe27",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 9476,
+      "seconds": 60.080573188,
+      "ticks": 1202,
+      "hz": 20.006466919661104,
+      "p95": 51.86166099999991,
+      "max": 176.12481000000025,
+      "driftMs": -0.8253100000019913,
+      "stepP95": 0.39164099999834434,
+      "lateP95": 2.927482000006421,
+      "responseKBpsPerClient": 27.32749810595898,
+      "workerTicksMin": 1197,
+      "workerDebtMax": 3,
+      "sampledWorkerDebtMax": 6,
+      "landed": 16,
+      "workerIntervals": 1200,
+      "workerP95": 61.546847999999954,
+      "workerMax": 239.60703000000285,
+      "workerDriftMs": 88.80811999999742,
+      "workerCostP95": 14.341083000000253,
+      "workerCostMax": 201.5101480000012,
+      "workerComponentsP95": {
+        "queueMs": 2.1116670000046724,
+        "humanMs": 12.513805000002321,
+        "botMs": 0.8822919999947771,
+        "packMs": 1.127451000000292,
+        "ordersMs": 0.35968299999512965,
+        "previousSendMs": 0.9490719999998873,
+        "deliveryMs": 2.880656999999701,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 11.028999999999542,
+        "botCpuMs": 3.2960000000002765,
+        "packCpuMs": 3.206000000000131,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 20,
+          "intervalMs": 176.12,
+          "lateMs": 132.48,
+          "stepMs": 1.34,
+          "requests": 3,
+          "mainCpuMs": 151.85,
+          "idleMs": 25.59,
+          "gcMs": 0
+        },
+        {
+          "tick": 161,
+          "intervalMs": 164.79,
+          "lateMs": 112.66,
+          "stepMs": 4.52,
+          "requests": 6,
+          "mainCpuMs": 139.78,
+          "idleMs": 30.84,
+          "gcMs": 0
+        },
+        {
+          "tick": 116,
+          "intervalMs": 142.64,
+          "lateMs": 89.64,
+          "stepMs": 5.34,
+          "requests": 2,
+          "mainCpuMs": 124.8,
+          "idleMs": 7.12,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 279,
+          "interval": 239.60703000000285,
+          "cost": 201.5101480000012,
+          "gcMs": 17.284423999488354,
+          "orderCount": 7,
+          "queueMs": 1.411500000001979,
+          "humanMs": 186.79407899999933,
+          "botMs": 14.151857000000746,
+          "packMs": 0.5444720000014058,
+          "ordersMs": 0.13000600000304985,
+          "previousSendMs": 0.1923800000004121,
+          "deliveryMs": 21.067150999999285,
+          "commandAttempts": 42,
+          "peakAttempts": 6,
+          "humanCpuMs": 183.46700000000055,
+          "botCpuMs": 15.527999999999338,
+          "packCpuMs": 0
+        },
+        {
+          "t": 162,
+          "interval": 216.81724699999904,
+          "cost": 43.92620999999963,
+          "gcMs": 0,
+          "orderCount": 7,
+          "queueMs": 18.66942100000051,
+          "humanMs": 41.382792000000336,
+          "botMs": 0.9807700000001205,
+          "packMs": 1.328574999999546,
+          "ordersMs": 0.12671899999986636,
+          "previousSendMs": 0.13174900000012713,
+          "deliveryMs": 7.56362000000081,
+          "commandAttempts": 42,
+          "peakAttempts": 6,
+          "humanCpuMs": 39.96799999999985,
+          "botCpuMs": 0,
+          "packCpuMs": 3.9149999999999636
+        },
+        {
+          "t": 117,
+          "interval": 188.9409850000011,
+          "cost": 45.73053699999946,
+          "gcMs": 0,
+          "orderCount": 1,
+          "queueMs": 13.206437000000733,
+          "humanMs": 41.37931000000026,
+          "botMs": 1.5911820000001171,
+          "packMs": 0.976834000000963,
+          "ordersMs": 0.1462310000006255,
+          "previousSendMs": 1.0034540000015113,
+          "deliveryMs": 32.4555879999989,
+          "commandAttempts": 6,
+          "peakAttempts": 6,
+          "humanCpuMs": 39.99200000000019,
+          "botCpuMs": 0,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "baalbek-detail60",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "incomplete worker trace",
+    "rawTraceSHA256": "35c6e4b89c63fba2745735d7526af1845c876fa46976fe1e6275deba5a2ead9b",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 8968,
+      "seconds": 60.039508913999995,
+      "ticks": 1201,
+      "hz": 20.003494727451894,
+      "p95": 52.88090999999986,
+      "max": 209.58272900000156,
+      "driftMs": 0.7076479999977892,
+      "stepP95": 0.9562630000000354,
+      "lateP95": 11.7197840000008,
+      "responseKBpsPerClient": 26.141666394176934,
+      "workerTicksMin": 1187,
+      "workerDebtMax": 12,
+      "sampledWorkerDebtMax": 16,
+      "landed": 16,
+      "workerIntervals": 1189,
+      "workerP95": 68.32013099999858,
+      "workerMax": 378.50400300000183,
+      "workerDriftMs": 601.1591590000016,
+      "workerCostP95": 20.5947229999947,
+      "workerCostMax": 287.07830000000104,
+      "workerComponentsP95": {
+        "queueMs": 14.920963999997184,
+        "humanMs": 18.063719999998284,
+        "botMs": 2.724380999999994,
+        "packMs": 1.6130650000050082,
+        "ordersMs": 0.424379999998564,
+        "previousSendMs": 1.3191210000004503,
+        "deliveryMs": 5.499004999997851,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 16.730000000001382,
+        "botCpuMs": 4.015000000000327,
+        "packCpuMs": 3.981000000000222,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 455,
+          "intervalMs": 209.58,
+          "lateMs": 163.03,
+          "stepMs": 0.84,
+          "requests": 10,
+          "mainCpuMs": 184.2,
+          "idleMs": 206.32,
+          "gcMs": 0
+        },
+        {
+          "tick": 120,
+          "intervalMs": 158.39,
+          "lateMs": 169.99,
+          "stepMs": 2.72,
+          "requests": 0,
+          "mainCpuMs": 100.81,
+          "idleMs": 0,
+          "gcMs": 0
+        },
+        {
+          "tick": 31,
+          "intervalMs": 142.85,
+          "lateMs": 89.43,
+          "stepMs": 4.3,
+          "requests": 5,
+          "mainCpuMs": 91.92,
+          "idleMs": 38.84,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "physicsP95": {
+        "stream": {
+          "calls": 1,
+          "ms": 0.40474100000028557
+        },
+        "doors": {
+          "calls": 16,
+          "ms": 0.3635180000055698
+        },
+        "walk": {
+          "calls": 96,
+          "ms": 10.244095999987621
+        },
+        "teleport": {
+          "calls": 90,
+          "ms": 4.1987479999843345
+        },
+        "free": {
+          "calls": 180,
+          "ms": 1.2753150000007736
+        },
+        "ray": {
+          "calls": 90,
+          "ms": 1.135415999990073
+        },
+        "landing": {
+          "calls": 90,
+          "ms": 0.6131149999891932
+        },
+        "pose": {
+          "calls": 212,
+          "ms": 0.8350999999820488
+        },
+        "actions": {
+          "calls": 0,
+          "ms": 0
+        },
+        "vehicles": {
+          "calls": 384,
+          "ms": 0.8358219999663561
+        }
+      },
+      "physicsTotals": {
+        "stream": {
+          "calls": 185,
+          "ms": 644.119955999985
+        },
+        "doors": {
+          "calls": 19024,
+          "ms": 255.34695199938915
+        },
+        "walk": {
+          "calls": 31334,
+          "ms": 3513.1706660006093
+        },
+        "teleport": {
+          "calls": 22474,
+          "ms": 1106.624366999832
+        },
+        "free": {
+          "calls": 44932,
+          "ms": 365.7339009999896
+        },
+        "ray": {
+          "calls": 22474,
+          "ms": 368.7754819998454
+        },
+        "landing": {
+          "calls": 22474,
+          "ms": 210.76774799994791
+        },
+        "pose": {
+          "calls": 114330,
+          "ms": 434.3462060005704
+        },
+        "actions": {
+          "calls": 0,
+          "ms": 0
+        },
+        "vehicles": {
+          "calls": 456576,
+          "ms": 301.2255639997379
+        }
+      },
+      "workerSpikes": [
+        {
+          "t": 859,
+          "interval": 378.50400300000183,
+          "cost": 287.07830000000104,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 24.140016000004834,
+          "humanMs": 152.09422099999938,
+          "botMs": 44.17721299999539,
+          "packMs": 78.37272099999973,
+          "ordersMs": 0.5408239999887883,
+          "previousSendMs": 0.15668600000208244,
+          "deliveryMs": 89.7013919999954,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 145.71700000000055,
+          "botCpuMs": 46.771999999999025,
+          "packCpuMs": 73.08100000000013,
+          "physics": {
+            "stream": {
+              "calls": 0,
+              "ms": 0
+            },
+            "doors": {
+              "calls": 16,
+              "ms": 3.5206230000039795
+            },
+            "walk": {
+              "calls": 96,
+              "ms": 114.45507600001292
+            },
+            "teleport": {
+              "calls": 0,
+              "ms": 0
+            },
+            "free": {
+              "calls": 0,
+              "ms": 0
+            },
+            "ray": {
+              "calls": 0,
+              "ms": 0
+            },
+            "landing": {
+              "calls": 0,
+              "ms": 0
+            },
+            "pose": {
+              "calls": 128,
+              "ms": 7.426854999997886
+            },
+            "actions": {
+              "calls": 0,
+              "ms": 0
+            },
+            "vehicles": {
+              "calls": 384,
+              "ms": 1.9909039999038214
+            }
+          }
+        },
+        {
+          "t": 907,
+          "interval": 324.1575440000015,
+          "cost": 273.92906400000356,
+          "gcMs": 0,
+          "orderCount": 15,
+          "queueMs": 1.6363799999962794,
+          "humanMs": 146.45882600000186,
+          "botMs": 81.85727400000178,
+          "packMs": 36.82759600000281,
+          "ordersMs": 0.6525559999863617,
+          "previousSendMs": 0.19378199999482604,
+          "deliveryMs": 20.121942999998282,
+          "commandAttempts": 90,
+          "peakAttempts": 6,
+          "humanCpuMs": 140.47500000000036,
+          "botCpuMs": 84.01399999999921,
+          "packCpuMs": 35.90599999999904,
+          "physics": {
+            "stream": {
+              "calls": 0,
+              "ms": 0
+            },
+            "doors": {
+              "calls": 16,
+              "ms": 2.947117999996408
+            },
+            "walk": {
+              "calls": 90,
+              "ms": 122.61250600000494
+            },
+            "teleport": {
+              "calls": 0,
+              "ms": 0
+            },
+            "free": {
+              "calls": 0,
+              "ms": 0
+            },
+            "ray": {
+              "calls": 0,
+              "ms": 0
+            },
+            "landing": {
+              "calls": 0,
+              "ms": 0
+            },
+            "pose": {
+              "calls": 122,
+              "ms": 0.9402489999702084
+            },
+            "actions": {
+              "calls": 0,
+              "ms": 0
+            },
+            "vehicles": {
+              "calls": 384,
+              "ms": 0.805290000003879
+            }
+          }
+        },
+        {
+          "t": 956,
+          "interval": 232.89365399999951,
+          "cost": 150.48895800000173,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 20.3939939999982,
+          "humanMs": 126.30685200000153,
+          "botMs": 8.171343000001798,
+          "packMs": 10.471283999999287,
+          "ordersMs": 0.02557900000101654,
+          "previousSendMs": 0.9114560000016354,
+          "deliveryMs": 13.088453000003938,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 109.59400000000096,
+          "botCpuMs": 6.1340000000000146,
+          "packCpuMs": 7.825999999999112,
+          "physics": {
+            "stream": {
+              "calls": 0,
+              "ms": 0
+            },
+            "doors": {
+              "calls": 16,
+              "ms": 4.50885900000867
+            },
+            "walk": {
+              "calls": 36,
+              "ms": 87.89166300000215
+            },
+            "teleport": {
+              "calls": 0,
+              "ms": 0
+            },
+            "free": {
+              "calls": 0,
+              "ms": 0
+            },
+            "ray": {
+              "calls": 0,
+              "ms": 0
+            },
+            "landing": {
+              "calls": 0,
+              "ms": 0
+            },
+            "pose": {
+              "calls": 68,
+              "ms": 1.4256740000055288
+            },
+            "actions": {
+              "calls": 0,
+              "ms": 0
+            },
+            "vehicles": {
+              "calls": 384,
+              "ms": 2.2264609999401728
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "run": "control-208",
+    "build": "0544cd30aca6ef6f",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "173d0a4cbdd7fccd2a677242a3f83063a27793fc119ab42b237ea211284e72d5",
+    "result": {
+      "area": 208,
+      "cap": 16,
+      "samples": 4544,
+      "seconds": 30.094345130999994,
+      "ticks": 602,
+      "hz": 20.003758094070758,
+      "p95": 52.24844200000007,
+      "max": 217.83080599999994,
+      "driftMs": -0.957346999998208,
+      "stepP95": 1.0328099999969709,
+      "lateP95": 9.767025000001013,
+      "responseKBpsPerClient": 26.32893518868444,
+      "workerTicksMin": 594,
+      "workerDebtMax": 6,
+      "sampledWorkerDebtMax": 9,
+      "landed": 16,
+      "workerIntervals": 596,
+      "workerP95": 67.32132199999978,
+      "workerMax": 326.856037,
+      "workerDriftMs": 248.00445399999808,
+      "workerCostP95": 19.781328999999914,
+      "workerCostMax": 236.25889599999982,
+      "workerComponentsP95": {
+        "queueMs": 15.271044999997684,
+        "humanMs": 16.100555000000895,
+        "botMs": 1.3977599999998347,
+        "packMs": 1.593165999998746,
+        "ordersMs": 0.4037819999994099,
+        "previousSendMs": 1.0939720000023954,
+        "deliveryMs": 4.309503999997105,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 14.542999999999665,
+        "botCpuMs": 3.769999999999527,
+        "packCpuMs": 3.9989999999997963,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 14,
+          "intervalMs": 217.83,
+          "lateMs": 168.23,
+          "stepMs": 2.43,
+          "requests": 14,
+          "mainCpuMs": 191.24,
+          "idleMs": 5.75,
+          "gcMs": 102.45
+        },
+        {
+          "tick": 106,
+          "intervalMs": 104.6,
+          "lateMs": 31.25,
+          "stepMs": 26.15,
+          "requests": 2,
+          "mainCpuMs": 61.86,
+          "idleMs": 51.69,
+          "gcMs": 0
+        },
+        {
+          "tick": 402,
+          "intervalMs": 93.44,
+          "lateMs": 32.85,
+          "stepMs": 12.33,
+          "requests": 1,
+          "mainCpuMs": 50.38,
+          "idleMs": 50.32,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 7,
+          "interval": 326.856037,
+          "cost": 236.25889599999982,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 30.977077999999892,
+          "humanMs": 223.15190399999983,
+          "botMs": 3.6401129999999284,
+          "packMs": 4.967857999999978,
+          "ordersMs": 0.0965449999989687,
+          "previousSendMs": 0.1089640000000145,
+          "deliveryMs": 6.501377000000048,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 205.49500000000035,
+          "botCpuMs": 0,
+          "packCpuMs": 3.9960000000000946
+        },
+        {
+          "t": 12,
+          "interval": 281.8620689999998,
+          "cost": 71.32746899999984,
+          "gcMs": 0,
+          "orderCount": 14,
+          "queueMs": 9.519526999999925,
+          "humanMs": 69.06338099999994,
+          "botMs": 0.6818289999996523,
+          "packMs": 1.0025539999996909,
+          "ordersMs": 1.2898970000010195,
+          "previousSendMs": 0.14896399999997811,
+          "deliveryMs": 0.9088370000004033,
+          "commandAttempts": 84,
+          "peakAttempts": 6,
+          "humanCpuMs": 52.0329999999999,
+          "botCpuMs": 0,
+          "packCpuMs": 0
+        },
+        {
+          "t": 194,
+          "interval": 275.986637,
+          "cost": 225.27531100000124,
+          "gcMs": 0,
+          "orderCount": 11,
+          "queueMs": 0.6031000000002678,
+          "humanMs": 216.23731000000043,
+          "botMs": 4.722186999999394,
+          "packMs": 4.047238000001016,
+          "ordersMs": 0.09462199999688892,
+          "previousSendMs": 0.11623599999984435,
+          "deliveryMs": 5.195655999999872,
+          "commandAttempts": 66,
+          "peakAttempts": 6,
+          "humanCpuMs": 216.15699999999924,
+          "botCpuMs": 2.611000000000786,
+          "packCpuMs": 3.9459999999999127
+        }
+      ]
+    }
+  },
+  {
+    "run": "control-200",
+    "build": "0544cd30aca6ef6f",
+    "exitCode": 1,
+    "assertion": "incomplete worker trace",
+    "rawTraceSHA256": "85adf7ba782abedce20229ebadbf63c08cad5bd2dcd629f959c13090f9a8b355",
+    "result": {
+      "area": 200,
+      "cap": 16,
+      "samples": 4614,
+      "seconds": 30.039705716,
+      "ticks": 601,
+      "hz": 20.006853784852172,
+      "p95": 51.98671599999943,
+      "max": 161.76344500000005,
+      "driftMs": 0.2138060000029327,
+      "stepP95": 0.5667660000017349,
+      "lateP95": 5.076106999997137,
+      "responseKBpsPerClient": 27.827565386393214,
+      "workerTicksMin": 590,
+      "workerDebtMax": 9,
+      "sampledWorkerDebtMax": 13,
+      "landed": 16,
+      "workerIntervals": 592,
+      "workerP95": 61.53228600000011,
+      "workerMax": 339.671163,
+      "workerDriftMs": 447.8446620000027,
+      "workerCostP95": 16.089539999999943,
+      "workerCostMax": 222.25279699999965,
+      "workerComponentsP95": {
+        "queueMs": 2.6591860000007728,
+        "humanMs": 14.234380999999757,
+        "botMs": 1.274464000001899,
+        "packMs": 0.9693580000021029,
+        "ordersMs": 0.38742700000148034,
+        "previousSendMs": 1.173862999999983,
+        "deliveryMs": 3.8619500000004336,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 12.133000000000266,
+        "botCpuMs": 3.3289999999997235,
+        "packCpuMs": 3.162000000000262,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 25,
+          "intervalMs": 161.76,
+          "lateMs": 111.5,
+          "stepMs": 3.02,
+          "requests": 1,
+          "mainCpuMs": 138.75,
+          "idleMs": 19.71,
+          "gcMs": 0
+        },
+        {
+          "tick": 115,
+          "intervalMs": 128.13,
+          "lateMs": 60.94,
+          "stepMs": 20.36,
+          "requests": 0,
+          "mainCpuMs": 80.99,
+          "idleMs": 46.15,
+          "gcMs": 0
+        },
+        {
+          "tick": 27,
+          "intervalMs": 127.82,
+          "lateMs": 143.24,
+          "stepMs": 3.07,
+          "requests": 0,
+          "mainCpuMs": 131.94,
+          "idleMs": 0,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 22,
+          "interval": 339.671163,
+          "cost": 222.25279699999965,
+          "gcMs": 0,
+          "orderCount": 9,
+          "queueMs": 17.592479000000367,
+          "humanMs": 176.2490600000001,
+          "botMs": 21.682766999999785,
+          "packMs": 19.81447799999978,
+          "ordersMs": 0.17057700000077602,
+          "previousSendMs": 0.1362050000002455,
+          "deliveryMs": 221.0152949999997,
+          "commandAttempts": 54,
+          "peakAttempts": 6,
+          "humanCpuMs": 173.26300000000037,
+          "botCpuMs": 18.68199999999979,
+          "packCpuMs": 20.027999999999793
+        },
+        {
+          "t": 109,
+          "interval": 264.71449399999983,
+          "cost": 213.89246300000013,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 1.6571329999987938,
+          "humanMs": 206.9180379999998,
+          "botMs": 4.886690999999701,
+          "packMs": 1.7676300000002811,
+          "ordersMs": 0.3086950000033539,
+          "previousSendMs": 0.13435200000094483,
+          "deliveryMs": 8.572307000000364,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 207.01000000000022,
+          "botCpuMs": 0,
+          "packCpuMs": 3.1589999999996508
+        },
+        {
+          "t": 196,
+          "interval": 236.32258900000124,
+          "cost": 183.13737200000105,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 2.1555289999996603,
+          "humanMs": 173.7086589999999,
+          "botMs": 3.8342479999992065,
+          "packMs": 4.994829000001118,
+          "ordersMs": 0.16517800000292482,
+          "previousSendMs": 0.10979600000064238,
+          "deliveryMs": 22.771132999998372,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 156.79100000000017,
+          "botCpuMs": 4.0549999999993815,
+          "packCpuMs": 3.963999999999942
+        }
+      ]
+    }
+  },
+  {
+    "run": "control-212",
+    "build": "0544cd30aca6ef6f",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "84acb93d971b2f103f9d90f39d8ad9c35072c15336c788acaa8116aa5fe0d2ef",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 4757,
+      "seconds": 30.080618722000004,
+      "ticks": 602,
+      "hz": 20.012886222972416,
+      "p95": 51.38201399999889,
+      "max": 153.78963799999838,
+      "driftMs": -2.149868000000879,
+      "stepP95": 0.35973400000148104,
+      "lateP95": 2.8283639999972365,
+      "responseKBpsPerClient": 28.02741759707877,
+      "workerTicksMin": 596,
+      "workerDebtMax": 3,
+      "sampledWorkerDebtMax": 4,
+      "landed": 16,
+      "workerIntervals": 600,
+      "workerP95": 58.25750000000062,
+      "workerMax": 302.2015849999989,
+      "workerDriftMs": 93.67610599999807,
+      "workerCostP95": 11.016122999999425,
+      "workerCostMax": 214.01043799999752,
+      "workerComponentsP95": {
+        "queueMs": 1.3399349999999686,
+        "humanMs": 9.76129199999923,
+        "botMs": 1.3336029999991297,
+        "packMs": 0.9100859999998647,
+        "ordersMs": 0.33207600000059756,
+        "previousSendMs": 0.7402790000014647,
+        "deliveryMs": 2.6747770000001765,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 8.052000000000135,
+        "botCpuMs": 3.597000000000662,
+        "packCpuMs": 3.4020000000000437,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 336,
+          "intervalMs": 153.79,
+          "lateMs": 59.85,
+          "stepMs": 67.49,
+          "requests": 0,
+          "mainCpuMs": 141.16,
+          "idleMs": 8.16,
+          "gcMs": 0
+        },
+        {
+          "tick": 40,
+          "intervalMs": 94.11,
+          "lateMs": 28.38,
+          "stepMs": 17.38,
+          "requests": 2,
+          "mainCpuMs": 57.84,
+          "idleMs": 49.07,
+          "gcMs": 0
+        },
+        {
+          "tick": 381,
+          "intervalMs": 77.52,
+          "lateMs": 24.28,
+          "stepMs": 5,
+          "requests": 2,
+          "mainCpuMs": 71.59,
+          "idleMs": 13.11,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 342,
+          "interval": 302.2015849999989,
+          "cost": 214.01043799999752,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 19.487680000002,
+          "humanMs": 205.0286899999992,
+          "botMs": 5.202815000000555,
+          "packMs": 3.0285879999973986,
+          "ordersMs": 1.6911589999981516,
+          "previousSendMs": 0.1645409999982803,
+          "deliveryMs": 23.003521000002365,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 187.95600000000013,
+          "botCpuMs": 8.047999999999774,
+          "packCpuMs": 0
+        },
+        {
+          "t": 215,
+          "interval": 193.01703500000076,
+          "cost": 142.22091,
+          "gcMs": 0,
+          "orderCount": 11,
+          "queueMs": 2.3009579999998095,
+          "humanMs": 134.33956099999887,
+          "botMs": 3.6872440000006463,
+          "packMs": 3.615223999999216,
+          "ordersMs": 0.04749299999639334,
+          "previousSendMs": 0.15472500000032596,
+          "deliveryMs": 24.739832999999635,
+          "commandAttempts": 66,
+          "peakAttempts": 6,
+          "humanCpuMs": 121.33400000000029,
+          "botCpuMs": 3.949000000000069,
+          "packCpuMs": 4.024999999999636
+        },
+        {
+          "t": 258,
+          "interval": 173.04568899999867,
+          "cost": 125.5945329999995,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 0.14459100000021863,
+          "humanMs": 116.531081000001,
+          "botMs": 5.2244080000000395,
+          "packMs": 3.396318999999494,
+          "ordersMs": 0.7256559999968886,
+          "previousSendMs": 0.1306189999995695,
+          "deliveryMs": 9.548002000001361,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 113.33999999999969,
+          "botCpuMs": 8.010000000000218,
+          "packCpuMs": 3.9780000000000655
+        }
+      ]
+    }
+  },
+  {
+    "run": "repeat-208-30",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "9fc9ff702d9059429cb2cbe08244d03f8fb7c90e87cd36478d1adfc17e04e365",
+    "result": {
+      "area": 208,
+      "cap": 16,
+      "samples": 4704,
+      "seconds": 30.075772666,
+      "ticks": 602,
+      "hz": 20.01611086389637,
+      "p95": 52.16303799999878,
+      "max": 121.42192400000022,
+      "driftMs": -0.5443770000001678,
+      "stepP95": 0.4323030000014114,
+      "lateP95": 2.8726409999981115,
+      "responseKBpsPerClient": 27.386054521256767,
+      "workerTicksMin": 599,
+      "workerDebtMax": 1,
+      "sampledWorkerDebtMax": 3,
+      "landed": 16,
+      "workerIntervals": 602,
+      "workerP95": 65.3313530000014,
+      "workerMax": 229.41402500000004,
+      "workerDriftMs": 1.9807369999989533,
+      "workerCostP95": 18.497716999998374,
+      "workerCostMax": 76.2676449999999,
+      "workerComponentsP95": {
+        "queueMs": 1.9248180000031425,
+        "humanMs": 17.05164700000023,
+        "botMs": 1.5030799999985902,
+        "packMs": 1.2263219999986177,
+        "ordersMs": 0.4586299999828043,
+        "previousSendMs": 1.4848830000009912,
+        "deliveryMs": 4.497502000000168,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 15.69799999999941,
+        "botCpuMs": 3.871999999999389,
+        "packCpuMs": 3.98700000000008,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 92,
+          "intervalMs": 121.42,
+          "lateMs": 50.02,
+          "stepMs": 24.5,
+          "requests": 16,
+          "mainCpuMs": 99.5,
+          "idleMs": 38.97,
+          "gcMs": 0
+        },
+        {
+          "tick": 6,
+          "intervalMs": 98.71,
+          "lateMs": 30.93,
+          "stepMs": 17.93,
+          "requests": 2,
+          "mainCpuMs": 45.2,
+          "idleMs": 53.19,
+          "gcMs": 0
+        },
+        {
+          "tick": 563,
+          "intervalMs": 76.47,
+          "lateMs": 2.58,
+          "stepMs": 26.74,
+          "requests": 0,
+          "mainCpuMs": 29.95,
+          "idleMs": 47.61,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 96,
+          "interval": 229.41402500000004,
+          "cost": 76.2676449999999,
+          "gcMs": 0,
+          "orderCount": 16,
+          "queueMs": 55.87478999999985,
+          "humanMs": 71.9794890000012,
+          "botMs": 1.5030799999985902,
+          "packMs": 1.5776530000002822,
+          "ordersMs": 0.29707799999960116,
+          "previousSendMs": 0.1378580000000511,
+          "deliveryMs": 15.930082999999286,
+          "commandAttempts": 96,
+          "peakAttempts": 6,
+          "humanCpuMs": 67.6889999999994,
+          "botCpuMs": 3.9729999999999563,
+          "packCpuMs": 0
+        },
+        {
+          "t": 10,
+          "interval": 143.87772700000005,
+          "cost": 39.561665000000175,
+          "gcMs": 0,
+          "orderCount": 2,
+          "queueMs": 15.415226999999504,
+          "humanMs": 33.97707700000046,
+          "botMs": 1.6593379999994795,
+          "packMs": 3.0165870000000723,
+          "ordersMs": 0.024135999999998603,
+          "previousSendMs": 0.0927799999999479,
+          "deliveryMs": 21.82149699999991,
+          "commandAttempts": 12,
+          "peakAttempts": 6,
+          "humanCpuMs": 32.02399999999989,
+          "botCpuMs": 3.943000000000211,
+          "packCpuMs": 3.994999999999891
+        },
+        {
+          "t": 139,
+          "interval": 125.90292399999998,
+          "cost": 54.67571300000054,
+          "gcMs": 0,
+          "orderCount": 1,
+          "queueMs": 21.968254999999772,
+          "humanMs": 49.146920000001046,
+          "botMs": 0.7460969999992813,
+          "packMs": 1.2218460000003688,
+          "ordersMs": 0.013539999999920838,
+          "previousSendMs": 0.16603099999883852,
+          "deliveryMs": 12.921426999999312,
+          "commandAttempts": 6,
+          "peakAttempts": 6,
+          "humanCpuMs": 48.012000000000626,
+          "botCpuMs": 0,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "repeat-200-30",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "db82565fc2d57078f23e455c7a57ec7de6891cc36e49dd53f59aa10f1d77f7b2",
+    "result": {
+      "area": 200,
+      "cap": 16,
+      "samples": 4583,
+      "seconds": 30.072508020999997,
+      "ticks": 601,
+      "hz": 19.985030832157875,
+      "p95": 51.94294699999955,
+      "max": 155.70495699999992,
+      "driftMs": 0.29329800000050454,
+      "stepP95": 0.811294999999518,
+      "lateP95": 5.71306100000038,
+      "responseKBpsPerClient": 27.695272769347984,
+      "workerTicksMin": 603,
+      "workerDebtMax": 4,
+      "sampledWorkerDebtMax": 7,
+      "landed": 16,
+      "workerIntervals": 600,
+      "workerP95": 64.84531700000116,
+      "workerMax": 224.62910100000045,
+      "workerDriftMs": 49.25571100000343,
+      "workerCostP95": 19.801124999998137,
+      "workerCostMax": 125.2660479999995,
+      "workerComponentsP95": {
+        "queueMs": 7.13502999999946,
+        "humanMs": 17.077579999997397,
+        "botMs": 1.9143629999998666,
+        "packMs": 1.9796710000009625,
+        "ordersMs": 0.7181739999996353,
+        "previousSendMs": 1.4991250000020955,
+        "deliveryMs": 4.75061800000185,
+        "commandAttempts": 90,
+        "peakAttempts": 6,
+        "humanCpuMs": 15.91399999999976,
+        "botCpuMs": 4.0019999999985885,
+        "packCpuMs": 3.992000000000189,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 130,
+          "intervalMs": 155.7,
+          "lateMs": 100.89,
+          "stepMs": 9.44,
+          "requests": 3,
+          "mainCpuMs": 155.72,
+          "idleMs": 7.23,
+          "gcMs": 0
+        },
+        {
+          "tick": 42,
+          "intervalMs": 135.22,
+          "lateMs": 88.24,
+          "stepMs": 4.32,
+          "requests": 1,
+          "mainCpuMs": 127.95,
+          "idleMs": 11.58,
+          "gcMs": 0
+        },
+        {
+          "tick": 217,
+          "intervalMs": 97.01,
+          "lateMs": 48.33,
+          "stepMs": 0.07,
+          "requests": 8,
+          "mainCpuMs": 6.34,
+          "idleMs": 90.91,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 181,
+          "interval": 224.62910100000045,
+          "cost": 125.2660479999995,
+          "gcMs": 0,
+          "orderCount": 5,
+          "queueMs": 27.88260700000137,
+          "humanMs": 110.38491500000055,
+          "botMs": 6.509545000000799,
+          "packMs": 5.115278999999646,
+          "ordersMs": 0.10103300000082527,
+          "previousSendMs": 0.1838580000003276,
+          "deliveryMs": 18.188610999999582,
+          "commandAttempts": 30,
+          "peakAttempts": 6,
+          "humanCpuMs": 106.8710000000001,
+          "botCpuMs": 5.110999999999876,
+          "packCpuMs": 2.6890000000003056
+        },
+        {
+          "t": 51,
+          "interval": 192.0393810000005,
+          "cost": 65.41576900000018,
+          "gcMs": 0,
+          "orderCount": 1,
+          "queueMs": 19.08730800000012,
+          "humanMs": 56.89010800000051,
+          "botMs": 4.480688999999984,
+          "packMs": 1.0606330000000526,
+          "ordersMs": 0.11333100000047125,
+          "previousSendMs": 0.21880000000055588,
+          "deliveryMs": 8.560692999999446,
+          "commandAttempts": 6,
+          "peakAttempts": 6,
+          "humanCpuMs": 55.960000000000036,
+          "botCpuMs": 4.177999999999884,
+          "packCpuMs": 0
+        },
+        {
+          "t": 139,
+          "interval": 187.8159059999998,
+          "cost": 36.473094999999375,
+          "gcMs": 0,
+          "orderCount": 3,
+          "queueMs": 48.190222999999605,
+          "humanMs": 32.67934400000013,
+          "botMs": 1.7162829999997484,
+          "packMs": 1.8755229999987932,
+          "ordersMs": 9.843261999998504,
+          "previousSendMs": 129.71250099999997,
+          "deliveryMs": 1.0688700000009703,
+          "commandAttempts": 18,
+          "peakAttempts": 6,
+          "humanCpuMs": 30.810999999999694,
+          "botCpuMs": 4.007999999999811,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "repeat-212-60",
+    "build": "b638b34707d9f4d2",
+    "exitCode": 1,
+    "assertion": "worker clock gate",
+    "rawTraceSHA256": "0e7ac2ce7840397e9e335c2f2524022b2dc2cedb673e89dbdedf3aac39db5faa",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 9347,
+      "seconds": 60.080377979999994,
+      "ticks": 1202,
+      "hz": 20.006531922953794,
+      "p95": 51.98537299999589,
+      "max": 152.80351599999995,
+      "driftMs": -0.5601690000003146,
+      "stepP95": 0.6185759999989386,
+      "lateP95": 4.256581000001461,
+      "responseKBpsPerClient": 27.093991494891725,
+      "workerTicksMin": 1191,
+      "workerDebtMax": 8,
+      "sampledWorkerDebtMax": 11,
+      "landed": 16,
+      "workerIntervals": 1195,
+      "workerP95": 61.961441999999806,
+      "workerMax": 409.01767700000073,
+      "workerDriftMs": 362.05155699999796,
+      "workerCostP95": 15.566782000001695,
+      "workerCostMax": 255.80700100000013,
+      "workerComponentsP95": {
+        "queueMs": 3.1785410000011325,
+        "humanMs": 13.351755000003322,
+        "botMs": 2.2511839999988297,
+        "packMs": 1.386596999996982,
+        "ordersMs": 0.3414359999987937,
+        "previousSendMs": 0.9779499999931431,
+        "deliveryMs": 3.3779819999981555,
+        "commandAttempts": 96,
+        "peakAttempts": 6,
+        "humanCpuMs": 12.208999999999833,
+        "botCpuMs": 4,
+        "packCpuMs": 3.9579999999987194,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 1022,
+          "intervalMs": 152.8,
+          "lateMs": 108.32,
+          "stepMs": 12.19,
+          "requests": 0,
+          "mainCpuMs": 139.59,
+          "idleMs": 16.71,
+          "gcMs": 0
+        },
+        {
+          "tick": 1194,
+          "intervalMs": 115.78,
+          "lateMs": 37.98,
+          "stepMs": 28.56,
+          "requests": 16,
+          "mainCpuMs": 76.67,
+          "idleMs": 39.72,
+          "gcMs": 0
+        },
+        {
+          "tick": 1065,
+          "intervalMs": 112.95,
+          "lateMs": 49.26,
+          "stepMs": 14.27,
+          "requests": 0,
+          "mainCpuMs": 60.07,
+          "idleMs": 71.19,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 34,
+          "interval": 409.01767700000073,
+          "cost": 255.80700100000013,
+          "gcMs": 0,
+          "orderCount": 5,
+          "queueMs": 52.13596000000052,
+          "humanMs": 247.167367,
+          "botMs": 2.725438000000395,
+          "packMs": 3.1581519999999728,
+          "ordersMs": 0.04423700000097597,
+          "previousSendMs": 0.09018600000035804,
+          "deliveryMs": 2.926661999999851,
+          "commandAttempts": 30,
+          "peakAttempts": 6,
+          "humanCpuMs": 229.78300000000036,
+          "botCpuMs": 3.980999999999767,
+          "packCpuMs": 4.016999999999825
+        },
+        {
+          "t": 1063,
+          "interval": 280.0564479999957,
+          "cost": 157.19933099999616,
+          "gcMs": 0,
+          "orderCount": 1,
+          "queueMs": 21.553790999998455,
+          "humanMs": 78.95500300000276,
+          "botMs": 64.70247999999992,
+          "packMs": 8.532776000000013,
+          "ordersMs": 0.008873999999195803,
+          "previousSendMs": 0.17873999999574153,
+          "deliveryMs": 8.322517000000516,
+          "commandAttempts": 6,
+          "peakAttempts": 6,
+          "humanCpuMs": 80.96700000000055,
+          "botCpuMs": 63.052999999999884,
+          "packCpuMs": 8.048999999999069
+        },
+        {
+          "t": 293,
+          "interval": 244.65033799999946,
+          "cost": 129.84197799999674,
+          "gcMs": 0,
+          "orderCount": 6,
+          "queueMs": 51.374438000002556,
+          "humanMs": 117.25941000000239,
+          "botMs": 7.132998999997653,
+          "packMs": 2.385034999999334,
+          "ordersMs": 0.06452899999567308,
+          "previousSendMs": 0.293814000000566,
+          "deliveryMs": 1.6278200000015204,
+          "commandAttempts": 36,
+          "peakAttempts": 6,
+          "humanCpuMs": 106.63700000000063,
+          "botCpuMs": 7.708999999999833,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "run": "control-212-60",
+    "build": "0544cd30aca6ef6f",
+    "exitCode": 1,
+    "assertion": "incomplete worker trace",
+    "rawTraceSHA256": "35f83be21cea8c7007c2f607c579a233ac5a569df0b18f40c34dbb8a5c88c232",
+    "result": {
+      "area": 212,
+      "cap": 16,
+      "samples": 9263,
+      "seconds": 60.077164133000004,
+      "ticks": 1202,
+      "hz": 20.00760217874114,
+      "p95": 51.831850999999006,
+      "max": 197.93004500000097,
+      "driftMs": -1.5098499999990054,
+      "stepP95": 0.9279770000066492,
+      "lateP95": 4.354844999999841,
+      "responseKBpsPerClient": 26.730402028378975,
+      "workerTicksMin": 1183,
+      "workerDebtMax": 17,
+      "sampledWorkerDebtMax": 20,
+      "landed": 16,
+      "workerIntervals": 1186,
+      "workerP95": 60.423052000005555,
+      "workerMax": 463.17315600000074,
+      "workerDriftMs": 798.9688129999968,
+      "workerCostP95": 15.8664870000066,
+      "workerCostMax": 353.8583180000005,
+      "workerComponentsP95": {
+        "queueMs": 3.5679220000019995,
+        "humanMs": 13.424628999999186,
+        "botMs": 1.2735039999970468,
+        "packMs": 1.3576419999990321,
+        "ordersMs": 0.4111320000001797,
+        "previousSendMs": 0.8729300000004514,
+        "deliveryMs": 3.1448180000006687,
+        "commandAttempts": 90,
+        "peakAttempts": 6,
+        "humanCpuMs": 12.046000000000276,
+        "botCpuMs": 3.88799999999992,
+        "packCpuMs": 3.9059999999990396,
+        "gcMs": 0
+      },
+      "hubSpikes": [
+        {
+          "tick": 118,
+          "intervalMs": 197.93,
+          "lateMs": 80.89,
+          "stepMs": 67.25,
+          "requests": 2,
+          "mainCpuMs": 175.65,
+          "idleMs": 26.79,
+          "gcMs": 0
+        },
+        {
+          "tick": 274,
+          "intervalMs": 197.86,
+          "lateMs": 130.29,
+          "stepMs": 26.24,
+          "requests": 14,
+          "mainCpuMs": 203.57,
+          "idleMs": 0,
+          "gcMs": 13.81
+        },
+        {
+          "tick": 219,
+          "intervalMs": 157.93,
+          "lateMs": 179.59,
+          "stepMs": 18.85,
+          "requests": 1,
+          "mainCpuMs": 159.99,
+          "idleMs": 0,
+          "gcMs": 0
+        }
+      ],
+      "workerGcOverflow": 0,
+      "workerSpikes": [
+        {
+          "t": 71,
+          "interval": 463.17315600000074,
+          "cost": 353.8583180000005,
+          "gcMs": 0,
+          "orderCount": 15,
+          "queueMs": 37.17948400000023,
+          "humanMs": 337.87803600000007,
+          "botMs": 4.932695000000422,
+          "packMs": 7.086651000000529,
+          "ordersMs": 0.6288580000000366,
+          "previousSendMs": 0.11673599999994622,
+          "deliveryMs": 7.947290999999495,
+          "commandAttempts": 90,
+          "peakAttempts": 6,
+          "humanCpuMs": 334.2800000000002,
+          "botCpuMs": 3.9549999999999272,
+          "packCpuMs": 4.043999999999869
+        },
+        {
+          "t": 116,
+          "interval": 343.0320699999993,
+          "cost": 125.42271199999959,
+          "gcMs": 0,
+          "orderCount": 2,
+          "queueMs": 71.3924619999998,
+          "humanMs": 93.1076720000001,
+          "botMs": 1.8454489999985526,
+          "packMs": 1.9908489999997983,
+          "ordersMs": 9.716756000001624,
+          "previousSendMs": 0.6762820000003558,
+          "deliveryMs": 9.203661000001375,
+          "commandAttempts": 12,
+          "peakAttempts": 6,
+          "humanCpuMs": 75.82199999999966,
+          "botCpuMs": 0,
+          "packCpuMs": 4.085000000000036
+        },
+        {
+          "t": 212,
+          "interval": 276.2753479999992,
+          "cost": 169.75362300000052,
+          "gcMs": 0,
+          "orderCount": 1,
+          "queueMs": 19.6199549999983,
+          "humanMs": 158.35531699999956,
+          "botMs": 6.254101000000446,
+          "packMs": 3.689786999999342,
+          "ordersMs": 0.10086299999966286,
+          "previousSendMs": 0.560207000000446,
+          "deliveryMs": 12.289993000000322,
+          "commandAttempts": 6,
+          "peakAttempts": 6,
+          "humanCpuMs": 153.51999999999953,
+          "botCpuMs": 4.03400000000056,
+          "packCpuMs": 0
+        }
+      ]
+    }
+  }
+]
