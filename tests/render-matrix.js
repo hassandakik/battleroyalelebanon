@@ -21,9 +21,10 @@ try{
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
  const rebase=process.argv.includes('--shadow-recenter')
+ const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -75,7 +76,74 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(rebase){
+ if(plaster){
+   async function sample(name,options){
+     const state=await page.evaluate(o=>window.plasterWeather(o),options)
+     const shot=await page.screenshot({path:out+'/plaster-'+name+'.png'})
+     return {state,shot}
+   }
+   async function compare(a,b){
+     return page.evaluate(async ([a,b])=>{
+       async function pixels(value){
+         const img=new Image()
+         img.src='data:image/png;base64,'+value
+         await img.decode()
+         const c=document.createElement('canvas')
+         c.width=480;c.height=300
+         const g=c.getContext('2d')
+         g.drawImage(img,0,0)
+         return [162,240,318].map(x=>g.getImageData(x-10,140,20,20).data)
+       }
+       const [wet,dry]=await Promise.all([a,b].map(pixels))
+       return wet.map((crop,i)=>{
+         let changed=0,darker=0
+         for(let j=0;j<crop.length;j+=4){
+           if(crop.slice(j,j+3).some((v,k)=>v!==dry[i][j+k]))changed++
+           if(crop[j+1]<dry[i][j+1])darker++
+         }
+         return {changed,darker}
+       })
+     },[a,b].map(x=>x.toString('base64')))
+   }
+   const clear=await sample('clear',{})
+   const rain=await sample('rain',{weather:'Rain'})
+   const control=await sample('rain-dry-control',{weather:'Rain',dry:true})
+   const stats=await compare(rain.shot,control.shot)
+   assert.equal(rain.state.wet,1)
+   assert.ok(stats[0].changed>300&&stats[0].darker>300,JSON.stringify(stats))
+   assert.equal(stats[1].changed,0,'sheltered wall must stay dry')
+   assert.equal(stats[2].changed,0,'unpainted prop must stay dry')
+   assert.equal(rain.state.textures,control.state.textures)
+   const dry=await sample('restored',{})
+   assert.equal(dry.state.wet,0)
+   assert.ok(clear.shot.equals(dry.shot),'clear frame did not restore')
+   const near=await sample('near',{})
+   const far=await sample('far',{distance:135})
+   // In clear weather the sheltered and unpainted swatches differ only
+   // by grain. Measure green-channel range at each swatch's inner centre.
+   const grain=await page.evaluate(async ([a,b])=>{
+     const result=[]
+     for(const [i,value] of [a,b].entries()){
+       const img=new Image();img.src='data:image/png;base64,'+value;await img.decode()
+       const c=document.createElement('canvas');c.width=480;c.height=300
+       const g=c.getContext('2d');g.drawImage(img,0,0)
+       const ranges=[240,i?246:318].map(x=>{
+         const d=g.getImageData(x-(i?1:8),i?149:142,i?2:16,i?2:16).data
+         const greens=d.filter((_,k)=>k%4===1)
+         return Math.max(...greens)-Math.min(...greens)
+       })
+       result.push(ranges)
+     }
+     return result
+   },[near.shot,far.shot].map(x=>x.toString('base64')))
+   assert.ok(grain[0][0]>2&&grain[0][1]===0,JSON.stringify(grain))
+   assert.deepEqual(grain[1],[0,0],'subpixel grain should fade')
+   const damp=await sample('ramp',{weather:'Rain',dt:1})
+   const drying=await sample('drying',{dt:1})
+   assert.ok(damp.state.wet>0&&damp.state.wet<1&&drying.state.wet>0&&drying.state.wet<damp.state.wet)
+   assert.deepEqual(errors,[])
+   console.log({stats,grain,ramp:damp.state.wet,drying:drying.state.wet,textures:rain.state.textures})
+ }else if(rebase){
    async function sample(label,options){
      const state=await page.evaluate(o=>window.shadowRecenter(o),options)
      const shot=await page.screenshot({path:out+'/'+label+'.png'})

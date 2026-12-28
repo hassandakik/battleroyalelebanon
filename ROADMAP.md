@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 749d08831fc6d830; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build f82abf3103a08ce2; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Rain response for exposed plaster · 2026-12-28
+
+- Based on live 012430f with Windows ancestor 2b98a32. Rain darkens and reduces the roughness of marked exterior concrete shells. The same weather transition drives both the district and streamed materials. Enterable-building walls and other props keep their original finish. The renderer creates no extra textures, geometry or render passes for this effect.
+- Build f82abf3103a08ce2 passed all 330 Node tests and the paired software WebGL 2 and WebGPU checks for wetting, drying, clear-frame recovery, detail fade and connected-map shadow alignment. Two clean packages matched byte for byte. South gzip is 1,257,969 bytes, 322 below the unchanged limit. [Measurements and reproduction](evidence/facade-rain-f82abf31.md).
+- Phase 07 stays open for physical GPU allocations and sustained performance, compressed/fallback texture comparison and wet/distance review in normal play. Next, check real-device High versus Medium shader cost on a matched route and preserve the physical input and recovery gates.
 
 ### Procedural facade plaster and offline headroom · 2026-12-28
 

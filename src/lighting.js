@@ -2,11 +2,12 @@ import {streetSurface} from './surfaces.js'
 import * as T from 'three/webgpu'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
-import {sceneryRoots} from './scenery.js'
+import {facadeRain,sceneryRoots} from './scenery.js'
 export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem){
   const grain=roof.district?streetSurface(roof):null
   const sky=coast(scene,roof.base,roof.travels,grain),rain=rainfall(scene,roof.solids,roof.district,roof.origin)
   let advance=climate()
+  const damp=roof.dusk&&facadeRain(roof.dusk)
   const fill=new T.HemisphereLight(0xffeddf,0x9084ac,1.6)
   const sun=new T.DirectionalLight(0xffce92,2.5)
   scene.add(fill,sun)
@@ -73,7 +74,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     // Cool diffuse skylight keeps foreground silhouettes readable when
     // the moon is obscured. Preserve the same midday illumination.
     fill.intensity=1.02+day*.61+.32*(1-day)*mist
-    if(roof.dusk)roof.dusk.value=1-day
+    if(roof.dusk){roof.dusk.value=1-day;damp.value=wet}
     if(roof.night){
       roof.night.value=1-day
       roof.lamps.material.color.setScalar(.4+1.5*(1-day))

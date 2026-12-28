@@ -42,7 +42,7 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
    const h=floors*3.25
    const width=10+Math.floor(rnd()*4),deep=10
    const color=rnd()<.55?stone:0xd1a48a
-   box(x,y+h/2-4,z,width,h+8,deep,color,true,-1)
+   box(x,y+h/2-4,z,width,h+8,deep,color,true,-2)
    roofBox(kit,x,y+h,z,width+.46,.37,deep+.48,accent)
    if(ridge){
      hipRoof(kit,x,y+h+1.4,z,width)

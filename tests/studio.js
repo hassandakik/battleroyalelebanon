@@ -7,6 +7,7 @@ import {ready,simulation} from '../src/physics.js'
 import {dropView} from '../src/drill.js'
 import {city} from '../src/world.js'
 import {environment} from '../src/lighting.js'
+import {facadeRain,scenery} from '../src/scenery.js'
 import {actor} from '../src/actor.js'
 import {bc4,compressHeight} from '../src/compress.js'
 
@@ -182,6 +183,24 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    const result=light(dt,camera,tier,period,weather,ao,shadow,descent,contact?avatar:null,stormLift)
    renderer.render(scene,camera)
    return result
+ }
+ let sampleWalls
+ window.plasterWeather=async ({distance=10,weather='Clear',dry=false,dt=0})=>{
+   if(!sampleWalls){
+     sampleWalls=new T.Group()
+     const kit=scenery(sampleWalls,roof.dusk)
+     for(const [x,mask] of [[-3,-2],[0,-1],[3,0]])kit.box(x,100,0,2.9,4,.2,0xe0ccae,false,mask)
+     kit.finish()
+     scene.add(sampleWalls)
+   }
+   camera.position.set(0,100,distance)
+   camera.lookAt(0,100,0)
+   const {rain}=light(dt,camera,'High','Noon',weather,true,false)
+   const wet=facadeRain(roof.dusk)
+   if(dry)wet.value=0
+   renderer.render(scene,camera)
+   if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+   return {rain,wet:wet.value,textures:renderer.info.memory.textures}
  }
  const sun=scene.children.find(o=>o.isDirectionalLight)
  const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,stormLift=descent,support=null,shadowProbe=[0,1,4]})=>{

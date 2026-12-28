@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "749d08831fc6d830",
-    "evidence": "evidence/facade-plaster-749d0883.md",
+    "build": "f82abf3103a08ce2",
+    "evidence": "evidence/facade-rain-f82abf31.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -32,6 +32,10 @@
     "priorShadowRecenter": {
       "build": "49e7ec49a95bf30f",
       "evidence": "evidence/shadow-recenter-49e7ec49.md"
+    },
+    "priorFacadePlaster": {
+      "build": "749d08831fc6d830",
+      "evidence": "evidence/facade-plaster-749d0883.md"
     }
   },
   "02": {
@@ -242,6 +246,11 @@
       "build": "749d08831fc6d830",
       "evidence": "evidence/facade-plaster-749d0883.md",
       "scope": "Reviewed original facade grain in matched WebGL 2 and WebGPU software captures at four time presets, with real connected-map recenter. No new texture objects or meshes. Physical allocation, wet response and sustained framing gates remain open."
+    },
+    "facadeRain": {
+      "build": "f82abf3103a08ce2",
+      "evidence": "evidence/facade-rain-f82abf31.md",
+      "scope": "Controlled rain, drying, dry-frame restoration and distance-detail samples on software WebGL 2 and WebGPU. Physical visual review, GPU allocations and frame-budget evidence remain open."
     }
   },
   "08": {

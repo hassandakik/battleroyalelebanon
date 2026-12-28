@@ -2,15 +2,25 @@ import * as T from 'three/webgpu'
 import {attribute,fwidth,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
+// Every town and streamed chunk in a level shares its dusk uniform.
+const rainUniforms=new WeakMap()
+export function facadeRain(dusk){
+ if(!rainUniforms.has(dusk))rainUniforms.set(dusk,uniform(0))
+ return rainUniforms.get(dusk)
+}
+
 // Painted props with a mask for lamps and windows that light up at dusk.
 export function paintwork(dusk){
  const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
  // The existing mask reserves negative values for matte plaster. The
  // merged local positions keep its grain fixed when a region shifts.
  const mask=attribute('glow','float'),p=positionLocal.mul(2.8)
- const width=fwidth(p).length()
+ const width=fwidth(p).length(),plaster=mask.negate().clamp()
+ // Only closed exterior shells carry the second negative mask value.
+ const damp=mask.negate().sub(1).clamp().mul(facadeRain(dusk))
  const grain=mx_noise_float(p).mul(.19).mul(width.smoothstep(.25,1).oneMinus())
- mat.colorNode=vec3(mask.negate().max(0).mul(grain).add(1))
+ mat.colorNode=vec3(plaster.mul(grain).add(1).mul(damp.mul(.22).oneMinus()))
+ mat.roughnessNode=damp.mul(-.26).add(.85)
  mat.emissiveNode=vec3(1,.52,.18).mul(mask.max(0)).mul(dusk)
  return mat
 }
