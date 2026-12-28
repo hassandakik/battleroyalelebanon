@@ -15,7 +15,7 @@ try{
    await p.evaluate('window.paintRoster='+squadStatus.toString())
    await p.evaluate(()=>{
      for(const id of ['hud','playUI','actions','trigger','mobile','radar','credit'])document.getElementById(id).hidden=false
-     document.getElementById('panel').hidden=true
+     document.getElementById('panel').hidden=document.getElementById('brandIntro').hidden=true
      window.standard='40 alive · 0 kills\nFree fall · Space / Jump opens · 150 m\nRami 100 · Nour 100 · Karim 100 · Layla 100'
      document.getElementById('rounds').textContent='24 / 96   2×   GRIP'
      document.getElementById('health').textContent='HP 100   /   ARM 100   ·   0 down · Crouched'

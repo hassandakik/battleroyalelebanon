@@ -12,7 +12,7 @@ const rooms=hub(null,{known:id=>id===0,count:()=>count,start:districtGame})
 const html=readFileSync('dist/Lebanon-Training.html')
 let polls=0,hold=null,pings=0
 const server=createServer(async(req,res)=>{
- if(req.url==='/?area=0')return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
+ if(/^\/(Lebanon-Training\.html)?\?area=0$/.test(req.url))return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
  if(req.url!=='/match'||req.method!=='POST')return res.writeHead(404).end()
  let body=''
  for await(const chunk of req)body+=chunk

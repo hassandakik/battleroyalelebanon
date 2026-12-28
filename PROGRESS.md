@@ -23,7 +23,8 @@ Working checkpoint for resuming after an interruption. ROADMAP.md and acceptance
 |---|---|---|
 | tests/browser.js (smoke) | passed | passed |
 | tests/brand-intro.js | passed | not run |
-| tests/battle.js (round, rooms, voice, reconnect) | passed | pending |
+| tests/battle.js (offline round, audio, practice record) | passed | passed |
+| tests/battle.js --rooms (two clients, voice, reconnect, reports) | not run | not run |
 | tests/arena-features-browser.js | passed | not run |
 | tests/district-battle.js, Downtown | passed | pending |
 | tests/play.js (training) | passed | pending |
