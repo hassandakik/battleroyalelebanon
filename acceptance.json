@@ -28,6 +28,11 @@
     "priorFocusRecovery": {
       "build": "ccc048ac0e383cb5",
       "evidence": "evidence/focus-recovery-ccc048ac.md"
+    },
+    "momentum": {
+      "build": "d68ce762be08f19e",
+      "evidence": "evidence/momentum-slide-d68ce762.md",
+      "scope": "Supplemental reproducible build and package budgets with the Terser minifier."
     }
   },
   "02": {
@@ -107,6 +112,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Supplemental normal and cached physics soaks, two 72,000-tick passes each. Earlier formal acceptance remains on its recorded build."
+    },
+    "momentum": {
+      "build": "d68ce762be08f19e",
+      "evidence": "evidence/momentum-slide-d68ce762.md",
+      "scope": "Supplemental shared acceleration, air control and exact replay on both simulations."
     }
   },
   "04": {
@@ -294,6 +304,11 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
+    },
+    "momentum": {
+      "build": "d68ce762be08f19e",
+      "evidence": "evidence/momentum-slide-d68ce762.md",
+      "scope": "Supplemental eased crouch and slide poses with rendered review; no physical phone review."
     }
   },
   "11": {
@@ -502,6 +517,11 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
+    },
+    "momentum": {
+      "build": "d68ce762be08f19e",
+      "evidence": "evidence/momentum-slide-d68ce762.md",
+      "scope": "Supplemental sprint slide, stance easing and latency tests. Prone, lean and shoulder switching are not implemented."
     }
   },
   "18": {
