@@ -127,20 +127,32 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
  return {box,windows,cone,sign,finish,add,solids,doors}
 }
 
-// Batch nearby pitched roofs into one real static mesh collider. Relative
-// coordinates survive origin shifts and keep the collision census bounded.
+// Batch nearby roof surfaces and fixtures into a static mesh collider.
+// Relative coordinates survive origin shifts; each part retains its shape.
 const roofGroups=new WeakMap()
-export function hipRoof(kit,x,y,z,width){
- const w=width*.78,d=7.7,h=2.6,span=96
- kit.add(new T.ConeGeometry(1,h,4).rotateY(Math.PI/4).scale(w,1,d),x,y,z,0x984534)
+function roofPart(kit,x,y,z,w,h,d,kind=0){
+ const span=96
  let groups=roofGroups.get(kit)
  if(!groups)roofGroups.set(kit,groups=new Map())
  const cx=Math.floor(x/span)*span+span/2,cz=Math.floor(z/span)*span+span/2,key=cx+','+cz
  let group=groups.get(key)
  if(!group){group=[cx,y,cz,0,0,0,0,[]];groups.set(key,group);kit.solids.push(group)}
- const part=[x-cx,y-group[1],z-cz,w*Math.SQRT2,h,d*Math.SQRT2]
+ const part=[x-cx,y-group[1],z-cz,w,h,d,kind]
  group[7].push(part)
  for(let k=0;k<3;k++)group[k+3]=Math.max(group[k+3],Math.abs(part[k])*2+part[k+3])
+}
+export function hipRoof(kit,x,y,z,width){
+ const w=width*.78,d=7.7,h=2.6
+ kit.add(new T.ConeGeometry(1,h,4).rotateY(Math.PI/4).scale(w,1,d),x,y,z,0x984534)
+ roofPart(kit,x,y,z,w*Math.SQRT2,h,d*Math.SQRT2)
+}
+export function roofBox(kit,x,y,z,w,h,d,color){
+ kit.box(x,y,z,w,h,d,color)
+ roofPart(kit,x,y,z,w,h,d,1)
+}
+export function roofTank(kit,x,y,z,color){
+ kit.cone(x,y,z,1.12,1.12,1.62,color)
+ roofPart(kit,x,y,z,2.24,1.62,2.24,2)
 }
 
 export function monument({box,cone,add,solids},m,x,y,z){

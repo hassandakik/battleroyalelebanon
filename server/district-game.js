@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {connected,country,decode} from '../src/region.js'
 import {ready,simulation} from '../src/physics.js'
-import {field} from '../src/field.js'
+import {field,withinField} from '../src/field.js'
 import {royale} from '../src/royale.js'
 import {crewed} from '../src/fleet.js'
 import {soldier} from '../src/soldier.js'
@@ -28,7 +28,7 @@ export function terrain(area){
  let entry=cache.get(area)
  if(!entry){
    const level=area>=200?country(lebanon(),area-200).server():area>=connected?country(south(),area-connected).server():prepare(district(area),area),reach=(level.half||216)+24
-   const grid=field(level.site.ground,level.solids.filter(b=>Math.abs(b[0])<reach&&Math.abs(b[2])<reach),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
+   const grid=field(level.site.ground,level.solids.filter(b=>withinField(b,reach)),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
    // Drawing resources are never used here.
    level.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});level.scene=null
    entry={level:{...level,half:grid.half},grid}

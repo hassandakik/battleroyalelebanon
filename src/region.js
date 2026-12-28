@@ -9,7 +9,7 @@ import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
-import {scenery,paintwork,tree,hipRoof} from './scenery.js'
+import {scenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
 export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
@@ -171,9 +171,9 @@ export function country(data,start){
      const floors=1+Math.floor(b*(high?2.4:4.4)),h=floors*3.25,w=10+Math.floor(c*4)
      const stone=[0xe1bb89,0xd1a48a,0xe6d3b0,0xc9ae8c][Math.floor(c*97)%4],accent=[0x237169,0x873e2c,0x286995,0x7a4934][Math.floor(b*89)%4]
      kit.box(x,y+h/2-4,z,w,h+8,10,stone,true)
-     kit.box(x,y+h,z,w+.46,.37,10.48,accent)
+     roofBox(kit,x,y+h,z,w+.46,.37,10.48,accent)
      if(high)hipRoof(kit,x,y+h+1.4,z,w)
-     else kit.cone(x-2,y+h+.96,z,1.12,1.12,1.62,0x374959)
+     else roofTank(kit,x-2,y+h+.96,z,0x374959)
      kit.windows?.(x,y,z,w,floors)
      for(let f=1;f<floors;f++)for(const s of [-1,1]){
        kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)

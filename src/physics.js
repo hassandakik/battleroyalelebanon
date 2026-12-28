@@ -1,4 +1,5 @@
 import * as R from '@dimforge/rapier3d-compat'
+import {roofShapes} from './roof-shape.js'
 export const step=1/60
 export const ready=R.init()
 export function advance(accumulator,seconds,update){
@@ -21,12 +22,11 @@ export function simulation(boxes,bounds=null,level={}){
   const active=new Map(),terrain=new Map()
   function solid([x,y,z,w,h,d,pitch=0,roof=0]){
     if(roof){
-      // Real closed pyramids, merged per static group, not flat platforms.
       const points=[],faces=[]
-      for(const [u,v,t,width,height,depth] of roof){
-        const a=width/2,b=height/2,c=depth/2,k=points.length/3
-        points.push(u+a,v-b,t+c,u+a,v-b,t-c,u-a,v-b,t-c,u-a,v-b,t+c,u,v+b,t)
-        for(const i of [0,1,4,1,2,4,2,3,4,3,0,4,1,0,3,1,3,2])faces.push(k+i)
+      for(const [u,v,t,w,h,d,kind=0] of roof){
+        const [vertices,indices]=roofShapes[kind],k=points.length/3
+        for(let i=0;i<vertices.length;i+=3)points.push(u+w*vertices[i],v+h*vertices[i+1],t+d*vertices[i+2])
+        for(const i of indices)faces.push(k+i)
       }
       return world.createCollider(R.ColliderDesc.trimesh(new Float32Array(points),new Uint32Array(faces),R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(x,y,z))
     }

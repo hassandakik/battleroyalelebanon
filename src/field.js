@@ -1,6 +1,8 @@
 // Walkable grid for one district, built from the same terrain and collision
 // boxes as the player. Bots use it for routes and for bot-to-bot sight lines.
 import {covers} from './indoors.js'
+import {roofCrosses} from './roof-shape.js'
+export const withinField=(b,reach)=>Math.abs(b[0])-(b[7]?b[3]/2:0)<reach&&Math.abs(b[2])-(b[7]?b[5]/2:0)<reach
 const sideways=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
 export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=null}={}){
  const span=2*half/size,count=span*span
@@ -31,6 +33,18 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      const pad=Math.min(w,d)<1?.75:1.3
      if(dx<w/2+pad&&dz<d/2+pad)blocked[k]=1
      if(Math.min(w,d)>=1&&dx<w/2&&dz<d/2)tops[k]=Math.max(tops[k],y+h/2)
+   }
+ }
+ // Index the overhead groups separately. They can hide a rooftop
+ // player, but their empty space must not affect ground pathfinding.
+ const roofBins=new Map(),bin=v=>Math.floor(v/96),key=(i,j)=>i+','+j
+ for(const b of boxes){
+   if(!b[7])continue
+   const [x,,z,w,,d]=b
+   for(let i=bin(x-w/2);i<=bin(x+w/2);i++)for(let j=bin(z-d/2);j<=bin(z+d/2);j++){
+     const k=key(i,j)
+     if(!roofBins.has(k))roofBins.set(k,[])
+     roofBins.get(k).push(b)
    }
  }
  // Keep only the largest connected area. Loot and landings stay reachable.
@@ -87,6 +101,10 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      if(shell.length&&covers({x,z})){near=true;continue}
      if(k>=0&&(y<tops[k]||y<heights[k]-.6))return false
    }
+   for(let i=bin(Math.min(a.x,b.x));i<=bin(Math.max(a.x,b.x));i++)
+     for(let j=bin(Math.min(a.z,b.z));j<=bin(Math.max(a.z,b.z));j++)
+       for(const group of roofBins.get(key(i,j))||[])
+         if(crosses(a,b,group)&&roofCrosses(a,b,group))return false
    if((near||shell.length&&(covers(a)||covers(b)))&&(shell.some(s=>crosses(a,b,s))||doors.some(d=>!d.open&&crosses(a,b,d.shape))))return false
    return true
  }

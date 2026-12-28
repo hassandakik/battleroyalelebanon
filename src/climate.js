@@ -25,19 +25,25 @@ export function climate(){
 export function coverMap(solids,cx=0,cz=0,base=-10,data=new Float32Array(256*256)){
   const n=256
   data.fill(base)
-  function paint(x,y,z,w,h,d,roof){
+  function paint(x,y,z,w,h,d,kind=1){
     const x0=Math.max(0,Math.floor((x-cx-w/2+32)*4)),x1=Math.min(n,Math.ceil((x-cx+w/2+32)*4))
     const z0=Math.max(0,Math.floor((z-cz-d/2+32)*4)),z1=Math.min(n,Math.ceil((z-cz+d/2+32)*4))
     if(x1<=x0||z1<=z0)return
     for(let j=z0;j<z1;j++)for(let i=x0;i<x1;i++){
-      const edge=roof?Math.max(0,(Math.abs(cx-32+(i+.5)/4-x)-.125)*2/w,(Math.abs(cz-32+(j+.5)/4-z)-.125)*2/d):0
+      if(kind===1){data[j*n+i]=Math.max(data[j*n+i],y+h/2);continue}
+      const dx=Math.max(0,Math.abs(cx-32+(i+.5)/4-x)-.125)*2/w
+      const dz=Math.max(0,Math.abs(cz-32+(j+.5)/4-z)-.125)*2/d
+      // A conservative cell envelope for the ten-sided tank and slopes,
+      // rather than rain cover across the empty corners of its AABB.
+      if(kind===2&&dx*dx+dz*dz>1)continue
+      const edge=kind===0?Math.max(dx,dz):0
       data[j*n+i]=Math.max(data[j*n+i],y+h*(.5-Math.min(1,edge)))
     }
   }
   for(const [x,y,z,w,h,d,,roof] of solids){
-    if(!roof)paint(x,y,z,w,h,d,false)
+    if(!roof)paint(x,y,z,w,h,d)
     else if(Math.abs(x-cx)<32+w/2&&Math.abs(z-cz)<32+d/2)
-      for(const [u,v,t,a,b,c] of roof)paint(x+u,y+v,z+t,a,b,c,true)
+      for(const [u,v,t,a,b,c,kind=0] of roof)paint(x+u,y+v,z+t,a,b,c,kind)
   }
   return (x,z)=>Math.abs(x-cx)>=32||Math.abs(z-cz)>=32?base:data[Math.floor((z-cz+32)*4)*n+Math.floor((x-cx+32)*4)]
 }

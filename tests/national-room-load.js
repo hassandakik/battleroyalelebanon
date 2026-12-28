@@ -1,0 +1,71 @@
+// Maximum supported national human capacity over loopback HTTP.
+// Keep the existing server tick budgets; separately measure worker progress
+// through duty snapshots. Poll samples cannot measure worker p95 intervals.
+import assert from 'node:assert/strict'
+import {fork} from 'node:child_process'
+import {once} from 'node:events'
+import {setTimeout as sleep} from 'node:timers/promises'
+const cap=16,area=Number(process.env.AREA||208),server=fork(new URL('./load-host.js',import.meta.url))
+let samples=0,bytes=0
+try{
+ const [port]=await once(server,'message')
+ async function post(command,count=false){
+   const r=await fetch('http://127.0.0.1:'+port+'/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)})
+   const body=await r.text()
+   assert.equal(r.status,200,body.slice(0,100))
+   if(count){samples++;bytes+=Buffer.byteLength(body)}
+   return JSON.parse(body)
+ }
+ const clients=await Promise.all(Array.from({length:cap},()=>post({op:'hello'})))
+ const room=await post({key:clients[0].key,op:'create',mode:'District',size:4,cap,area})
+ await Promise.all(clients.slice(1).map(c=>post({op:'join',key:c.key,code:room.code})))
+ const {round}=await post({key:clients[0].key,op:'start'})
+ await Promise.all(clients.map(async c=>{
+   let r
+   for(let i=0;i<240;i++){
+     r=await post({key:c.key,op:'poll',round})
+     if(r.duty)break
+     await sleep(250)
+   }
+   assert.ok(r.duty,'national worker did not become ready')
+   Object.assign(c,{tick:r.tick,worker:r.duty.t,loot:r.duty.lootVersion,ack:0,n:0,landed:false})
+ }))
+ server.send('start');await once(server,'message')
+ const start=performance.now(),lag=[]
+ await Promise.all(clients.map(async(c,i)=>{
+   const offset=i*5
+   await sleep(offset)
+   while(performance.now()-start<30000){
+     const commands=Array.from({length:6},()=>({n:++c.n,a:.3*Math.sin(c.n/180+i),b:-.25,y:i*Math.PI/8,f:c.n%120===1?2:0}))
+     const r=await post({key:c.key,op:'poll',round,duty:{commands,view:c.worker,loot:c.loot}},true)
+     assert.equal(r.id,c.id);assert.equal(r.round,round);assert.equal(r.code,room.code)
+     const d=r.duty
+     assert.ok(d&&d.players.length===40&&d.t>=c.worker&&d.me.at.every(Number.isFinite))
+     assert.ok(d.me.ack>=c.ack&&d.me.ack<=c.n)
+     const debt=(r.tick-c.tick)-(d.t-c.worker)
+     c.debt=(c.debt||0)+debt
+     c.workerProgress=(c.workerProgress||0)+d.t-c.worker
+     c.tick=r.tick;c.worker=d.t;c.ack=d.me.ack;c.loot=d.lootVersion;c.landed||=!d.me.falling
+     lag.push(c.debt)
+     await sleep(95)
+   }
+ }))
+ const seconds=(performance.now()-start)/1000
+ const reply=once(server,'message'),stopped=once(server,'exit')
+ server.send('end')
+ const [{times,costs,delays}]=await Promise.race([reply,stopped.then(([code,signal])=>{throw Error("Load host exited before timing report: "+[code,signal])})])
+ server.disconnect()
+ assert.deepEqual(await stopped,[0,null])
+ const p95=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length*.95)]
+ const drift=times.reduce((s,t)=>s+t-50,0)
+ const result={area,cap,samples,seconds,ticks:times.length,hz:times.length/seconds,p95:p95(times),max:Math.max(...times),
+   driftMs:drift,stepP95:p95(costs),lateP95:p95(delays),responseKBpsPerClient:bytes/seconds/cap/1000,
+   workerTicksMin:Math.min(...clients.map(c=>c.workerProgress)),workerDebtMax:Math.max(...clients.map(c=>c.debt)),
+   sampledWorkerDebtMax:Math.max(...lag),landed:clients.filter(c=>c.landed).length}
+ console.log(JSON.stringify(result))
+ assert.ok(Math.abs(drift)<50&&p95(times)<60,'existing clock gate')
+ // Ready snapshots can differ by the four outstanding worker steps and
+ // client polling phase. Verify sustained progress rather than accepting
+ // a healthy lobby clock with a stalled match.
+ assert.ok(clients.every(c=>c.workerProgress>=times.length-8&&c.debt<=4&&c.landed),'worker fell behind or failed to land')
+}finally{if(server.connected)server.kill()}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {readFileSync,writeFileSync,copyFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {gzipSync} from 'node:zlib'
 import {tmpdir} from 'node:os'
@@ -22,8 +22,29 @@ try{
  writeFileSync(join(dir,'rapier.mjs'),changed)
  const file=join(dir,'physics.mjs')
  writeFileSync(file,readFileSync('src/physics.js','utf8').replace('@dimforge/rapier3d-compat','./rapier.mjs'))
+ copyFileSync('src/roof-shape.js',join(dir,'roof-shape.js'))
  const reduced=await import(pathToFileURL(file))
  await Promise.all([full.ready,reduced.ready])
+ // Compare full/reduced collision queries and post-landing movement on
+ // every shared roof primitive as well as the terrain replay below.
+ const roof=[0,5,0,42,3,12,0,[[-12,0,0,12,2.6,10,0],[0,0,0,7,.37,10,1],[12,0,0,2.24,1.62,2.24,2]]]
+ const roofSims=[full,reduced].map(api=>api.simulation([roof]))
+ try{
+   function equal(op,...args){
+     const [a,b]=roofSims.map(s=>s[op](...args))
+     assert.deepEqual(structuredClone(a),structuredClone(b),op)
+     return a
+   }
+   for(const [x,z] of [[-12,0],[-14,1],[0,0],[2,2],[12,0],[12.4,.4]]){
+     const p={x,y:15,z},down={x:0,y:-1,z:0}
+     assert.ok(Number.isFinite(equal('ray',p,down,20)))
+     const gap=equal('landing',p,20)
+     assert.ok(Number.isFinite(gap)&&gap>0)
+     equal('teleport',{...p,y:p.y-gap})
+     for(let i=0;i<60;i++){equal('tick',0,0,false);equal('position');equal('grounded')}
+   }
+   console.log('360 matching roof contact ticks, six drop probes')
+ }finally{for(const s of roofSims)s.dispose()}
  const training=city()
  for(const place of [null,...places]){
    const terrain=place&&tiles(plan(place).ground)

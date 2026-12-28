@@ -6,7 +6,7 @@ import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
 import {rifleBatch} from './models.js'
-import {field} from './field.js'
+import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
  const reach=(level.half||216)+24
- grid??=field(level.site.ground,(level.arena?.()||level.solids).filter(b=>Math.abs(b[0])<reach&&Math.abs(b[2])<reach),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
+ grid??=field(level.site.ground,(level.arena?.()||level.solids).filter(b=>withinField(b,reach)),level.site.base,{half:level.half||216,size:level.cell||3,inside:level.inside})
  return grid
 }
 export function theatre(level,sim,combat,cars,input,camera,notify,cfg){

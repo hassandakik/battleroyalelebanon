@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "413121b817cb9466",
+    "build": "e42c3092507f75d2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -116,9 +116,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental slope-aware rain shelter and seeded storm touchdown on both software renderers; earlier weather evidence retained."
+      "scope": "Supplemental slope and tank-aware rain shelter, seeded Rain Tripoli/Baalbek touchdown on both software renderers; earlier weather evidence retained."
     }
   },
   "10": {
@@ -174,9 +174,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental visible/physical pitched roof agreement, safe capsule landing and batched collision budget; earlier building evidence retained."
+      "scope": "Supplemental flat and pitched roof, service room and tank contact, exact painted/physical ray agreement with batched collision budget; earlier building evidence retained."
     }
   },
   "14": {
@@ -219,9 +219,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental streamed roof contact, origin shift and national streaming route. Earlier terrain LOD, district residency, corridor and fleet evidence retained in evidence/gameplay.md."
+      "scope": "Supplemental streamed rooftop fixtures, origin shift and national streaming route. Prior terrain LOD, district residency, corridor and fleet evidence retained in evidence/gameplay.md."
     }
   },
   "17": {
@@ -238,9 +238,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental safe pitched roof landing and stable contact, with full/reduced movement and soak tests; earlier movement evidence retained."
+      "scope": "Supplemental safe landing on all three roof primitives and stable contact on full/reduced Rapier; earlier movement evidence retained."
     }
   },
   "18": {
@@ -306,9 +306,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "39f644cd31dd41a3",
-      "evidence": "evidence/operator.md",
-      "scope": "Supplemental tested independent instanced rifle transforms, measured submissions, near-exact crowd images and complete packaged arena, district and online match flows. Earlier scoped bot rounds and palette evidence retained."
+      "build": "e42c3092507f75d2",
+      "evidence": "evidence/roof-contact.md",
+      "scope": "Supplemental rooftop bot sight matches rendered and Rapier shapes; all 27 national bot rounds passed. Prior instanced rifle and palette comparisons retained in evidence/operator.md."
     }
   },
   "22": {
@@ -324,9 +324,9 @@
       "build": "d3f3a5fe6c786488"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental both-renderer national HTTP and packaged district touchdown flows; earlier full round lifecycle evidence retained."
+      "scope": "Supplemental both-renderer Tripoli and Baalbek national touchdown and packaged Downtown district flows; earlier full round lifecycle evidence retained."
     }
   },
   "23": {
@@ -344,9 +344,9 @@
       "scope": "supplemental local checks"
     },
     "local": {
-      "build": "413121b817cb9466",
+      "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
-      "scope": "Supplemental authoritative roof collision, deterministic parity and two-client local district/national flows. Earlier network timing and authority evidence retained."
+      "scope": "Supplemental deterministic roof collision, two-client browser workflows and two 16-human/24-bot national HTTP loopback checks within the existing lobby interval/drift limits and observed worker progression. Earlier arena timing/authority evidence retained; not precise worker interval p95 or internet capacity."
     }
   },
   "24": {
