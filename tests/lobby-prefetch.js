@@ -24,11 +24,13 @@ const server=createServer(async(req,res)=>{
  const fresh=req.headers['if-none-match']===f.tag
  log.push([name,fresh?304:200])
  if(fresh)return res.writeHead(304,head).end()
+ if(stall&&/js$/.test(name)&&f.body.length>40000){res.writeHead(200,{...head,'Content-Encoding':'gzip'});res.write(f.body.subarray(0,40000));return}
  res.writeHead(200,{...head,'Content-Encoding':'gzip','Content-Length':f.body.length})
  for(let i=0;i<f.body.length&&!res.destroyed;i+=40000){res.write(f.body.subarray(i,i+40000));if(f.body.length>40000)await new Promise(r=>setTimeout(r,100))}
  res.end()
 })
 server.listen(0,'127.0.0.1');await once(server,'listening')
+let stall=false
 const root='http://127.0.0.1:'+server.address().port+'/'
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--disable-webgpu']})
 const heavy=()=>log.filter(([n])=>/assets\/.*js|\.bin/.test(n))
@@ -66,6 +68,22 @@ try{
  await saver.page.waitForTimeout(1500);assert.deepEqual(heavy(),[],'data saver')
  const cold=await play(saver.page)
  assert.deepEqual(saver.page.errors,[]);await saver.context.close()
+ // Playing during the download keeps it, shows progress and never restarts it.
+ const eager=await visit()
+ await eager.page.waitForFunction(()=>performance.now()>700)
+ const labels=await eager.page.evaluate(()=>{sessionStorage.labels='';const b=document.querySelector('#offline');new MutationObserver(()=>sessionStorage.labels+=b.textContent+',').observe(b,{childList:true});return true})
+ const partial=await play(eager.page),shown=await eager.page.evaluate(()=>sessionStorage.labels)
+ assert.ok(labels&&/Loading [1-9]\d?%/.test(shown),'progress: '+shown)
+ assert.equal(heavy().filter(([n,s])=>/js$/.test(n)&&s===200).length,1,'the download is not restarted')
+ assert.deepEqual(eager.page.errors,[]);await eager.context.close()
+ // A stalled download releases the player after six seconds.
+ stall=true
+ const stuck=await visit();await stuck.page.waitForTimeout(900)
+ setTimeout(()=>stall=false,3000)
+ const rescued=await play(stuck.page)
+ assert.ok(rescued>4000&&rescued<14000,'stalled download '+rescued)
+ assert.deepEqual(stuck.page.errors,[]);await stuck.context.close()
+ console.log('Playing mid-download',partial,'ms, after a stalled download',rescued,'ms')
  console.log('Slow host: lobby to arena',cold,'ms without and',warm,'ms with background download; reused once, data saver respected')
  assert.ok(warm<cold-1000)
 }finally{await browser.close();server.closeAllConnections();server.close()}
