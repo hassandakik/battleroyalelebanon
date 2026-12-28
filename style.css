@@ -300,3 +300,17 @@ body.district .arena{display:none!important}
 
 #hud #bail{bottom:max(10%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:48px;background:#ffd080;color:#10232b;font-weight:800;white-space:nowrap}
 #hud.boarding #mobile,#hud.boarding #use,#hud.boarding #mark{display:none}
+
+/* Preserve the existing layout anchors and minimum target sizes. Large
+   controls are only used when both dimensions leave space for the HUD. */
+body:has(#touchSize option:nth-child(2):checked) :is(#stick,#combatHUD #movePad){max-width:84px;max-height:84px}
+body:has(#touchSize option:nth-child(2):checked) :is(#stick,#movePad) i{width:28px;height:28px}
+body:has(#touchSize option:nth-child(2):checked) :is(#hud #jump,#hud #trigger,#combatHUD #shoot){max-width:54px;max-height:54px}
+body:has(#touchContrast option:nth-child(2):checked) :is(#stick,#hud #jump,#hud #trigger,#combatHUD #movePad,#combatHUD #shoot){border-color:white;box-shadow:0 0 0 2px #101824;background-color:#18334c}
+@media(min-width:750px) and (min-height:600px){
+ body:has(#touchSize option:nth-child(3):checked) #stick{width:136px;height:136px}
+ body:has(#touchSize option:nth-child(3):checked) #combatHUD #movePad{width:128px;height:128px}
+ body:has(#touchSize option:nth-child(3):checked) #hud #jump{width:84px;height:84px}
+ body:has(#touchSize option:nth-child(3):checked) #combatHUD #shoot{width:94px;height:94px}
+}
+body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHUD #shoot){background-color:#a53716}

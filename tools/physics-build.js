@@ -2,6 +2,8 @@
 // Re-evaluate this list when adding physics queries or changing Rapier.
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 export const original=readFileSync('node_modules/@dimforge/rapier3d-compat/rapier_wasm3d_bg.wasm')
 if(digest(original)!=='c8cf07035996629dbf6156c82fec836ddc1c6cff78cf6afde726c30585da2bfd')
@@ -10,7 +12,7 @@ const keep=/^(__|memory|raw(vector|rotation|integrationparameters|kinematicchara
 
 export const browserDigest='6ed3ca2adc87da84a7711cb59049f83239eb960c34cd01fcbb18a2d04d61d0dc'
 
-export async function browserPhysics(){
+async function reduce(){
   const {default:binaryen}=await import('binaryen')
   const module=binaryen.readBinary(original)
   try{
@@ -24,3 +26,14 @@ export async function browserPhysics(){
     return bytes
   }finally{module.dispose()}
 }
+
+// The compiler is intentionally short-lived. Binaryen's WASM heap can stay
+// resident even after module.dispose(), competing with Rollup on small hosts.
+// Verify the exact pinned output again in the caller before embedding it.
+export async function browserPhysics(){
+  const bytes=execFileSync(process.execPath,[fileURLToPath(import.meta.url),'--emit-browser-physics'],{maxBuffer:4*1024*1024})
+  if(!WebAssembly.validate(bytes)||digest(bytes)!==browserDigest)throw Error('Unexpected reduced Rapier module')
+  return bytes
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)&&process.argv[2]==='--emit-browser-physics')
+  process.stdout.write(await reduce())

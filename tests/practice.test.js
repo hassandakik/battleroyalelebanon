@@ -102,7 +102,7 @@ test('damage, zone and reload cues are edge-triggered with bounded samples',()=>
  assert.deepEqual(frame(3),[])
  p.x=4;p.hp=65
  assert.deepEqual(frame(4),['ring'])
- for(const kind of ['hurt','reload','ring','engine','rain']){
+ for(const kind of ['hurt','reload','ring','engine','rain','prop','chute']){
    const pcm=sample(kind,48000)
    assert.ok(pcm.every(x=>Number.isFinite(x)&&Math.abs(x)<1)&&pcm.some(x=>x>.05))
  }

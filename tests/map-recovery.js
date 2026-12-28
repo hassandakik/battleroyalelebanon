@@ -48,14 +48,14 @@ try{
    console.log(scenario,'returned to playable rooftop training')
  }
  const region=/(<script type="text\/plain" id="region">)([^<]+)/
- const archive=gunzipSync(Buffer.from(html.match(region)[2],'base64'))
- // Recompress after corruption to exercise the inner validation too.
+ const archive=Buffer.from(html.match(region)[2],'base64')
+ // Exercise both raw BRL8 and earlier gzip-wrapped inner validation.
  const columns=packRoads(raw)
  const wrong=Buffer.from(archive)
  wrong[8]^=1
  for(const [scenario,payload] of [
    ['Truncated map',partial],['Damaged legacy columns',gzipSync(columns.subarray(0,-1))],
-   ['Truncated entropy stream',gzipSync(archive.subarray(0,-1))],['Checksum mismatch',gzipSync(wrong)]
+   ['Truncated entropy stream',archive.subarray(0,-1)],['Checksum mismatch',wrong],['Wrapped checksum mismatch',gzipSync(wrong)]
  ]){
    writeFileSync(south,html.replace(region,(_,tag)=>tag+payload.toString('base64')))
    const p=await browser.newPage({viewport:{width:390,height:760},hasTouch:true})

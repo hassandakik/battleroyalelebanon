@@ -111,13 +111,16 @@ function render(dt=0,speed=0){
   if(playing||paused){
     const p=sim.position()
     camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
+    let chuteView=0
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else{
-      const height=game.fight()?.clearance(p)??0
+      const fight=game.fight(),height=fight?.clearance(p)??0
+      if(fight?.falling&&fight.flags.chute&&$('viewMode').value==='Third person')chuteView=Math.min(1,height/9)
       descent=dropView(height)
       // The camera levels before landing; weather must still reveal nearby roofs.
       stormLift=dropMist(height)
       input.orient(camera,descent)
+      if(chuteView)camera.rotation.x=Math.max(-1.45+1.05*chuteView,camera.rotation.x)
     }
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
@@ -125,7 +128,7 @@ function render(dt=0,speed=0){
     avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
     avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()?null:camera.rotation.x)
-    avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt)
+    avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(game.driving()?.kind==='Bike'){
       const bike=game.driving()
       avatar.rig.visible=true
@@ -142,7 +145,11 @@ function render(dt=0,speed=0){
   const match=game?.fight()?.state
   if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate,match?.t<match?.plane?.until?match.plane:null,match?.t)
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar,stormLift)
-  if(playing&&!test)fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,game.fight()?.state)
+  if(playing&&!test){
+    const fight=game.fight()
+    const flight=mate?{boarded:mate.boarded,falling:mate.air,chute:mate.chute}:fight&&{boarded:fight.boarded,falling:fight.falling,chute:fight.flags.chute}
+    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight)
+  }
   submitFrame()
 }
 let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0

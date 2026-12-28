@@ -11,7 +11,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{
-   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',speed:'5'}))
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',speed:'5',touchSize:'Compact',touchContrast:'Strong'}))
    const proto=CanvasRenderingContext2D.prototype,rotate=proto.rotate
    proto.rotate=function(a){
      if(this.canvas.id==='radar')window.heading=a
@@ -32,6 +32,8 @@ try{
  const state=()=>page.evaluate(()=>({angle:window.heading,ammo:parseInt(document.querySelector('#rounds').textContent),
    knob:document.querySelector('#stick i').style.transform}))
  const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ assert.equal(await page.inputValue('#touchSize'),'Compact')
+ assert.equal(await page.inputValue('#touchContrast'),'Strong')
  const pad=await point('#stick',1),fire=await point('#trigger',2)
  const before=await state()
  await touch('touchStart',pad,fire)

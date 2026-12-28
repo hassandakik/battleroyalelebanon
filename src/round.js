@@ -3,6 +3,7 @@ export const cover=[[-5,0,2],[5,-6,2.4],[7,5,1.3],[-8,-12,3],[0,-9,.8],[-1,15,1]
 export const walls=[...cover.map(([x,z,h])=>[x,z,1.5,1,h]),[-13,5,3,4,6.2],[13,5,3,4,6.2]]
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const objectiveMode=mode=>mode==='Control'||mode==='Circuit'
+export const liveMode=mode=>mode==='FFA'||mode==='TDM'||objectiveMode(mode)
 const stations=[{x:2,z:8},{x:-10,z:-4},{x:9,z:-11}]
 const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
 function walkable(x,z){
@@ -131,7 +132,11 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    if(owner!==null&&++held===20){scores[owner]++;held=0}
  }
  function seat(){
-   if(state.winner!==null||state.t>=2000||!(mode==='TDM'||objective))return null
+   if(state.winner!==null||state.t>=2000||!liveMode(mode))return null
+   // In FFA the slot owns an individual score. Only a zero-score bot
+   // can be replaced; do not inherit eliminations or erase another score.
+   if(mode==='FFA')return Math.max(...Object.values(scores))>=10?null:
+     players.find(p=>p.bot&&scores[p.team]===0)||null
    const humans=[0,0]
    for(const p of players)if(!p.bot)humans[p.team]++
    const candidates=players.filter(p=>p.bot&&humans[p.team]<=humans[1-p.team])

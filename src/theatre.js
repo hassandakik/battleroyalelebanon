@@ -182,7 +182,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  const back=new T.Vector3(),arm=cameraDistance()
  let rider=null
- let watched=null,clock=0,flightClock=state.t
+ let watched=null,clock=0,flightClock=state.t,boardingHeading
  // After elimination follow a living squad mate until the squad is out.
  function spectate(){
    const p=me()
@@ -211,7 +211,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    }
    flightClock=Math.min(state.t+1,Math.max(state.t,flightClock+dt*20))
    aircraft?.draw(flightClock,dt)
-   if(boarded){avatar.visible=false;aircraft?.camera(camera)}
+   if(boarded){
+     avatar.visible=false
+     boardingHeading??=input.yaw()
+     aircraft?.camera(camera,boardingHeading-input.yaw())
+   }
    const mate=spectate()
    const ride=mate?.ride&&cars.cars.find(v=>v.crew.includes(mate.id))
    let close=false

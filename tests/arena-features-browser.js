@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {local} from '../server/local.js'
 
+const mode=process.env.MODE==='FFA'?'FFA':'Control'
 let browser,host
 try{
  browser=await chromium.launch({
-   executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader','--disable-webgpu']
+   executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-webgpu']
  })
  host=local()
  await once(host,'listening')
@@ -17,8 +18,8 @@ try{
    page.on('pageerror',error=>errors.push(error.message))
    await page.goto(url)
    await page.locator('#battle').click()
-   await page.selectOption('#format','Control')
-   await page.selectOption('#squad','2')
+   await page.selectOption('#format',mode)
+   if(mode==='Control')await page.selectOption('#squad','2')
    return page
  }
  const a=await open(false),b=await open(true)
@@ -32,9 +33,9 @@ try{
  await a.waitForSelector('#combatHUD:visible')
  await b.locator('#joinLive').click()
  await b.waitForSelector('#combatHUD:visible')
- assert.match(await b.textContent('#roundStatus'),/First to 30/)
+ assert.match(await b.textContent('#roundStatus'),mode==='FFA'?/First to 12/:/First to 30/)
  assert.deepEqual(errors,[])
- console.log(browser.version(),'pass UI, Control and live join passed in two browser contexts')
+ console.log(browser.version(),'pass UI, '+mode+' and live join passed in two browser contexts')
 }finally{
  await browser?.close()
  host?.close()

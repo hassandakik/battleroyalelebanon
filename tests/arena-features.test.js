@@ -138,3 +138,25 @@ test('room publishes the terminal clip until a client acknowledges that round',(
  assert.ok(b('poll',{seenReplay:'previous-round'}).clip)
  assert.equal(a('start').clip,undefined)
 })
+
+test('public unranked FFA admission never inherits or deletes an existing score',()=>{
+ const h=hub(),guest=()=>{
+   const {key}=h.request({op:'hello'})
+   return (op,data={})=>h.request({op,key,...data})
+ }
+ const a=guest(),b=guest(),c=guest(),cfg={mode:'FFA',size:1,cap:8}
+ const {code}=a('queue',cfg),started=a('start'),room=h.rooms.get(code)
+ const [human,bot]=room.game.state.players
+ room.game.state.scores[human.team]=8
+ room.game.state.scores[bot.team]=1
+ assert.throws(()=>b('live',cfg),/No live arena seat/)
+ room.game.state.scores[bot.team]=0
+ const joined=b('live',cfg)
+ assert.equal(joined.round,started.round)
+ assert.equal(joined.game.scores[human.team],8)
+ assert.equal(joined.game.scores[bot.team],0)
+ assert.deepEqual([bot.id,bot.bot,bot.kills,bot.hp,bot.shield],[joined.id,false,0,100,30])
+ b('leave')
+ room.game.state.scores[human.team]=10
+ assert.throws(()=>c('live',cfg),/No live arena seat/)
+})

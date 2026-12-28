@@ -71,7 +71,7 @@ test('a complete seeded bot match can start from the aircraft and finish',()=>{
  assert.equal(match.state.players.some(p=>p.boarded),false)
  assert.equal(match.state.places[match.state.winner],1)
 })
-test('transport asset is bounded, animated and fully disposable',()=>{
+test('transport asset is bounded, animated and fully disposable',async()=>{
  const {level,grid}=terrain(0),route=flight(level,grid,13),aircraft=model(route)
  let triangles=0,disposed=0,geometries=0
  aircraft.rig.traverse(p=>{if(p.geometry){geometries++;triangles+=(p.geometry.index?.count??p.geometry.attributes.position.count)/3;p.geometry.addEventListener('dispose',()=>disposed++)}})
@@ -79,6 +79,13 @@ test('transport asset is bounded, animated and fully disposable',()=>{
  aircraft.draw(0,0);const first=aircraft.rig.position.clone()
  aircraft.draw(route.until/2,.05)
  assert.ok(aircraft.rig.position.distanceTo(first)>10)
+ const {PerspectiveCamera,Vector3}=await import('three/webgpu')
+ const camera=new PerspectiveCamera()
+ aircraft.camera(camera);const initial=camera.position.clone()
+ aircraft.camera(camera,Math.PI)
+ assert.ok(initial.distanceTo(camera.position)>40)
+ assert.ok(Math.abs(initial.distanceTo(aircraft.rig.position)-camera.position.distanceTo(aircraft.rig.position))<1e-8)
+ assert.ok(camera.getWorldDirection(new Vector3()).dot(aircraft.rig.position.clone().sub(camera.position).normalize())>.99999)
  aircraft.draw(route.until,.05);assert.equal(aircraft.rig.visible,false)
  aircraft.dispose();assert.equal(disposed,geometries)
 })

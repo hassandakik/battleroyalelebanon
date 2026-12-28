@@ -1,5 +1,11 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 2441f99ab4ee5ba4
+
+- Two independent offline installations/builds reproduced all seven artifacts and bundled assets. Training raw 1,897,914 / gzip 870,122; South raw 1,707,297 / gzip 1,257,510 (781-byte headroom), lobby 8,572 gzip, planner 3,280 gzip. Exact payload reconstruction, pinned dependency and map checks passed. BRL8 restores the unchanged South map, including full prior BRL7 compatibility. [Evidence, hashes and commands](touch-flight.md).
+
+## Previous qualification · 2fcbd3ce71feda1f
+
 2026-12-28 · Linux · Node 24.24.0 · build 2fcbd3ce71feda1f
 
 - Two independent offline npm installations built seven exact artifacts (both browser HTML pages, standalone pair, South/national map and optional planner module). Training raw 1,895,141 / gzip 869,350; South raw 1,707,172 / gzip 1,258,166 (125 bytes headroom). Lobby 8,169 gzip and planner 3,280 gzip; original budgets retained. The local HTTP host injects the optional planner only into its served copy; standalone files have no external script. Hosted South HTML budget also passed. [Commands, hashes and limits](deployment-ui.md).

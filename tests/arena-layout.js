@@ -17,9 +17,10 @@ try{
  const errors=[]
  let cases=0
  for(const [w,h] of [[320,568],[360,640],[390,760],[430,932],[768,1024],[412,915],[480,320]]){
-   for(const [width,height] of [[w,h],[h,w]])for(const notch of [false,true]){
+   for(const [width,height] of [[w,h],[h,w]])for(const notch of [false,true])for(const size of ["Standard","Compact","Large"]){
      await page.setViewportSize({width,height})
-     const issues=await page.evaluate(notch=>{
+     const issues=await page.evaluate(({notch,size})=>{
+       document.getElementById("touchSize").value=size
        const errors=[],hud=document.querySelector('#combatHUD')
        const short=innerHeight<=460
        const x=notch&&short?36:0,y=notch&&!short?40:0,bottom=notch?21:0
@@ -36,9 +37,9 @@ try{
          }
        }
        return errors
-     },notch)
+     },{notch,size})
      cases++
-     if(issues.length)errors.push({width,height,notch,issues})
+     if(issues.length)errors.push({width,height,notch,size,issues})
    }
  }
  console.log({cases,failed:errors.length,issues:[...new Set(errors.flatMap(t=>t.issues))]})

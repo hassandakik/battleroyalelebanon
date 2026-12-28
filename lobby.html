@@ -34,6 +34,11 @@ button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.act
 @media(max-width:750px){.hero h1{font-size:clamp(54px,15vw,84px)}.hero p{font-size:15px;margin-top:9px}.hero{padding:20px 0 17px}.scope button{font-size:11px}.deployment{gap:12px}.card{padding:16px}.deployment-actions button{font-size:14px}}
 @media(max-width:370px){.scope{grid-template-columns:1fr 1fr}.deployment-actions{grid-template-columns:1fr}}
 
+#missions{list-style:none;padding:0;display:grid;gap:8px}
+#missions li,.cosmetic{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:#0d181f}
+.cosmetic{margin:7px 0}.cosmetic strong{display:block;color:var(--text)}.complete{color:#a2ebc7;border-color:#76cf9f66!important}
+progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--accent)}
+.complete progress{accent-color:#76cf9f}
 </style></head>
 <body><main>
 <header><strong>CASTAVO</strong><div id="presence" role="status">Checking room server…</div></header>
@@ -62,7 +67,7 @@ button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.act
 <section class="card"><h2>Player profile</h2><h3 id="accountName">Guest · unranked</h3><p id="accountStats"></p>
 <button id="signIn" disabled>Use device profile</button><button id="signOut" hidden>Switch to guest</button>
 <p class="hint">Server profiles belong to this browser and server. Guest and offline records remain separate.</p><p id="profileMessage" role="status"></p>
-<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><p class="hint" id="outfitUnlocks"></p></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p></div></div>
+<div id="pass" hidden><div class="item"><h3>Daily missions &amp; free battle pass</h3><p id="passSeason"></p><ul id="missions"></ul><label for="passOutfit">Arena outfit</label><select id="passOutfit"></select><div class="hint" id="outfitUnlocks"></div></div><div class="item"><h3>Friends</h3><p id="friends">Add friends from a room roster.</p></div></div>
 <details><summary>Server standings</summary><ol id="standings"></ol></details></section>
 <section class="card"><h2>Practice record</h2><h3 id="practiceLevel">Level 1</h3><p id="practiceTotals">Your local practice record is stored in this browser.</p></section>
 </aside></div>

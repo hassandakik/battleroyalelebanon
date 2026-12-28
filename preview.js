@@ -1,5 +1,5 @@
 import {packSouth} from './tools/south-pack.js'
-import {gzipSync,gunzipSync} from 'node:zlib'
+import {gunzipSync} from 'node:zlib'
 import {encodeMap} from './src/map-codec.js'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=path=>readFileSync(path,'utf8')
@@ -11,9 +11,9 @@ const html=read('dist/game.html')
  .replace('</body>',()=>'<pre hidden>'+read('NOTICES.txt').replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></body>')
 writeFileSync('dist/Lebanon-Training.html',html)
 // The connected map ships as a second standalone page with its data inside.
-const region=gzipSync(encodeMap(gunzipSync(readFileSync('public/south.bin'))),{level:9})
+const region=encodeMap(gunzipSync(readFileSync('public/south.bin')))
 const south=html.replace('<title>LAST 961 | Battle Royale Lebanon</title>','<title>LAST 961 | South Lebanon</title>')
- .replace('<script type="module">',()=>'<script type="text/plain" id="region">'+region.toString('base64')+'</script><script type="module">')
+ .replace('<script type="module">',()=>'<script type="text/plain" id="region">'+Buffer.from(region).toString('base64')+'</script><script type="module">')
 writeFileSync('dist/Lebanon-South.html',await packSouth(south))
 
 // Match the root lobby's entry links to the standalone pages.

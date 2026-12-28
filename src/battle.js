@@ -5,7 +5,7 @@ import {effects} from './effects.js'
 import {practice} from './practice.js'
 import {arena} from './arena.js'
 import {mapPainter} from './radar.js'
-import {match,objectiveMode} from './round.js'
+import {match,objectiveMode,liveMode} from './round.js'
 import {rooms} from './rooms.js'
 import {hosted} from './deploy.js'
 const $=id=>document.getElementById(id)
@@ -146,7 +146,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  $('format').onchange=()=>{
    const mode=$('format').value
    $('squad').disabled=mode==='FFA'
-   $('joinLive').hidden=!(local&&(mode==='TDM'||objectiveMode(mode)))
+   $('joinLive').hidden=!(local&&liveMode(mode))
    text('solo',$('format').value==='Royale'?'Drop with bots →':'Play with bots →')
  }
  $('solo').onclick=()=>{

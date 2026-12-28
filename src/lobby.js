@@ -5,7 +5,38 @@ import {journal} from './practice.js'
 import {lobbyStatus,launchAddress,roomCode,areaScope,deployment} from './lobby-routes.js'
 import {preset} from './quality.js'
 
-const $=id=>document.getElementById(id),profile=profileUI()
+const $=id=>document.getElementById(id),paintProfile=profileUI()
+function meter(parent,label,value,max){
+ const bar=document.createElement('progress')
+ bar.max=max;bar.value=Math.min(value,max);bar.setAttribute('aria-label',label)
+ parent.append(bar)
+}
+function profile(data){
+ paintProfile(data)
+ if(!data?.pass)return
+ const pass=data.pass
+ for(const [i,m] of pass.missions.entries()){
+   const item=$('missions').children[i]
+   item.classList.toggle('complete',m.progress>=m.goal)
+   if(m.progress>=m.goal)item.textContent=m.label+' · Complete'
+   meter(item,m.label,m.progress,m.goal)
+ }
+ $('outfitUnlocks').replaceChildren(...pass.outfits.map(o=>{
+   const row=document.createElement('div')
+   row.className='cosmetic'+(o.owned?' complete':'')
+   const name=document.createElement('strong')
+   name.textContent=o.name+(o.owned?' · Unlocked':'')
+   row.append(name)
+   if(!o.owned){
+     const detail=document.createElement('div')
+     detail.textContent=Math.min(pass.xp,o.xp)+' / '+o.xp+' pass XP'+(o.wins?' · '+Math.min(pass.wins,o.wins)+' / '+o.wins+' wins':'')
+     row.append(detail)
+     meter(row,o.name+' pass XP',pass.xp,o.xp)
+     if(o.wins)meter(row,o.name+' ranked wins',pass.wins,o.wins)
+   }
+   return row
+ }))
+}
 const places='Downtown|Hamra|Achrafieh|Karantina|Dora|Bourj Hammoud|Jounieh|Byblos|Tripoli|Sidon|Tyre|Zahle|Baalbek|Bekaa · Chtaura|Mount Lebanon · Bsharri|Faraya|Beirut airport approach|Nabatieh|Jezzine|Marjayoun|Khiam|Bint Jbeil|Tibnine|Naqoura|Hasbaya|Qana|Sarafand'.split('|')
 const south=[9,10,17,18,19,20,21,22,23,24,25,26]
 for(const [name,ids,offset] of [['Districts',places.map((_,i)=>i),0],['South Lebanon · connected',south,100],['Lebanon · connected',places.map((_,i)=>i),200]]){

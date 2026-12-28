@@ -38,7 +38,13 @@ try{
    await page.selectOption('#graphics','Low')
    await page.click('#signIn');await page.waitForSelector('#missions li:visible')
    assert.equal(await page.locator('#missions li').count(),3)
+   assert.equal(await page.locator('#missions progress').count(),3)
+   assert.equal(await page.locator('#outfitUnlocks .cosmetic').count(),3)
+   assert.equal(await page.locator('#outfitUnlocks progress').count(),4)
+   assert.equal(await page.locator('#missions progress').evaluateAll(bars=>bars.every(b=>b.value===0&&b.max>0&&b.getAttribute('aria-label'))),true)
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width)
    assert.equal(await page.evaluate(()=>window.physicsCalls),0)
+   if(process.env.LOBBY_ONLY){assert.deepEqual(errors,[]);await page.close();console.log(viewport,'front screen and authenticated progress passed');continue}
    await page.selectOption('#gameMode','Control');await page.selectOption('#team','2')
    await page.click('#matchmaking')
    await page.waitForSelector('#queue:visible',{timeout:90000})

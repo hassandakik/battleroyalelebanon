@@ -15,9 +15,11 @@ try{
    document.querySelector('#panel').hidden=true
  })
  for(const [w,h] of [[320,568],[360,640],[390,760],[430,932],[768,1024],[412,915]]){
-   for(const [width,height] of [[w,h],[h,w]]){
+   for(const [width,height] of [[w,h],[h,w]])for(const size of ["Standard","Compact","Large"]){
      await page.setViewportSize({width,height})
-     const issues=await page.evaluate(()=>{
+     const issues=await page.evaluate(size=>{
+       document.getElementById("touchSize").value=size
+       document.getElementById("touchContrast").value="Strong"
        const errors=[]
        const list=Array.from(document.querySelectorAll('#zoom,#stick,#jump,#trigger,#footActions button,#pause,#quickRide,#use'))
        const rect=e=>e.getBoundingClientRect()
@@ -33,8 +35,8 @@ try{
          }
        }
        return errors
-     })
-     console.log(width,height,issues)
+     },size)
+     console.log(width,height,size,issues)
      if(issues.length)process.exitCode=1
    }
  }

@@ -1,5 +1,5 @@
 # LAST 961 — MacBook / device and follow-up handoff
-Start from the newest GitHub main and preserve any concurrent work. Current candidate fingerprint: 2fcbd3ce71feda1f. This is an implementation candidate, not a release or claim of hardware acceptance. Keep all deadlines, safety requirements and production thresholds in PRODUCTION.md and acceptance.json. Previous M2 evidence in PROGRESS.md is for earlier builds. No paid service, copied assets, hosted CI or deployment without owner approval. Verify Windows integration 2b98a322ec24a8b213b3e9b1acf1e61f70517647 remains in ancestry.
+Start from the newest GitHub main and preserve any concurrent work. Current candidate fingerprint: 2441f99ab4ee5ba4. This is an implementation candidate, not a release or claim of hardware acceptance. Keep all deadlines, safety requirements and production thresholds in PRODUCTION.md and acceptance.json. Previous M2 evidence in PROGRESS.md is for earlier builds. No paid service, copied assets, hosted CI or deployment without owner approval. Verify Windows integration 2b98a322ec24a8b213b3e9b1acf1e61f70517647 remains in ancestry.
 
 ## First priority: test current browser/game changes
 On the real MacBook clone, fetch main, preserve local uncommitted work, fast-forward only (or stop to reconcile). Use Node 24 and the installed real Chrome (see PROGRESS.md).
@@ -13,7 +13,10 @@ export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 node --import ./tests/hardware.js tests/lobby-browser.js
 node --import ./tests/hardware.js tests/drop-planner-browser.js
 node --import ./tests/hardware.js tests/touch-layout.js
+ALL_SIZES=1 node --import ./tests/hardware.js tests/field-layout.js
 node --import ./tests/hardware.js tests/field-input.js
+node --import ./tests/hardware.js tests/flight-browser.js
+MODE=FFA node --import ./tests/hardware.js tests/arena-features-browser.js
 node --import ./tests/hardware.js tests/arena-input.js
 AREA=0,9,100 PHONE=1 SQUAD=4 node --import ./tests/hardware.js tests/district-battle.js
 AREA=0,9,100 GPU=1 SQUAD=4 node --import ./tests/hardware.js tests/district-battle.js
@@ -23,16 +26,16 @@ node --import ./tests/hardware.js tests/national-browser.js
 Run full rounds/rematches and the remaining suites in PRODUCTION.md on both supported renderer paths. Specifically:
 - Check the independent lobby at multiple sizes: scope shortcuts, remembered mode/area, FFA solo-only size, profile and mission/pass handoff, true presence, offline fallback, focus and overflow.
 - Check the tactical map via M and pause menu (including online room pause): accurate route/ring/squad, tap and arrow pinning, clear/restart/exit, radar marker, and no newly disclosed enemies. Offline time freezes, online time does not. Test automatic flight departure while online map is open. The self-contained file intentionally omits this optional web module; use local HTTP for planner tests.
-- Diagnose the earlier touch-layout failure, check all safe areas and rotation, smooth dead-zone response, held sprint transitions, independent thumb aim/fire, pointer cancel, and no stuck movement. Capture screenshots/video and exact logs for failures. Touch emulation on an M2 is not iPhone/Android hardware.
-- Inspect aircraft, drop/parachute, landing, roof and collision, rig animation and scene polish on real WebGL2/WebGPU; make sure keyboard and touch work. Review frame and resource budgets and record all results.
+- Requalify the now-passing touch layouts (all three sizes and Strong contrast), check all safe areas and rotation, smooth dead-zone response, held sprint transitions, independent thumb aim/fire, pointer cancel, and no stuck movement. Capture screenshots/video and exact logs for failures. Touch emulation on an M2 is not iPhone/Android hardware.
+- Inspect aircraft orbit, extended chute lens, propeller and chute-opening cue/mute/pause, landing, roof and collision, rig animation and scene polish on real WebGL2/WebGPU; make sure keyboard and touch work. Review frame and resource budgets and record all results.
 - Run device test and endurance on M2, actual iPhone Safari and lower-end actual Android Chrome. Use original 30 FPS/p95 <=40 ms low-end and >=58 FPS/p95 <=20 ms capable targets; record build, backend, device, OS, viewport, thermal/memory and images. Record real device-loss/recovery, texture allocations, shadow/AO comparisons and listening/pronunciation. Do not substitute software rendering or emulated mobile.
 - Requalify online room synchronization, reconnect, all documented population/load tiers and mixed actual browsers, and perform independent security/privacy review. Internet/public backend and final CI/release remain approval-gated.
 
 ## Independent implementation still to do
 1. Animation and movement polish: original sprint/slide system with shared authority and collision checks; vault/crouch/freefall, cabin/exit and landing animation, camera transition tuning. No physics shortcut that changes server fairness.
 2. Visual quality: higher-quality original Lebanese landmarks, scenery and interiors; PBR/lighting, LOD, character/vehicle/weapon models and effects; preserve texture, download, memory and frame budgets.
-3. Combat polish: responsive HUD and inventory, clearer hit/reload/damage cues, original weapon variety and audio. Add adjustable touch control size/layout and individual control preferences; preserve accessibility, phone safe areas and no overlaps.
-4. Match features: extend final-elimination replay to district/national, spectator/reconnect continuity, squad revive/knockdown only with explicit fair authority rules, additional original objective modes beyond Control/Circuit, controlled ongoing admission in unranked respawn modes.
+3. Combat polish: responsive HUD and inventory, clearer hit/reload/damage cues, original weapon variety and audio. Extend the new size/contrast presets to individually arranged controls; preserve accessibility, phone safe areas and no overlaps.
+4. Match features: extend final-elimination replay to district/national, spectator/reconnect continuity, squad revive/knockdown only with explicit fair authority rules, additional original objective modes beyond Control/Circuit, requalify the new controlled FFA admission and existing team/objective admission.
 5. Player experience: persistent account recovery across devices, friend presence and invitations, richer mission/pass/cosmetic progress UI, quick match, clear honest live server status. Existing accounts/profiles, pass, daily missions, friends and objective modes must be extended rather than duplicated.
 6. Live multiplayer: secure actual authoritative room backend, capacity and cost analysis, free-only hosting proposal. No public service or deployment without explicit owner approval. Final free CI, rollback and publication only after all acceptance gates.
 

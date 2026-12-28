@@ -6,13 +6,17 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "2fcbd3ce71feda1f",
-    "evidence": "evidence/foundation.md",
+    "build": "2441f99ab4ee5ba4",
+    "evidence": "evidence/touch-flight.md",
     "checks": [
-      "Clean rebuild passed",
-      "Both standalone pages within the production budget",
-      "Dependency checks passed"
-    ]
+      "Two independent clean offline builds match seven artifacts and all assets byte for byte",
+      "Both standalone pages pass original production budgets",
+      "Pinned dependency and exact payload reconstruction checks passed"
+    ],
+    "previousFoundation": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/foundation.md"
+    }
   },
   "02": {
     "state": "implemented",
@@ -26,6 +30,11 @@
       "build": "fff3925cceb0304d",
       "evidence": "evidence/touch-intro.md",
       "scope": "Software WebGL boot and play passed. Lifecycle reached the resize loop before the Chromium target crashed. Physical lifecycle and loss gates remain open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Four actual offline Training/South native/legacy software WebGL boots, exact embedded physics digest. Real device loss/lifecycle remains open."
     }
   },
   "03": {
@@ -100,6 +109,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Original aircraft window/stripe batches, bounded geometry/disposal and reviewed software frame. Sustained physical GPU, allocations, FPS and thermal gate remains open."
     }
   },
   "05": {
@@ -119,6 +133,11 @@
       "build": "fff3925cceb0304d",
       "evidence": "evidence/touch-intro.md",
       "scope": "Packaged startup overlay fix, intro-only dismissal, 1,352 headless layout cases and two-thumb Sidon gameplay passed. Physical touch, keyboard and safe-area gates remain open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Persistent size/contrast; layout checks and actual compact two-thumb Sidon fire/aim, rotation and cancellation. Physical input and safe areas remain open."
     }
   },
   "06": {
@@ -525,6 +544,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Unranked public zero-score FFA seat, bounded admission, room rules and actual HTTP/two-browser tests. Full required arena verification remains open."
     }
   },
   "22": {
@@ -559,6 +583,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Actual Sidon transport orbit, manual jump, chute view and audio pause; national departure HTTP with unchanged authority. Full rounds, hardware/WebGPU and online qualification remain open."
     }
   },
   "23": {
@@ -683,6 +712,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Actual local FFA live admission in two browser contexts. Full mixed-device mode/invite/reconnect qualification remains open."
     }
   },
   "25": {
@@ -727,6 +761,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Real authenticated guest lobby and server-owned mission/cosmetic meters at three viewport sizes. Cross-device recovery, full competitive qualification remain open."
     }
   },
   "27": {
@@ -738,6 +777,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Local ar-LB speech and listening review on supported devices."
+    },
+    "touchFlight": {
+      "build": "2441f99ab4ee5ba4",
+      "evidence": "evidence/touch-flight.md",
+      "scope": "Original transport and deployment cues, loop ownership and mute/pause, altitude attenuation. Actual listening/pronunciation, all supported modes and hardware remain open."
     }
   },
   "28": {

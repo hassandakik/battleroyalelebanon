@@ -204,10 +204,10 @@ export function chase(solids,cast=null){
     new T.Vector3(x,y,z),new T.Vector3(w,h,d)).expandByScalar(.16))
   const ray=new T.Ray(),hit=new T.Vector3()
   const arm=cameraDistance()
-  return (camera,dt)=>{
+  return (camera,dt,air=0)=>{
     ray.origin.copy(camera.position)
-    ray.direction.set(.54,.31,3.1).applyQuaternion(camera.quaternion).normalize()
-    let distance=3.16
+    ray.direction.set(.54,.31-.31*air,3.1+4.4*air).applyQuaternion(camera.quaternion).normalize()
+    let distance=3.16+4.4*air
     for(const bounds of boxes){
       if(bounds.containsPoint(ray.origin))return false
       if(ray.intersectBox(bounds,hit))distance=Math.min(distance,ray.origin.distanceTo(hit))

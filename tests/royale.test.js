@@ -183,6 +183,8 @@ test('gunfire pans with the camera and ignores distant or old shots',()=>{
  assert.ok(gunfire([q],8,camera)[0].pan<-.9)
  assert.equal(gunfire([q],9,camera).length,0)
  assert.equal(gunfire([{...q,x:400}],8,camera).length,0)
+ assert.equal(gunfire([{...q,y:220}],8,camera).length,0)
+ assert.ok(gunfire([{...q,y:50}],8,camera)[0].level<gunfire([q],8,camera)[0].level)
 })
 
 test('human-led squad picks a nearby safe ring entry instead of scattering',()=>{
