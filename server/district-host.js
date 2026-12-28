@@ -3,10 +3,18 @@ import {places} from '../src/geo.js'
 import {check} from '../src/orders.js'
 // 0 to 26 are single districts. 100 to 111 start from a town on the connected south.
 export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=100&&area<112||area>=200&&area<200+places.length)
+// A shared UTC start schedule, independent of the local match clock.
+const slotMs=20*60*1000
+export function featured(now){
+ const count=places.length,slot=Math.floor(now/slotMs)
+ // A full cycle visits every national start in its original index order.
+ const area=i=>200+i%count
+ return {area:area(slot),next:area(slot+1),remaining:(slot+1)*slotMs-now}
+}
 // Same interface as districtGame, run in a separate thread.
 export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=null){
  let running=0
- return {known,available:()=>running<limit,count:area=>area>=100?40:20,start(cfg){
+ return {known,featured,available:()=>running<limit,count:area=>area>=100?40:20,start(cfg){
    if(running>=limit)throw Error('All district servers are busy')
    const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})

@@ -1,0 +1,79 @@
+--- Red baseline ---
+✖ featured deployment visits every original national start once, with exact shared boundaries (1.337539ms)
+✖ featured queue uses server time and merges only compatible rooms; boundary never moves existing players (1.069475ms)
+✖ manual, invite and arena behavior stays independent; invalid featured actions rejected (2.121313ms)
+✖ waiting room reports missing people, countdown, cancellation and actual launch (1.592284ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 496.066989
+--- Targeted final ---
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 524.922966
+--- Local gate ---
+ℹ tests 284
+ℹ pass 284
+ℹ fail 0
+ℹ duration_ms 95609.302024
+{ build: '53bf09b90b8157a0', bytes: 1877636, gzip: 863609 }
+{ south: 1701144, gzip: 1256023 }
+--- Five-core rerun failed ---
+✖ tests/roof.test.js (7709.413457ms)
+✖ tests/royale.test.js (9656.126715ms)
+ℹ tests 265
+ℹ pass 263
+ℹ fail 2
+ℹ duration_ms 52774.166135
+✖ failing tests:
+✖ tests/roof.test.js (7709.413457ms)
+✖ tests/royale.test.js (9656.126715ms)
+--- Both files isolated ---
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15432.49497
+--- Final retained-source full suite ---
+ℹ tests 284
+ℹ suites 0
+ℹ pass 284
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84854.417882
+--- Loopback and production package ---
+using deprecated parameters for the initialization function; pass a single object instead
+Featured HTTP: origin, no-store, exact boundary, cross-district isolation and two-client national worker snapshot passed
+Map revalidation: 2758290 body bytes avoided on each unchanged reload
+Real process restart, durable profile login, replay, expired session, origin and UTF-8 body limits passed
+{ build: '53bf09b90b8157a0', bytes: 1877636, gzip: 863609 }
+{ south: 1701144, gzip: 1256023 }
+Lebanon-South.html { raw: 1701144, gzip: 1256023, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1877636, gzip: 863609, overRaw: 0, overGzip: 0 }
+20 of 30 phases have documented production verification
+--- Independent clean build 1 ---
+{ build: '53bf09b90b8157a0', bytes: 1877636, gzip: 863609 }
+{ south: 1701144, gzip: 1256023 }
+Lebanon-South.html { raw: 1701144, gzip: 1256023, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1877636, gzip: 863609, overRaw: 0, overGzip: 0 }
+--- Independent clean build 2 ---
+{ build: '53bf09b90b8157a0', bytes: 1877636, gzip: 863609 }
+{ south: 1701144, gzip: 1256023 }
+Lebanon-South.html { raw: 1701144, gzip: 1256023, overRaw: 0, overGzip: 0 }
+Lebanon-Training.html { raw: 1877636, gzip: 863609, overRaw: 0, overGzip: 0 }
+--- Browser startup blocked (not a pass) ---
+[pid=18][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found

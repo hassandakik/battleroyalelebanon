@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 53bf09b90b8157a0
+
+- Clean rebuild passed. Fresh main c77d763, Windows ancestor 2b98a32 verified. Exported staged source/test tree 0e29584958c871a82e919be24333673ea74f94d2 to two independent empty directories, each ran npm ci --offline --no-audit --no-fund, npm run preview:offline and node tests/production-package.js (includes tests/release.js). All six comparisons to the working build passed. Dependency checks passed (pinned packages, integrity metadata, source fingerprint, original notices, offline references, exact restored module/map and reduced physics).
+- Both standalone pages within the production budget. Training 1,877,636 raw / 863,609 gzip, SHA-256 167be0aced1809b70b668a2129754e5a57acab0d33e2cbfce4ee2bd6e26f6e5a. South 1,701,144 raw / 1,256,023 gzip, SHA-256 7545076e735ca7d74003529d762c1358fc5f2c3a4c7a9b71b36f0b2b447c112c. South headroom 2,268 gzip bytes; unchanged 3.5 MiB raw and 1.2 MiB gzip. National map 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. No dependency, physical map, physics or graphics-asset change.
+- New UI browser acceptance blocked before launch: /usr/bin/chromium could not execute /usr/lib/chromium/chromium (exit 127). No rendered review or physical evidence. No hosted CI or publication. See [featured queue evidence](featured-queue.md).
+
+## Previous qualification · 283f4c95f64cd0f6
+
 2026-12-28 · Linux · Node 24.24.0 · build 283f4c95f64cd0f6
 
 - Fresh main 2b48ef7, Windows ancestor 2b98a32 verified. Exact retained staged source/test tree 3deb3abe7227d19081c8c7b5d498c157b43cda95 exported into two independent empty directories. Both ran npm ci --offline --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Six cmp comparisons of the two HTML pages and lebanon.bin against the working build passed. Dependency pins/integrity metadata, notices, offline asset references, source fingerprint, restored module/map and reduced physics checks passed.

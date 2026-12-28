@@ -58,6 +58,7 @@
 <button id="signOut" hidden>Switch to guest</button>
 <ol id="standings" aria-label="Local top ten"></ol></details>
 <button id="private">Create private room</button><button id="queue">Find match</button>
+<div id="featured" hidden><p id="featuredStatus">Checking featured deployment…</p><button id="featuredQueue" disabled>Find featured national match</button></div>
 <input id="invite" maxlength="10" aria-label="Room code" placeholder="Room code"><button id="join">Join by code</button>
 </div>
 <p id="localInfo">For local multiplayer, run npm run rooms from the built project and open http://127.0.0.1:8080 in another tab.</p>
@@ -65,6 +66,7 @@
 <div id="members" hidden>
 <strong id="roomCode"></strong>
 <p id="who"></p>
+<p id="queueWait" hidden></p>
 <button id="party" hidden>Queue together as a party</button>
 <button class="primary" id="launch">Start round</button>
 <button id="continue" hidden>Return to battle</button>

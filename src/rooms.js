@@ -20,7 +20,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
-   $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false
+   $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
    $('signal').hidden=true;show('reports','');show('roomError','')
  }
  async function post(data,attempt=0){
@@ -135,6 +135,8 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
    show('roomCode',(r.mode==='District'?placeOf(r.area).name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   $('queueWait').hidden=!r.waiting
+   if(r.waiting)show('queueWait',r.waiting.need?'Waiting for '+r.waiting.need+' more player'+(r.waiting.need===1?'':'s'):r.waiting.busy?'Waiting for a free district server':r.waiting.seconds?'Starting in '+r.waiting.seconds+'s':'Preparing match…')
    const duel=r.game||r.duty
    over=duel?duel.winner:r.loading?null:undefined
    $('party').hidden=r.public||r.host!==id||!!duel||roster.length>r.size||r.mode==='FFA'
@@ -202,6 +204,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  $('signOut').onclick=()=>send('guest')
  $('private').onclick=()=>send('create',settings())
  $('queue').onclick=()=>send('queue',settings())
+ if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
  $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')

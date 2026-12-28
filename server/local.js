@@ -11,8 +11,8 @@ import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null}={}){
- const ledger=accounts(file),game=hub(ledger,districts(matches,undefined,measureDistrict,measureReplay)),cache=new WeakMap()
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now}={}){
+ const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
  const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
  const pages=Object.fromEntries(['Lebanon-Training.html','Lebanon-South.html'].map(name=>{const text=page(name);return ['/'+name,{text,packed:gzipSync(text)}]}))
  pages['/']=pages['/Lebanon-Training.html']
@@ -23,7 +23,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
  try{
    const bytes=readFileSync(new URL('../public/lebanon.bin',import.meta.url))
    national={bytes,tag:'"'+createHash('sha256').update(bytes).digest('hex')+'"'}
- }catch{} // Training and the embedded South map remain available.
+ }catch{delete district.featured} // Training and the embedded South map remain available.
 
  const site=origin&&new URL(origin)
  if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
@@ -38,6 +38,10 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
+   if(req.method==='GET'&&path==='/featured'){
+     if(!national)return res.writeHead(503).end()
+     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.featured()))
+   }
    if(req.method==='GET'&&path==='/lebanon.bin'){
      if(!national)return res.writeHead(503).end()
      const {bytes,tag}=national

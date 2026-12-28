@@ -1,12 +1,39 @@
 // Online rooms on a district page. The lobby markup is shared with the arena.
 import {rooms} from './rooms.js'
 import {link} from './link.js'
-import {placeOf,connected} from './region.js'
+import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'||['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'
 export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
- let live=null,round=null,ping=null
+ let live=null,round=null,ping=null,schedule=null,retry=0,checking=false,closed=false
+ const caption=$('featuredStatus'),button=$('featuredQueue')
+ $('featured').hidden=false
+ async function updateFeatured(){
+   if(closed||$('panel').hidden||$('lobby').hidden||$('createOptions').hidden)return
+   const now=performance.now(),seconds=schedule?Math.ceil((schedule.until-now)/1000):0
+   button.disabled=seconds<=0
+   caption.textContent=seconds>0?placeOf(schedule.area).name+' · '+Math.floor(seconds/60)+'m '+seconds%60+'s · Next: '+placeOf(schedule.next).name:checking||now>=retry?'Checking featured deployment…':'Featured deployment unavailable'
+   if(checking||now<retry)return
+   checking=true
+   try{
+     const response=await fetch('/featured',{signal:AbortSignal.timeout(3000)})
+     if(!response.ok)throw Error('Unavailable')
+     const {area,next,remaining}=await response.json()
+     if(closed)return
+     if(![area,next].every(i=>i>=national&&known(i))||!Number.isFinite(remaining)||remaining<=0||remaining>1200000)throw Error('Invalid schedule')
+     const time=performance.now()
+     schedule={area,next,until:time+remaining}
+     retry=Math.min(time+60000,schedule.until)
+     updateFeatured()
+   }catch{
+     if(closed)return
+     schedule=null;retry=performance.now()+10000
+     caption.textContent='Featured deployment unavailable'
+     button.disabled=true
+   }finally{checking=false}
+ }
+ const featuredTimer=setInterval(updateFeatured,1000)
  document.body.classList.add('district')
  $('servers').hidden=false;$('localInfo').hidden=true
  function panel(title){
@@ -15,6 +42,8 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
    const on=net.connected()
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()
+   if(!on)retry=0
+   updateFeatured()
  }
  const title='District rooms · '+(area<connected?'':area>=200?'Lebanon · ':'South Lebanon · ')+placeOf(area).name
  const settings=()=>({mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,skill:$('skill').selectedIndex})
@@ -46,7 +75,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
    if(session?.key){panel(title);net.resume(session)}
  }catch{}
  return {
-   panel,shutdown:net.shutdown,connected:net.connected,
+   panel,shutdown(){closed=true;clearInterval(featuredTimer);net.shutdown()},connected:net.connected,
    ping:()=>ping&&ping.until>performance.now()?ping:null,
    draw(){$('mark').hidden=!(live&&$('pingOpt').checked)},
    finished(text){panel(text);$('continue').hidden=true},

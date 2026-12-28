@@ -4,9 +4,10 @@ const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
 // district supplies the online district matches: {known,start}.
-export function hub(accounts,district=null){
+export function hub(accounts,district=null,now=Date.now){
  const rooms=new Map(),sessions=new Map(),reports=[]
  let tick=0,serial=0,arrivals=0
+ const featured=()=>district?.featured?.(now())
  function leave(p){
    const r=p.room
    if(!r)return
@@ -16,6 +17,7 @@ export function hub(accounts,district=null){
      else if(q)q.bot=true
    }
    r.members.delete(p.id)
+   if(r.members.size<r.size*2)r.ready=null
    p.room=null;p.voice=p.pings=p.text=false;p.messages=[];p.input={}
    if(!r.members.size){r.game?.close?.();rooms.delete(r.code)}
    else if(r.host===p.id)r.host=r.members.keys().next().value
@@ -94,7 +96,9 @@ export function hub(accounts,district=null){
        check(room&&!room.public,'Unknown invite')
        join(p,room);p.party=!!data.party
      }else{
-       const {mode,size,cap}=data,live=mode==='District',area=live?data.area:undefined,skill=live?data.skill??1:undefined
+       const {mode,size,cap}=data,live=mode==='District'
+       check(data.featured===undefined||data.featured===true&&live&&op==='queue'&&district?.featured,'Invalid featured queue')
+       const area=live?(data.featured?featured().area:data.area):undefined,skill=live?data.skill??1:undefined
        check(['Royale','FFA','TDM'].includes(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
@@ -176,6 +180,11 @@ export function hub(accounts,district=null){
    return {id:p.id,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,friend:p.friends.has(m.id),ask:p.asks.has(m.id),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
+     waiting:room.public&&!room.game?{
+       need:Math.max(0,room.size*2-room.members.size),
+       ...(room.mode==='District'&&room.members.size>=room.size*2&&district.available?.()===false?{busy:true}:{}),
+       seconds:room.members.size<room.size*2?0:Math.max(0,Math.ceil(((room.ready??tick+80)-tick)/20))
+     }:undefined,
      loading:room.game?.report&&!room.game.report(p.id)&&room.game.state.winner===null||undefined,
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
      creditError:room.creditError||undefined,ranked:!!room.ranked,
@@ -230,5 +239,5 @@ export function hub(accounts,district=null){
      }
    }
  }
- return {request,advance,rooms}
+ return {request,advance,rooms,featured}
 }
