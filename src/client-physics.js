@@ -7,7 +7,7 @@ import {simulation} from './physics.js'
 // tick may call the wrapped reset on a fall, which invalidates separately.
 const doorNeutral=new Set(['stream','shift','vehicle','cameraSweep','dismount','teleport','nudge','crouch','vault','tick'])
 const doorMutators=new Set(['reset','interact','addDoors','removeDoors'])
-const reads=new Set(['position','grounded','crouched','vaulting','counts','nearby','clearance','support','ray','free','landing'])
+const reads=new Set(['position','grounded','crouched','vaulting','sliding','counts','nearby','clearance','support','ray','free','landing'])
 export function clientSimulation(...args){
  const sim=simulation(...args),read=sim.position
  let pose=null,watched=[...(args[2]?.doors||[])],lastDoors=null,knownDoors=true

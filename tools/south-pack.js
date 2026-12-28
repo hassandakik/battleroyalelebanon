@@ -35,7 +35,7 @@ export async function packSouth(html){
  for(const [i,source] of raw.entries()){
    const data=i===2?Buffer.from(packTokens(source)):source
    if(i===2&&!source.equals(restoreTokens(data)))throw Error('Offline module mismatch')
-   const lc=[2,4,3][i]
+   const lc=[1,4,3][i]
    const packed=compress(data,{level:9,lc,pb:0,lp:0,dictSize:2097152,niceLen:[128,273,224][i]})
    const entry=[lc,data.length,checksum(packed),checksum(data)]
    const encoded=Buffer.from(packed).toString('base64')

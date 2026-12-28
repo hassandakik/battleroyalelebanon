@@ -5,7 +5,7 @@ import {checksum,expand} from '../tools/south-stream.js'
 
 test('South engine streams validate size, dictionary, packed and decoded checksums',async()=>{
  const raw=Buffer.from('Across Lebanon • لبنان '.repeat(5000))
- for(const lc of [2,3,4]){
+ for(const lc of [1,2,3,4]){
    const bytes=Buffer.from(compress(raw,{lc,lp:0,pb:0}))
    const entry=[lc,raw.length,checksum(bytes),checksum(raw)]
    const enc=bytes.toString('base64')

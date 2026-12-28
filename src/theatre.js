@@ -292,7 +292,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        chute.visible=false
        continue
      }
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute)
+     // Crouched people moving faster than a crouch walk are sliding.
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute,!!p.duck&&!p.air&&p.speed>3.2)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air)weapons.add(hand,q.yaw+Math.PI)
    }

@@ -11,7 +11,7 @@ export function checksum(data){
 
 export async function expand(text,[lc,size,packedHash,plainHash],onProgressAsync){
  const invalid=()=>{throw Error('Damaged game package')}
- if(text.length>2000000||size<1||size>1500000||lc<2||lc>4)invalid()
+ if(text.length>2000000||size<1||size>1500000||lc<1||lc>4)invalid()
  const bytes=fromBase64(text)
  if(bytes.length<13||checksum(bytes)!==packedHash)invalid()
  const h=new DataView(bytes.buffer)

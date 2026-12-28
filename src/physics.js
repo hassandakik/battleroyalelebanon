@@ -67,6 +67,9 @@ export function simulation(boxes,bounds=null,level={}){
   controller.enableSnapToGround(.14)
   controller.enableAutostep(.25,.18,false)
   let vertical=0,ground=false,duck=false,path=[]
+  // Crouching at a sprint starts a slide. Its velocity decays until it ends
+  // in a crouch; the recovery stops repeated slides outrunning a sprint.
+  let slide=false,rest=0,slideX=0,slideZ=0,lastX=0,lastZ=0
   const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
   const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
   // Sweep a small near-plane guard through the live world. A centre
@@ -85,7 +88,7 @@ export function simulation(boxes,bounds=null,level={}){
   }
   function teleport(p){
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
-    vertical=buffer=grace=0;ground=false;stepWorld()
+    vertical=buffer=grace=lastX=lastZ=0;ground=slide=false;stepWorld()
   }
   function stance(next){
     if(next===duck)return true
@@ -186,8 +189,14 @@ export function simulation(boxes,bounds=null,level={}){
       if(!duck&&!free(q))return false
       body.setTranslation(q,true);body.setNextKinematicTranslation(q);stepWorld();return true
     },
-    crouched:()=>duck,vaulting:()=>path.length>0,
-    crouch(next){return !path.length&&stance(next)},
+    crouched:()=>duck,vaulting:()=>path.length>0,sliding:()=>slide,
+    crouch(next){
+      const pace=Math.hypot(lastX,lastZ),start=next&&!duck&&ground&&rest<=0&&pace>7
+      if(path.length||!stance(next))return false
+      slide=start
+      if(start){rest=2;slideX=lastX*9.5/pace;slideZ=lastZ*9.5/pace}
+      return true
+    },
     vault(yaw){
       if(!ground||duck||path.length)return false
       const p=body.translation(),dir={x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
@@ -243,14 +252,26 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];rest=lastX=lastZ=0;slide=false;if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()
         if(free(q)){teleport(q);return}
         path=[]
       }
-      if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
+      if(rest>0)rest-=step
+      const pace=Math.hypot(slideX,slideZ)
+      if(pace<3)slide=false
+      if(slide){
+        // Steer without gaining speed, losing 7.5 m/s every second.
+        slideX+=x*.04;slideZ+=z*.04
+        const scale=(pace-.125)/Math.hypot(slideX,slideZ)
+        x=slideX*=scale;z=slideZ*=scale
+        // A jump needs a moment in the slide and room to stand.
+        if(jump&&rest<1.8&&stance(false))slide=false
+        else jump=false
+      }else if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
+      lastX=x;lastZ=z
       // Retain a tap through landing and tolerate a single short ledge step.
       buffer=jump?.14:Math.max(0,buffer-step)
       grace=ground?.08:Math.max(0,grace-step)
@@ -266,6 +287,8 @@ export function simulation(boxes,bounds=null,level={}){
       // A jumping capsule may clear a railing from a nearby obstacle.
       // Keep the training course contained even on a glancing corner hit.
       const next={x:p.x+delta.x,y:p.y+delta.y,z:p.z+delta.z}
+      // Walls and slopes take speed out of a slide.
+      if(slide){slideX=delta.x/step;slideZ=delta.z/step}
       if(level.limit)level.limit(next)
       else if(bounds){
         next.x=Math.max(-bounds.x,Math.min(bounds.x,next.x))

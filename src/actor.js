@@ -131,8 +131,8 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   outfit('Cedar')
   let facing=1,lateral=0
-  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false){
+  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,low=0,wasAir=false
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,slide=false){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -148,6 +148,8 @@ export function actor(solids=[],overhead=false,skin=null){
     spine.rotation.set(0,0,-lean*.14)
     air+=(Number(jumping)-air)*blend
     harness=jumping?harness+(Number(chute)-harness)*blend:0
+    low+=(Number(slide)-low)*blend
+    const settle=(v,to)=>v+(to-v)*low
     const metresPerRad=Math.max(.25,speed/19)
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
@@ -155,6 +157,9 @@ export function actor(solids=[],overhead=false,skin=null){
     hips.position.y=.897-(crouch?.29:0)-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
     spine.rotation.x=-.045-(crouch?.58:0)-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
+    // Slide on the trailing hip, leaning back behind the leading leg.
+    hips.position.y=settle(hips.position.y,.43)
+    spine.rotation.x=settle(spine.rotation.x,.32)
     head.rotation.y=-spine.rotation.y
     const hipHeight=hips.position.y
     alignSupport(rig,hips,spine,jumping?null:normal)
@@ -172,6 +177,8 @@ export function actor(solids=[],overhead=false,skin=null){
       leg.rotation.x=T.MathUtils.lerp(target.hip,s===1?.95:.25,floating)
       knee.rotation.x=T.MathUtils.lerp(target.knee,-.96,floating)
       foot.rotation.x=T.MathUtils.lerp(target.ankle,-.08,floating)
+      leg.rotation.x=settle(leg.rotation.x,s>0?1.38:.52)
+      knee.rotation.x=settle(knee.rotation.x,s>0?-.16:-1.85)
       arm.rotation.x=-.62*phase*walk-.16*pace+.18*air
       arm.rotation.z=s*(.15+.13*pace+.29*air)
       foot.rotation.order="XYZ"
@@ -202,7 +209,7 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   function reset(){
     facing=1;lateral=0
-    stride=pace=air=clock=lean=landing=harness=0
+    stride=pace=air=clock=lean=landing=harness=low=0
     wasAir=false
     pose(0,0,false)
   }
