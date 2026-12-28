@@ -1,0 +1,38 @@
+name: Castavo automatic releases
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  schedule:
+    # Recover any [skip ci] direct pushes and missed or failed release runs.
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: castavo-main-releases
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'pull_request_target' || github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Only execute trusted main; never check out or execute PR head code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release logic
+        run: node --test tests/publish-releases.test.js
+      - name: Publish all missing main releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publish-releases.js
