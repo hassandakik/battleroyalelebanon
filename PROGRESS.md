@@ -20,6 +20,7 @@ Working checkpoint for resuming after an interruption. ROADMAP.md and acceptance
 | 2026-12-28 | Turning the microphone off (or losing the connection) during voice setup could stop a player's room polling for good. The server dropped them after 30 s with no message | WebRTC never settles work on a closed connection; closing a link now releases it. tests/voice-close.test.js fails on the old code. The two-browser suite failed 2 of 8 runs before and 0 of 12 after |
 | 2026-12-28 | One visitor could hold all 256 room sessions | At most 16 live sessions per network when a trusted proxy header is configured |
 | 2026-12-28 | lifecycle suite sent touches under the ident; device-loss suite expected a slash before `#webgl`; finished suites waited minutes on Chrome's pipes | Test and preload corrections only |
+| 2026-12-28 | Public host sends the 855 KB engine at 150–450 KB/s in Lebanon, so Play now took 5–9 s | The lobby downloads it in the background after loading (not for data saver or 2G), and map files once chosen. tests/lobby-prefetch.js on a slow server: 2.7 s down to 0.7 s. Needs the plain `npm run build` output |
 
 ## Hardware browser results · Chrome 158, Apple M2 (Metal) · merged with 2685537
 
