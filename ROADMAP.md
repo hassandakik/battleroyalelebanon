@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build f82abf3103a08ce2; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 897a0deeebbcb91a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Skip invisible plaster grain · 2026-12-28
+
+- Based on live a81289c with Windows ancestor 2b98a32. The scenery shader evaluates procedural noise only where the plaster mask and screen-space fade are both positive. Glazing, lamps and fully faded plaster bypass the noise. The WebGPU derivative still runs outside the conditional; no new material, texture, geometry or draw pass.
+- Build 897a0deeebbcb91a passed all 330 Node tests, standalone startup, preset switching and Tripoli rainy landing/recovery. Generated GLSL and WGSL pass the shader guard check, and 40 parent/candidate wet, dry, distance and connected-map captures match byte for byte. Two clean packages match. The South gzip package is 1,258,039 bytes, leaving 252 under the fixed limit. [Measurements and reproduction](evidence/plaster-branch-897a0dee.md).
+- The software comparison verifies output and the shader branch. Hardware driver timings, allocations and thermal evidence remain outstanding. Next, qualify sustained High and Medium on real devices and continue independent input or gameplay work while waiting for hardware.
 
 ### Rain response for exposed plaster · 2026-12-28
 

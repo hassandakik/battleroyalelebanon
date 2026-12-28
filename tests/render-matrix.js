@@ -1,7 +1,7 @@
 import {createServer} from 'vite'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,writeFileSync} from 'node:fs'
 import {dropMist,dropView} from '../src/drill.js'
 const gpu=process.env.GPU==='1',out=(process.env.OUT||'/tmp')+'/BRL-'+(gpu?'gpu':'gl')
 mkdirSync(out,{recursive:true})
@@ -142,6 +142,12 @@ try{
    const drying=await sample('drying',{dt:1})
    assert.ok(damp.state.wet>0&&damp.state.wet<1&&drying.state.wet>0&&drying.state.wet<damp.state.wet)
    assert.deepEqual(errors,[])
+   const source=await page.evaluate(()=>window.plasterShader())
+   const branch=source.match(/if\s*\([^\n]*>\s*0\.0[^\n]*\)\s*\{\s*[^{}\n]*\bmx_perlin_noise_float_\d+\([^{}\n]*\n\s*\}/)
+   const footprint=source.indexOf('fwidth(')
+   assert.ok(branch&&footprint>=0&&footprint<branch.index,'plaster noise must be guarded after derivative evaluation')
+   assert.equal([...source.matchAll(/\bmx_perlin_noise_float_\d+\(/g)].length,1,'unexpected unguarded noise call')
+   writeFileSync(out+'/plaster-fragment.txt',source)
    console.log({stats,grain,ramp:damp.state.wet,drying:drying.state.wet,textures:rain.state.textures})
  }else if(rebase){
    async function sample(label,options){

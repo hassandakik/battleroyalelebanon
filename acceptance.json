@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "f82abf3103a08ce2",
-    "evidence": "evidence/facade-rain-f82abf31.md",
+    "build": "897a0deeebbcb91a",
+    "evidence": "evidence/plaster-branch-897a0dee.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -36,6 +36,10 @@
     "priorFacadePlaster": {
       "build": "749d08831fc6d830",
       "evidence": "evidence/facade-plaster-749d0883.md"
+    },
+    "priorFacadeRain": {
+      "build": "f82abf3103a08ce2",
+      "evidence": "evidence/facade-rain-f82abf31.md"
     }
   },
   "02": {
@@ -251,6 +255,11 @@
       "build": "f82abf3103a08ce2",
       "evidence": "evidence/facade-rain-f82abf31.md",
       "scope": "Controlled rain, drying, dry-frame restoration and distance-detail samples on software WebGL 2 and WebGPU. Physical visual review, GPU allocations and frame-budget evidence remain open."
+    },
+    "plasterBranch": {
+      "build": "897a0deeebbcb91a",
+      "evidence": "evidence/plaster-branch-897a0dee.md",
+      "scope": "Generated GLSL and WGSL skip noise outside visible plaster; 40 software captures matched the parent. Hardware timing, target GPU allocations and physical review remain open."
     }
   },
   "08": {

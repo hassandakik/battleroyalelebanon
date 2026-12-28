@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {attribute,fwidth,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
+import {attribute,float,Fn,fwidth,If,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Every town and streamed chunk in a level shares its dusk uniform.
@@ -18,8 +18,16 @@ export function paintwork(dusk){
  const width=fwidth(p).length(),plaster=mask.negate().clamp()
  // Only closed exterior shells carry the second negative mask value.
  const damp=mask.negate().sub(1).clamp().mul(facadeRain(dusk))
- const grain=mx_noise_float(p).mul(.19).mul(width.smoothstep(.25,1).oneMinus())
- mat.colorNode=vec3(plaster.mul(grain).add(1).mul(damp.mul(.22).oneMinus()))
+ const grain=Fn(()=>{
+   // Derivatives stay outside the branch for WebGPU uniformity.
+   const fade=width.smoothstep(.25,1).oneMinus().toVar()
+   const tint=float(0).toVar()
+   If(plaster.mul(fade).greaterThan(0),()=>{
+     tint.assign(plaster.mul(mx_noise_float(p).mul(.19).mul(fade)))
+   })
+   return tint
+ })()
+ mat.colorNode=vec3(grain.add(1).mul(damp.mul(.22).oneMinus()))
  mat.roughnessNode=damp.mul(-.26).add(.85)
  mat.emissiveNode=vec3(1,.52,.18).mul(mask.max(0)).mul(dusk)
  return mat

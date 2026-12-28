@@ -202,6 +202,7 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
    return {rain,wet:wet.value,textures:renderer.info.memory.textures}
  }
+ window.plasterShader=async()=> (await renderer.debug.getShaderAsync(scene,camera,sampleWalls.children[0])).fragmentShader
  const sun=scene.children.find(o=>o.isDirectionalLight)
  const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,stormLift=descent,support=null,shadowProbe=[0,1,4]})=>{
    camera.position.fromArray(eye)
