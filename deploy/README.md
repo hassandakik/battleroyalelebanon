@@ -58,4 +58,4 @@ To close, set it back to `null` and run `sudo last961 close`.
 
 ## Checks
 
-**The install script has not run on Linux yet.** `sudo DISPOSABLE=yes tests/server-setup.sh` exercises every command on a throwaway Ubuntu 24.04 machine, with a test certificate; it must pass before this is used. `tests/cross-site.js` plays a room in Chrome with site and server on separate addresses. Neither covers a real certificate, Oracle's network or the internet.
+`tests/server-setup.sh` runs every command, a crash, a damaged backup, a failed build and a version that cannot start on a throwaway ARM Ubuntu 24.04 machine in GitHub Actions, with a test certificate. It first passed on 2026-12-28 (run 52351956869). A real reboot is not part of it; it only checks that the services are set to start. `tests/cross-site.js` plays a room in Chrome with site and server on separate addresses. Neither covers a real certificate, Oracle's network or the internet.
