@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 897a0deeebbcb91a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 7d3b9f33d8b67b2a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Browser shortcut isolation · 2026-12-28
+
+- Based on live 4328758 with Windows ancestor 2b98a32. Alt, Ctrl and Command chords clear held and queued keyboard movement or actions without canceling touch or mouse input. A held key interrupted by a browser shortcut needs a fresh press. Door, ping and tactical-map bindings ignore the modifiers.
+- The parent spent two rounds during the shortcut test in both field and rooftop play. On build 7d3b9f33d8b67b2a, the updated browser tests passed modifier fire isolation, inventory isolation, two-thumb movement and aim, held-key interruption and regular keyboard reuse. The tactical map accepted plain M and ignored Alt+M in district, South and local online national matches.
+- All 330 Node tests and all four packaged startup checks passed. Two clean builds matched byte for byte. South gzip is 1,257,983 bytes, 308 below the existing limit. Phase 05 stays open for actual iPhone/Android input, safe areas, focus and device/browser matrix evidence. [Reproduction and measured budgets](evidence/shortcut-isolation-7d3b9f33.md).
 
 ### Skip invisible plaster grain · 2026-12-28
 

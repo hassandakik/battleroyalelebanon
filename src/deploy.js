@@ -1,3 +1,4 @@
+import {shortcut} from './input.js'
 import {timeout} from './recovery.js'
 // Online rooms on a district page. The lobby markup is shared with the arena.
 import {rooms} from './rooms.js'
@@ -67,7 +68,7 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate}){
  $('backBattle').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;$('online').focus()}
  $('continue').onclick=()=>{$('lobby').hidden=true;$('home').hidden=false;if(live)begin(live,true)}
  const mark=()=>{if(playing()&&$('pingOpt').checked&&live?.state.players.find(p=>p.id===live.id)?.hp>0)net.ping()}
- addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)mark()})
+ addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!shortcut(e))mark()})
  $('mark').onclick=()=>{$('mark').blur();mark()}
  $('online').hidden=false
  try{

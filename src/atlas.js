@@ -1,3 +1,4 @@
+import {shortcut} from './input.js'
 import {districtRadar} from './district-radar.js'
 import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
@@ -103,7 +104,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     else{use.textContent='Step clear';setTimeout(()=>{previous=null},800)}
   }
   use.onclick=()=>{use.blur();interact()}
-  addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
+  addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE'&&!shortcut(e))interact()})
   map.hidden=false;$('address').hidden=false
   let previous
   // Radar for the connected map: 1 km across, redrawn as the player travels.

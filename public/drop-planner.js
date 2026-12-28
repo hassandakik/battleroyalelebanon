@@ -65,11 +65,12 @@ export function installPlanner(doc=document){
   $('planStatus').textContent=view.site.place.name+' · '+(2*view.half)+' m across'
   dialog.showModal();render();canvas.focus()
  }
+ const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
  function choose(p){pin=clampPin(p,view.half);render()}
  canvas.addEventListener('pointerdown',e=>{if(!view||e.button!==0)return;const b=canvas.getBoundingClientRect();choose(projection(view.half).world((e.clientX-b.left)*512/b.width,(e.clientY-b.top)*512/b.height))})
  canvas.addEventListener('keydown',e=>{
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},d=dirs[e.key]
-  if(!view||!d)return
+  if(!view||!d||shortcut(e))return
   e.preventDefault();e.stopPropagation()
   const p=pin||view.p,step=view.half/32;choose({x:p.x+d[0]*step,z:p.z+d[1]*step})
  })
@@ -77,7 +78,7 @@ export function installPlanner(doc=document){
  $('closePlan').onclick=()=>dialog.close()
  button.onclick=roomButton.onclick=show
  doc.addEventListener('keydown',e=>{
-  if(e.code!=='KeyM'||e.repeat||e.target?.matches('input,select,textarea')||$('pack')?.open||!view?.zone||!panel.hidden&&reset.hidden&&resume.hidden)return
+  if(e.code!=='KeyM'||e.repeat||shortcut(e)||e.target?.matches('input,select,textarea')||$('pack')?.open||!view?.zone||!panel.hidden&&reset.hidden&&resume.hidden)return
   e.preventDefault();e.stopImmediatePropagation()
   if(dialog.open)dialog.close();else show()
  },true)

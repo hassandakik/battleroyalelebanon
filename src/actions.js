@@ -7,16 +7,17 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
+import {shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 export function actions(level,sim,input,camera,active,touch,quality){
- let tap=false,notice=0,touchId=null
+ let tap=false,keyTap=false,notice=0,touchId=null
  const fire=new Set(),brakes=new Set()
  function release(){
-   fire.clear();brakes.clear();touchId=null;tap=false
+   fire.clear();brakes.clear();touchId=null;tap=keyTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -104,6 +105,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
+   if(shortcut(e)){fire.delete('key');brakes.delete('key');keyTap=false;return}
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    if(pack.open&&e.code==='Escape'){
      e.preventDefault();setPack(false);return
@@ -117,7 +119,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
    if(!enabled()||e.repeat)return
    if(keys[e.code])act(keys[e.code])
-   if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){tap=true;fire.add('key')}
+   if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(e.code==='Space'&&driving())brakes.add('key')
    if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
  })
@@ -189,7 +191,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }else walk(sim,c)
      stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
-     const firing=(tap?lastStep:fire.size>0)&&$('pack').hidden
+     const firing=(tap||keyTap?lastStep:fire.size>0)&&$('pack').hidden
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
@@ -197,7 +199,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)
-     if(lastStep)tap=false
+     if(lastStep)tap=keyTap=false
    },
    draw(show,third,dt=0,avatar=null){
      // Quality can change while paused, when no tick runs.

@@ -1,16 +1,19 @@
+import {shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
 export function arenaInput(active,player,aim,pause){
  const $=id=>document.getElementById(id)
  const pad=$('movePad'),trigger=$('shoot'),canvas=$('view').querySelector('canvas')
- const keys=new Set()
+ const keys=new Set(),queued=new Set()
+ const pressed=code=>keys.has(code)||queued.has(code)
+ const clearKeys=()=>{keys.clear();queued.clear()}
  let dx=0,dz=0,mouse,stick,fire,deployed=false,tap=false,open=false,reload=false
  function center(){
    dx=dz=0;stick=null;pad.firstChild.style.transform=''
  }
  function clear(){
-   keys.clear();center();fire=null;mouse=null
+   clearKeys();center();fire=null;mouse=null
    tap=open=reload=false
  }
  function move(e){
@@ -55,15 +58,14 @@ export function arenaInput(active,player,aim,pause){
  $('arenaReload').onclick=()=>{if(active())reload=true}
  addEventListener('keydown',e=>{
    if(!active())return
+   if(shortcut(e))return clearKeys()
    if(e.code==='Escape')return pause()
    if(e.code==='Space'){
      if(e.target?.closest?.('button:focus-visible'))return
      e.preventDefault()
    }
    if(e.repeat)return
-   if(e.code==='Space')open=true
-   if(e.code==='KeyJ')tap=true
-   if(e.code==='KeyR')reload=true
+   if(e.code==='Space'||e.code==='KeyJ'||e.code==='KeyR')queued.add(e.code)
    keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
@@ -71,9 +73,9 @@ export function arenaInput(active,player,aim,pause){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
    const action={dx:dx+keys.has('KeyD')-keys.has('KeyA'),dz:dz+keys.has('KeyS')-keys.has('KeyW'),
-     fire:fire!=null&&!deployed||tap||keys.has('KeyJ'),open:open||keys.has('Space'),reload:reload||keys.has('KeyR'),
+     fire:fire!=null&&!deployed||tap||pressed('KeyJ'),open:open||pressed('Space'),reload:reload||pressed('KeyR'),
      yaw:aim(p,keys.has('KeyJ')?null:mouse)}
-   tap=open=reload=false
+   queued.clear();tap=open=reload=false
    return action
  }
  return {clear,command}

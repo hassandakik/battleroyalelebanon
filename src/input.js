@@ -1,8 +1,10 @@
 import {walk} from './drill.js'
 import {stickVector,stickSprint} from './stick.js'
+// Let browser and OS chords take precedence over in-game bindings.
+export const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
-  let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false
+  let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false,keyJump=false
   let guide=false,sprint=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
@@ -12,11 +14,12 @@ export function controls(canvas,active,sensitivity){
     pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*k))
   }
   addEventListener('keydown',e=>{
+    if(shortcut(e)){keys.clear();keyJump=false;return}
     if(!active()||e.target?.closest?.('button:focus-visible'))return
     if(e.code==='Space')e.preventDefault()
     if(e.repeat)return
     keys.add(e.code)
-    if(e.code==='Space')jump=true
+    if(e.code==='Space')keyJump=true
   })
   addEventListener('keyup',e=>keys.delete(e.code))
   let freshLock=false
@@ -64,10 +67,10 @@ export function controls(canvas,active,sensitivity){
   return {
     beginLook,yaw:heading,requestJump(){jump=true},
     face(angle){yaw=angle;pitch=-.19;guide=true},
-    follow(angle){jump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
+    follow(angle){jump=keyJump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
     clear(reset=false){
-      keys.clear();jump=false;lookId=null;stick.onlostpointercapture()
+      keys.clear();jump=keyJump=false;lookId=null;stick.onlostpointercapture()
       if(reset){yaw=pitch=0;guide=false}
     },
     orient(camera,descent){
@@ -78,8 +81,8 @@ export function controls(canvas,active,sensitivity){
     sample(){
       const round=v=>Math.round(Math.max(-1,Math.min(1,v))*100)/100
       const a=round(x+keys.has('KeyD')-keys.has('KeyA')),b=round(z+keys.has('KeyS')-keys.has('KeyW'))
-      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint,yaw:heading(),jump}
-      jump=false
+      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint,yaw:heading(),jump:jump||keyJump}
+      jump=keyJump=false
       return command
     },
     update(sim){walk(sim,this.sample())}

@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "897a0deeebbcb91a",
-    "evidence": "evidence/plaster-branch-897a0dee.md",
+    "build": "7d3b9f33d8b67b2a",
+    "evidence": "evidence/shortcut-isolation-7d3b9f33.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -40,6 +40,10 @@
     "priorFacadeRain": {
       "build": "f82abf3103a08ce2",
       "evidence": "evidence/facade-rain-f82abf31.md"
+    },
+    "priorPlasterBranch": {
+      "build": "897a0deeebbcb91a",
+      "evidence": "evidence/plaster-branch-897a0dee.md"
     }
   },
   "02": {
@@ -212,6 +216,11 @@
       "build": "89baef3b38234b19",
       "evidence": "evidence/macbook-m2.md",
       "scope": "Real pointer lock, keyboard and mouse fire in Safari. Physical touch and safe areas open."
+    },
+    "shortcutIsolation": {
+      "build": "7d3b9f33d8b67b2a",
+      "evidence": "evidence/shortcut-isolation-7d3b9f33.md",
+      "scope": "Reproduced field and arena shortcut firing on the parent, then verified its absence and preserved simultaneous touch in software Chromium. Tactical map launch passed in three match contexts. Physical input and safe area gates remain open."
     }
   },
   "06": {

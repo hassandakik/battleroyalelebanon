@@ -26,7 +26,9 @@ try{
  const cdp=await page.context().newCDPSession(page)
  const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
  const point=async(id,i)=>{
-   const {x,y,width,height}=await page.locator(id).boundingBox()
+   const control=page.locator(id)
+   await control.waitFor({state:'visible'})
+   const {x,y,width,height}=await control.boundingBox()
    return {x:x+width/2,y:y+height/2,id:i}
  }
  const state=()=>page.evaluate(()=>({angle:window.heading,ammo:parseInt(document.querySelector('#rounds').textContent),
@@ -36,9 +38,19 @@ try{
  assert.equal(await page.inputValue('#touchContrast'),'Strong')
  const pad=await point('#stick',1),fire=await point('#trigger',2)
  const before=await state()
+ for(const modifier of ['Alt','Control','Meta']){
+   await page.keyboard.down(modifier)
+   await page.keyboard.press('j')
+   await page.keyboard.press('b')
+   await page.keyboard.up(modifier)
+ }
+ await frames()
+ assert.equal((await state()).ammo,before.ammo,'browser shortcuts fired the field weapon')
+ assert.equal(await page.isVisible('#pack'),false,'browser shortcut toggled the inventory')
  await touch('touchStart',pad,fire)
  await frames()
  assert.ok(!(await state()).knob.includes('-'),'center should be neutral')
+ await page.keyboard.down('Alt')
  pad.y-=32;fire.x-=80
  await touch('touchMove',pad,fire)
  await frames()
@@ -47,12 +59,22 @@ try{
  assert.ok(during.ammo<before.ammo)
  assert.ok(Math.abs(during.angle-before.angle+80*.00055*5)<.001,'dragging Fire should track the target')
  await touch('touchCancel')
+ await page.keyboard.up('Alt')
  await frames()
  const after=await state()
  assert.equal(after.knob,'')
  await frames()
  assert.deepEqual(await state(),after)
  await page.screenshot({path:(process.env.OUT||'/tmp')+'/field-'+gpu+'.jpg'})
+ await page.keyboard.down('j')
+ await page.waitForFunction(ammo=>parseInt(document.querySelector('#rounds').textContent)<ammo,after.ammo)
+ await page.keyboard.down('Alt')
+ await frames()
+ const interrupted=await state()
+ await page.keyboard.up('Alt')
+ await page.waitForTimeout(400);await frames()
+ assert.deepEqual(await state(),interrupted,'an interrupted keyboard hold resumed after the shortcut')
+ await page.keyboard.up('j')
  await page.setViewportSize({width:360,height:640})
  await frames()
  const aim=await point('#trigger',3),look={id:4,x:160,y:280}
