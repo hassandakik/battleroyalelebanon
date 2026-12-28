@@ -1,5 +1,13 @@
 # Battle Royale Lebanon
 
+**Made by Castavo** — an original game by Castavo.
+
+[Current version and release notes](https://github.com/hassandakik/battleroyalelebanon/releases/latest) · [All releases](https://github.com/hassandakik/battleroyalelebanon/releases)
+
+## Automatic development versions
+
+Every new first-parent commit on `main` (including merged pull requests and direct development pushes) gets a sequential GitHub release: `v0.1.1`, `v0.1.2`, and so on. Each release identifies Castavo, records the exact commit, and includes that update's commit summary and comparison link. Releases describe development snapshots, not production certification. The independent release workflow runs on merges and main pushes; an hourly reconciliation and manual **Castavo automatic releases** workflow dispatch recover skipped or failed runs without duplicate releases, without version-only commits, and without blocking game builds. Existing release tags are never rewritten.
+
 An original browser game in development. Play solo rooftop training or choose from 27 Lebanese districts, 12 of them in the south. Downtown and Hamra share a continuous practice route. Rooftop battles work offline against bots. South Lebanon is also one connected map at real size, from Sidon to Naqoura and Hasbaya. District and big-map battles support squads, bots that drive and online rooms. The room server runs on one computer by default.
 
 ## Run locally
