@@ -173,7 +173,7 @@
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
 </div>
 <div id="credit" hidden>© OpenStreetMap contributors · ODbL · Mapzen / USGS</div>
-<div id="brandIntro" role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
+<div id="brandIntro" hidden role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
 <div class="intro-copy" aria-hidden="true">
 <div class="intro-studio">CASTAVO <span>PRESENTS</span></div>
 <div class="intro-name">LAST <b>961</b></div>
@@ -187,9 +187,8 @@
  const intro=document.getElementById('brandIntro'),panel=document.getElementById('panel')
  let seen=false
  try{seen=sessionStorage.getItem('brl.intro.1')==='1';sessionStorage.setItem('brl.intro.1','1')}catch{}
- if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){intro.hidden=true;return}
+ if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const skip=document.getElementById('skipIntro')
- panel.inert=true
  const previous=document.activeElement
  const key=e=>{if(e.key==='Escape'){e.preventDefault();finish()}}
  const finish=()=>{
@@ -208,6 +207,7 @@
  intro.addEventListener('animationend',e=>{if(e.target===intro)finish()})
  intro.addEventListener('click',finish)
  document.addEventListener('keydown',key,true)
+ panel.inert=true;intro.hidden=false
  skip.focus({preventScroll:true})
 })()
 </script>

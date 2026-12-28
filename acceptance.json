@@ -21,6 +21,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Real desktop and mobile lifecycle and device loss on supported backends."
+    },
+    "touchIntro": {
+      "build": "fff3925cceb0304d",
+      "evidence": "evidence/touch-intro.md",
+      "scope": "Software WebGL boot and play passed. Lifecycle reached the resize loop before the Chromium target crashed. Physical lifecycle and loss gates remain open."
     }
   },
   "03": {
@@ -109,6 +114,11 @@
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",
       "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
+    },
+    "touchIntro": {
+      "build": "fff3925cceb0304d",
+      "evidence": "evidence/touch-intro.md",
+      "scope": "Packaged startup overlay fix, intro-only dismissal, 1,352 headless layout cases and two-thumb Sidon gameplay passed. Physical touch, keyboard and safe-area gates remain open."
     }
   },
   "06": {

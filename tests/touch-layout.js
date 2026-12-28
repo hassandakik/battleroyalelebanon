@@ -2,11 +2,13 @@
 // checks in play.js verify that picking up an optic exposes this control.
 import {chromium} from 'playwright'
 import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME})
 try{
  const page=await browser.newPage({hasTouch:true,javaScriptEnabled:false})
  const html=readFileSync('dist/Lebanon-Training.html','utf8')
  await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''))
+ assert.equal(await page.locator('#brandIntro').isHidden(),true,'The intro must only appear when its dismissal code is running')
  await page.evaluate(()=>{
    for(const id of ['hud','playUI','mobile','stick','trigger','jump','zoom','footActions','actions','quickRide','use'])
      document.getElementById(id).hidden=false

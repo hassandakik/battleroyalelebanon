@@ -11,6 +11,13 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 2fcbd3ce71feda1f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Startup overlay and touch qualification · 2026-12-28
+
+- Fixed the Castavo intro blocking every HUD control in the script-free touch-layout fixture. The overlay starts hidden and opens after dismissal handlers are installed. Click, Escape, timeout, repeat-session suppression and reduced motion passed in the isolated packaged intro.
+- Build fff3925cceb0304d passed 46 selected Node regressions, 1,352 browser layout cases and the actual two-thumb Sidon district input test in Chrome Headless Shell. Reviewed the compact landscape HUD capture. Phase 05 remains open for physical-device input and safe-area acceptance. Phase 02 remains open after a Chromium crash during the lifecycle suite. The planner browser run timed out before entering a match. [Reproduction, outcomes and screenshot](evidence/touch-intro.md).
+- Both standalone packages passed the original budgets. One fresh offline install reproduced all seven artifacts. The second install completed but its Vite build was repeatedly killed. Keep Phase 01 verification on its previously qualified build.
+- No phase count change. Next run the full startup and lifecycle scenarios on a supported desktop GPU, followed by physical iPhone and Android checks. Continue independent gameplay work where those devices are unavailable.
+
 ### Deployment command UI, tactical planner and touch refinement · 2026-12-28
 
 - Started from live main 95fddc0, preserving the transport, national map and Claude's earlier M2 evidence. Required Windows ancestor 2b98a32 verified. Built four battlefield-scope shortcuts, persisted validated deployment settings, mode-specific briefing and FFA solo launch. No engine is loaded by the web lobby; genuine room presence and account flows remain unchanged.
