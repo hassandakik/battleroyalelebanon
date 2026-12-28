@@ -17,7 +17,8 @@ import {actor,chase} from './actor.js'
 import {environment} from './lighting.js'
 import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
-import {ready,simulation,step,advance} from './physics.js'
+import {ready,step,advance} from './physics.js'
+import {clientSimulation} from './client-physics.js'
 import {lookScale,normalFov} from './sight.js'
 import {controls} from './input.js'
 import {preset} from './quality.js'
@@ -320,7 +321,7 @@ async function boot(){
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig)
-  sim=simulation(level.solids,level.bounds,level)
+  sim=clientSimulation(level.solids,level.bounds,level)
   follow=chase([],sim.cameraSweep)
   if(level.site)navigate=navigation(level.site,sim,()=>playing&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
   loader='graphics'

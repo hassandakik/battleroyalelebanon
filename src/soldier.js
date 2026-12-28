@@ -82,15 +82,17 @@ export function soldier({level,sim,match,id,vehicles,start}){
      for(const c of list)if(c.n>(queue.at(-1)?.n??ack)&&queue.length<150)queue.push(c)
    },
    // Three commands per 50 ms, with a short allowance for late packets.
-   tick(){
+   tick(measure=false){
      sim.doors();cars.refresh()
      credit=Math.min(30,credit+3);idle=queue.length?0:idle+1
+     const budget=credit
      while(credit>0&&queue.length){const c=queue.shift();ack=c.n;apply(c);credit--}
      // A silent client cannot hover above the match or freeze a vehicle.
      if(idle>20)for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
      const p=sim.position()
      if(last)match.sync(id,{speed:Math.min(40,20*Math.hypot(p.x-last.x,p.z-last.z))})
      last={x:p.x,z:p.z};publish()
+     if(measure)return budget-credit+(idle>20?3:0)
    },
    // Sight from a rival to this person through the real collision shapes.
    seen(p){

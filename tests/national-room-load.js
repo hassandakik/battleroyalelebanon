@@ -9,9 +9,11 @@ const cap=16,area=Number(process.env.AREA||208)
 const duration=Number(process.env.DURATION||30)
 assert.ok(Number.isFinite(duration)&&duration>=30,'duration must be at least 30 seconds')
 const server=fork(new URL('./load-host.js',import.meta.url),{env:{...process.env,BRL_DISTRICT_PROFILE:'1'}})
+const stopped=once(server,'exit')
+const message=()=>Promise.race([once(server,'message'),stopped.then(([code,signal])=>{throw Error("Load host exited before timing report: "+[code,signal])})])
 let samples=0,bytes=0
 try{
- const [port]=await once(server,'message')
+ const [port]=await message()
  async function post(command,count=false){
    const r=await fetch('http://127.0.0.1:'+port+'/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)})
    const body=await r.text()
@@ -33,7 +35,7 @@ try{
    assert.ok(r.duty,'national worker did not become ready')
    Object.assign(c,{tick:r.tick,worker:r.duty.t,loot:r.duty.lootVersion,ack:0,n:0,landed:false})
  }))
- server.send('start');await once(server,'message')
+ server.send('start');await message()
  const start=performance.now(),lag=[]
  await Promise.all(clients.map(async(c,i)=>{
    const offset=i*5
@@ -54,9 +56,9 @@ try{
    }
  }))
  const seconds=(performance.now()-start)/1000
- const reply=once(server,'message'),stopped=once(server,'exit')
+ const reply=message()
  server.send('end')
- const [{times,costs,delays,district}]=await Promise.race([reply,stopped.then(([code,signal])=>{throw Error("Load host exited before timing report: "+[code,signal])})])
+ const [{times,costs,delays,district,spikes}]=await reply
  server.disconnect()
  assert.deepEqual(await stopped,[0,null])
  const p95=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length*.95)]
@@ -71,13 +73,16 @@ try{
  // GC observer callbacks can arrive on the subsequent message. Correlate
  // recorded event times, not their delivery tick; flag incomplete traces.
  const gc=district.flatMap(d=>d.gc)
- const fields=['queueMs','humanMs','botMs','packMs','ordersMs','previousSendMs','deliveryMs']
+ const cpuFields=['humanCpuMs','botCpuMs','packCpuMs']
+ const fields=['queueMs','humanMs','botMs','packMs','ordersMs','previousSendMs','deliveryMs','commandAttempts','peakAttempts',...cpuFields]
  for(const d of district){
-   assert.ok(fields.every(k=>Number.isFinite(d[k])&&d[k]>=0),'invalid worker category timing')
+   assert.ok(fields.every(k=>Number.isFinite(d[k])&&d[k]>=0||cpuFields.includes(k)&&d[k]===null),'invalid worker category timing')
+   assert.ok(Number.isInteger(d.commandAttempts)&&d.commandAttempts<=cap*30&&Number.isInteger(d.peakAttempts)&&d.peakAttempts<=30&&d.peakAttempts<=d.commandAttempts,'invalid command workload')
    assert.ok(d.gc.every(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>=a))
    d.gcMs=gc.reduce((n,[a,b])=>n+Math.max(0,Math.min(d.at,b)-Math.max(d.from,a)),0)
  }
- result.workerComponentsP95=Object.fromEntries([...fields,'gcMs'].map(k=>[k,p95(district.map(d=>d[k]))]))
+ result.workerComponentsP95=Object.fromEntries([...fields,'gcMs'].map(k=>[k,district.every(d=>d[k]!==null)?p95(district.map(d=>d[k])):null]))
+ if(spikes)result.hubSpikes=spikes
  result.workerGcOverflow=district.reduce((n,d)=>n+d.gcOverflow,0)
  result.workerSpikes=[...district].sort((a,b)=>b.interval-a.interval).slice(0,3).map(({t,interval,cost,gcMs,orderCount,...d})=>({t,interval,cost,gcMs,orderCount,...Object.fromEntries(fields.map(k=>[k,d[k]]))}))
  console.log(JSON.stringify(result))

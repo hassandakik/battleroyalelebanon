@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {decode,country} from '../src/region.js'
 import {ready,simulation} from '../src/physics.js'
+import {clientSimulation} from '../src/client-physics.js'
 import {fleet} from '../src/fleet.js'
 await ready
 const noop=()=>{}
@@ -15,7 +16,8 @@ const xy=k=>[(k%nx+.5)*cell,(Math.floor(k/nx)+.5)*cell]
 const next=new Uint32Array(nx*nz),parent=new Int32Array(nx*nz)
 const home=data.spots[8],remaining=new Map(data.spots.map(t=>[point(t),t]))
 assert.equal(remaining.size,27)
-const level=country(data,8),sim=simulation(level.solids,level.bounds,level)
+// Exercise the explicit browser cache as well as the direct-read baseline.
+const level=country(data,8),sim=(process.env.POSE_CACHE==='1'?clientSimulation:simulation)(level.solids,level.bounds,level)
 let cars,shifts=0,steps=0,tiles=0,chunks=0,doors=0,solids=0,models=0,distance=0,previous
 const view=level.viewer(sim,(dx,dz)=>{shifts++;cars.shift(dx,dz)})
 cars=fleet(level,sim,noop)

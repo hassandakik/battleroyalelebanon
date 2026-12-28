@@ -1,5 +1,6 @@
 import {PerformanceObserver} from 'node:perf_hooks'
 import {schedule} from '../server/scheduling.js'
+import {threadTime,cpuSince} from '../server/thread-time.js'
 schedule()
 import {local} from '../server/local.js'
 const times=[],costs=[],delays=[],district=[]
@@ -19,15 +20,14 @@ const collect=entries=>{for(const e of entries)gc.push([e.startTime,e.startTime+
 const observer=profile&&new PerformanceObserver(list=>collect(list.getEntries()))
 let requests=0,previous
 function sample(){
- const {user,system}=process.threadCpuUsage()
- return {cpu:(user+system)/1000,idle:performance.nodeTiming.idleTime,at:performance.now()}
+ return {cpu:threadTime(),idle:performance.nodeTiming.idleTime,at:performance.now()}
 }
 const server=local(0,(dt,cost,delay)=>{
  lastLate=cost+delay;times.push(dt);costs.push(cost);delays.push(delay)
  if(!profile)return
  const current=sample()
  if(previous)frames.push({from:previous.at,to:current.at,requests,
-   cpu:current.cpu-previous.cpu,idle:current.idle-previous.idle})
+   cpu:cpuSince(previous.cpu,current.cpu),idle:current.idle-previous.idle})
  previous=current;requests=0
 },':memory:',{measureDistrict:districtProfile?measureDistrict:null})
 if(profile){
@@ -39,7 +39,7 @@ function spikes(){
  if(!profile)return
  collect(observer.takeRecords())
  observer.disconnect()
- const round=x=>+x.toFixed(2)
+ const round=x=>x===null?null:+x.toFixed(2)
  return frames.map(({from,to,requests,cpu,idle},i)=>({
    tick:i+1,intervalMs:round(times[i]),lateMs:round(delays[i]),stepMs:round(costs[i]),requests,
    mainCpuMs:round(cpu),idleMs:round(idle),

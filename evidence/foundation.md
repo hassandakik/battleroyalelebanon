@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 0544cd30aca6ef6f
+
+- Fresh main eccbf2a, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source exports each ran npm ci --no-audit --no-fund --offline, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both standalone HTML files and lebanon.bin match each other and the working build byte for byte (cmp passed). Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,875,296 raw / 862,815 gzip bytes, SHA-256 0ffad4f99b74fa867ed6501c7a65d36daa28a2128265bf54fa14de01e07f85e4. South 1,699,950 raw / 1,255,162 gzip bytes, SHA-256 e054945cadf45caa1a5f57ed265ccd630889c66b838284027cd87e32c651ae1c (3,129 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged 447,967 gzip bytes.
+- Earlier shared-source experiments were withheld because of adverse room timing: [combined trial](air-pose-trial.md), [intermediate opt-in trial](shared-pose-trial.md). Final build isolates the cache in a browser-only facade and restores src/physics.js exactly. No dependency or asset change; existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js attempted on first clean final candidate: executable /usr/lib/chromium/chromium missing, exit 127. AF_UNIX socket creation denied (EPERM). No new browser scene, reviewed visuals or physical-device evidence. No hosted CI or publication.
+
+## Previous qualification · 1c27360f3ab88f4d
+
 2026-12-28 · Linux · Node 24.24.0 · build 1c27360f3ab88f4d
 
 - Fresh main 1098e16, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source exports ran npm ci --no-audit --no-fund --offline using the existing lockfile cache, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both standalone HTML files and lebanon.bin match each other and the working build byte for byte. Dependency checks passed including integrity metadata, notices, offline references, source fingerprint, restored module and map.

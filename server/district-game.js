@@ -14,6 +14,7 @@ import {parking} from '../src/parking.js'
 import {approach,drop} from '../src/drill.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
+import {threadTime,cpuSince} from './thread-time.js'
 await ready
 const cache=new Map()
 let map
@@ -52,11 +53,18 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20}){
    state:match.state,area,people,
    step(profile){
      if(match.state.winner!==null)return
-     const start=profile&&performance.now()
-     for(const p of people.values())p.tick()
-     const bots=profile&&performance.now()
+     if(!profile){for(const p of people.values())p.tick();match.step();return}
+     const start=performance.now(),cpu=threadTime()
+     let commands=0,peak=0
+     for(const p of people.values()){
+       const n=p.tick(true);commands+=n;peak=Math.max(peak,n)
+     }
+     const bots=performance.now(),botCpu=threadTime()
      match.step()
-     if(profile){profile.humanMs=bots-start;profile.botMs=performance.now()-bots}
+     const end=performance.now()
+     Object.assign(profile,{humanMs:bots-start,botMs:end-bots,
+       humanCpuMs:cpuSince(cpu,botCpu),botCpuMs:cpuSince(botCpu),
+       commandAttempts:commands,peakAttempts:peak})
    },
    receive(id,data){
      const p=people.get(id)

@@ -9,6 +9,14 @@ const area=Number(process.env.AREA||208),ids=Array.from({length:16},(_,i)=>'P'+(
 const game=districtGame({ids,teams:ids.map((_,i)=>i>>2),size:4,area,seed:82,count:40})
 const loot=new Map(),times=[],air=[],ground=[],hash=process.env.DIGEST?createHash('sha256'):null
 const original=R.World.prototype.step
+const queries={},methods=new Map()
+if(process.env.QUERIES)for(const name of ['castRay','castShape','intersectionWithShape']){
+ const saved=R.World.prototype[name]
+ methods.set(name,saved);queries[name]=0
+ R.World.prototype[name]=function(...args){queries[name]++;return saved.apply(this,args)}
+}
+const translation=R.RigidBody.prototype.translation
+if(process.env.QUERIES){queries.translation=0;R.RigidBody.prototype.translation=function(...args){queries.translation++;return translation.apply(this,args)}}
 let steps=0,airSteps=0
 const cpu=process.env.PROFILE?process.threadCpuUsage():null
 R.World.prototype.step=function(...args){steps++;return original.apply(this,args)}
@@ -44,5 +52,5 @@ try{
  const p=(a,q)=>a.length?+a.slice().sort((x,y)=>x-y)[Math.floor(a.length*q)].toFixed(3):null,r=v=>+v.toFixed(3)
  console.log(JSON.stringify({area,humans:ids.length,bots:40-ids.length,ticks:times.length,alive:game.state.alive,
    totalMs:r(times.reduce((a,b)=>a+b,0)),p50:p(times,.5),p95:p(times,.95),max:r(Math.max(...times)),
-   airTicks:air.length,airP95:p(air,.95),groundP95:p(ground,.95),steps,airSteps,cpuMs:cpuMs??undefined,roofGroups:roofs?.size,roofMeshBytes:meshBytes,digest:hash?.digest('hex')}))
-}finally{R.World.prototype.step=original;game.close()}
+   airTicks:air.length,airP95:p(air,.95),groundP95:p(ground,.95),steps,airSteps,cpuMs:cpuMs??undefined,roofGroups:roofs?.size,roofMeshBytes:meshBytes,digest:hash?.digest('hex'),...(methods.size?{queries}:{})}))
+}finally{R.World.prototype.step=original;for(const [name,method] of methods)R.World.prototype[name]=method;R.RigidBody.prototype.translation=translation;game.close()}

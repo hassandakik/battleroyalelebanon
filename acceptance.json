@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "1c27360f3ab88f4d",
+    "build": "0544cd30aca6ef6f",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -46,6 +46,11 @@
       "build": "c16bd7696695f77c",
       "evidence": "evidence/facades.md",
       "scope": "Supplemental full/reduced capsule contact on facade slabs, roof caps and rails, paired movement and soak; prior scoped evidence retained."
+    },
+    "browserPose": {
+      "build": "0544cd30aca6ef6f",
+      "evidence": "evidence/pose-cache-runtime.md",
+      "scope": "Supplemental 3,600 exact facade/direct movement ticks on both full and reduced Rapier, existing paired movement and roof gates, four direct and two cached soaks, and exact facade national return route. Original authoritative physics source retained byte for byte."
     }
   },
   "04": {
@@ -70,6 +75,11 @@
       "build": "1c27360f3ab88f4d",
       "evidence": "evidence/supply-routing-runtime.md",
       "scope": "Supplemental local CPU scene traversal and supply membership benchmarks; identical visible world-transform/stock digest and cutoff, not GPU or device-frame acceptance."
+    },
+    "browserPose": {
+      "build": "0544cd30aca6ef6f",
+      "evidence": "evidence/pose-cache-runtime.md",
+      "scope": "Supplemental CPU-only browser facade workload: 69.97% fewer total translation API calls, 78.34% lower median repeated-read time, exact position digest. No new browser raster, FPS, GPU or thermal acceptance."
     }
   },
   "05": {
@@ -528,6 +538,12 @@
       "evidence": "evidence/supply-routing-runtime.md",
       "scope": "Reopened: 16-human/24-bot Baalbek worker p95 missed unchanged <60 ms gate (61.404 ms), then passed unchanged 60-second retest (57.630 ms). Instrumented parent passed 57.839 ms. All timing results retained, earlier verified build and tests remain historical. Intermittent timing cause unresolved; no new browser or Internet qualification.",
       "remaining": "Isolate worker physics/command catch-up versus scheduling, fix intermittent over-budget timing, repeat full local timing and browser qualification."
+    },
+    "browserPoseIsolation": {
+      "build": "0544cd30aca6ef6f",
+      "evidence": "evidence/pose-cache-runtime.md",
+      "scope": "Original shared physics file exact; 57,600 matched authoritative reports and exact Rapier query counts. Instrumented final national 208/200 30-second tests passed; 212 30-second drift 144.335 ms and 60-second p95 62.985 ms, drift 600.884 ms, final debt 12 failed unchanged gates. 100-client arena fault test passed p95 54.74 ms. Prior control/trial failures retained; no whole-room acceleration or new browser/device qualification.",
+      "remaining": "Investigate intermittent human-physics, residency and host/worker delivery intervals with replayed commands; repeat full timing and mixed browser qualification."
     }
   },
   "24": {

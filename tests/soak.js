@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import {simulation,ready} from '../src/physics.js'
+import {clientSimulation} from '../src/client-physics.js'
 import {city} from '../src/world.js'
 await ready
 const {solids,bounds}=city()
-const sim=simulation(solids,bounds)
+const sim=(process.env.POSE_CACHE==='1'?clientSimulation:simulation)(solids,bounds)
 const trace=[]
 let seed=961
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
