@@ -23,7 +23,7 @@ Working checkpoint for resuming after an interruption. ROADMAP.md and acceptance
 | 2026-12-28 | Public host sends the 855 KB engine at 150–450 KB/s in Lebanon, so Play now took 5–9 s | The lobby downloads it in the background after loading (not for data saver or 2G), and map files once chosen. tests/lobby-prefetch.js on a slow server: 2.7 s down to 0.7 s. Needs the plain `npm run build` output |
 | 2026-12-28 | First district match froze about 1.2 s on WebGPU while shaders compiled | A flight and drop are drawn once behind the menu and undone. No frame over 60 ms afterwards |
 | 2026-12-28 | Safari can swallow the Escape press while the mouse is locked, so automation could not pause | A release without a press now pauses too |
-| 2026-12-28 | Pressing Play during the background download cancelled it and began again; one live phone-layout visit waited over 60 s (not reproduced in 8 repeats, cause unknown) | Play keeps the download, shows its percentage and moves on if nothing arrives for 6 s |
+| 2026-12-28 | Pressing Play mid-download began it again, and transfers from the public host sometimes stop for seconds partway; two of six live phone-layout visits waited over 60 s | Play keeps the download and shows its percentage. The lobby asks again after 6 silent seconds, up to four times |
 
 ## Hardware browser results · Chrome 158, Apple M2 (Metal) · merged with 2685537
 
