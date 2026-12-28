@@ -139,7 +139,9 @@ export function navigation(site,sim,active,opened=()=>{}){
     districtRadar(g,p,yaw,zone,marks,4,halfView,plane)
   }
   let last
-  return (p,camera,zone,marks=[],watching=false,plane)=>{
+  return (p,camera,zone,marks=[],watching=false,plane,t)=>{
+    const pin=window.brlPlan?.(base,site,p,zone,marks,plane,t)
+    if(pin)marks.push(pin)
     const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0])
     const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
     const hint=state&&state+($('mobile').hidden?' · E':'')

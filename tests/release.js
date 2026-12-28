@@ -43,7 +43,7 @@ function checkPhysics(page){
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')

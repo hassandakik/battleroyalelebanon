@@ -2,7 +2,7 @@ import {timeout} from './recovery.js'
 // No renderer, map geometry, WASM, or game engine in the first-screen bundle.
 import {login,profileUI,rememberProfile,wantsProfile} from './identity.js'
 import {journal} from './practice.js'
-import {lobbyStatus,launchAddress,roomCode} from './lobby-routes.js'
+import {lobbyStatus,launchAddress,roomCode,areaScope,deployment} from './lobby-routes.js'
 import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id),profile=profileUI()
@@ -21,15 +21,34 @@ if(oldArea!==null&&/^\d+$/.test(oldArea)&&[...$('area').options].some(o=>o.value
  previous.search=location.search;previous.hash=location.hash
  location.replace(previous)
 }
-const modes=$('gameMode').innerHTML
+const modeOptions=$('gameMode').innerHTML,deployKey='brl.deploy.1'
+let savedDeploy=deployment()
+try{savedDeploy=deployment(JSON.parse(localStorage.getItem(deployKey))||{})}catch{}
+let arena=savedDeploy.arena
+$('area').value=String(savedDeploy.area)
+$('team').value=String(savedDeploy.size)
+$('botSkill').selectedIndex=savedDeploy.skill
+const scopeButtons=[...document.querySelectorAll('[data-scope]')],lastArea={arena:-1,district:0,south:100,national:200}
+const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',District:'Board the transport, choose your drop and survive the closing ring.'}
 function selection(){
- const district=+$('area').value>=0
- $('gameMode').innerHTML=district?'<option value="District">District battle</option>':modes
- $('gameMode').disabled=district
- $('team').disabled=false
+ const area=+$('area').value,scope=areaScope(area),district=area>=0,mode=$('gameMode')
+ lastArea[scope]=area
+ if(district&&mode.value!=='District'){arena=mode.value||arena;mode.innerHTML='<option value="District">District battle</option>'}
+ else if(!district&&mode.value==='District'){mode.innerHTML=modeOptions;mode.value=arena}
+ else if(!district)mode.value=arena
+ mode.disabled=district
+ $('team').disabled=mode.value==='FFA'
+ const place=$('area').selectedOptions[0].textContent
+ $('missionName').textContent=place+' · '+mode.selectedOptions[0].textContent
+ $('missionBrief').textContent=briefs[mode.value]
+ for(const b of scopeButtons)b.setAttribute('aria-pressed',String(b.dataset.scope===scope))
+ try{localStorage.setItem(deployKey,JSON.stringify({area,arena,size:+$('team').value,skill:$('botSkill').selectedIndex}))}catch{}
 }
 $('area').onchange=selection
-$('gameMode').onchange=()=>{$('team').disabled=$('gameMode').value==='FFA'}
+$('gameMode').onchange=()=>{arena=$('gameMode').value;selection()}
+$('team').onchange=$('botSkill').onchange=selection
+for(const b of scopeButtons)b.onclick=()=>{$('area').value=String(lastArea[b.dataset.scope]);selection()}
+$('gameMode').value=arena;selection()
 const pref='brl.preferences.1'
 function readPrefs(){try{return JSON.parse(localStorage.getItem(pref))||{}}catch{return {}}}
 const graphics=$('graphics'),saved=readPrefs().quality
@@ -107,7 +126,7 @@ function proceed(menu,invite=false){
  graphics.onchange()
  // Re-authentication on the destination uses the existing device key;
  // never put a session key, private key, or profile ID in the URL.
- const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:+$('team').value,skill:$('botSkill').selectedIndex,menu})
+ const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:$('gameMode').value==='FFA'?1:+$('team').value,skill:$('botSkill').selectedIndex,menu})
  location.assign(url)
 }
 $('offline').onclick=()=>proceed('bots')

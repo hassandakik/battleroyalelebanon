@@ -1,5 +1,11 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build 2fcbd3ce71feda1f
+
+- Two independent offline npm installations built seven exact artifacts (both browser HTML pages, standalone pair, South/national map and optional planner module). Training raw 1,895,141 / gzip 869,350; South raw 1,707,172 / gzip 1,258,166 (125 bytes headroom). Lobby 8,169 gzip and planner 3,280 gzip; original budgets retained. The local HTTP host injects the optional planner only into its served copy; standalone files have no external script. Hosted South HTML budget also passed. [Commands, hashes and limits](deployment-ui.md).
+
+## Previous qualification · 0d14d5ddcd9a7ef8
+
 2026-12-28 · Linux · Node 24.24.0 · build 0d14d5ddcd9a7ef8
 
 - Both independent offline fresh installs passed production-package checks and six exact artifact comparisons to the working build. First attempt ran out of /tmp space; moved clean builds to workspace storage, and retried the second after a killed transformation. All successful comparisons and size checks passed. Training raw 1,894,914 / gzip 869,263; South raw 1,707,020 / gzip 1,258,058 (233-byte headroom). Original limits, map data and dependencies unchanged. See [aircraft evidence](aircraft.md) for commands, hashes and the compression extension.

@@ -4,6 +4,7 @@ import {encodeMap} from './src/map-codec.js'
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=path=>readFileSync(path,'utf8')
 const html=read('dist/game.html')
+ .replace('<script type="module" src="./drop-planner.js"></script>','')
  .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/,(_,src)=>
    '<script type="module">'+read('dist/'+src).replaceAll(/<\/script/gi,'<\\/script')+'</script>')
  .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/,(_,src)=>'<style>'+read('dist/'+src)+'</style>')

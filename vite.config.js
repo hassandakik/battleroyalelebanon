@@ -6,7 +6,7 @@ import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 const build=hash.digest('hex').slice(0,16)
@@ -46,7 +46,7 @@ function packDistricts(){
 }
 export default {
   base:'./',
-  plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:html=>html.replace('__BUILD__',build),
+  plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:(html,ctx)=>html.replace('__BUILD__',build).replace('</body>',ctx.server?'<script type="module" src="/drop-planner.js"></script></body>':'</body>'),
     configureServer(server){
       server.middlewares.use((req,res,next)=>{
         if(req.method!=='GET'||!['/','/lobby.html'].includes(req.url))return next()

@@ -1,3 +1,4 @@
+import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
 export function arenaInput(active,player,aim,pause){
@@ -15,11 +16,8 @@ export function arenaInput(active,player,aim,pause){
  function move(e){
    if(stick!==e.pointerId)return
    const b=pad.getBoundingClientRect()
-   dx=e.clientX-b.x-b.width/2;dz=e.clientY-b.y-b.height/2
-   const travel=b.width*.32,length=Math.hypot(dx,dz)
-   if(length<5)dx=dz=0
-   const norm=Math.max(travel,length)
-   dx/=norm;dz/=norm
+   const travel=b.width*.32
+   ;[dx,dz]=stickVector(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2,travel)
    pad.firstChild.style.transform='translate('+dx*travel+'px,'+dz*travel+'px)'
  }
  pad.onpointerdown=e=>{

@@ -6,6 +6,6 @@ export function lobbyPage(build,game='game.html'){
    .replace('<script type="module" src="/src/lobby.js"></script>','<script type="module">'+script.replaceAll(/<\/script/gi,'<\\/script')+'</script>')
 }
 export function installLobby(build){
- writeFileSync('dist/game.html',readFileSync('dist/index.html'))
+ writeFileSync('dist/game.html',readFileSync('dist/index.html','utf8').replace('</body>','<script type="module" src="./drop-planner.js"></script></body>'))
  writeFileSync('dist/index.html',lobbyPage(build))
 }

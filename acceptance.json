@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "0d14d5ddcd9a7ef8",
+    "build": "2fcbd3ce71feda1f",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -90,6 +90,11 @@
       "build": "0544cd30aca6ef6f",
       "evidence": "evidence/pose-cache-runtime.md",
       "scope": "Supplemental CPU-only browser facade workload: 69.97% fewer total translation API calls, 78.34% lower median repeated-read time, exact position digest. No new browser raster, FPS, GPU or thermal acceptance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "05": {
@@ -99,6 +104,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Physical touch, keyboard, safe areas and focus order on the target matrix."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "06": {
@@ -500,6 +510,11 @@
       "evidence": "evidence/aircraft.md",
       "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
       "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "22": {
@@ -529,6 +544,11 @@
       "evidence": "evidence/aircraft.md",
       "scope": "Local deterministic routes, authority controls, all 66 starts, bot round, model bounds, exact client reconciliation and loopback two-client flight. Previous verification applies only to its recorded build.",
       "remaining": "Review transport and complete actual browser/physical-device solo and squad rounds including parachute, ring, results and rematches. Requalify mixed online performance."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "23": {
@@ -613,6 +633,11 @@
       "build": "a3a302e37d50dfd2",
       "evidence": "evidence/arena-progression.md",
       "scope": "100-client loopback arena faults passed p95 53.84 ms and drift +0.43 ms. Reconnect, stale-input handling, isolation, live seats and national worker startup checked. Existing mixed-browser, stable national timing and Internet gates remain open."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "24": {
@@ -643,6 +668,11 @@
       "evidence": "evidence/lobby-upgrade.md",
       "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
       "remaining": "Two actual browser contexts on the new lobby and engine menu, public matchmaking, invitation and cross-area selection, persistent friend request/accept/remove UI."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "25": {
@@ -682,6 +712,11 @@
       "evidence": "evidence/lobby-upgrade.md",
       "scope": "Software-only: actual loopback HTTP and deterministic suite; browser launch blocked.",
       "remaining": "Actual browser device profile reauthentication between menu and gameplay, progression/equipped outfit selection, friend/standings UI and browser storage/recovery."
+    },
+    "deploymentUI": {
+      "build": "2fcbd3ce71feda1f",
+      "evidence": "evidence/deployment-ui.md",
+      "scope": "Local packaging, deterministic control and map projection, persisted deployment settings and actual HTTP module/room status. Browser and physical-device acceptance remains open."
     }
   },
   "27": {

@@ -21,3 +21,14 @@ export function launchIntent(search,area){
  return {menu,mode:area>=0?'District':['Royale','TDM','FFA','Control','Circuit'].includes(mode)?mode:'Royale',
    size:size>=1&&size<=4&&Number.isInteger(size)?size:1,skill:p.has('skill')&&[0,1,2].includes(skill)?skill:1}
 }
+
+// Keep previous deployment preferences local and normalize stale or edited data.
+export function areaScope(area){
+ return area===-1?'arena':area>=0&&area<=26?'district':area>=100&&area<=111?'south':area>=200&&area<=226?'national':null
+}
+export const modes=['Royale','TDM','FFA','Control','Circuit']
+export function deployment(value={}){
+ const area=Number.isInteger(value.area)&&areaScope(value.area)?value.area:-1
+ const arena=modes.includes(value.arena)?value.arena:'Royale'
+ return {area,arena,mode:area===-1?arena:'District',size:[1,2,3,4].includes(value.size)?value.size:1,skill:[0,1,2].includes(value.skill)?value.skill:1}
+}

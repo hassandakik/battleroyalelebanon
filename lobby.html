@@ -6,15 +6,15 @@
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--accent:#f7a454;--line:#ffffff24;--panel:#142027;--text:#f4f2e9}
-body{margin:0;color:var(--text);background:radial-gradient(ellipse at 90% 0,#4c5445,#172c31 40%,#0c161c 78%);font:16px/1.5 system-ui,sans-serif;min-height:100svh}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 85% 5%,#394940,#15272d 39%,#0a131a 78%);font:16px/1.5 system-ui,sans-serif;min-height:100svh}
 main{margin:auto;max-width:1180px;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 0 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 header strong{font-size:15px;letter-spacing:.18em;color:var(--accent)}#presence{font-size:13px;color:#c8d8d2}#presence[data-live]{color:#a2ebc7}
-.hero{padding:38px 0 24px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
-.hero h1{font:900 clamp(76px,13vw,150px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.095em}.hero h1 span{color:var(--accent)}
+.hero{padding:24px 0 22px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.hero h1{font:900 clamp(62px,11vw,112px)/.87 system-ui,sans-serif;margin:12px 0;letter-spacing:-.095em}.hero h1 span{color:var(--accent)}
 .hero p{font-size:19px;color:#becac6;margin:16px 0 0}
 .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}
-.card{border:1px solid var(--line);border-radius:14px;background:#142027eF;padding:22px;box-shadow:0 12px 36px #07101640;min-width:0}
+.card{border:1px solid var(--line);border-radius:10px;background:#142027eF;padding:22px;box-shadow:0 12px 36px #07101640;min-width:0}
 h2,h3{margin:0 0 12px;line-height:1.15}h2{font-size:24px}h3{font-size:16px}p{color:#c0cec9;margin:8px 0 16px}
 label{display:block;font-weight:650;margin:12px 0 5px;color:#d4e4dc;font-size:13px}
 select,input,button,a.action{font:inherit;color:var(--text);background:#25363c;border:1px solid #708383;border-radius:7px;padding:10px 12px;min-height:46px}
@@ -22,27 +22,39 @@ select,input{width:100%;min-width:0}button,a.action{display:block;text-align:lef
 button.primary,a.primary{background:var(--accent);color:#171b1a;border-color:transparent}
 button:disabled{opacity:.48;cursor:not-allowed}button:hover:not(:disabled),a.action:hover{filter:brightness(1.13)}:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.stack{display:grid;gap:18px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:13px;color:#bccac6}.item{padding:12px 0;border-top:1px solid var(--line)}
-#profileMessage,#error{overflow-wrap:anywhere;color:#ffd29a;min-height:1.5em}ul,ol{padding-left:22px;font-size:14px}summary{cursor:pointer;padding:8px 0}footer{font-size:12px;color:#9fada9;margin-top:22px}footer a{color:#c4ded4}
+#profileMessage,#error{overflow-wrap:anywhere;color:#ffd29a}#profileMessage:empty,#error:empty{display:none}ul,ol{padding-left:22px;font-size:14px}summary{cursor:pointer;padding:8px 0}footer{font-size:12px;color:#9fada9;margin-top:22px}footer a{color:#c4ded4}
 @media(prefers-reduced-motion:no-preference){.hero{animation:arrival .5s ease-out}@keyframes arrival{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}
 @media(max-width:750px){.layout,.split{grid-template-columns:1fr}.hero{padding:28px 0 18px}.card{padding:16px}header{gap:8px}}
 @media(max-width:370px){.two{grid-template-columns:1fr}}
+.deployment{display:grid;gap:16px}.deployment h2{margin:0}.scope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.scope button{margin:0;text-align:center;font-size:12px;padding:7px 3px;min-height:48px;background:#1b2c33}.scope button[aria-pressed=true]{border-color:#ffc078;color:#ffd496;background:#4c3929}
+.map-field label{margin-top:0}.briefing{border-left:3px solid var(--accent);background:#0d181f;padding:12px 14px;border-radius:3px;display:grid;gap:5px}.briefing strong{font-size:16px}.briefing p{margin:0;font-size:13px}
+.deployment-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.deployment-actions button{margin:0;min-height:56px;text-align:center}.deployment-actions .primary{box-shadow:0 5px 18px #f7a45424}
+#availability{margin:0}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#accountName{margin-bottom:4px}.item li{padding:3px 0}.training-card .two{align-items:stretch}.training-card .action,.training-card button{text-align:center}
+@media(max-width:750px){.hero h1{font-size:clamp(54px,15vw,84px)}.hero p{font-size:15px;margin-top:9px}.hero{padding:20px 0 17px}.scope button{font-size:11px}.deployment{gap:12px}.card{padding:16px}.deployment-actions button{font-size:14px}}
+@media(max-width:370px){.scope{grid-template-columns:1fr 1fr}.deployment-actions{grid-template-columns:1fr}}
+
 </style></head>
 <body><main>
 <header><strong>CASTAVO</strong><div id="presence" role="status">Checking room server…</div></header>
-<div class="hero"><div><h1>LAST <span>961</span></h1><p>One country. One survivor.</p></div><div><b>LEBANON</b><div class="hint">Browser battle royale</div></div></div>
+<div class="hero"><div><h1>LAST <span>961</span></h1><p>One country. One survivor.</p></div></div>
 <div class="layout">
 <div class="stack">
-<section class="card"><h2>Choose your deployment</h2>
-<label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select>
+<section class="card deployment"><h2>Deploy</h2>
+<div class="scope" role="group" aria-label="Battlefield scale">
+<button type="button" data-scope="arena" aria-pressed="true">Rooftops</button><button type="button" data-scope="district" aria-pressed="false">District</button><button type="button" data-scope="south" aria-pressed="false">South</button><button type="button" data-scope="national" aria-pressed="false">All Lebanon</button>
+</div>
+<div class="map-field"><label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select></div>
 <div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option></select></div>
 <div><label for="team">Squad</label><select id="team"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></div></div>
 <div class="two"><div><label for="botSkill">Bot difficulty</label><select id="botSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></div>
 <div><label for="graphics">Graphics</label><select id="graphics"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></div></div>
-<div class="two"><button class="primary" id="offline">Play with bots</button><button id="matchmaking" disabled>Online rooms</button></div>
+<div class="briefing" aria-live="polite"><strong id="missionName">Beirut rooftops · Battle royale</strong><p id="missionBrief">Loot, survive the closing ring and fight for the last position.</p></div>
+<div class="deployment-actions"><button class="primary" id="offline">Deploy with bots</button><button id="matchmaking" disabled>Online rooms</button></div>
 <p id="availability" class="hint">Solo practice and bots work without a room server.</p>
 <div class="two"><div><label for="inviteCode">Private room code</label><input id="inviteCode" maxlength="10" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room code"></div><button id="enterCode" disabled>Open invite</button></div>
 <p id="error" role="status"></p></section>
-<section class="card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>
+<section class="card training-card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>
 <div class="two"><a class="action" id="training" href="__GAME__">Rooftop training</a><button id="exploreMap">Explore selected map</button></div>
 <p class="hint">If 3D cannot start, return here and choose Low graphics or the WebGL fallback.</p></section>
 </div>
