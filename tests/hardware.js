@@ -5,6 +5,10 @@
 // suite's requested backend, but let the installed browser use its hardware.
 // HEADED=1 opens a window: headless Chrome on macOS never grants pointer lock.
 import {chromium} from 'playwright'
+// Playwright leaves settled wait timers running, which held finished suites
+// open for minutes. The browser connection keeps a live run going by itself.
+const later=globalThis.setTimeout
+globalThis.setTimeout=(run,ms,...rest)=>{const t=later(run,ms,...rest);if(ms>=5000)t.unref();return t}
 const software=/^--(enable-unsafe-swiftshader|use-angle=swiftshader|enable-features=Vulkan|disable-vulkan-surface|disable-webgpu)/
 const hide=()=>{delete Navigator.prototype.gpu}
 // Headless Chrome on macOS never settles getUserMedia for its fake device.

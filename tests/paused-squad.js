@@ -9,7 +9,7 @@ import {hub} from '../server/hub.js'
 import {districtGame} from '../server/district-game.js'
 let count=20
 const rooms=hub(null,{known:id=>id===0,count:()=>count,start:districtGame})
-const html=readFileSync('dist/Lebanon-Training.html')
+const html=readFileSync('dist/Lebanon-Training.html','utf8').replace('name="rooms" content="off"','name="rooms" content="on"')
 let polls=0,hold=null,pings=0
 const server=createServer(async(req,res)=>{
  if(/^\/(Lebanon-Training\.html)?\?area=0$/.test(req.url))return res.writeHead(200,{'Content-Type':'text/html'}).end(html)
@@ -56,7 +56,7 @@ try{
  const join=()=>{
    const {key,id}=rooms.request({op:'hello'})
    guests.push(key)
-   rooms.request({op:'join',code:room.code,key})
+   rooms.request({op:'join',code:room.code,key,transport:true})
    return id
  }
  const ally=join(),other=join(),rival=join()

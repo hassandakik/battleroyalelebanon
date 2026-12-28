@@ -60,7 +60,7 @@ Run the [room server](#local-room-server). On any district or connected map page
 - The server runs each match in its own thread. It replays the commands from every browser in the same physics and decides positions, terrain contact, hits, loot, vehicles and the ring. Browsers predict their own movement and correct differences. Shots are checked against positions from up to half a second earlier to allow for delay. Opponents farther than 240 m are not sent to browsers.
 - Results between signed-in profiles on opposing squads count towards the server standings, as in the arena.
 
-To host for other computers, put the server behind an https proxy that you control and set `BRL_ORIGIN=https://your.address`. `BRL_BIND` sets the listening address, `PORT` the port, `BRL_DATA` the database folder and `BRL_MATCHES` the number of simultaneous district matches, six by default. Without BRL_ORIGIN the server only accepts this computer. Nothing here publishes the game. Complete the security review in phase 28 before opening it to the public.
+To host for other computers, put the server behind an https proxy that you control and set `BRL_ORIGIN=https://your.address`. `BRL_BIND` sets the listening address, `PORT` the port, `BRL_DATA` the database folder and `BRL_MATCHES` the number of simultaneous district matches, six by default. Set `BRL_CLIENT_HEADER` to the header your proxy uses for the visitor address (for example `cf-connecting-ip`) to allow at most 16 sessions per network; only name a header your proxy always overwrites. Without BRL_ORIGIN the server only accepts this computer. Nothing here publishes the game. Complete the security review in phase 28 before opening it to the public.
 
 ### Code and checks
 
