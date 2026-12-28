@@ -22,7 +22,7 @@ try{
    return page
  }
  const a=await open(false),b=await open(true)
- await a.locator('#accounts summary').click()
+ await a.locator('#accountName').click()
  await a.locator('#signIn').click()
  await a.locator('#pass summary').click()
  await a.waitForSelector('#missions li:visible')

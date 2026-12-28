@@ -15,7 +15,7 @@ try{
    const page=await browser.newPage({viewport,offline:true,hasTouch:viewport.width===390})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
-   await page.addInitScript(()=>{
+   await page.addInitScript(freeze=>{
      // Observe before the heavyweight game module is executed. The record
      // survives a fast animation or a main-thread stall during game boot.
      const observer=new MutationObserver(()=>{
@@ -26,11 +26,13 @@ try{
        const range=document.createRange();range.selectNodeContents(title)
        const rect=range.getBoundingClientRect()
        window.brandStart={hidden:intro.hidden,inert:panel.inert,left:rect.left,right:rect.right,width:innerWidth}
+       // The 2.4 s ident can end before a fast GPU machine delivers the input.
+       if(freeze)intro.style.animationPlayState='paused'
        observer.disconnect()
      })
      observer.observe(document,{subtree:true,childList:true,attributes:true})
      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'}))
-   })
+   },method!=='timeout')
    await page.goto(url(area),{waitUntil:'commit'})
    await page.waitForFunction(()=>window.brandStart)
    const start=await page.evaluate(()=>window.brandStart)
