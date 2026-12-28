@@ -1,6 +1,10 @@
-# Battle Royale Lebanon
+# LAST 961
 
-**Made by Castavo** — an original game by Castavo.
+**Made by Castavo** — an original Lebanon battle royale.
+
+**One country. One survivor.**
+
+The opening Castavo ident plays once per browser tab session (where session storage is available) and can be skipped at any time. Reduced-motion preferences bypass the animation. The game loads independently in the background. To check the animation on both standalone builds after packaging, run `node tests/brand-intro.js` with CHROME set to your Chromium executable.
 
 [Current version and release notes](https://github.com/hassandakik/battleroyalelebanon/releases/latest) · [All releases](https://github.com/hassandakik/battleroyalelebanon/releases)
 

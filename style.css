@@ -258,3 +258,39 @@ body.district .arena{display:none!important}
 #matchStatus .hurt{color:#ffb27d}
 #matchStatus .out{color:#bdc6cf}
 #matchStatus b[aria-current]{background-color:#245566;outline:1px solid #91f4ff;border-radius:2px}
+
+
+/* LAST 961: a short, offline-safe studio intro, separate from game boot. */
+#home h1{font-size:clamp(48px,8.6vw,110px);white-space:nowrap}
+#home h1 span{margin:0 0 0 -.13em;color:#efc17d}
+#home>.tag{letter-spacing:2.2px}
+@media(max-width:640px){#home h1{font-size:clamp(43px,14vw,82px)}}
+@media(max-height:520px){#home h1{font-size:48px}}
+#brandIntro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;text-align:center;
+ background:radial-gradient(ellipse at 50% 54%,#263229 0%,#101b1b 40%,#060d10 85%);
+ animation:intro-out 2.4s both}
+#brandIntro::before{content:"";position:absolute;inset:-35%;pointer-events:none;
+ background:repeating-radial-gradient(ellipse at center,transparent 0 55px,#dfbf8e0d 56px 57px,transparent 58px 96px);
+ animation:intro-rings 2s ease-out both}
+#brandIntro::after{content:"";position:absolute;inset:clamp(14px,4vw,56px);border:1px solid #d5b07832;pointer-events:none}
+.intro-copy{position:relative;z-index:1;width:min(90vw,1050px);padding:24px 0}
+.intro-studio{color:#ecd7ad;font:700 clamp(11px,2vw,17px)/1.3 monospace;letter-spacing:.3em;animation:intro-rise .6s ease-out both}
+.intro-studio span{margin-left:.35em;color:#b9b4a5;font-weight:400;letter-spacing:.16em}
+.intro-name{color:#f4f1e8;font:900 italic clamp(56px,15vw,182px)/.92 Arial,sans-serif;letter-spacing:-.075em;
+ margin:.2em 0 .16em;white-space:nowrap;animation:intro-title .85s .18s cubic-bezier(.2,.7,.2,1) both}
+.intro-name b{color:#edbd78;font-weight:900;text-shadow:0 0 32px #dfad5426}
+.intro-line{height:2px;width:78%;margin:0 auto;background:linear-gradient(90deg,transparent,#c99750,#ffe1a4,#c99750,transparent);
+ transform-origin:center;animation:intro-line .62s .52s ease-out both}
+.intro-tagline{color:#e6dbc7;font:700 clamp(9px,2.3vw,15px)/1.5 monospace;letter-spacing:clamp(.06em,.45vw,.32em);
+ margin-top:18px;animation:intro-rise .52s .88s ease-out both}
+#skipIntro{position:absolute;z-index:2;bottom:max(20px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right));
+ width:auto;margin:0;padding:11px 16px;text-align:center;border-color:#d5b07861;background:#080f13d9;color:#ecd7ad;
+ font:600 13px Arial,sans-serif;border-radius:3px;animation:intro-rise .4s .15s both}
+#skipIntro:hover,#skipIntro:focus-visible{background:#263229;border-color:#edbd78}
+@keyframes intro-rings{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes intro-rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes intro-title{from{opacity:0;transform:scale(.91) translateY(15px);letter-spacing:.02em}to{opacity:1;transform:scale(1) translateY(0);letter-spacing:-.075em}}
+@keyframes intro-line{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
+@keyframes intro-out{0%,81%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(max-height:420px){.intro-name{font-size:clamp(54px,26vh,132px)}.intro-tagline{margin-top:9px}}
+@media(prefers-reduced-motion:reduce){#brandIntro{display:none}}

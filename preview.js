@@ -11,6 +11,6 @@ const html=read('dist/index.html')
 writeFileSync('dist/Lebanon-Training.html',html)
 // The connected map ships as a second standalone page with its data inside.
 const region=gzipSync(encodeMap(gunzipSync(readFileSync('public/south.bin'))),{level:9})
-const south=html.replace('<title>Lebanon •','<title>South Lebanon •')
+const south=html.replace('<title>LAST 961 | Battle Royale Lebanon</title>','<title>LAST 961 | South Lebanon</title>')
  .replace('<script type="module">',()=>'<script type="text/plain" id="region">'+region.toString('base64')+'</script><script type="module">')
 writeFileSync('dist/Lebanon-South.html',await packSouth(south))

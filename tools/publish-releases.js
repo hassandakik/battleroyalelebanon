@@ -25,7 +25,7 @@ export function releaseNotes(entry, subject, changes, repository) {
   const lines = changes.length ? changes : [subject]
   const summary = lines.map(line => '- ' + clean(line)).join('\n')
   return [
-    '**Battle Royale Lebanon — Made by Castavo**',
+    '**LAST 961 — Made by Castavo**',
     'Development snapshot (not a production-readiness certification).',
     '## What changed',
     clean(subject),
@@ -56,7 +56,7 @@ export function reconcile(plan, releases, tagCommit, publish) {
 
 export function main() {
   const repository = process.env.GITHUB_REPOSITORY
-  if (repository !== 'hassandakik/battleroyalelebanon') throw new Error('Run the release publisher only in the Battle Royale Lebanon repository.')
+  if (repository !== 'hassandakik/battleroyalelebanon') throw new Error('Run the release publisher only in the LAST 961 repository.')
   const history = git('rev-list', '--first-parent', '--reverse', 'HEAD').split('\n').filter(Boolean)
   const plan = planReleases(history)
   // Read the entire release list first; an API failure must never look like
@@ -76,7 +76,7 @@ export function main() {
     const notes = releaseNotes(entry, subject, changes, repository)
     gh('release', 'create', entry.tag,
       '--repo', repository, '--target', entry.sha,
-      '--title', entry.tag + ' — Battle Royale Lebanon | Castavo',
+      '--title', entry.tag + ' — LAST 961 | Castavo',
       '--notes', notes, '--latest=' + options.latest,
       ...(options.tagExists ? ['--verify-tag'] : []))
     console.log('Published ' + entry.tag + ' at ' + entry.sha)

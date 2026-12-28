@@ -39,7 +39,7 @@ test('a mismatched tag or draft is never overwritten', () => {
 
 test('release text changes with commit contents and includes Castavo and comparison', () => {
   const notes = releaseNotes(plan[0], 'Add update [skip ci]', ['abc Change A', 'def Fix B'], 'owner/game')
-  assert.match(notes, /Made by Castavo/)
+  assert.match(notes, /LAST 961 — Made by Castavo/)
   assert.match(notes, /Add update/)
   assert.match(notes, /Change A/)
   assert.match(notes, /Fix B/)
