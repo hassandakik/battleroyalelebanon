@@ -11,6 +11,11 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 49e7ec49a95bf30f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### MacBook Safari and Chrome · 2026-12-28
+
+- Build 89baef3b38234b19. First Safari run: lobby, rooftop, a complete Downtown match with rematch, real pointer lock and a room shared with Chrome. Removed the 1.2 s freeze at the first district match and the Escape gap under Safari pointer lock. 20 minute Chrome session at 60 FPS without heap growth. [Results and limits](evidence/macbook-m2.md).
+- No phase count change: phones, thermal readings, a real microphone and independent review remain. South is 41 bytes under its cap, so the next change there needs a saving first.
+
 ### Stable shadows through connected-map streaming · 2026-12-28
 
 - Based on live 75d268a with Windows ancestor 2b98a32. The connected South and national map can translate the local scene as a player travels. The directional shadow grid now keeps its original map-space alignment after that translation, preserving shadow placement without adding a render pass or changing the map.

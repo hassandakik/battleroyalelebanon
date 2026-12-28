@@ -21,6 +21,8 @@ Working checkpoint for resuming after an interruption. ROADMAP.md and acceptance
 | 2026-12-28 | One visitor could hold all 256 room sessions | At most 16 live sessions per network when a trusted proxy header is configured |
 | 2026-12-28 | lifecycle suite sent touches under the ident; device-loss suite expected a slash before `#webgl`; finished suites waited minutes on Chrome's pipes | Test and preload corrections only |
 | 2026-12-28 | Public host sends the 855 KB engine at 150–450 KB/s in Lebanon, so Play now took 5–9 s | The lobby downloads it in the background after loading (not for data saver or 2G), and map files once chosen. tests/lobby-prefetch.js on a slow server: 2.7 s down to 0.7 s. Needs the plain `npm run build` output |
+| 2026-12-28 | First district match froze about 1.2 s on WebGPU while shaders compiled | A flight and drop are drawn once behind the menu and undone. No frame over 60 ms afterwards |
+| 2026-12-28 | Safari can swallow the Escape press while the mouse is locked, so automation could not pause | A release without a press now pauses too |
 
 ## Hardware browser results · Chrome 158, Apple M2 (Metal) · merged with 2685537
 
@@ -47,9 +49,13 @@ Voice used a synthetic tone, not a real microphone. Phone rows are emulated layo
 - mouse-chord.js and bag.js: automated Chrome refuses pointer lock, even on a blank page. The drag-to-look path is covered.
 - fleet-browser.js needs reference screenshots from an old build.
 
+## Safari 27 and endurance
+
+See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close Safari, then `PARTS=lobby,arena,district,full node tests/safari.js`. `PARTS=rooms` needs `npm run preview:offline`.
+
 ## Next
 
-1. Endurance, memory and latency on the M2. Downtown in WebGL 2 at High ran 51.7 FPS with p95 33.4 ms (Low Power Mode, on battery).
-2. Safari: needs "Allow remote automation" enabled by the owner. Not tested.
-3. Physical iPhone and Android checks. Not tested.
+1. Physical iPhone and Android checks. Not tested.
+2. Safari frame rate with Low Power Mode off; Downtown WebGL 2 at High (49.6 FPS).
+3. South package has 41 bytes left under its cap.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.
