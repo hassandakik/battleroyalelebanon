@@ -108,3 +108,27 @@ test('unchanged static shadow bounds reuse the transformed boxes until scenery m
    assert.equal(transforms,3);assert.equal(mesh.castShadow,true)
  }finally{T.Box3.prototype.applyMatrix4=original}
 })
+
+test('connected-map rebasing keeps the same ground point on the same shadow texels',()=>{
+ for(const system of [T.WebGPUCoordinateSystem,T.WebGLCoordinateSystem]){
+   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+   const origin={x:19724,z:-58788}
+   const light=environment(scene,{district:true,solids:[],mat:{},wet:{},origin},system)
+   const sun=scene.children.find(o=>o.isDirectionalLight)
+   function project(dx,dz,period){
+     origin.x=19724+dx;origin.z=-58788+dz
+     camera.position.set(6421.332-dx,5.4,-794.529-dz)
+     light(0,camera,'High',period,'Clear',true)
+     const p=new T.Vector3(6410-dx,2,-805-dz).applyMatrix4(sun.shadow.matrix)
+     return [p.x*1024,p.y*1024,p.z]
+   }
+   for(const period of ['Dawn','Noon','Sunset','Night']){
+     const before=project(0,0,period)
+     for(const [dx,dz] of [[6400,-768],[-2048,7168],[0,0]]){
+       const after=project(dx,dz,period)
+       assert.ok(after.every((v,i)=>Math.abs(v-before[i])<1e-7),
+         `${period}: shadow projection moved from ${before} to ${after}`)
+     }
+   }
+ }
+})
