@@ -1,11 +1,17 @@
 import * as T from 'three/webgpu'
-import {attribute,uniform,vec3} from 'three/tsl'
+import {attribute,fwidth,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Painted props with a mask for lamps and windows that light up at dusk.
 export function paintwork(dusk){
  const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
- mat.emissiveNode=vec3(1,.52,.18).mul(attribute('glow','float')).mul(dusk)
+ // The existing mask reserves negative values for matte plaster. The
+ // merged local positions keep its grain fixed when a region shifts.
+ const mask=attribute('glow','float'),p=positionLocal.mul(2.8)
+ const width=fwidth(p).length()
+ const grain=mx_noise_float(p).mul(.19).mul(width.smoothstep(.25,1).oneMinus())
+ mat.colorNode=vec3(mask.negate().max(0).mul(grain).add(1))
+ mat.emissiveNode=vec3(1,.52,.18).mul(mask.max(0)).mul(dusk)
  return mat
 }
 // Scenery has direct chunk meshes, or one streamed terrain group containing

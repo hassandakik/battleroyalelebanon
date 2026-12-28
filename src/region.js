@@ -197,7 +197,7 @@ export function country(data,start,draw=true){
      }
      const floors=1+Math.floor(b*(high?2.4:4.4)),h=floors*3.25,w=10+Math.floor(c*4)
      const stone=[0xe1bb89,0xd1a48a,0xe6d3b0,0xc9ae8c][Math.floor(c*97)%4],accent=[0x237169,0x873e2c,0x286995,0x7a4934][Math.floor(b*89)%4]
-     kit.box(x,y+h/2-4,z,w,h+8,10,stone,true)
+     kit.box(x,y+h/2-4,z,w,h+8,10,stone,true,-1)
      roofBox(kit,x,y+h,z,w+.46,.37,10.48,accent)
      if(high)hipRoof(kit,x,y+h+1.4,z,w)
      else roofTank(kit,x-2,y+h+.96,z,0x374959)

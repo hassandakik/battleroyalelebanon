@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "49e7ec49a95bf30f",
-    "evidence": "evidence/shadow-recenter-49e7ec49.md",
+    "build": "749d08831fc6d830",
+    "evidence": "evidence/facade-plaster-749d0883.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -28,6 +28,10 @@
     "priorFocusRecovery": {
       "build": "ccc048ac0e383cb5",
       "evidence": "evidence/focus-recovery-ccc048ac.md"
+    },
+    "priorShadowRecenter": {
+      "build": "49e7ec49a95bf30f",
+      "evidence": "evidence/shadow-recenter-49e7ec49.md"
     }
   },
   "02": {
@@ -233,6 +237,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "Measured hardware texture allocations and compressed versus fallback inspection."
+    },
+    "plaster": {
+      "build": "749d08831fc6d830",
+      "evidence": "evidence/facade-plaster-749d0883.md",
+      "scope": "Reviewed original facade grain in matched WebGL 2 and WebGPU software captures at four time presets, with real connected-map recenter. No new texture objects or meshes. Physical allocation, wet response and sustained framing gates remain open."
     }
   },
   "08": {

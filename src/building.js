@@ -2,7 +2,7 @@
 export function building({box,sign,doors},palette){
  const [stone,accent]=palette
  const wood=0x794f39,iron=0x26363b,cream=0xfce3b5
- const wall=(x,y,z,w,h,d,c=stone)=>box(x,y,z,w,h,d,c,true)
+ const wall=(x,y,z,w,h,d,c=stone)=>box(x,y,z,w,h,d,c,true,c===stone?-1:0)
  const slab=(x,y,z,w,d)=>wall(x,y-.1,z,w,.2,d,cream)
  wall(0,3.2,-8.9,12,6.4,.2)
  for(const s of [-1,1])wall(s*5.9,3.2,-3,.2,6.4,12)

@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 49e7ec49a95bf30f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 749d08831fc6d830; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Procedural facade plaster and offline headroom · 2026-12-28
+
+- Based on live 3eb1891 with Windows ancestor 2b98a32. Enterable storefronts and surrounding concrete buildings now use original, metre-scale plaster grain. The shared scenery material fades fine grain as it becomes subpixel and keeps it anchored through origin shifts. Existing geometry, window paint, signs, lights, terrain data and collision are retained.
+- Sorted offline code dictionary entries within each existing token-width tier and tuned the encoder match length. The unchanged decoder reconstructs the exact game module. Two clean installs/builds of 749d08831fc6d830 matched byte for byte. South gzip fell from 1,258,258 locally on the parent to 1,257,923 bytes, leaving 368 bytes at the existing cap.
+- All 330 Node tests passed. Reviewed matching Naqoura captures at Dawn, Noon, Sunset and Night in software WebGL 2 and WebGPU. Phase 07 still needs target-GPU allocation and material review at distance, in wet weather and on physical devices. Next, measure shader cost and test a richer wet response within the package and device budgets. [Checks, measurements and reproduction](evidence/facade-plaster-749d0883.md).
 
 ### MacBook Safari and Chrome · 2026-12-28
 

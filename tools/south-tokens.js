@@ -14,7 +14,10 @@ export function packTokens(raw){
  const counts=new Map()
  for(const [word] of text.matchAll(words))if(word.length<=63)counts.set(word,(counts.get(word)||0)+1)
  const score=([word,n])=>n*n*(word.length-1)
- const list=[...counts].filter(([,n])=>n>2).sort((a,b)=>score(b)-score(a)||(a[0]<b[0]?-1:1)).slice(0,maxWords).map(([word])=>word)
+ const ranked=[...counts].filter(([,n])=>n>2).sort((a,b)=>score(b)-score(a)||(a[0]<b[0]?-1:1)).slice(0,maxWords).map(([word])=>word)
+ // Keep frequent words in their existing code-width tier. Alphabetical
+ // codes within each tier group related words for LZMA's literal context.
+ const list=[...ranked.slice(0,127).sort(),...ranked.slice(127,251).sort(),...ranked.slice(251).sort()]
  const index=new Map(list.map((word,i)=>[word,128+i]))
  const out=new Uint8Array(2*raw.length+8192),header=new DataView(out.buffer)
  header.setUint32(0,raw.length,true);header.setUint32(4,checksum(raw),true);out[8]=list.length<=127?list.length:255
