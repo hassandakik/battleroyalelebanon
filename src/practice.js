@@ -1,4 +1,4 @@
-const modes=['Royale','TDM','FFA','District']
+const modes=['Royale','TDM','FFA','District','Control','Circuit']
 export function blank(){
  return {xp:0,history:[],modes:Object.fromEntries(modes.map(mode=>[mode,{rounds:0,wins:0,kills:0,best:0}]))}
 }
@@ -6,7 +6,9 @@ const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
 export function readRecord(data){
  if(!valid(data?.xp)||!Array.isArray(data.history)||data.history.length>5)return blank()
  // Records saved before district matches existed have no entry for them.
- if(data.modes&&!data.modes.District)data={...data,modes:{...data.modes,District:blank().modes.District}}
+ if(data.modes)for(const mode of ['District','Control','Circuit']){
+   if(!data.modes[mode])data={...data,modes:{...data.modes,[mode]:blank().modes[mode]}}
+ }
  for(const mode of modes){
    const s=data.modes?.[mode]
    if(!s||![s.rounds,s.kills,s.best,s.wins].every(valid)||s.wins>s.rounds||s.best>s.kills)return blank()

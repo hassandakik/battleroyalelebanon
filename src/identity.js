@@ -32,6 +32,20 @@ export function profileUI(){
    el('signIn').hidden=!!player;el('signOut').hidden=!player
    el('accountName').textContent=player?'Cedar '+player.id+' · Level '+(1+Math.floor(player.xp/200)):'Guest · unranked'
    el('accountStats').textContent=player?player.xp+' XP · '+player.played+' played · '+player.wins+(player.wins===1?' win · ':' wins · ')+player.kills+(player.kills===1?' kill':' kills'):''
+   const pass=data?.pass
+   el('pass').hidden=!pass
+   if(pass){
+     const date=time=>new Date(time).toISOString().slice(0,10)
+     el('passSeason').textContent=pass.xp+' pass XP · '+pass.wins+' wins · Season ends '+date(pass.ends)+' UTC · Daily reset '+date(pass.resets)+' UTC'
+     el('missions').replaceChildren(...pass.missions.map(m=>{
+       const item=document.createElement('li')
+       item.textContent=m.label+' · '+m.progress+'/'+m.goal
+       return item
+     }))
+     el('outfit').replaceChildren(new Option('Cedar','Cedar'),...pass.outfits.filter(o=>o.owned).map(o=>new Option(o.name,o.name)))
+     el('outfit').value=pass.outfit
+     el('outfitUnlocks').textContent=pass.outfits.map(o=>o.name+(o.owned?' unlocked':' · '+o.xp+' XP'+(o.wins?' + '+o.wins+' wins':''))).join(' / ')
+   }
    el('standings').replaceChildren(...(data?.top||[]).map(row=>{
      const li=document.createElement('li')
      li.textContent='Cedar '+row.id+' · '+row.xp+' XP · '+row.wins+(row.wins===1?' win':' wins')

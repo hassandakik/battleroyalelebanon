@@ -1,7 +1,7 @@
 // Byte-normalized range asymmetric numeral systems (rANS). Encoding
 // records probabilities at build time, then pushes the bits in reverse.
 // The browser only needs the running counts and one decoded map.
-const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,magic=0x354c5242
+const base=1<<23,scale=4096,legacy=0x334c5242,v4=0x344c5242,v5=0x354c5242,magic=0x364c5242
 function invalid(){throw Error('Invalid packed South map')}
 function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.length)}
 function checksum(bytes){
@@ -13,7 +13,8 @@ function checksum(bytes){
 // Each context has its own bit tree. Rescale the counts before the
 // smaller branch could receive a zero-width interval.
 function* model(raw,bit,lookup,version=magic){
- const counts=new Uint16Array(512*140).fill(1)
+ const extended=version===magic
+ const counts=new Uint16Array(512*(extended?160:140)).fill(1)
  const size=view(raw).getUint32(0,true)+4
  if(size>raw.length||size>65536)invalid()
  const {nx,nz,ways}=JSON.parse(new TextDecoder().decode(raw.subarray(4,size)))
@@ -69,7 +70,8 @@ function* model(raw,bit,lookup,version=magic){
  }
  // A junction often occurs in several nearby ways. Reuse the exact
  // endpoint, including across ways that run in opposite directions.
- const history=new Uint32Array(256)
+ const mask=extended?511:255
+ const history=new Uint32Array(mask+1)
  const signed=n=>(n>>>1)^-(n&1)
  const zig=n=>n<0?-2*n-1:2*n
  let count=0,lastType=0,sx=0,sz=0
@@ -105,13 +107,21 @@ function* model(raw,bit,lookup,version=magic){
        const saved=at,key=(u+peek())*65536+v+peek()
        at=saved
        const back=count-lookup.get(key)
-       if(back<=255)distance=back
+       if(back<=mask)distance=back
        lookup.set(key,count)
      }
-     distance=code(!j?74:j===n-1?75:76,distance)
+     // The first, interior and last points have different reuse patterns.
+     // Escape at 255 to reference the rest of the 511-point history.
+     const offset=distance
+     const reuse=extended?142+Math.min(8,j)+9*Number(j===n-1):!j?74:j===n-1?75:76
+     distance=code(reuse,Math.min(255,distance))
+     if(extended&&distance===255){
+       const extra=lookup?offset-255:0
+       distance+=code(140,extra&255)+256*code(141,extra>>8)
+     }
      if(distance){
-       if(distance>count)invalid()
-       const key=history[(count-distance)&255]
+       if(distance>count||distance>mask)invalid()
+       const key=history[(count-distance)&mask]
        x=zig((key>>>16)-u);z=zig((key&65535)-v)
        store(x);store(z)
      }else if(!j){
@@ -122,15 +132,15 @@ function* model(raw,bit,lookup,version=magic){
        // Share the model across horizontal and vertical road segments.
        const a=Math.min(9,32-Math.clz32(x)),b=Math.min(9,32-Math.clz32(z))
        const s=Math.max(a,b)
-       const cx=version===magic?110+3*a+Math.min(2,s-a):(x>=z?52:62)+s
-       const cz=version===magic?110+3*b+Math.min(2,s-b):(x>=z?62:52)+s
+       const cx=(extended||version===v5)?110+3*a+Math.min(2,s-a):(x>=z?52:62)+s
+       const cz=(extended||version===v5)?110+3*b+Math.min(2,s-b):(x>=z?62:52)+s
        x=field(j===1?50:cx,72,x&1)
        z=field(j===1?51:cz,73,z&1)
      }
      if(x>131070||z>131070)invalid()
      u+=signed(x);v+=signed(z)
      if(u<0||u>65535||v<0||v>65535)invalid()
-     history[count++&255]=u*65536+v
+     history[count++&mask]=u*65536+v
      if(!j){sx=u;sz=v;x=z=0}
    }
  }
@@ -169,7 +179,7 @@ export async function decodeMap(input,progress){
  const v=view(input)
  if(input.length<4)return input
  const version=v.getUint32(0,true)
- if(version!==magic&&version!==v4&&version!==legacy)return input
+ if(version!==magic&&version!==v5&&version!==v4&&version!==legacy)return input
  if(input.length<20)invalid()
  const n=v.getUint32(4,true),header=4+v.getUint32(16,true)
  let at=16+header,state=v.getUint32(12,true)

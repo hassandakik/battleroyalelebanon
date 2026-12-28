@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build a3a302e37d50dfd2
+
+- Clean rebuild passed across two independent offline installs and the working copy. All six cmp comparisons passed for both standalone pages and the national asset. The second initial concurrent build was killed during Vite transformation and passed on an isolated retry. Dependency checks passed, including pinned versions, integrity metadata, source fingerprint, embedded notices, offline asset references and byte-exact restored content.
+- Both standalone pages within the production budget. Training raw 1,887,182 and gzip 866,510, SHA-256 ddb83adf462f42e8664094528b4edab9c4722c80a7cfae3cb92554113d3b87ff. South raw 1,706,634 and gzip 1,258,020, SHA-256 5f9a792661487e9395cc678b4d7faabb77cd498ea6ddf43a5171c19ab9f4d420. South headroom 271 bytes, unchanged 3.5 MiB raw and 1.2 MiB gzip. National map SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107 remains exact.
+- The initial integrated South trial was 1,259,353 gzip bytes. BRL6 changes the encoded data only, saving 1,352 bytes in the compressed map payload and matching all decoded bytes. No new dependencies. The device and brand checks stopped before Chromium launch. See [arena and packaging evidence](arena-progression.md).
+
+## Previous qualification · 53bf09b90b8157a0
+
 2026-12-28 · Linux · Node 24.24.0 · build 53bf09b90b8157a0
 
 - Clean rebuild passed. Fresh main c77d763, Windows ancestor 2b98a32 verified. Exported staged source/test tree 0e29584958c871a82e919be24333673ea74f94d2 to two independent empty directories, each ran npm ci --offline --no-audit --no-fund, npm run preview:offline and node tests/production-package.js (includes tests/release.js). All six comparisons to the working build passed. Dependency checks passed (pinned packages, integrity metadata, source fingerprint, original notices, offline references, exact restored module/map and reduced physics).

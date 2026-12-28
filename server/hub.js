@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto'
-import {match} from '../src/round.js'
+import {match,objectiveMode} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
@@ -23,9 +23,10 @@ export function hub(accounts,district=null,now=Date.now){
    else if(r.host===p.id)r.host=r.members.keys().next().value
  }
  const allowed=(p,q)=>!p.block.has(q.id)&&!q.block.has(p.id)&&!accounts?.blocked(p.account,q.account)
+ const eligible=(p,r)=>!r.bans.has(p.id)&&!r.excluded.has(p.account)&&[...r.members.values()].every(q=>allowed(p,q))
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
-   check([...r.members.values()].every(q=>allowed(p,q))&&!r.bans.has(p.id)&&!r.excluded.has(p.account),'Room restricted')
+   check(eligible(p,r),'Room restricted')
    leave(p);r.members.set(p.id,p);p.room=r;p.team=null
  }
  function start(r){
@@ -33,7 +34,7 @@ export function hub(accounts,district=null,now=Date.now){
    const ids=people.map(p=>p.id)
    const count=r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
    const teams=people.map((p,i)=>r.mode==='TDM'?i%2:Math.floor(i/r.size))
-   if(r.mode==='TDM'){
+   if(r.mode==='TDM'||objectiveMode(r.mode)){
      // Keep invited parties together when assigning the two teams.
      people.sort((a,b)=>Number(b.party)-Number(a.party))
      ids.splice(0,ids.length,...people.map(p=>p.id))
@@ -47,6 +48,9 @@ export function hub(accounts,district=null,now=Date.now){
    r.creditError=false
    r.game=game
    for(const [i,p] of people.entries()){p.input={};p.last=-100;p.team=r.game.state.players[i].team}
+   if(r.mode!=='District')for(const [i,p] of people.entries()){
+     if(p.account)game.state.players[i].outfit=accounts.outfit(p.account)
+   }
    r.ranked=accounts?.start(r)
  }
  function request(data){
@@ -69,7 +73,7 @@ export function hub(accounts,district=null,now=Date.now){
    check(++p.actions<=40,'Slow down')
    if(op==='voice')check(++p.signals<=12,'Slow down')
    p.seen=tick
-   if(['challenge','identify','profile','guest'].includes(op)){
+   if(['challenge','identify','profile','guest','equip'].includes(op)){
      check(accounts&&!r,'Leave the room first')
      if(op==='guest'){p.account=null;p.nonce=null;return {id:p.id}}
      if(op==='challenge'){
@@ -86,12 +90,26 @@ export function hub(accounts,district=null,now=Date.now){
        p.account=accounts.identify(data.pub,data.proof,nonce);p.checkedAt=tick+20
      }
      check(p.account,'Sign in first')
+     if(op==='equip')accounts.equip(p.account,data.outfit)
      return accounts.profile(p.account)
    }
-   if(op==='create'||op==='queue'||op==='join'){
+   if(op==='create'||op==='queue'||op==='join'||op==='live'){
      check(!r,'Leave first')
      check(!p.account||![...sessions.values()].some(m=>m!==p&&m.room&&m.account===p.account),'Profile already playing')
-     if(op==='join'){
+     if(op==='live'){
+       const {mode,size,cap}=data
+       let room,slot
+       for(const candidate of rooms.values()){
+         if(!candidate.public||candidate.ranked||candidate.mode!==mode||candidate.size!==size||candidate.cap!==cap||
+           candidate.members.size>=cap||!eligible(p,candidate))continue
+         slot=candidate.game?.seat?.()
+         if(slot){room=candidate;break}
+       }
+       check(room,'No live arena seat available')
+       const outfit=p.account?accounts.outfit(p.account):undefined
+       p.team=room.game.admit(slot,p.id,outfit)
+       room.members.set(p.id,p);p.room=room;p.party=false;p.input={};p.last=-100
+     }else if(op==='join'){
        const room=rooms.get(data.code)
        check(room&&!room.public,'Unknown invite')
        join(p,room);p.party=!!data.party
@@ -99,7 +117,7 @@ export function hub(accounts,district=null,now=Date.now){
        const {mode,size,cap}=data,live=mode==='District'
        check(data.featured===undefined||data.featured===true&&live&&op==='queue'&&district?.featured,'Invalid featured queue')
        const area=live?(data.featured?featured().area:data.area):undefined,skill=live?data.skill??1:undefined
-       check(['Royale','FFA','TDM'].includes(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
+       check(['Royale','FFA','TDM'].includes(mode)||objectiveMode(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue'
@@ -188,6 +206,7 @@ export function hub(accounts,district=null,now=Date.now){
      loading:room.game?.report&&!room.game.report(p.id)&&room.game.state.winner===null||undefined,
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
      creditError:room.creditError||undefined,ranked:!!room.ranked,
+     clip:data.seenReplay!==room.round?room.game?.replay?.():undefined,
      messages:p.messages.splice(0),game:room.game?.report?undefined:room.game?.state,duty:room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined),ack:p.seq,tick}
  }
  function advance(){

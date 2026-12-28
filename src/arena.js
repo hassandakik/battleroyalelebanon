@@ -69,7 +69,7 @@ export function arena(scene,camera){
    const mesh=new T.Mesh(new T.RingGeometry(radius*.91,radius,96),new T.MeshBasicMaterial({color,side:T.DoubleSide}))
    mesh.rotation.x=-Math.PI/2;mesh.position.y=.05;root.add(mesh);return mesh
  }
- const edge=ring(1,0x4eeaff),ping=ring(1,0xffff61)
+ const edge=ring(1,0x4eeaff),ping=ring(1,0xffff61),objective=ring(1,0xf2bf65)
  edge.geometry.dispose();edge.geometry=new T.RingGeometry(.986,1,128)
  const guide=line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),0xffea9b)
  guide.frustumCulled=false;root.add(guide)
@@ -105,6 +105,13 @@ export function arena(scene,camera){
    zone.visible=edge.visible=state.mode==='Royale'
    zone.scale.set(state.radius,1,state.radius)
    edge.scale.setScalar(state.radius)
+   const point=state.objective
+   objective.visible=!!point
+   if(point){
+     objective.position.set(point.x,.07,point.z)
+     objective.scale.setScalar(point.radius)
+     objective.material.color.setHex(point.contested?0xf09a72:point.team===null?0xf2bf65:point.team===me.team?0x81edd5:0xfc906a)
+   }
    ping.visible=!!signal
    if(signal){ping.position.set(signal.x,.09,signal.z);ping.scale.setScalar(1+.3*Math.sin(state.t/3))}
    guide.visible=me.hp>0&&!high
@@ -148,7 +155,7 @@ export function arena(scene,camera){
      if(slot.id!==p.id){slot.id=p.id;body.reset()}
      body.rig.visible=true
      const friend=p.team===me.team
-     body.outfit(p===me?'Cedar':friend?'Coast':'Dune')
+     body.outfit(p.outfit||(p===me?'Cedar':friend?'Coast':'Dune'))
      body.rig.position.set(p.x,p.y,p.z)
      body.rig.rotation.y=p.yaw+Math.PI
      body.pose(dt,p.speed,!!p.y,1,0,null,1,false,p.y?null:0)

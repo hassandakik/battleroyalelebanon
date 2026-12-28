@@ -43,6 +43,10 @@ export function mapPainter(canvas){
      }
      g.restore()
    }
+   if(state.objective){
+     const {x,z,radius}=state.objective
+     g.beginPath();g.arc(x,z,radius,0,2*Math.PI);g.lineWidth=.5;g.strokeStyle='#f2bf65';g.stroke()
+   }
    g.strokeStyle=outline;g.lineWidth=.26
    for(const p of state.players){
      if(!p.hp||p===me)continue

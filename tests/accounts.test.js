@@ -221,3 +221,50 @@ test('failed settlement is rolled back and surfaced to the room',()=>{
    assert.equal(b('profile').self.xp,0)
  }finally{db.close()}
 })
+
+test('ranked settlement awards daily missions and permanent outfits once and survives UTC rollover',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'brl-pass-')),file=join(dir,'pass.sqlite')
+ const day=86400000,epoch=Date.UTC(2026,11,28)
+ let time=epoch+day-1, db=accounts(file,()=>time)
+ const ka=identity(),kb=identity()
+ try{
+   const h=hub(db),a=guest(h),b=guest(h),late=guest(h)
+   const owner=login(a,ka).self.id
+   login(b,kb)
+   assert.throws(()=>a('equip',{outfit:'Coast'}),/locked/)
+   assert.throws(()=>late('equip',{outfit:'Cedar'}),/Sign in/)
+   const cfg={mode:'Control',size:2,cap:8}
+   const {code}=a('create',cfg);a('party');guest(h)('queue',cfg);b('queue',cfg);a('start')
+   assert.throws(()=>late('live',cfg),/No live arena/)
+   const room=h.rooms.get(code)
+   function settle(kills){
+     const receipt=room.ranked
+     room.game.state.players[0].kills=kills
+     room.game.state.winner=room.game.state.players[0].team
+     h.advance()
+     room.ranked=receipt;db.finish(room)
+   }
+   settle(5)
+   const one=db.profile(owner)
+   assert.deepEqual(one.pass.missions.map(m=>m.progress),[1,5,1])
+   assert.equal(one.self.xp,110)
+   assert.equal(one.pass.xp,190)
+   assert.equal(one.pass.wins,1)
+   assert.equal(one.pass.outfits.find(o=>o.name==='Coast').owned,true)
+   for(let i=0;i<4;i++){a('start');settle(5)}
+   assert.equal(db.profile(owner).pass.xp,670)
+   assert.equal(db.profile(owner).pass.outfits.find(o=>o.name==='Orchard').owned,true)
+   a('leave');b('leave');a('equip',{outfit:'Orchard'})
+   time=epoch+day
+   assert.deepEqual(a('profile').pass.missions.map(m=>m.progress),[0,0,0])
+   assert.equal(a('profile').pass.xp,670)
+   db.close()
+   time=epoch+28*day
+   db=accounts(file,()=>time)
+   const persisted=login(guest(hub(db)),ka).pass
+   assert.equal(persisted.xp,0)
+   assert.equal(persisted.wins,0)
+   assert.equal(persisted.outfit,'Orchard')
+   assert.ok(persisted.outfits.every(o=>o.owned))
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
+})

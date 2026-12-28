@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "53bf09b90b8157a0",
+    "build": "a3a302e37d50dfd2",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -596,6 +596,11 @@
       "build": "53bf09b90b8157a0",
       "evidence": "evidence/featured-queue.md",
       "scope": "Supplemental real loopback HTTP exact rotation boundary, origin/no-store and two-client national authority worker snapshot. New queue/controller tests; no new stable maximum-population timing, mixed browser or physical qualification. Existing authority and capacity unchanged."
+    },
+    "arenaProgression": {
+      "build": "a3a302e37d50dfd2",
+      "evidence": "evidence/arena-progression.md",
+      "scope": "100-client loopback arena faults passed p95 53.84 ms and drift +0.43 ms. Reconnect, stale-input handling, isolation, live seats and national worker startup checked. Existing mixed-browser, stable national timing and Internet gates remain open."
     }
   },
   "24": {
@@ -614,6 +619,11 @@
       "build": "53bf09b90b8157a0",
       "evidence": "evidence/featured-queue.md",
       "scope": "Optional rotating national start, compatible matchmaking, manual and private selection preserved, queue wait/capacity and controller red/green software checks. Existing seven two-context evidence is on its recorded build; new cross-page desktop/touch visual review blocked before browser launch."
+    },
+    "arenaProgression": {
+      "build": "a3a302e37d50dfd2",
+      "evidence": "evidence/arena-progression.md",
+      "scope": "Local software evidence for Control, Circuit, final elimination clip delivery and balanced unranked team admission. New browser and device review blocked. Historical scoped evidence retained."
     }
   },
   "25": {
@@ -641,6 +651,11 @@
       "build": "f00a9c7fed2c6fe6",
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
+    },
+    "arenaProgression": {
+      "build": "a3a302e37d50dfd2",
+      "evidence": "evidence/arena-progression.md",
+      "scope": "Local ranked settlement, replay protection, daily and seasonal rollover, permanent unlocks, outfit selection and backup/restore tested. New browser profile UI review pending."
     }
   },
   "27": {
@@ -690,6 +705,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "partial, software only",
       "remaining": "All earlier gates, final free CI, owner approval, deployment, live monitoring and production recovery."
+    },
+    "arenaProgression": {
+      "build": "a3a302e37d50dfd2",
+      "evidence": "evidence/arena-progression.md",
+      "scope": "Two exact package pairs staged and corrupt candidate rejected. Trial backup restored pass XP and equipped outfit. Actual browser rollback and owner approval remain open."
     }
   }
 }

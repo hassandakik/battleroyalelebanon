@@ -87,7 +87,17 @@ Open **Rooftop battle** from the training menu. Select Royale, team deathmatch o
 - Stay inside the blue circle. The last squad wins Royale. Eliminated players spectate until the result. Deathmatch and free for all use respawns and finish at 12 points or two minutes. Ties are possible.
 - Escape pauses offline play. In a local room, Pause opens the roster while the server continues. Training gear, the district selector and vehicles are separate from the rooftop arena.
 
-### Practice and sound
+#### Arena objectives and live matches
+
+- **Control** has one capture zone. **Circuit** moves the zone to another rooftop position every 20 seconds. One team must occupy the zone alone for one uninterrupted second to score a point. First to 30 points wins. At two minutes, the higher score wins or the round ends in a draw. Both modes work with offline bots and local rooms.
+- **Join live match** appears for team deathmatch, Control and Circuit. It fills a balanced bot seat in a compatible public unranked room with at least 20 seconds left. The round and team scores carry on. Pick the same mode and squad size as the room. If no seat is available, use **Find match** to queue for the next round.
+- **Watch final elimination** appears after a rooftop match of up to 16 players when an elimination was recorded. It replays the two players' last few seconds from the match simulation. Leave the replay with Pause or Escape.
+
+### Daily missions and free battle pass
+
+Open your device profile in the online lobby. Ranked matches count toward three daily missions with a midnight UTC reset. Completed missions add bonus pass XP. A free season lasts 28 days. Coast and Dune unlock with pass XP. Orchard also requires five wins during the same season. Earned outfits persist when a season rolls over. Select an unlocked outfit before entering an arena room.
+
+## Practice and sound
 
 - Finish a bot match for 20 XP, 10 per kill and 40 for a win. Every 200 XP earns a level. Practice history shows the last five results. Change mode to see its totals and expand history to reset all modes, including district battles. The record stays in this browser. If IndexedDB fails the session continues without persistent saves.
 - Match effects start muted. Adjust the slider before play or in the pause menu. Choose Lebanese cues for original Arabic captions. Voice uses an installed, local ar-LB voice only, with captions if unavailable. The separate Callout volume slider can mute spoken cues while keeping captions. Neither option requests microphone access. Voice chat has its own permission.
@@ -143,7 +153,7 @@ Keep scene construction in src/world.js, fixed-step movement and lens sweeps in 
 
 The South packer in tools/south-pack.js separates the module, district data and physics before LZMA compression. tools/south-stream.js bounds each stream and verifies checksums. tools/south-boot.js loads the checked module through a temporary blob URL, releases it and offers Training on failure. The standalone page needs local blob module support and uses no remote script. Run node tests/map-recovery.js and node tests/packed-browser.js to exercise startup.
 
-The offline South page uses src/map-codec.js to compress height differences and road junctions at build time. BRL5 also predicts each road axis from the previous step. Older BRL3 and BRL4 streams remain readable. It reports progress during decoding and checks the reconstructed bytes before loading the map. The original public/south.bin remains available for the local server.
+The offline South page uses src/map-codec.js to compress height differences and road junctions at build time. BRL5 also predicts each road axis from the previous step. BRL6 extends the junction history and distinguishes reuse by position along a road. BRL3, BRL4 and BRL5 streams remain readable. It reports progress during decoding and checks the reconstructed bytes before loading the map. The original public/south.bin remains available for the local server.
 
 The district and corridor JSON enter through src/district-data.js. Vite packs them with src/district-pack.js for offline use. Run `npm run travel` after building to compare the downloadable map with its source, and `node tests/district-radar.js` for ring and marker placement. With local Chromium, run `npm run matrix -- --contact` for the rooftop and `AREA=0 npm run matrix -- --contact` for the shop. Repeat with `GPU=1` for WebGPU.
 

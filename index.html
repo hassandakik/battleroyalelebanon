@@ -38,8 +38,9 @@
 <label class="arena">Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
 <label class="arena">Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label class="arena">Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p class="arena" id="coachStatus"></p>
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
+<button id="watchReplay" class="arena" hidden>Watch final elimination</button>
 <div id="createOptions">
-<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option></select></label>
+<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option></select></label>
 <label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option class="arena">5</option></select></label>
 <label>Bot skill<select id="skill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
 <button id="solo" class="primary arena">Drop with bots →</button>
@@ -57,8 +58,12 @@
 <p>Use this browser to create or reopen a local profile. Anyone with access to this browser can use it. Clearing site data loses access. Standings count completed rooms with profiles on opposing teams.</p>
 <button id="signIn">Use device profile</button>
 <button id="signOut" hidden>Switch to guest</button>
+<details id="pass" hidden><summary>Daily missions &amp; free battle pass</summary>
+<p id="passSeason"></p><ul id="missions"></ul>
+<label>Arena outfit<select id="outfit"></select></label><p id="outfitUnlocks"></p>
+</details>
 <ol id="standings" aria-label="Local top ten"></ol></details>
-<button id="private">Create private room</button><button id="queue">Find match</button>
+<button id="private">Create private room</button><button id="queue">Find match</button><button id="joinLive" class="arena" hidden>Join live match</button>
 <div id="featured" hidden><p id="featuredStatus">Checking featured deployment…</p><button id="featuredQueue" disabled>Find featured national match</button></div>
 <input id="invite" maxlength="10" aria-label="Room code" placeholder="Room code"><button id="join">Join by code</button>
 </div>

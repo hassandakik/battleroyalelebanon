@@ -89,7 +89,8 @@ export function actor(solids=[],overhead=false,skin=null){
   const palettes={
     Cedar:[fabric,vest,trim,khaki],
     Coast:[0x42638b,0x17263b,0x91ddff,0x314766],
-    Dune:[0xb5966d,0x715439,0xffd77b,0x5f6351]
+    Dune:[0xb5966d,0x715439,0xffd77b,0x5f6351],
+    Orchard:[0x52734b,0x263830,0xf0c480,0x475842]
   }
   // Small variations in the dyed fabric remain stable across palette swaps.
   let tone

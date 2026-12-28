@@ -2,6 +2,8 @@
 export const cover=[[-5,0,2],[5,-6,2.4],[7,5,1.3],[-8,-12,3],[0,-9,.8],[-1,15,1]]
 export const walls=[...cover.map(([x,z,h])=>[x,z,1.5,1,h]),[-13,5,3,4,6.2],[13,5,3,4,6.2]]
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+export const objectiveMode=mode=>mode==='Control'||mode==='Circuit'
+const stations=[{x:2,z:8},{x:-10,z:-4},{x:9,z:-11}]
 const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
 function walkable(x,z){
  if(!(Math.abs(x)<=17.1&&Math.abs(z)<=21.1))return false
@@ -62,7 +64,7 @@ export function waypoint(a,b){
 export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,teams=[]}={}){
  let serial=seed
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
- const players=[],royale=mode==='Royale'
+ const players=[],royale=mode==='Royale',objective=objectiveMode(mode)
  const scores={},center={x:0,z:0}
  function place(p){
    let spot,best=-1
@@ -84,12 +86,62 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    Object.assign(p,spot||center,{hp:100,y:royale?26:0,chute:false,ammo:24,wait:0,reload:0,shield:royale?0:30,shot:null})
  }
  for(let i=0;i<count;i++){
-   const team=mode==='FFA'?i:teams[i]??(mode==='TDM'?i%2:Math.floor(i/size))
+   const team=mode==='FFA'?i:teams[i]??((mode==='TDM'||objective)?i%2:Math.floor(i/size))
    const p={id:ids[i]??'bot'+i,team,bot:i>=ids.length,kills:0,yaw:0,speed:0}
    place(p);players.push(p);scores[team]=0
  }
  const state={players,mode,scores,t:0,radius:29,winner:null,events:[]}
- const brains=new Map()
+ if(objective)state.objective={...stations[0],radius:3,team:null,contested:false}
+ let held=0
+ const brains=new Map(),frames=[]
+ let lastKill
+ function pose(p){
+   return {id:p.id,team:p.team,x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,speed:p.speed,chute:p.chute,outfit:p.outfit}
+ }
+ function remember(){
+   if(players.length>16)return
+   if(frames.length===15)frames.shift()
+   frames.push({t:state.t,players:players.map(pose)})
+ }
+ function recordKill(attacker,target){
+   if(players.length>16)return
+   const relevant=p=>p.id===attacker.id||p.id===target.id
+   lastKill={
+     by:attacker.id, victim:target.id,
+     frames:frames.map(f=>({t:f.t,players:f.players.filter(relevant)}))
+       .filter(f=>f.players.length===2)
+   }
+   lastKill.frames.push({t:state.t,players:[{...pose(attacker),shot:attacker.shot},pose(target)]})
+ }
+ function advanceObjective(){
+   const point=state.objective
+   if(mode==='Circuit'&&state.t%400===1){
+     Object.assign(point,stations[Math.floor(state.t/400)%stations.length],{team:null})
+     held=0
+   }
+   let team=null,contested=false
+   for(const p of players){
+     if(!p.hp||p.shield||dist(p,point)>point.radius)continue
+     if(team!==null&&p.team!==team){contested=true;break}
+     team=p.team
+   }
+   const owner=contested?null:team
+   if(point.team!==owner)held=0
+   point.team=owner;point.contested=contested
+   if(owner!==null&&++held===20){scores[owner]++;held=0}
+ }
+ function seat(){
+   if(state.winner!==null||state.t>=2000||!(mode==='TDM'||objective))return null
+   const humans=[0,0]
+   for(const p of players)if(!p.bot)humans[p.team]++
+   const candidates=players.filter(p=>p.bot&&humans[p.team]<=humans[1-p.team])
+   return candidates.sort((a,b)=>humans[a.team]-humans[b.team])[0]||null
+ }
+ function admit(p,id,outfit){
+   p.id=id;p.bot=false;p.kills=0;p.outfit=outfit;p.yaw=0;p.speed=0
+   brains.delete(p);place(p)
+   return p.team
+ }
  function think(p){
    if(p.y)return {}
    let brain=brains.get(p)
@@ -105,6 +157,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    }
    let goal=target||nearest||center
    if(leader!==p&&dist(p,leader)>6)goal=leader
+   if(objective)goal=state.objective
    if(royale&&dist(p,center)>state.radius-2)goal=center
    const next=waypoint(p,goal),len=dist(p,next)
    const move=len>.0001&&!(target===goal&&len<5)
@@ -126,7 +179,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    if(q.hp<=0||q.shield)return
    q.hp=Math.max(0,q.hp-n)
    if(q.hp)return
-   if(by){by.kills++;scores[by.team]++}
+   if(by){by.kills++;if(!objective)scores[by.team]++}
    q.respawn=state.t+50
    state.events.unshift({id:q.id,by:by?.id||'Zone',t:state.t})
    state.events.length=Math.min(state.events.length,4)
@@ -146,6 +199,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    if(target)damage(target,p.bot?12:26,p)
    const hi=target?range:Math.min(range,coverDistance(p,x,z,range))
    p.shot={x:p.x+x*hi,z:p.z+z*hi,t:state.t,hit:!!target}
+   if(target&&!target.hp)recordKill(p,target)
  }
  // Null means multiple teams are still alive. Stop at the first rival.
  function survivor(){
@@ -191,10 +245,12 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
      if(royale&&t%10===0&&survivor()!==null)break
    }
    if(royale)state.winner=survivor()
-   if(!royale&&(t>=2400||Math.max(...Object.values(scores))>=12)){
+   if(objective)advanceObjective()
+   if(t%4===0)remember()
+   if(!royale&&(t>=2400||Math.max(...Object.values(scores))>=(objective?30:12))){
      const leaders=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])
      state.winner=scores[leaders[0]]===scores[leaders[1]]?-1:+leaders[0]
    }
  }
- return {state,step}
+ return {state,step,seat,admit,replay:()=>state.winner!==null?lastKill:undefined}
 }

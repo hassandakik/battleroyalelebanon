@@ -77,6 +77,8 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
      let frameData
      if(result.game){
        const s=result.game
+       // A late admission changes the roster before the next simulation step.
+       if(command.op==='live')cache.delete(s)
        let frame=cache.get(s)
        if(!frame||frame.t!==s.t){
          const data=pack(s)

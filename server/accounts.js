@@ -1,3 +1,4 @@
+import {battlePass} from './pass.js'
 import {moderation} from './moderation.js'
 import {DatabaseSync} from 'node:sqlite'
 import {createPublicKey,verify,randomBytes} from 'node:crypto'
@@ -19,7 +20,7 @@ export function accounts(file=':memory:',clock=Date.now){
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
      room TEXT, created INTEGER, PRIMARY KEY(owner,target,room));
  `)
- const review=moderation(db,clock)
+ const review=moderation(db,clock),pass=battlePass(db,clock)
  const rank=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE played>0 ORDER BY xp DESC,wins DESC,id LIMIT 10')
  const one=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE id=?')
  const credit=db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?)')
@@ -42,7 +43,9 @@ export function accounts(file=':memory:',clock=Date.now){
      if(review.suspended(id))throw Error('Profile suspended')
      return id
    },
-   profile(id){return {self:one.get(id),top:rank.all()}},
+   profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id)}},
+   equip:pass.equip,
+   outfit:pass.outfit,
    blocked:(a,b)=>!!(a&&b&&(banned.get(a,b)||banned.get(b,a))),
    block:(a,b)=>db.prepare('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(a,b),
    start(room){
@@ -58,6 +61,7 @@ export function accounts(file=':memory:',clock=Date.now){
      if(!game||s.winner===null)return
      // A crashed district worker is not a draw or a completed ranked match.
      if(s.failed===true){room.ranked=null;return}
+     const finishedAt=clock()
      db.exec('BEGIN IMMEDIATE')
      try{
        for(const q of s.players){
@@ -65,7 +69,9 @@ export function accounts(file=':memory:',clock=Date.now){
          if(!id||q.bot||room.members.get(q.id)?.account!==id)continue
          if(!credit.run(game.id,id).changes)continue
          const win=Number(s.winner===q.team)
-         increment.run(win,q.kills,20+10*q.kills+40*win,id)
+         const xp=20+10*q.kills+40*win
+         increment.run(win,q.kills,xp,id)
+         pass.award(id,q.kills,win,xp,finishedAt)
        }
        db.exec('COMMIT')
        room.ranked=null

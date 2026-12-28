@@ -151,6 +151,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    if(closed)return
    if(r.game){
      const state=unpack(r.game)
+     state.replay=r.clip||(roundId===r.round?round?.replay:null)
      const fresh=roundId!==r.round||!round||state.t<round.t||round.winner!==null&&state.winner===null
      roundId=r.round;round=state;receive(state,id,fresh)
    }
@@ -177,11 +178,11 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
    if(closed||busy||!pending.length&&(!code||mission&&over===null&&performance.now()-last<1500))return
    busy=true
    const epoch=connectionEpoch
-   const item=pending.shift()||{op:'poll',round:roundId,seq:++seq,input:command()||undefined,duty:mission?.outgoing(),roster:!$('panel').hidden||seq%10===0}
+   const item=pending.shift()||{op:'poll',round:roundId,seenReplay:round?.replay?roundId:undefined,seq:++seq,input:command()||undefined,duty:mission?.outgoing(),roster:!$('panel').hidden||seq%10===0}
    try{
      if(!key){const hello=await post({op:'hello'});if(closed)return;key=hello.key;id=hello.id}
      const request=data=>post({...data,key})
-     if(item.op==='identify'||item.op==='guest'){
+     if(['identify','guest','equip','profile'].includes(item.op)){
        const data=item.op==='identify'?await login(request):await request(item)
        signed=!!data.self
        profile(data);show('roomError','')
@@ -202,8 +203,11 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null)
  const timer=setInterval(pump,100),rapid=mission&&setInterval(volley,50)
  $('signIn').onclick=()=>send('identify')
  $('signOut').onclick=()=>send('guest')
+ $('outfit').onchange=()=>send('equip',{outfit:$('outfit').value})
+ $('accounts').ontoggle=()=>{if(signed&&!code&&$('accounts').open)send('profile')}
  $('private').onclick=()=>send('create',settings())
  $('queue').onclick=()=>send('queue',settings())
+ if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
  $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
