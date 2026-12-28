@@ -188,7 +188,18 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    if(outside){
      // Refresh when the old destination misses the new circle.
-     if(!p.route.length&&flat(p,to)>.1||p.goal&&flat(p.goal,to)>Math.max(2,to.r))travel(p,to.r<4?to:within(to,to.r*.8))
+     if(!p.route.length&&flat(p,to)>.1||p.goal&&flat(p.goal,to)>Math.max(2,to.r)){
+       // Human-led squads rotate toward the safe edge nearest their leader
+       // rather than scattering to random destinations when the ring calls.
+       const leader=players.find(q=>!q.bot&&q.team===p.team&&q.hp>0&&!q.air)
+       let goal
+       if(leader&&to.r>=8){
+         const f=Math.min(1,(to.r-6)/Math.max(.01,flat(leader,to)))
+         const near=field.center(field.closest(to.x+(leader.x-to.x)*f,to.z+(leader.z-to.z)*f))
+         if(inside(near,to,2))goal=near
+       }
+       travel(p,goal||(to.r<4?to:within(to,to.r*.8)))
+     }
      return
    }
    if(p.target){

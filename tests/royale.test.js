@@ -184,3 +184,22 @@ test('gunfire pans with the camera and ignores distant or old shots',()=>{
  assert.equal(gunfire([q],9,camera).length,0)
  assert.equal(gunfire([{...q,x:400}],8,camera).length,0)
 })
+
+test('human-led squad picks a nearby safe ring entry instead of scattering',()=>{
+ const g=field(()=>0,[],100,{half:216,size:3,home:false})
+ const m=royale({field:g,size:4,seed:12,see:()=>false,home:false})
+ const {zone,players}=m.state
+ m.state.t=zone.until-200
+ zone.to={x:-60,z:0,r:165}
+ const lead={x:127.5,z:1.5,y:0,air:false}
+ m.sync('You',lead)
+ const mates=players.filter(q=>q.team===0&&q.bot)
+ for(const [i,q] of mates.entries())Object.assign(q,{...lead,z:4.5+i*3,route:[],goal:null,next:0,wait:0})
+ for(let n=0;n<20;n++)m.step()
+ for(const q of mates){
+   assert.ok(q.goal)
+   assert.ok(flat(q.goal,zone.to)<=zone.to.r-2)
+   assert.ok(flat(q.goal,lead)<35,'squad split from its leader')
+ }
+ assert.deepEqual(mates[0].goal,mates[1].goal)
+})

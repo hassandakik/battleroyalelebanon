@@ -1,5 +1,13 @@
 # Phase 01 · Local packaging verification
 
+2026-12-28 · Linux · Node 24.24.0 · build c16bd7696695f77c
+
+- Fresh main 5e5753c, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged-tree exports each ran npm ci --no-audit --no-fund, npm run preview:offline, node tests/release.js and node tests/production-package.js. Both HTML files and lebanon.bin matched each other and the working build byte for byte. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.
+- Both standalone pages within the production budget. Training 1,872,370 raw / 861,723 gzip bytes, SHA-256 8f46c6d16e74d9cfe651e9492930c50d7653e2126a21030982d9b881adebf934. South 1,698,535 raw / 1,254,102 gzip bytes, SHA-256 06501a2387487c5ef9c79a811c362c566a86b9924cb33b4d252854e87df2e82e (4,189 gzip bytes headroom). Unchanged 3.5 MiB raw / 1.2 MiB gzip thresholds. National map stays 2,758,290 bytes, SHA-256 3b900b23c78a1a24f9eeab3e7ea1cb86672c931b746c7d2b86ae302cbb198107. Reduced Rapier unchanged at 447,967 gzip bytes.
+- No new dependencies or assets; existing large-engine-chunk warning remains. CHROME=/usr/bin/chromium node tests/packed-browser.js failed before launch: installed wrapper points to a missing executable. Independent AF_UNIX socket probe still returns EPERM. No new renderer or decoder browser check, screenshot review or physical qualification; older software-browser reports remain on their respective builds. No hosted CI or publication.
+
+## Previous qualification · f71a0381cdadbb6a
+
 2026-12-28 · Linux · Node 24.24.0 · build f71a0381cdadbb6a
 
 - Fresh main dcd52b1, Windows ancestor 2b98a32 verified. Clean rebuild passed: two independent staged source installs with npm ci --no-audit --no-fund, npm run preview:offline and node tests/production-package.js produced identical standalone HTML and national map bytes to the working build. Dependency checks passed, including integrity metadata, notices, offline references, source fingerprint, restored module and map.

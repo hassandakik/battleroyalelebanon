@@ -130,7 +130,7 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
 // Batch nearby roof surfaces and fixtures into a static mesh collider.
 // Relative coordinates survive origin shifts; each part retains its shape.
 const roofGroups=new WeakMap()
-function roofPart(kit,x,y,z,w,h,d,kind=0){
+function roofPart(kit,x,y,z,w,h,d,kind=0,facade=false){
  const span=96
  let groups=roofGroups.get(kit)
  if(!groups)roofGroups.set(kit,groups=new Map())
@@ -138,6 +138,7 @@ function roofPart(kit,x,y,z,w,h,d,kind=0){
  let group=groups.get(key)
  if(!group){group=[cx,y,cz,0,0,0,0,[]];groups.set(key,group);kit.solids.push(group)}
  const part=[x-cx,y-group[1],z-cz,w,h,d,kind]
+ if(facade)part.push(true)
  group[7].push(part)
  for(let k=0;k<3;k++)group[k+3]=Math.max(group[k+3],Math.abs(part[k])*2+part[k+3])
 }
@@ -146,9 +147,9 @@ export function hipRoof(kit,x,y,z,width){
  kit.add(new T.ConeGeometry(1,h,4).rotateY(Math.PI/4).scale(w,1,d),x,y,z,0x984534)
  roofPart(kit,x,y,z,w*Math.SQRT2,h,d*Math.SQRT2)
 }
-export function roofBox(kit,x,y,z,w,h,d,color){
+export function roofBox(kit,x,y,z,w,h,d,color,facade=false){
  kit.box(x,y,z,w,h,d,color)
- roofPart(kit,x,y,z,w,h,d,1)
+ roofPart(kit,x,y,z,w,h,d,1,facade)
 }
 export function roofTank(kit,x,y,z,color){
  kit.cone(x,y,z,1.12,1.12,1.62,color)

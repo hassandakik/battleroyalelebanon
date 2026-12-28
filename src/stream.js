@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import {strip} from './district-data.js'
 import {plan,places,roads,distance} from './geo.js'
 import {district} from './district.js'
-import {scenery,tree} from './scenery.js'
+import {scenery,tree,roofBox} from './scenery.js'
 
 const {width,dz,heights}=strip,span=width-512
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -102,10 +102,10 @@ function corridor(level,path){
     if((u+v)%5===0){tree(kit,x,y,z,false);continue}
     const h=10+Math.abs((u*7+v*11)%15)
     kit.box(x,y+h/2-6,z,12,h+12,11,0xd2af8e,true)
-    kit.box(x,y+h,z,13,.45,12,0x704535)
+    roofBox(kit,x,y+h,z,13,.45,12,0x704535)
     for(let k=2;k<h;k+=3.4)for(const sign of [-1,1]){
       kit.box(x,y+k,z+sign*5.5,9,1.4,.14,0x425569,false,Math.floor(k+v+u)%3===0 ? .18 : 0)
-      kit.box(x,y+k-.83,z+sign*5.95,10,.19,1.1,0xe2dac3)
+      roofBox(kit,x,y+k-.83,z+sign*5.95,10,.19,1.1,0xe2dac3,true)
     }
   }
   kit.finish();level.solids.push(...kit.solids)

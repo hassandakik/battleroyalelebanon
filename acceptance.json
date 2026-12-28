@@ -6,7 +6,7 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "f71a0381cdadbb6a",
+    "build": "c16bd7696695f77c",
     "evidence": "evidence/foundation.md",
     "checks": [
       "Clean rebuild passed",
@@ -41,6 +41,11 @@
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
       "scope": "Supplemental exact full/reduced parity and ordered collider return trips; earlier movement and roof evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental full/reduced capsule contact on facade slabs, roof caps and rails, paired movement and soak; prior scoped evidence retained."
     }
   },
   "04": {
@@ -124,6 +129,11 @@
       "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
       "scope": "Supplemental slope and tank-aware rain shelter, seeded Rain Tripoli/Baalbek touchdown on both software renderers; earlier weather evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental new facade rain cover height checks, not a new browser weather-transition review."
     }
   },
   "10": {
@@ -182,6 +192,11 @@
       "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
       "scope": "Supplemental flat and pitched roof, service room and tank contact, exact painted/physical ray agreement with batched collision budget; earlier building evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental actual mesh/ray/capsule correspondence for corridor caps and district/national ledges; exact mesh buffer and body digest, district geometry budget."
     }
   },
   "14": {
@@ -227,6 +242,11 @@
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
       "scope": "Supplemental fixed authority collision windows, exact collider insertion/removal and ray/landing parity; earlier physical geometry and national streaming evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental all-27 national destination and return streaming route, not physical device residency or road driving."
     }
   },
   "17": {
@@ -246,6 +266,11 @@
       "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
       "scope": "Supplemental safe landing on all three roof primitives and stable contact on full/reduced Rapier; earlier movement evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental stable balcony contact, rail blocking and full/reduced physics replay; no new browser camera review."
     }
   },
   "18": {
@@ -314,6 +339,11 @@
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
       "scope": "Supplemental exact nearest-cell search, identical ordered snapshot digests, all 27 national bot rounds. Earlier operator and browser round evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental low facade cell obstruction regression and safe regrouping near a human leader, all national bot matches and existing offline squad tests."
     }
   },
   "22": {
@@ -332,6 +362,11 @@
       "build": "e42c3092507f75d2",
       "evidence": "evidence/roof-contact.md",
       "scope": "Supplemental both-renderer Tripoli and Baalbek national touchdown and packaged Downtown district flows; earlier full round lifecycle evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental collision/contact and squad ring-entry regression, not a new browser round review."
     }
   },
   "23": {
@@ -352,6 +387,11 @@
       "build": "f71a0381cdadbb6a",
       "evidence": "evidence/room-routing.md",
       "scope": "Supplemental three maximum-supported 16-human/24-bot national loopback HTTP timing checks, actual contiguous worker p95 53.099–56.008 ms and drift below 50 ms, exact 600-tick authoritative snapshots in three areas. Direct CPU timing mixed; no internet or physical qualification. Earlier arena and browser evidence retained."
+    },
+    "facades": {
+      "build": "c16bd7696695f77c",
+      "evidence": "evidence/facades.md",
+      "scope": "Supplemental three actual 16-human/24-bot national loopback worker runs, contiguous 602 ticks per area, p95 55.107–57.156 ms and drift below 50 ms; single-interval maximum 157.595 ms. No new browser or Internet-scale gate."
     }
   },
   "24": {

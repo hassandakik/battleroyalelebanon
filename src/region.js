@@ -176,7 +176,7 @@ export function country(data,start){
      else roofTank(kit,x-2,y+h+.96,z,0x374959)
      kit.windows?.(x,y,z,w,floors)
      for(let f=1;f<floors;f++)for(const s of [-1,1]){
-       kit.box(x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent)
+       roofBox(kit,x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent,true)
      }
    }
  }

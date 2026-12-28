@@ -68,8 +68,8 @@ function roofRoute(level,server,point,offsets=[[0,0],[1.05,.28],[-2,1],[1,-2],[-
    if(peer){
      const {half,cell,inside}=server,options={half,size:cell,inside}
      const grid=field(server.site.ground,server.solids,server.site.base,options)
-     const before=field(server.site.ground,server.solids.filter(b=>!b[7]),server.site.base,options)
-     assert.deepEqual(grid.open,before.open,'roof AABBs must not change ground routes')
+     const before=field(server.site.ground,server.solids.flatMap(b=>b[7]?[b.slice(0,7).concat([b[7].filter(p=>p[7])])]:[b]),server.site.base,options)
+     assert.deepEqual(grid.open,before.open,'overhead roof pieces must not change ground routes')
      const original=sim.ray({x,y,z},down,100)
      sim.shift(256,-256)
      assert.ok(Math.abs(original-sim.ray({x:x-256,y,z:z+256},down,100))<.002)

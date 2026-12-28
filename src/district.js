@@ -56,8 +56,8 @@ export function district(index,dusk=uniform(0)){
      for(let k=-1;k<=1;k++){
        box(x+k*3.2,cy,cz+.09*side,.12,1.96,.15,stone)
      }
-     box(x,cy-1.43,cz+side*.59,width,.23,1.45,stone)
-     if(f>0)box(x,cy-.94,cz+side*1.28,width,.78,.1,accent)
+     roofBox(kit,x,cy-1.43,cz+side*.59,width,.23,1.45,stone,true)
+     if(f>0)roofBox(kit,x,cy-.94,cz+side*1.28,width,.78,.1,accent,true)
    }
  }
  // Place street furniture outside carriageways, including at curves.

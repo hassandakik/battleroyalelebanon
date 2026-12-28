@@ -22,18 +22,24 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    // The furnished building has stairs and doors that bots do not use.
    if(home&&Math.abs(x)<7.6&&z>-10.5&&z<6)blocked[k]=1
  }
- // Roof skins sit on already blocked house walls. Their full AABBs are
- // not ground obstacles: avoid making the entire eave rectangle a wall.
- for(const [x,y,z,w,h,d,,roof] of boxes){if(roof)continue
+ // Roof group envelopes are not walls. Check only individual projecting
+ // facade pieces where the local terrain can reach the player's clearance.
+ // Their exact grouped triangles remain the sight and physics authority.
+ function obstacle(x,y,z,w,h,d,facade=false){
    for(let j=Math.max(0,axis(z-d/2-.6));j<=Math.min(span-1,axis(z+d/2+.6));j++)
    for(let i=Math.max(0,axis(x-w/2-.6));i<=Math.min(span-1,axis(x+w/2+.6));i++){
      const k=i+j*span,dx=Math.abs(mid(i)-x),dz=Math.abs(mid(j)-z)
-     if(y+h/2<heights[k]+.35||y-h/2>heights[k]+1.9)continue
+     if(y+h/2<heights[k]+(facade?.25:.35)||y-h/2>heights[k]+1.9)continue
      // Test the whole cell for thick shapes so a route never clips a corner.
      const pad=Math.min(w,d)<1?.75:1.3
      if(dx<w/2+pad&&dz<d/2+pad)blocked[k]=1
-     if(Math.min(w,d)>=1&&dx<w/2&&dz<d/2)tops[k]=Math.max(tops[k],y+h/2)
+     if(!facade&&Math.min(w,d)>=1&&dx<w/2&&dz<d/2)tops[k]=Math.max(tops[k],y+h/2)
    }
+ }
+ for(const [x,y,z,w,h,d,,roof] of boxes){
+   if(!roof)obstacle(x,y,z,w,h,d)
+   else for(const [u,v,t,a,b,c,,facade] of roof)
+     if(facade)obstacle(x+u,y+v,z+t,a,b,c,true)
  }
  // Index the overhead groups separately. They can hide a rooftop
  // player, but their empty space must not affect ground pathfinding.
