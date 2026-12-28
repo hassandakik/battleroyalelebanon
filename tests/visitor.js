@@ -38,4 +38,5 @@ try{
    console.log(name,'build',build,'lobby to arena',arena+' ms','lobby to district',district+' ms','passed')
    await context.close()
  }))
-}finally{await browser.close()}
+}finally{await Promise.race([browser.close(),new Promise(r=>setTimeout(r,3000))])}
+process.exit(process.exitCode||0)
