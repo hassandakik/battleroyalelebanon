@@ -79,6 +79,22 @@ function selection(){
  try{localStorage.setItem(deployKey,JSON.stringify({area,arena,size:+$('team').value,skill:$('botSkill').selectedIndex}))}catch{}
 }
 $('area').onchange=selection
+// Static hosting can take seconds to send the game. Download it into the HTTP
+// cache once the lobby is ready, without running it, and add map data only
+// for the chosen battlefield. The room server page has no separate files.
+const engine=document.body.dataset.engine,warmed=new Set()
+function warm(file){
+ const link=navigator.connection
+ if(!engine||warmed.has(file)||link?.saveData||/2g/.test(link?.effectiveType))return
+ warmed.add(file)
+ fetch(file,{priority:'low'}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>warmed.delete(file))
+}
+function prepare(){
+ warm(engine)
+ const map=document.body.dataset[areaScope(+$('area').value)]
+ if(map)warm(map)
+}
+if(engine)addEventListener('load',()=>setTimeout(()=>{prepare();$('area').addEventListener('change',prepare);for(const b of scopeButtons)b.addEventListener('click',prepare)},300))
 $('gameMode').onchange=()=>{arena=$('gameMode').value;selection()}
 $('team').onchange=$('botSkill').onchange=selection
 for(const b of scopeButtons)b.onclick=()=>{$('area').value=String(lastArea[b.dataset.scope]);selection()}

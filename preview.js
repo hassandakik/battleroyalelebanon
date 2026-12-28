@@ -16,5 +16,6 @@ const south=html.replace('<title>LAST 961 | Battle Royale Lebanon</title>','<tit
  .replace('<script type="module">',()=>'<script type="text/plain" id="region">'+Buffer.from(region).toString('base64')+'</script><script type="module">')
 writeFileSync('dist/Lebanon-South.html',await packSouth(south))
 
-// Match the root lobby's entry links to the standalone pages.
-writeFileSync('dist/index.html',read('dist/index.html').replace('href="game.html"','href="Lebanon-Training.html"'))
+// Match the root lobby's entry links to the standalone pages. They carry
+// the engine themselves, so the lobby has nothing to download ahead.
+writeFileSync('dist/index.html',read('dist/index.html').replace('href="game.html"','href="Lebanon-Training.html"').replace(/<body data-engine[^>]*>/,'<body>'))
