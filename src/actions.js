@@ -7,7 +7,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
-import {shortcut} from './input.js'
+import {onRotate,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -152,6 +152,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
  }
  $('trigger').onlostpointercapture=endPointer
+ onRotate(()=>{
+   touchId=null;fire.delete('trigger');brakes.delete('trigger');tap=false
+ })
  function clear(){release();setPack(false,false)}
  function reset(){
    clear();fight?.close();fight=null;level.fixed=false;bail.hidden=true;$('hud').classList.remove('boarding')

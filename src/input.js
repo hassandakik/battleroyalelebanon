@@ -2,6 +2,8 @@ import {walk} from './drill.js'
 import {stickVector,stickSprint} from './stick.js'
 // Let browser and OS chords take precedence over in-game bindings.
 export const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
+// A new screen orientation invalidates the old HUD and aim coordinates.
+export const onRotate=reset=>globalThis.matchMedia?.('(orientation: portrait)').addEventListener?.('change',reset)
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false,keyJump=false
@@ -64,13 +66,17 @@ export function controls(canvas,active,sensitivity){
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;sprint=false;moveId=null;knob.style.transform=''}
   addEventListener('pointerup',e=>stick.onlostpointercapture(e))
   document.querySelector('#jump').onpointerdown=()=>{if(active())jump=true}
+  function clearPointers(){
+    jump=false;lookId=null;stick.onlostpointercapture()
+  }
+  onRotate(clearPointers)
   return {
     beginLook,yaw:heading,requestJump(){jump=true},
     face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=keyJump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
     clear(reset=false){
-      keys.clear();jump=keyJump=false;lookId=null;stick.onlostpointercapture()
+      keys.clear();keyJump=false;clearPointers()
       if(reset){yaw=pitch=0;guide=false}
     },
     orient(camera,descent){

@@ -8,8 +8,15 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 7d3b9f33d8b67b2a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 590b6461d973367f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Cancel stale gestures on orientation changes · 2026-12-28
+
+- Based on live 4dc0ee8 with Windows ancestor 2b98a32. A portrait/landscape change now clears the field and rooftop pointer gestures tied to the old viewport, including movement, aim, touch fire and brake. Keyboard holds take their existing path. The match continues, and a fresh pointer press can use the new control layout.
+- Build 590b6461d973367f. The parent left the movement stick displaced after rotation in both modes. In software Chromium, field WebGL 2 and WebGPU and rooftop WebGL 2 returned the stick to center, ignored moves from old fingers and accepted fresh touches. Reviewed the live portrait HUD captures.
+- All 330 Node tests passed. Four packaged browser boots, three planner runs including a local online national match, and fresh-trigger recovery also passed.
+- Two clean builds matched byte for byte. South gzip is 1,258,041 bytes, 250 below the unchanged limit. Device-level rotation, safe areas and focus still need physical iPhone/Android evidence. Next, check input release through a live room reconnect and continue dependency-ready play improvements. [Reproduction and measured budgets](evidence/rotation-input-590b6461.md).
 
 ### Browser shortcut isolation · 2026-12-28
 

@@ -75,7 +75,22 @@ try{
  await page.waitForTimeout(400);await frames()
  assert.deepEqual(await state(),interrupted,'an interrupted keyboard hold resumed after the shortcut')
  await page.keyboard.up('j')
+ const rotatingPad=await point('#stick',5),rotatingFire=await point('#trigger',6)
+ await touch('touchStart',rotatingPad,rotatingFire)
+ rotatingPad.y-=24
+ await touch('touchMove',rotatingPad,rotatingFire)
+ await frames()
+ assert.match((await state()).knob,/-/)
  await page.setViewportSize({width:360,height:640})
+ await frames()
+ const rotated=await state()
+ assert.equal(rotated.knob,'','rotation retained a stale movement hold')
+ rotatingFire.x-=40
+ await touch('touchMove',rotatingPad,rotatingFire)
+ await page.waitForTimeout(350);await frames()
+ assert.deepEqual(await state(),rotated,'stale touch moved the camera or fired after rotation')
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/field-rotation-'+gpu+'.jpg'})
+ await touch('touchEnd')
  await frames()
  const aim=await point('#trigger',3),look={id:4,x:160,y:280}
  await touch('touchStart',look)
@@ -83,7 +98,7 @@ try{
  look.x+=40;aim.x-=50
  await touch('touchMove',look,aim)
  await frames()
- assert.ok(Math.abs((await state()).angle-after.angle-40*.00055*5)<.001,'existing look pointer keeps control')
+ assert.ok(Math.abs((await state()).angle-rotated.angle-40*.00055*5)<.001,'existing look pointer keeps control')
  await touch('touchEnd')
  await frames()
  assert.deepEqual(errors,[])

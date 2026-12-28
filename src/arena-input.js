@@ -1,4 +1,4 @@
-import {shortcut} from './input.js'
+import {onRotate,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
@@ -12,10 +12,12 @@ export function arenaInput(active,player,aim,pause){
  function center(){
    dx=dz=0;stick=null;pad.firstChild.style.transform=''
  }
- function clear(){
-   clearKeys();center();fire=null;mouse=null
+ function clearPointers(){
+   center();fire=null;mouse=null
    tap=open=reload=false
  }
+ onRotate(clearPointers)
+ function clear(){clearKeys();clearPointers()}
  function move(e){
    if(stick!==e.pointerId)return
    const b=pad.getBoundingClientRect()
