@@ -6,8 +6,8 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "ccc048ac0e383cb5",
-    "evidence": "evidence/focus-recovery-ccc048ac.md",
+    "build": "49e7ec49a95bf30f",
+    "evidence": "evidence/shadow-recenter-49e7ec49.md",
     "checks": [
       "Two independent clean offline builds match seven artifacts and all assets byte for byte",
       "Both standalone pages pass original production budgets",
@@ -24,6 +24,10 @@
     "priorDeviceLinks": {
       "build": "87ff50cccba14240",
       "evidence": "evidence/relay-trusted-device.md"
+    },
+    "priorFocusRecovery": {
+      "build": "ccc048ac0e383cb5",
+      "evidence": "evidence/focus-recovery-ccc048ac.md"
     }
   },
   "02": {
@@ -200,6 +204,11 @@
       "build": "1ed95e49657a96a1",
       "evidence": "evidence/focus-recovery-ccc048ac.md",
       "scope": "Review of Downtown Noon software-rendered quality switching on both renderer paths. Full lighting comparisons and physical frame budgets remain open."
+    },
+    "shadowRecenter": {
+      "build": "49e7ec49a95bf30f",
+      "evidence": "evidence/shadow-recenter-49e7ec49.md",
+      "scope": "Actual software WebGL 2 and WebGPU Naqoura shadow comparisons before and after a connected-map recenter at four time presets. Physical shadow and AO timing and visual acceptance remain open."
     }
   },
   "07": {

@@ -52,6 +52,20 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      const {x,y,z}=sim.position()
      return window.shadowView({eye:[x,y,z],target:[x-4,y-2,z-25],tier,period,shadow,weather,contact:false})
    }
+   window.shadowRecenter=async ({period,restore=false,shadow=true})=>{
+     const t=site.region.spots[8]
+     if(restore)level.recenter()
+     else{
+       const o=site.where(),x=t.x-o.x,z=t.z-o.z+13
+       sim.teleport({x,y:level.ground(x,z)+4,z})
+       for(let n=0;n<60;n++)stream(sim.position(),'High')
+     }
+     const {x,y,z}=sim.position()
+     const frame=window.inspectFrame({eye:[x,y,z],target:[x-3,y-2,z-19],
+       tier:'High',period,shadow,contact:false,shadowProbe:[x,y-2,z-12]})
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,origin:[site.where().x,site.where().z]}
+   }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
      const t=site.region.spots[town],o=site.where()
@@ -170,7 +184,7 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    return result
  }
  const sun=scene.children.find(o=>o.isDirectionalLight)
- const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,stormLift=descent,support=null})=>{
+ const shot=({eye=[0,4,10],target=[0,0,-4],dt=0,period='Sunset',weather='Clear',tier='High',ao=true,shadow=true,outfit,speed=0,air=false,side=0,forward=1,root=[0,0,0],frameTime=.12,contact=true,descent=0,stormLift=descent,support=null,shadowProbe=[0,1,4]})=>{
    camera.position.fromArray(eye)
    camera.lookAt(...target)
    avatar.rig.visible=!!outfit
@@ -181,7 +195,7 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    }
    const {rain,mist,hour}=animate(dt,period,weather,tier,ao,shadow,contact,descent,stormLift)
    const {textures,geometries}=renderer.info.memory
-   const probe=new T.Vector3(0,1,4).applyMatrix4(sun.shadow.matrix)
+   const probe=new T.Vector3().fromArray(shadowProbe).applyMatrix4(sun.shadow.matrix)
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot

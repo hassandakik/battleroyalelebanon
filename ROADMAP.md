@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build ccc048ac0e383cb5; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 49e7ec49a95bf30f; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Stable shadows through connected-map streaming · 2026-12-28
+
+- Based on live 75d268a with Windows ancestor 2b98a32. The connected South and national map can translate the local scene as a player travels. The directional shadow grid now keeps its original map-space alignment after that translation, preserving shadow placement without adding a render pass or changing the map.
+- The new projection test reproduced 0.91 texel drift before the fix. After it, two actual software-rendered browsers passed the Naqoura streamed and recentered comparison at Dawn, Noon, Sunset and Night. Largest sampled drift was under 0.000001 texel. The inspected street casts remain aligned; the environment is still visibly stylized.
+- Build 49e7ec49a95bf30f passed 330 Node tests, two identical clean packages, both software quality/AO checks, all four standalone boot cases and national rainy landing/recovery. [Reproduction commands, package results and qualification scope](evidence/shadow-recenter-49e7ec49.md). Phase 06 remains open for physical frame timing and full visual review of contact, leaking and grazing angles. Next independent work is surface texture quality and GPU resource review, alongside the physical input, device loss, memory and thermal checks. No new phase sign-off.
 
 ### Focus, held-input and graphics recovery · 2026-12-28
 
