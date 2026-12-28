@@ -82,17 +82,43 @@ $('area').onchange=selection
 // Static hosting can take seconds to send the game. Download it into the HTTP
 // cache once the lobby is ready, without running it, and add map data only
 // for the chosen battlefield. The room server page has no separate files.
-const engine=document.body.dataset.engine,warmed=new Set()
-function warm(file){
+const engine=document.body.dataset.engine,warmed=new Map()
+// Entries are "path bytes", so a compressed reply still has real progress.
+function warm(entry){
  const link=navigator.connection
- if(!engine||warmed.has(file)||link?.saveData||/2g/.test(link?.effectiveType))return
- warmed.add(file)
- fetch(file,{priority:'low'}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>warmed.delete(file))
+ if(!entry||warmed.has(entry)||link?.saveData||/2g/.test(link?.effectiveType))return
+ const [file,size]=entry.split(' '),job={got:0,size:+size,moved:performance.now(),done:false}
+ warmed.set(entry,job)
+ fetch(file,{priority:'low'}).then(async r=>{
+   if(!r.ok)throw 0
+   const reader=r.body.getReader()
+   for(;;){
+     const {done,value}=await reader.read()
+     if(done)break
+     job.got+=value.length;job.moved=performance.now()
+   }
+   job.done=true
+ }).catch(()=>warmed.delete(entry))
 }
-function prepare(){
- warm(engine)
- const map=document.body.dataset[areaScope(+$('area').value)]
- if(map)warm(map)
+const needs=()=>engine?[engine,document.body.dataset[areaScope(+$('area').value)]].filter(Boolean):[]
+const prepare=()=>needs().forEach(warm)
+// Leaving the page cancels a download, so let one in progress finish first.
+// A failed or stalled one must not hold the player here: the game page asks
+// for the file again.
+let leaving=false
+function launch(url,entries=needs()){
+ if(leaving)return
+ leaving=true
+ const button=$('offline'),label=button.textContent
+ entries.forEach(warm)
+ function step(){
+   const jobs=entries.map(e=>warmed.get(e)).filter(Boolean),left=jobs.filter(j=>!j.done&&performance.now()-j.moved<6000)
+   if(!left.length){leaving=false;button.textContent=label;location.assign(url);return}
+   const sum=key=>jobs.reduce((n,j)=>n+j[key],0)
+   button.textContent='Loading '+Math.min(99,Math.floor(100*sum('got')/sum('size')))+'%'
+   setTimeout(step,80)
+ }
+ step()
 }
 if(engine)addEventListener('load',()=>setTimeout(()=>{prepare();$('area').addEventListener('change',prepare);for(const b of scopeButtons)b.addEventListener('click',prepare)},300))
 $('gameMode').onchange=()=>{arena=$('gameMode').value;selection()}
@@ -237,13 +263,17 @@ function proceed(menu,invite=false){
  // Re-authentication on the destination uses the existing device key;
  // never put a session key, private key, or profile ID in the URL.
  const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:$('gameMode').value==='FFA'?1:+$('team').value,skill:$('botSkill').selectedIndex,menu})
- location.assign(url)
+ launch(url)
 }
 $('offline').onclick=()=>proceed('bots')
 $('matchmaking').onclick=()=>proceed('online')
 $('enterCode').onclick=()=>proceed('online',true)
 $('exploreMap').onclick=()=>proceed('explore')
-$('training').onclick=()=>graphics.onchange()
+$('training').onclick=e=>{
+ graphics.onchange()
+ if(!engine||e.metaKey||e.ctrlKey||e.shiftKey)return
+ e.preventDefault();launch(new URL(game,location.href),[engine])
+}
 journal().read().then(data=>{
  $('practiceLevel').textContent='Level '+(1+Math.floor(data.xp/200))
  const totals=Object.values(data.modes).reduce((a,s)=>[a[0]+s.rounds,a[1]+s.wins,a[2]+s.kills],[0,0,0])
