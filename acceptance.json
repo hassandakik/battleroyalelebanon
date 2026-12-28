@@ -6,13 +6,17 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "b88b5f36c64f3a0e",
-    "evidence": "evidence/reconnect-input-b88b5f36.md",
+    "build": "5b268629c4ae2e0e",
+    "evidence": "evidence/vehicle-reconnect-5b268629.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "priorRoomInputRecovery": {
+      "build": "b88b5f36c64f3a0e",
+      "evidence": "evidence/reconnect-input-b88b5f36.md"
+    },
     "priorRotation": {
       "build": "590b6461d973367f",
       "evidence": "evidence/rotation-input-590b6461.md"
@@ -229,6 +233,11 @@
       "build": "7d3b9f33d8b67b2a",
       "evidence": "evidence/shortcut-isolation-7d3b9f33.md",
       "scope": "Reproduced field and arena shortcut firing on the parent, then verified its absence and preserved simultaneous touch in software Chromium. Tactical map launch passed in three match contexts. Physical input and safe area gates remain open."
+    },
+    "vehicleReconnect": {
+      "build": "5b268629c4ae2e0e",
+      "evidence": "evidence/vehicle-reconnect-5b268629.md",
+      "scope": "Software Chromium passed touch brake and keyboard throttle recovery after a loopback outage on the connected national map. Physical input and focus remain open."
     },
     "roomInputRecovery": {
       "build": "b88b5f36c64f3a0e",
@@ -739,6 +748,11 @@
       "build": "f00a9c7fed2c6fe6",
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
+    },
+    "vehicleReconnect": {
+      "build": "5b268629c4ae2e0e",
+      "evidence": "evidence/vehicle-reconnect-5b268629.md",
+      "scope": "One packaged browser passed driver recovery on connected national terrain after a loopback outage, delayed replies and dropped polls. Multi-client load and internet acceptance remain open."
     },
     "roomInputRecovery": {
       "build": "b88b5f36c64f3a0e",

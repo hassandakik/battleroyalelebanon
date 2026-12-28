@@ -88,6 +88,34 @@ test('packet loss and a long stall recover to the server position',()=>{
  assert.ok(Math.hypot(p.x-x,p.y-y,p.z-z)<.05,JSON.stringify([p,x,y,z]))
  c.close();game.close()
 })
+test('vehicle reconnect restores speed and steering even when the pose already agrees',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:21})
+ const c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c,1)
+ try{
+   for(let i=0;i<450&&c.fight.falling;i++)step(b=>b.tick())
+   const v=game.state.vehicles[0]
+   game.people.get('P1').sim.teleport({x:v.x+Math.cos(v.yaw)*1.9,y:v.y+.95,z:v.z-Math.sin(v.yaw)*1.9})
+   for(let i=0;i<8;i++)step(b=>b.tick())
+   const enter=b=>b.tick({},['ride'])
+   enter(c)
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.deepEqual(game.report('P1').me.ride,[0,0])
+   const local=c.cars.current
+   assert.ok(local)
+   // A final local prediction changed dynamics while the authority stayed
+   // parked at the same pose. Matching coordinates cannot confirm speed.
+   Object.assign(local,{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:6,steer:.35,hp:75})
+   c.net.connection(true)
+   assert.deepEqual(c.net.outgoing().commands,[])
+   const authoritative=game.report('P1')
+   c.net.receive(authoritative)
+   c.net.connection(false)
+   c.net.reconcile({sim:c.sim,cars:c.cars,combat:c.combat,fight:c.fight,notify:()=>{}})
+   assert.equal(c.cars.mine,0)
+   assert.deepEqual([local.speed,local.steer],authoritative.me.car.slice(4))
+   assert.equal(local.hp,authoritative.vehicles[0][5])
+ }finally{c.close();game.close()}
+})
 test('a client cannot exceed walking speed, forge positions or send malformed commands',()=>{
  const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4})
  let n=0

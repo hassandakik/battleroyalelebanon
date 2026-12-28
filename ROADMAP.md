@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build b88b5f36c64f3a0e; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 5b268629c4ae2e0e; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Restore authoritative vehicle state at reconnect · 2026-12-29
+
+- Built from live 42efaa5 with Windows ancestor 2b98a32. The first room snapshot after a disconnect restores the complete movement baseline. A car with matching position and heading now also gets the server's speed, steering, seat and condition.
+- On build 5b268629c4ae2e0e, a connected national room kept its driver and match through a loopback outage with 20–210 ms delayed replies and five dropped polls. The browser sent 294 distinct neutral commands before fresh input. Reviewed the recovered driver HUD. All 332 Node tests, the rooftop and Downtown reconnect checks and four packed startup checks passed. Physical input and internet timing and scale remain open.
+- Two clean packages match. South gzip is 1,258,199 bytes, 92 below the cap. Next, measure packet jitter during a rematch with multiple browser clients and add package headroom before further runtime growth. [Reproduction and measured budgets](evidence/vehicle-reconnect-5b268629.md).
 
 ### Release held controls during room reconnect · 2026-12-29
 

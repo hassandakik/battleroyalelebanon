@@ -63,7 +63,6 @@ export function link(id,first){
      const known=history[0]?.n===m.ack
      if(!known&&history.length)return
      if(!known&&!resync&&m.ack<n&&n>first.me.ack+1000)return
-     resync=false
      const now=()=>{const p=sim.position();return {x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:cars.current?[cars.cars.indexOf(cars.current),cars.mine]:null,car:cars.current&&{...cars.current},load:load(s)}}
      const h=known?history[0]:now(),later=known?history:[]
      const server={hp:m.hp,armor:m.armor,mag:m.mag,reload:m.reload,heal:m.heal,cool:m.cool,...m.bag}
@@ -80,14 +79,14 @@ export function link(id,first){
      const at=m.car?{x:m.car[0],y:m.car[1],z:m.car[2]}:{x:m.at[0],y:m.at[1],z:m.at[2]},was=m.car&&h.car||h
      const d={x:at.x-was.x,y:at.y-was.y,z:at.z-was.z},error=Math.hypot(d.x,d.y,d.z)
      function snap(){
-       history=[]
+       history=[];resync=false
        fight.falling=m.falling;fight.flags.chute=m.chute
        cars.force(m.ride?m.ride[0]:-1,m.ride?.[1])
-       if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car}
+       if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car;v.hp=state.vehicles[m.ride[0]].hp}
        sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
        if(sim.crouched()!==m.duck)sim.crouch(m.duck)
      }
-     if(!same||error>(m.car?4:1.5))return snap()
+     if(resync||!same||error>(m.car?4:1.5))return snap()
      if(m.car){
        if(m.ride[1])return
        const v=cars.current,turn=m.car[3]-h.car.yaw,speed=m.car[4]-h.car.speed
