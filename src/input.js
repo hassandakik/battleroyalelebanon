@@ -76,13 +76,16 @@ export function controls(canvas,active,sensitivity){
   stick.onpointercancel=e=>stick.onlostpointercapture(e)
   stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;sprint=false;moveId=null;knob.style.transform=''}
   addEventListener('pointerup',e=>stick.onlostpointercapture(e))
-  document.querySelector('#jump').onpointerdown=()=>{if(active())jump=true}
+  const jumpButton=document.querySelector('#jump')
+  const requestJump=()=>{if(active())jump=true}
+  jumpButton.onpointerdown=requestJump
+  jumpButton.onclick=e=>{if(!e.detail)requestJump()}
   function clearPointers(){
     jump=mouseDrag=false;lookId=null;stick.onlostpointercapture()
   }
   onRotate(clearPointers)
   return {
-    beginLook,yaw:heading,requestJump(){jump=true},
+    beginLook,yaw:heading,requestJump,
     face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=keyJump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},

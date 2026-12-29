@@ -9,6 +9,25 @@ function surface(){
    setPointerCapture(id){this.captured=id}
  })
 }
+test('Jump accepts keyboard and assistive activation without repeating a pointer press',t=>{
+ const jump=surface()
+ globalThis.document={querySelector:id=>id==='#jump'?jump:surface()}
+ globalThis.addEventListener=()=>{}
+ t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
+ let active=true
+ const input=controls(surface(),()=>active,()=>2)
+ jump.onclick?.({detail:0})
+ assert.equal(input.sample().jump,true)
+ assert.equal(input.sample().jump,false)
+ jump.onpointerdown()
+ assert.equal(input.sample().jump,true)
+ jump.onclick?.({detail:1})
+ assert.equal(input.sample().jump,false)
+ active=false
+ jump.onclick?.({detail:0})
+ assert.equal(input.sample().jump,false)
+})
+
 test('drop view levels smoothly, hands pitch to the player on drag and resets on a new approach',t=>{
  const canvas={setPointerCapture(){}},camera={rotation:{set(p,y){this.x=p;this.y=y}}}
  globalThis.document={querySelector:surface}

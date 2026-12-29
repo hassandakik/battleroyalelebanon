@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Make the field Jump button work from the keyboard · 2026-12-29
+
+- Started from live `f88db32` with Windows ancestor `2b98a32`. Build `947b5bee3b346e25` lets the focused Jump button queue a jump or open the parachute through native button activation. Pointer presses still queue immediately, and the ensuing click does not queue a second jump. The exact parent failed the input regression and the packaged Enter test.
+- The software Chromium flight checks opened the chute with Enter at 131 m, Space at 125 m and touch at 119 m. Reviewed the visible focus ring and canopy. All 342 local tests passed. Both offline packages passed their existing budgets, with 251 gzip bytes of headroom in South.
+- Phase 05 remains open for physical keyboard, touch and assistive input. Next check Tab order and keyboard activation through portrait/landscape rotation and focus recovery on target devices. [Reproduction and measured budgets](evidence/keyboard-jump.md).
+
 ### Reduce terrain shading work as tiles stream in · 2026-12-29
 
 - Started from live `e6be0c4` with Windows ancestor `2b98a32`. Build `e7b282cb80f2801c` computes surface normals directly from neighbouring heights inside each terrain tile. It samples beyond the tile at its edges. Six benchmark runs matched all 443,625 vectors. The median paired reduction for the isolated normal calculation was 49.3%.

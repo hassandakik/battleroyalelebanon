@@ -34,8 +34,15 @@ try{
  await page.tap('#bail')
  await page.waitForFunction(()=>document.querySelector('#matchStatus').textContent.includes('Free fall'))
  await page.waitForFunction(()=>window.flightSounds.some(s=>s.loop&&s.seconds===2&&s.stopped))
- await page.tap('#jump')
+ if(process.env.JUMP_KEY){
+   await page.locator('#pause').focus()
+   await page.keyboard.press('Tab')
+   assert.equal(await page.locator('#jump:focus-visible').count(),1)
+   await page.keyboard.press(process.env.JUMP_KEY)
+ }else await page.tap('#jump')
  await page.waitForFunction(()=>document.querySelector('#matchStatus').textContent.includes('Parachute'))
+ const altitude=Number((await page.locator('#matchStatus').textContent()).match(/Parachute · (\d+) m/)?.[1])
+ assert.ok(altitude>100,'expected manual chute deployment above the automatic deployment height, got '+altitude+' m')
  await page.waitForFunction(()=>window.flightSounds.some(s=>Math.abs(s.seconds-.42)<.001))
  assert.equal(await page.locator('#trigger').isHidden(),true)
  assert.equal(await page.locator('#reticle').isHidden(),true)
@@ -46,5 +53,5 @@ try{
  await page.tap('#pause')
  await page.waitForFunction(()=>window.flightSounds.filter(s=>s.loop).every(s=>s.stopped))
  assert.deepEqual(errors,[])
- console.log('Actual Sidon transport, touch orbit, manual jump, chute cue and pause')
+ console.log('Sidon transport, touch orbit, manual chute and pause',process.env.JUMP_KEY||'Touch',altitude+' m')
 }finally{await browser.close()}

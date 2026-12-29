@@ -216,6 +216,11 @@
   },
   "05": {
     "state": "implemented",
+    "keyboardJump": {
+      "build": "947b5bee3b346e25",
+      "evidence": "evidence/keyboard-jump.md",
+      "scope": "Native keyboard activation in packaged Sidon and one-command input regression. Physical keyboard, touch and assistive input evidence remains open."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",
