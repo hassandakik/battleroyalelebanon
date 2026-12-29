@@ -26,7 +26,7 @@ export function arenaInput(active,player,aim,pause){
    pad.firstChild.style.transform='translate('+dx*travel+'px,'+dz*travel+'px)'
  }
  pad.onpointerdown=e=>{
-   if(!active()||stick!=null)return
+   if(e.button||!active()||stick!=null)return
    stick=e.pointerId;pad.setPointerCapture(stick);move(e)
  }
  pad.onpointermove=move

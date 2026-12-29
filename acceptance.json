@@ -221,6 +221,11 @@
   },
   "05": {
     "state": "implemented",
+    "secondaryPointer": {
+      "build": "5ef4e87dbe202b88",
+      "evidence": "evidence/secondary-pointer.md",
+      "scope": "Packaged software Chromium Fire and movement-pad mouse regressions, plus keyboard, jump and touch checks. Physical input, focus and rotation acceptance remains open."
+    },
     "keyboardFire": {
       "build": "14e9d0e9beeda5fd",
       "evidence": "evidence/keyboard-fire.md",

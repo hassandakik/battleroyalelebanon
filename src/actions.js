@@ -14,10 +14,10 @@ const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',Key
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 export function actions(level,sim,input,camera,active,touch,quality){
- let tap=false,keyTap=false,notice=0,touchId=null
+ let tap=false,keyTap=false,notice=0,triggerId=null
  const fire=new Set(),brakes=new Set()
  function release(){
-   fire.clear();brakes.clear();touchId=null;tap=keyTap=false
+   fire.clear();brakes.clear();triggerId=null;tap=keyTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -132,21 +132,23 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.button===2)act('aim')
  })
  addEventListener('mouseup',e=>{if(e.button===0)fire.delete('mouse')})
+ function endTrigger(cancel){
+   triggerId=null;fire.delete('trigger');brakes.delete('trigger')
+   if(cancel&&!fire.size)tap=false
+ }
  function endPointer(e){
    if(e.pointerType==='mouse'&&fire.delete('mouse')&&e.type==='pointercancel'&&!fire.size)tap=false
-   if(e.pointerId!==touchId)return
-   touchId=null;fire.delete('trigger');brakes.delete('trigger')
-   if(e.type!=='pointerup'&&!fire.size)tap=false
+   if((e.pointerType==='mouse'?'mouse':e.pointerId)===triggerId)endTrigger(e.type!=='pointerup')
  }
  addEventListener('pointerup',endPointer)
  addEventListener('pointercancel',endPointer)
- canvas.oncontextmenu=e=>e.preventDefault()
+ trigger.oncontextmenu=canvas.oncontextmenu=e=>e.preventDefault()
  activateButton(trigger,()=>{
    if(enabled()&&pack.hidden&&!driving()&&!fight?.boarded&&!fight?.falling)keyTap=true
  })
- trigger.onpointerdown=e=>{
-   if(!enabled()||touchId!=null||!$('pack').hidden)return
-   e.preventDefault();touchId=e.pointerId
+ function pressTrigger(e){
+   if(e.button||!enabled()||triggerId!=null||!pack.hidden)return
+   e.preventDefault();triggerId=e.pointerType==='mouse'?'mouse':e.pointerId
    trigger.setPointerCapture(e.pointerId)
    if(driving())brakes.add('trigger')
    else {
@@ -154,9 +156,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(e.pointerType==='touch')input.beginLook(e)
    }
  }
+ trigger.onpointerdown=pressTrigger
+ // During a mouse chord, button changes arrive as pointermove events.
+ trigger.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='mouse')return
+   if(triggerId==='mouse'&&!(e.buttons&1))endTrigger(false)
+   else if(e.button===0&&e.buttons&1)pressTrigger(e)
+ })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{
-   touchId=null;fire.delete('trigger');brakes.delete('trigger');tap=false
+   endTrigger(false);tap=false
  })
  function clear(){release();setPack(false,false)}
  function reset(){

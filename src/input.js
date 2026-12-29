@@ -74,7 +74,7 @@ export function controls(canvas,active,sensitivity){
     knob.style.transform='translate('+x*(travel-2)+'px,'+z*(travel-2)+'px)'
   }
   stick.onpointerdown=e=>{
-    if(!active()||moveId!=null)return
+    if(e.button||!active()||moveId!=null)return
     moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
   }
   stick.onpointermove=drag
@@ -83,7 +83,7 @@ export function controls(canvas,active,sensitivity){
   addEventListener('pointerup',e=>stick.onlostpointercapture(e))
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
-  jumpButton.onpointerdown=requestJump
+  jumpButton.onpointerdown=e=>{if(!e.button)requestJump()}
   activateButton(jumpButton,requestJump)
   function clearPointers(){
     jump=mouseDrag=false;lookId=null;stick.onlostpointercapture()
