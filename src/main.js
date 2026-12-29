@@ -11,7 +11,7 @@ import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
 import {budget,samples} from './performance.js'
 import {preferences} from './preferences.js'
-import {lockMouse,reportFailure} from './recovery.js'
+import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
 import {actor,chase} from './actor.js'
 import {environment} from './lighting.js'
@@ -70,7 +70,7 @@ $('export').onclick=()=>{
   a.download='brl-performance.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
-let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1
+let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1,submitted=false
 const camera=new PerspectiveCamera(normalFov,1,.05,650)
 function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&matchMedia('(pointer:coarse)').matches}
 // This game owns its animation loop. Retain the completed frame's counters
@@ -78,6 +78,7 @@ function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&mat
 function submitFrame(){
   renderer.info.reset()
   renderer.render(scene,camera)
+  submitted=true
 }
 function resources(){
   const memory=renderer.info.memory
@@ -308,7 +309,7 @@ function menu(pause=true,complete=false){
   $('start').textContent=dead?'Eliminated · Restart below':pause?'Resume':label
   try{render()}catch(error){fail(error)}
 }
-function fail(error){
+function fail(error,deviceLost=false){
   if(failed)return
   fieldAudio.pause()
   failed=true
@@ -325,8 +326,11 @@ function fail(error){
   $('start').onclick=()=>location.reload()
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
-  reportFailure(error,loader==='graphics',loader==='graphics'&&
-    !!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl')
+  const graphics=loader==='graphics'
+  const canFallback=graphics&&!!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl'
+  reportFailure(error,graphics,canFallback)
+  // A first submission can fail even after WebGPU initialization worked.
+  if(canFallback&&backend==='WebGPU'&&(deviceLost||!submitted))reloadWebGL()
   if(loader==='map'){
     $('info').textContent=area>=national?'Lebanon map unavailable. Reload or return to rooftop training.':'South Lebanon map unavailable. Reload or return to rooftop training.'
     $('course').hidden=false
@@ -384,14 +388,12 @@ async function boot(){
   }
   renderer.info.autoReset=false
   performance.mark('brl-renderer')
-  light=environment(scene,level.roof,renderer.coordinateSystem)
   backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
+  light=environment(scene,level.roof,renderer.coordinateSystem)
   if(area<0&&backend==="WebGPU"&&renderer.hasFeature("texture-compression-bc"))compressHeight(level.roof)
   renderer.onDeviceLost=e=>{
     console.warn(e.message)
-    if(failed)return
-    fail(e)
-    if(backend==="WebGPU"&&location.hash!=="#webgl"){location.hash="webgl";location.reload()}
+    fail(e,true)
   }
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'

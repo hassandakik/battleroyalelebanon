@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "firstDrawRecoveryBuild": {
+      "build": "3fc87ebc79f80a52",
+      "evidence": "evidence/first-draw-recovery.md",
+      "scope": "Byte-identical clean rebuild, release inspector and unchanged offline package budgets."
+    },
     "vehicleBrakeBuild": {
       "build": "cb164e95c5c247a6",
       "evidence": "evidence/vehicle-brake-keyboard.md",
@@ -88,6 +93,11 @@
   },
   "02": {
     "state": "implemented",
+    "firstDrawRecovery": {
+      "build": "3fc87ebc79f80a52",
+      "evidence": "evidence/first-draw-recovery.md",
+      "scope": "Software Chromium first WebGPU submission failure, one WebGL 2 retry, playable Sidon and stable failure if WebGL is unavailable. Physical startup and lifecycle acceptance remains open."
+    },
     "southStartupStages": {
       "build": "45901971e8c51030",
       "evidence": "evidence/south-startup-stages.md",

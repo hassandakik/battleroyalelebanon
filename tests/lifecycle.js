@@ -94,6 +94,56 @@ async function exerciseLifecycle(){
 try{
  if(!fallbackOnly)await exerciseLifecycle()
  if(gpu){
+   for(const denyWebGL of [false,true]){
+     const first=await browser.newPage({viewport:{width:480,height:340},hasTouch:true,reducedMotion:'reduce'})
+     first.on('pageerror',e=>errors.push(e.message))
+     await first.addInitScript(denyWebGL=>{
+       localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+       sessionStorage.drawBoots=String(Number(sessionStorage.drawBoots||0)+1)
+       if(location.hash==='#webgl'){
+         if(denyWebGL){
+           const get=HTMLCanvasElement.prototype.getContext
+           HTMLCanvasElement.prototype.getContext=function(kind,...args){
+             return kind==='webgl2'?null:get.call(this,kind,...args)
+           }
+         }
+         return
+       }
+       const submit=GPUQueue.prototype.submit
+       GPUQueue.prototype.submit=function(...args){
+         if(!sessionStorage.drawFailed){
+           sessionStorage.drawFailed='yes'
+           throw new Error('Injected first WebGPU submission failure')
+         }
+         return submit.apply(this,args)
+       }
+     },denyWebGL)
+     await first.goto(url+'?area=9')
+     await first.waitForFunction(()=>sessionStorage.drawFailed==='yes',{},{timeout:120000})
+     await first.waitForURL(/\?area=9#webgl$/,{timeout:8000}).catch(async error=>{
+       throw new Error('First WebGPU submission must recover automatically: '+await first.innerText('#info'),{cause:error})
+     })
+     const expected=denyWebGL?'Reload':'Explore Sidon'
+     await first.waitForFunction(expected=>document.querySelector('#start:enabled')?.textContent.includes(expected),expected,{timeout:120000})
+     assert.equal(await first.evaluate(()=>sessionStorage.drawBoots),'2')
+     if(denyWebGL){
+       assert.equal(await first.isVisible('#fallback'),false)
+       assert.match(await first.innerText('#info'),/Graphics stopped\. Reload to try again\./)
+       console.log('Unavailable WebGL after first submission failure left a stable Reload menu')
+     }else{
+       assert.match(await first.innerText('#info'),/WebGL 2/)
+       assert.equal(await first.locator('#view canvas').count(),1)
+       await first.tap('#start')
+       await first.waitForSelector('#hud:visible')
+       const drawn=await first.locator('#view canvas').screenshot({path:(process.env.OUT||'/tmp')+'/first-draw-recovery.png'})
+       assert.ok(drawn.length>6000)
+       await first.tap('#pause')
+       assert.equal(await first.textContent('#start'),'Resume')
+       console.log('First WebGPU submission recovered to one playable WebGL canvas in Sidon')
+     }
+     await first.close()
+   }
+
    // A browser may expose WebGPU even when no adapter can be granted.
    const fallback=await browser.newPage({viewport:{width:440,height:360},reducedMotion:'reduce'})
    fallback.on('pageerror',e=>errors.push(e.message))
