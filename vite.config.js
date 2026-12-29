@@ -61,6 +61,7 @@ function packDistricts(){
 }
 export default {
   base:'./',
+  build:{minify:'terser'},
   plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:(html,ctx)=>html.replace('__BUILD__',build).replace('</body>',ctx.server?'<script type="module" src="/drop-planner.js"></script></body>':'</body>'),
     configureServer(server){
       server.middlewares.use((req,res,next)=>{

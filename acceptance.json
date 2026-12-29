@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "productionMinifier": {
+      "build": "dfa733a670b3e49d",
+      "evidence": "evidence/offline-minifier.md",
+      "scope": "Pinned Terser, identical fresh-install rebuild, unchanged package limits and payload reconstruction, and software Chromium checks on packaged games."
+    },
     "priorOfflineHeadroom": {
       "build": "58aaa99d1ca37c0a",
       "evidence": "evidence/offline-headroom-58aaa99d.md"

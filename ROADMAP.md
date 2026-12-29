@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Recover offline package space with production minification · 2026-12-29
+
+- Started from live `e5a1286` with Windows ancestor `2b98a32`. Build `dfa733a670b3e49d` uses pinned Terser for production JavaScript. South gzip fell from 1,258,273 to 1,247,944 bytes, saving 10,329 bytes. Training saved 8,695 bytes. Two build trees produced matching output with the original caps and decoded data.
+- Packaged Chromium opened both offline pages with both decoder paths. The connected national run entered Tripoli, left the Baalbek aircraft and recovered from a corrupt map download. The checks used software rendering. All 342 serial Node tests passed on retry after the first run hit the known intermittent V8 worker-recovery crash.
+- Phase 01 retains verification on the current build. Use the recovered South budget for early-phase work. Physical startup, rendering and controls still require the device matrix. [Build measurements and reproduction](evidence/offline-minifier.md).
+
 ### Reduce procedural texture startup work · 2026-12-29
 
 - Started from live `fc87bcf` with Windows ancestor `2b98a32`. Build `0ac50458fe5bb02f` skips the 4 MiB temporary grid and interpolation at the finest roof octave. Street surfaces skip an unused 128 KiB packed texture. All texture bytes and the 11 BC4 levels matched the parent. The nine-pair median roof aggregate time was 176.07 ms before and 146.32 ms after on the local software host.
