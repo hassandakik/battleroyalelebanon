@@ -332,6 +332,15 @@ function fail(error){
     $('course').hidden=false
   }
 }
+// Let the menu paint before synchronous scene work. A hidden tab may
+// suspend animation frames, so keep a timer as a fallback.
+function loadingStage(text){
+  $('start').textContent=text
+  return new Promise(resolve=>{
+    const frame=requestAnimationFrame(()=>setTimeout(resolve,0))
+    setTimeout(()=>{cancelAnimationFrame(frame);resolve()},80)
+  })
+}
 async function boot(){
   loader='course'
   await ready
@@ -344,6 +353,7 @@ async function boot(){
     const data=await fetchRegion(p=>{$('start').textContent='Unpacking South Lebanon… '+p+'%'},area>=national)
     loader='course'
     performance.mark('brl-indexed')
+    await loadingStage('Building terrain…')
     provide(data);level=country(data,area-(area>=national?national:connected))
     performance.mark('brl-town')
     $('royale').textContent='Big battle · 40 players →'
@@ -414,6 +424,8 @@ async function boot(){
     $('battle').disabled=false
   }
   performance.mark('brl-scene')
+  if(area>=connected)await loadingStage('Drawing skyline…')
+  if(failed)return
   started=true;configure()
   performance.mark('brl-submitted')
   if(failed)return

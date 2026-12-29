@@ -15,6 +15,7 @@ if(process.argv[2]){
  assert.notEqual(inspect(files[0]).build,inspect(files[1]).build)
 }
 const gpu=process.env.GPU==='1'
+const traceCopies=process.env.TRACE_COPIES==='1'
 const args=['--no-sandbox','--enable-unsafe-swiftshader',...(gpu?
  ['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]
 for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...files].reverse():files){
@@ -25,8 +26,18 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
-   await page.addInitScript(()=>{
+   await page.addInitScript(traceCopies=>{
      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'}))
+     if(traceCopies&&globalThis.GPUQueue){
+       const copy=GPUQueue.prototype.copyExternalImageToTexture
+       const copies=window.textureCopies=[]
+       GPUQueue.prototype.copyExternalImageToTexture=function(source,...args){
+         const start=performance.now()
+         const result=copy.call(this,source,...args)
+         copies.push({width:source.source.width,height:source.source.height,start,ms:performance.now()-start})
+         return result
+       }
+     }
      // DOM milestones are cumulative elapsed times, not CPU or GPU durations.
      const marks=window.marks={}
      const observer=new MutationObserver(()=>{
@@ -40,7 +51,7 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
        }
      })
      observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']})
-   })
+   },traceCopies)
    const session=await page.context().newCDPSession(page)
    let done=false,peak=0,samples=0,longestGap=0,previousSample=performance.now()
    async function sample(){
@@ -65,6 +76,13 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
        const ready=Math.round(await page.evaluate(()=>window.readyMs))
        assert.ok(ready>0)
        return ready
+     }catch(error){
+       if(traceCopies)console.error(JSON.stringify(await page.evaluate(()=>({
+         label:document.getElementById('start')?.textContent,
+         stages:performance.getEntriesByType('mark').filter(e=>e.name.startsWith('brl-')).map(e=>[e.name,e.startTime]),
+         textureCopies:window.textureCopies
+       })).catch(()=>null)))
+       throw error
      }finally{done=true}
    }
    const [readyMs]=await Promise.all([boot(),sample()])
@@ -85,7 +103,8 @@ for(let run=1;run<=(files.length===2?4:3);run++)for(const path of run%2?[...file
    await session.send('HeapProfiler.collectGarbage')
    const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
    assert.ok(usedSize>0&&backingStorageSize>0)
+   const textureCopies=await page.evaluate(()=>window.textureCopies?.filter(copy=>copy.start<=window.readyMs))
    console.log(JSON.stringify({build,marks,stages,version:browser.version(),gpu,run,readyMs,samples,
-     sampleMs,longestGapMs:Math.round(longestGap),peakSampleBytes:peak,afterGC:{usedSize,backingStorageSize}}))
+     sampleMs,longestGapMs:Math.round(longestGap),peakSampleBytes:peak,afterGC:{usedSize,backingStorageSize},textureCopies}))
  }finally{await browser.close()}
 }

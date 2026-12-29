@@ -19,10 +19,16 @@ try{
        Object.defineProperty(Uint8Array,'fromBase64',{value:undefined})
      }
      window.progress=[]
+     window.sceneStages=[]
      new MutationObserver(()=>{
-       const text=document.getElementById('start')?.textContent||''
+       const start=document.getElementById('start'),text=start?.textContent||''
        const value=text.match(/Unpacking South Lebanon… (\d+)%/)
        if(value)window.progress.push(+value[1])
+       if(start?.disabled&&['Building terrain…','Drawing skyline…'].includes(text)){
+         requestAnimationFrame(()=>{
+           if(start.disabled&&start.textContent===text&&!window.sceneStages.includes(text))window.sceneStages.push(text)
+         })
+       }
      }).observe(document,{subtree:true,childList:true})
      const instantiate=WebAssembly.instantiate
      window.fingerprints=[]
@@ -43,6 +49,7 @@ try{
      await p.waitForSelector('#royale:enabled')
      const updates=await p.evaluate(()=>window.progress)
      assert.ok(updates.length>0&&updates.every((v,i)=>v>=0&&v<=100&&(!i||v>=updates[i-1])))
+     assert.deepEqual(await p.evaluate(()=>window.sceneStages),['Building terrain…','Drawing skyline…'])
      console.log('Map progress updates',updates.length)
    }
    await p.click('#start')

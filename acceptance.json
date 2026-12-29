@@ -68,6 +68,11 @@
   },
   "02": {
     "state": "implemented",
+    "southStartupStages": {
+      "build": "45901971e8c51030",
+      "evidence": "evidence/south-startup-stages.md",
+      "scope": "Offline South loading stages and software Chromium texture-upload diagnostics. Physical desktop and mobile startup and recovery remain open."
+    },
     "webgpuInitializationLoss": {
       "build": "da4862078cffbac4",
       "evidence": "evidence/webgpu-initialization-loss.md",
