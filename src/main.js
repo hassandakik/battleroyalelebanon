@@ -359,9 +359,14 @@ async function boot(){
   tier=initial
   const forceWebGL=!navigator.gpu||location.hash==='#webgl'
   const make=forceWebGL=>{const r=new WebGPURenderer({antialias:initial==='High',forceWebGL});r.shadowMap.enabled=true;return r}
-  if(forceWebGL)backend='WebGL 2'
   renderer=make(forceWebGL)
-  try{await renderer.init()}catch(error){
+  // A device can already be lost when the backend finishes initializing.
+  let startupLoss
+  renderer.onDeviceLost=e=>{startupLoss=e}
+  try{
+    await renderer.init()
+    if(startupLoss&&renderer.backend.isWebGPUBackend)throw startupLoss
+  }catch(error){
     if(forceWebGL)throw error
     try{renderer.dispose()}catch{}
     backend='WebGL 2'

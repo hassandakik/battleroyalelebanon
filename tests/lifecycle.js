@@ -116,6 +116,37 @@ try{
    assert.deepEqual(errors,[])
    await fallback.close()
    console.log('Null WebGPU adapter fell back to one playable WebGL canvas')
+
+   const lost=await browser.newPage({viewport:{width:480,height:340},hasTouch:true,reducedMotion:'reduce'})
+   lost.on('pageerror',e=>errors.push(e.message))
+   let navigations=0
+   lost.on('framenavigated',frame=>{if(frame===lost.mainFrame())navigations++})
+   await lost.addInitScript(()=>{
+     localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+     const request=GPUAdapter.prototype.requestDevice
+     GPUAdapter.prototype.requestDevice=async function(...args){
+       const device=await request.apply(this,args)
+       device.destroy()
+       window.startupLoss=(await device.lost).reason
+       return device
+     }
+   })
+   await lost.goto(url+'?area=9')
+   await lost.waitForFunction(()=>document.querySelector('#start').textContent.includes('Explore Sidon')&&
+     !document.querySelector('#start').disabled)
+   assert.equal(await lost.evaluate(()=>window.startupLoss),'destroyed')
+   assert.match(await lost.innerText('#info'),/WebGL 2/)
+   assert.equal(navigations,1)
+   assert.equal(await lost.locator('#view canvas').count(),1)
+   await lost.tap('#start')
+   await lost.waitForSelector('#hud:visible')
+   const frame=await lost.locator('#view canvas').screenshot({path:(process.env.OUT||'/tmp')+'/startup-loss.png'})
+   assert.ok(frame.length>6000)
+   await lost.tap('#pause')
+   assert.equal(await lost.textContent('#start'),'Resume')
+   assert.deepEqual(errors,[])
+   await lost.close()
+   console.log('Lost WebGPU device during initialization used one playable WebGL canvas without reloading')
  }
  const unsupported=await browser.newPage()
  await unsupported.addInitScript(()=>{

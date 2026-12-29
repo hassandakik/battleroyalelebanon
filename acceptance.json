@@ -68,6 +68,11 @@
   },
   "02": {
     "state": "implemented",
+    "webgpuInitializationLoss": {
+      "build": "da4862078cffbac4",
+      "evidence": "evidence/webgpu-initialization-loss.md",
+      "scope": "Software Chromium exercised WebGPU initialization loss in packaged Sidon and a WebGL 2 handoff before gameplay. Real desktop and mobile lifecycle and device-loss evidence remains open."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",

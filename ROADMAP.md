@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Recover a lost graphics device before entering Sidon · 2026-12-29
+
+- Started from live `990e5e9` with Windows ancestor `2b98a32`. The exact parent enabled Explore Sidon after an injected WebGPU loss during initialization. Build `da4862078cffbac4` catches that loss before gameplay and switches to WebGL 2. The packaged Sidon field input test also ran with software WebGPU when Chromium used its bundled SwiftShader Vulkan ICD. The South package kept 346 gzip bytes of headroom.
+- All 341 local tests, both size gates, four packaged WebGL starts, and software recovery during a live rooftop battle passed. Reviewed the visible Sidon scene and touch HUD after startup recovery.
+- Phase 02 still needs the physical desktop and mobile lifecycle matrix. Packed South exceeded the software WebGPU startup fixture timeout on both candidate and parent. Next compare cold South and Sidon startup on target adapters, then check loss before entry and during play along with repeated resize and suspension. [Reproduction and measured budgets](evidence/webgpu-initialization-loss.md).
+
 ### Restore field mouse drag and center compact Jump labels · 2026-12-29
 
 - Started from live main `54cd465` with Windows ancestor `2b98a32`. Build `196bace474e73467` restores primary-button drag after a re-press while secondary stays held when pointer lock is unavailable. Centered the Jump label and restored its round touch target in portrait. The browser checks reproduced the failed re-press, off-center labels and uneven button sizing.
