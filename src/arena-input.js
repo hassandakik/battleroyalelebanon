@@ -1,4 +1,4 @@
-import {onRotate,shortcut} from './input.js'
+import {activateButton,onRotate,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
@@ -46,16 +46,23 @@ export function arenaInput(active,player,aim,pause){
  canvas.addEventListener('pointermove',e=>{
    if(active()&&(e.pointerId===fire||(fire==null||fire==='mouse')&&e.pointerType==='mouse'))target(e)
  })
+ function triggerAction(p){
+   mouse=null
+   if(p.y)open=true
+   else tap=true
+ }
+ activateButton(trigger,()=>{
+   const p=player()
+   if(active()&&p?.hp)triggerAction(p)
+ })
  function press(e){
-   if(!active()||e.button!==0||fire!=null||!player()?.hp)return
+   const p=player()
+   if(!active()||e.button!==0||fire!=null||!p?.hp)return
    fire=e.pointerType==='mouse'||e.type==='mousedown'?'mouse':e.pointerId
    if(e.type==='pointerdown')e.currentTarget.setPointerCapture(e.pointerId)
-   deployed=e.currentTarget===trigger&&!!player().y
-   if(e.currentTarget===trigger){
-     mouse=null
-     if(player().y){open=true;return}
-   }else target(e)
-   tap=true
+   deployed=e.currentTarget===trigger&&!!p.y
+   if(e.currentTarget===trigger)triggerAction(p)
+   else{target(e);tap=true}
  }
  for(const control of [canvas,trigger]){
    control.addEventListener('pointerdown',press)

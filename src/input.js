@@ -2,6 +2,11 @@ import {walk} from './drill.js'
 import {stickVector,stickSprint} from './stick.js'
 // Let browser and OS chords take precedence over in-game bindings.
 export const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
+// Pointer presses already act immediately. Native clicks cover keyboard and assistive input.
+export function activateButton(button,activate){
+  button.onclick=e=>{if(!e.detail&&!shortcut(e))activate()}
+  button.onkeydown=e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()}
+}
 // A new screen orientation invalidates the old HUD and aim coordinates.
 export const onRotate=reset=>globalThis.matchMedia?.('(orientation: portrait)').addEventListener?.('change',reset)
 export function controls(canvas,active,sensitivity){
@@ -79,7 +84,7 @@ export function controls(canvas,active,sensitivity){
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
   jumpButton.onpointerdown=requestJump
-  jumpButton.onclick=e=>{if(!e.detail)requestJump()}
+  activateButton(jumpButton,requestJump)
   function clearPointers(){
     jump=mouseDrag=false;lookId=null;stick.onlostpointercapture()
   }

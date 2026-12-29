@@ -216,6 +216,11 @@
   },
   "05": {
     "state": "implemented",
+    "keyboardFire": {
+      "build": "14e9d0e9beeda5fd",
+      "evidence": "evidence/keyboard-fire.md",
+      "scope": "Packaged software Chromium focus and native button activation for Sidon and rooftop Fire. Physical input, focus order and safe areas remain open."
+    },
     "keyboardJump": {
       "build": "947b5bee3b346e25",
       "evidence": "evidence/keyboard-jump.md",

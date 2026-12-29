@@ -32,8 +32,11 @@ try{
    const {x,y,width,height}=await control.boundingBox()
    return {x:x+width/2,y:y+height/2,id:i}
  }
- const state=()=>page.evaluate(()=>({angle:window.heading,ammo:parseInt(document.querySelector('#rounds').textContent),
-   knob:document.querySelector('#stick i').style.transform}))
+ // A reload moves rounds into the magazine without firing.
+ const state=()=>page.evaluate(()=>{
+   const [magazine,reserve]=document.querySelector('#rounds').textContent.split(' / ').map(v=>parseInt(v))
+   return {angle:window.heading,ammo:magazine+reserve,knob:document.querySelector('#stick i').style.transform}
+ })
  const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
  assert.equal(await page.inputValue('#touchSize'),'Compact')
  assert.equal(await page.inputValue('#touchContrast'),'Strong')
@@ -68,7 +71,10 @@ try{
  assert.deepEqual(await state(),after)
  await page.screenshot({path:(process.env.OUT||'/tmp')+'/field-'+gpu+'.jpg'})
  await page.keyboard.down('j')
- await page.waitForFunction(ammo=>parseInt(document.querySelector('#rounds').textContent)<ammo,after.ammo)
+ await page.waitForFunction(ammo=>{
+   const [magazine,reserve]=document.querySelector('#rounds').textContent.split(' / ').map(v=>parseInt(v))
+   return magazine+reserve<ammo
+ },after.ammo)
  await page.keyboard.down('Alt')
  await frames()
  const interrupted=await state()

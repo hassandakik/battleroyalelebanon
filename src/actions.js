@@ -7,7 +7,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
-import {onRotate,shortcut} from './input.js'
+import {activateButton,onRotate,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -36,7 +36,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const driving=()=>cars?.current
  let fight=null
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated
- const pack=$('pack'),done=$('packDone'),canvas=$('view').querySelector('canvas')
+ const pack=$('pack'),done=$('packDone'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
    if(pack.open===open)return
@@ -141,17 +141,20 @@ export function actions(level,sim,input,camera,active,touch,quality){
  addEventListener('pointerup',endPointer)
  addEventListener('pointercancel',endPointer)
  canvas.oncontextmenu=e=>e.preventDefault()
- $('trigger').onpointerdown=e=>{
+ activateButton(trigger,()=>{
+   if(enabled()&&pack.hidden&&!driving()&&!fight?.boarded&&!fight?.falling)keyTap=true
+ })
+ trigger.onpointerdown=e=>{
    if(!enabled()||touchId!=null||!$('pack').hidden)return
    e.preventDefault();touchId=e.pointerId
-   $('trigger').setPointerCapture(e.pointerId)
+   trigger.setPointerCapture(e.pointerId)
    if(driving())brakes.add('trigger')
    else {
      fire.add('trigger');tap=true
      if(e.pointerType==='touch')input.beginLook(e)
    }
  }
- $('trigger').onlostpointercapture=endPointer
+ trigger.onlostpointercapture=endPointer
  onRotate(()=>{
    touchId=null;fire.delete('trigger');brakes.delete('trigger');tap=false
  })
@@ -239,7 +242,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(!v)drawSight($('reticle'),combat,fov===opticFov)
      const mobile=touch()
      $('actions').hidden=!mobile
-     $('trigger').hidden=!mobile||air
+     trigger.hidden=!mobile||air
      $('zoom').hidden=!mobile||air||!!v||!s.bag.optic||!$('pack').hidden
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
@@ -251,7 +254,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('ride').hidden=!cars
      $('quickRide').hidden=!cars||(!v&&!cars.nearby())
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
-     write($('trigger'),v?'Brake':'Fire')
+     write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
      write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
      const near=!v&&!air&&combat.nearby()
