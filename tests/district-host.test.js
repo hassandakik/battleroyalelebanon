@@ -17,7 +17,7 @@ test('unexpected worker exit fails the match closed and releases its capacity sl
  worker.emit('exit',1)
  assert.equal(match.state.winner,-1)
  assert.equal(match.state.failed,true)
- assert.equal(worker.terminated,true)
+ assert.equal(worker.terminated,false)
  assert.doesNotThrow(()=>host.start(cfg()).close())
 })
 
@@ -25,6 +25,8 @@ test('worker error followed by exit releases capacity exactly once',()=>{
  FakeWorker.instances=[]
  const host=districts(1,FakeWorker),match=host.start(cfg()),worker=FakeWorker.instances[0]
  worker.emit('error',new Error('injected failure'))
+ assert.equal(host.available(),false)
+ worker.emit('exit',1)
  worker.emit('exit',1)
  assert.equal(match.state.winner,-1)
  assert.equal(match.state.failed,true)
@@ -37,6 +39,9 @@ test('reported match result closes the worker and ignores its expected exit',()=
  worker.emit('message',{t:20,winner:0,players:[{id:'P1',team:0}],reports:{P1:{lootVersion:0}}})
  assert.equal(match.state.winner,0)
  assert.equal(match.state.failed,false)
+ assert.equal(host.available(),false)
+ assert.throws(()=>host.start(cfg()),/busy/)
+ assert.deepEqual(match.report('P1'),{lootVersion:0})
  worker.emit('exit',0)
  assert.equal(match.state.winner,0)
  assert.doesNotThrow(()=>host.start(cfg()).close())
@@ -45,7 +50,9 @@ test('reported match result closes the worker and ignores its expected exit',()=
 test('operator close is idempotent and does not misreport an intentional stop',()=>{
  FakeWorker.instances=[]
  const host=districts(1,FakeWorker),match=host.start(cfg()),worker=FakeWorker.instances[0]
- match.close();match.close();worker.emit('error',new Error('late stop'));worker.emit('exit',1)
+ match.close();match.close()
+ assert.equal(host.available(),false)
+ worker.emit('error',new Error('late stop'));worker.emit('exit',1)
  assert.equal(match.state.winner,null)
  assert.equal(match.state.failed,false)
  assert.equal(worker.terminated,true)
@@ -64,6 +71,8 @@ test('a failed worker constructor does not consume district capacity',()=>{
  const match=host.start(cfg())
  assert.equal(host.available(),false)
  match.close()
+ assert.equal(host.available(),false)
+ FakeWorker.instances.at(-1).emit('exit',0)
  assert.equal(host.available(),true)
 })
 

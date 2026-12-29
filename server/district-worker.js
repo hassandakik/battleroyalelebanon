@@ -33,9 +33,14 @@ const publish=(start,profile)=>{
  if(capture)frame.capture=frame.t===0?capture.start(frame.reports):capture.step(frame.t,frame.reports)
  parentPort.postMessage(frame)
  if(profile)lastSendMs=performance.now()-frame.profile.at
+ if(frame.winner!==null){
+   if(observer)observer.disconnect()
+   try{game.close()}finally{parentPort.close()}
+ }
 }
 publish()
 parentPort.on('message',([op,id,data])=>{
+ if(game.state.winner!==null)return
  if(op==='step'){
    if(observer){
      const start=performance.now(),profile={start,queueMs:start-id,humanMs:0,botMs:0,humanCpuMs:0,botCpuMs:0,commandAttempts:0,peakAttempts:0}

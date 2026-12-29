@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "districtWorkerLifetime": {
+      "build": "b264128171261c69",
+      "evidence": "evidence/district-worker-lifetime.md",
+      "scope": "Supplemental capacity, normal worker exit and consecutive connected match coverage. Terrain cache remains opt-in. Internet timing, larger client targets and physical evidence remain open."
+    },
     "sharedTerrainColliders": {
       "build": "b264128171261c69",
       "evidence": "evidence/shared-terrain-colliders.md",

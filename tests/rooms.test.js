@@ -5,7 +5,9 @@ import {districts} from '../server/district-host.js'
 import {EventEmitter} from 'node:events'
 const cfg={mode:'Royale',size:2,cap:10}
 test('public district queue waits for capacity and retries without losing the room',()=>{
+ let worker
  class Worker extends EventEmitter{
+   constructor(){super();worker=this}
    terminate(){return Promise.resolve()}
    postMessage(){}
  }
@@ -30,6 +32,10 @@ test('public district queue waits for capacity and retries without losing the ro
  assert.equal(room.round,undefined)
  assert.equal(room.members.size,2)
  running.close()
+ for(let i=0;i<20;i++)h.advance()
+ assert.equal(room.game,undefined)
+ assert.equal(act(a,'poll').waiting.busy,true)
+ worker.emit('exit',0)
  for(let i=0;i<20;i++)h.advance()
  assert.ok(room.game&&room.round)
  assert.equal(room.members.size,2)

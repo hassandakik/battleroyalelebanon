@@ -252,6 +252,8 @@ test('threaded matches report, accept orders, credit results and free their slot
  game.release('P2');await until(()=>game.state.players[1].bot)
  assert.equal(game.report('P2'),undefined)
  game.close();game.close()
+ assert.equal(host.available(),false)
+ await until(()=>host.available())
  host.start({ids:['P1'],teams:[0],size:1,area:22,seed:6}).close()
 })
 

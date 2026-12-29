@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {EventEmitter} from 'node:events'
+import {EventEmitter,once} from 'node:events'
 import {Worker} from 'node:worker_threads'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {districts} from '../server/district-host.js'
 import {hub} from '../server/hub.js'
 
-test('terminating a live national worker clears stale snapshots and permits a fresh match',async t=>{
+test('terminating a live national worker clears stale snapshots and permits consecutive matches',async t=>{
  let worker
  class Observed extends Worker{
    constructor(...args){super(...args);worker=this}
@@ -16,8 +16,8 @@ test('terminating a live national worker clears stale snapshots and permits a fr
  const hello=()=>h.request({op:'hello'})
  const a=hello(),b=hello()
  const post=(p,op,more={})=>h.request({key:p.key,op,...more})
- async function launch(){
-   const {code}=post(a,'create',{mode:'District',size:2,cap:16,area:208,skill:1})
+ async function launch(area){
+   const {code}=post(a,'create',{mode:'District',size:2,cap:16,area,skill:1})
    post(b,'join',{code})
    post(a,'start')
    for(let i=0;i<1200;i++){
@@ -28,17 +28,27 @@ test('terminating a live national worker clears stale snapshots and permits a fr
    }
    assert.fail('Worker never reported a playable match')
  }
- const old=await launch()
+ const old=await launch(208)
  assert.ok(post(b,'poll').duty)
  await worker.terminate()
  h.advance()
  assert.equal(pool.available(),true)
  assert.equal(h.rooms.has(old),false)
  for(const p of [a,b])assert.deepEqual(post(p,'poll'),{id:p.id})
- const next=await launch()
+ const next=await launch(104)
  assert.notEqual(next,old)
  assert.equal(post(b,'poll').code,next)
+ const exited=once(worker,'exit')
  post(a,'leave');post(b,'leave')
+ assert.equal(pool.available(),false)
+ await exited
+ assert.equal(pool.available(),true)
+ const third=await launch(212)
+ assert.notEqual(third,next)
+ assert.equal(post(b,'poll').area,212)
+ const closed=once(worker,'exit')
+ post(a,'leave');post(b,'leave')
+ await closed
  assert.equal(pool.available(),true)
 })
 
@@ -72,4 +82,38 @@ test('district host drops only orders the worker has already acknowledged',()=>{
    match.receive('P1',{commands:[order(15)],view:2,loot:9})
    assert.deepEqual(worker.sent[3],['orders','P1',{commands:[order(15)],view:2,loot:9}])
  }finally{match.close()}
+})
+
+test('completed connected match keeps its final snapshot and exits cleanly before a replacement',{timeout:30000},async t=>{
+ let worker
+ class Observed extends Worker{
+   constructor(...args){super(...args);worker=this}
+ }
+ const pool=districts(1,Observed)
+ const cfg={area:104,ids:['P1','P2'],teams:[0,1],size:1,count:2,seed:17,transport:true}
+ const match=pool.start(cfg)
+ t.after(()=>worker?.terminate())
+ const exited=once(worker,'exit')
+ await once(worker,'message')
+ for(let i=0;i<12000&&match.state.winner===null;i++){
+   const tick=once(worker,'message')
+   match.step()
+   await tick
+ }
+ assert.notEqual(match.state.winner,null,'the connected round reached its final result')
+ assert.equal(match.state.failed,false)
+ assert.equal(pool.available(),false)
+ const final=match.report('P1')
+ assert.equal(final.winner,match.state.winner)
+ assert.deepEqual(await exited,[0])
+ assert.equal(pool.available(),true)
+ assert.deepEqual(match.report('P1'),final)
+ const next=pool.start({...cfg,area:212,seed:18})
+ const closed=once(worker,'exit')
+ await once(worker,'message')
+ assert.equal(next.report('P1').winner,null)
+ assert.equal(next.report('P1').t,0)
+ next.close()
+ await closed
+ assert.equal(pool.available(),true)
 })

@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Release district capacity after worker exit · 2026-12-29
+
+- Started from live 9521abe with Windows ancestor 2b98a32. A finishing match publishes its final result and closes its Rapier worlds before the worker exits. A canceled worker also keeps its slot until exit. Covered the public queue, native recovery and consecutive rooms across Tripoli, connected South and Baalbek, including a natural match finish with the terrain cache enabled.
+- The ordinary sixteen-client Baalbek run passed at 56.65 ms worker p95. The packaged software-Chromium rematch passed with four dropped polls and a reviewed aircraft HUD.
+- Phase 23 remains open. The opt-in sixteen-client timing trial missed the worker trace and drift gates. Most of the longest interval elapsed before the hub dispatched the next worker step. Next capture the parent process during those dispatch gaps before qualifying the cache for default use. Physical-device and internet-scale evidence remain open. [Reproduction and measured budgets](evidence/district-worker-lifetime.md).
+
 ### Qualify a shared terrain collider cache behind an opt-in · 2026-12-29
 
 - Started from live 7177c47 with Windows ancestor 2b98a32. Build b264128171261c69 adds a match-local cache of up to sixteen cooked terrain shapes for connected rooms. Two independent physics worlds retained exact contacts after cache eviction and close. The fixed replay kept all 1,206 report digests, reduced mesh cooks from 477 to 322 and lowered median peak process memory by 34.8 MiB across three alternating process pairs. A separate 903-tick replay also matched.

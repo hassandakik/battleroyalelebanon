@@ -21,7 +21,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
    running++
    const forwarded=new Map()
    let reports={},ready=false,due=0,open=true
-   function close(){if(open){open=false;running--;worker.terminate()}}
+   function close(){if(open){open=false;worker.terminate()}}
    worker.on('message',m=>{
      if(!open)return
      if(due)due--
@@ -29,8 +29,8 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
      if(measureReplay&&m.capture)measureReplay(m.capture)
      ready=true;reports=m.reports
      Object.assign(state,{t:m.t,winner:m.winner,players:m.players})
-     // The thread is not needed once the result is known.
-     if(m.winner!==null)close()
+     // Keep the final report while the worker closes its physics worlds.
+     if(m.winner!==null)open=false
    })
    worker.on('error',error=>{
      if(!open)return
@@ -38,11 +38,13 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
      if(state.winner===null){state.winner=-1;state.failed=true}
      close()
    })
-   worker.on('exit',code=>{
+   worker.once('exit',code=>{
+     // A closing thread still owns its native memory and capacity slot.
+     running--
      if(!open)return
+     open=false
      console.warn('District match worker exited before reporting a result:',code)
      if(state.winner===null){state.winner=-1;state.failed=true}
-     close()
    })
    return {state,close,
      // A thread that falls behind skips ticks instead of building a backlog.
