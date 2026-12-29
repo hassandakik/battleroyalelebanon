@@ -11,6 +11,11 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Release rooftop fire independently of the right mouse button · 2026-12-29
+
+- Started from live 62fa417 with Windows ancestor 2b98a32. Build 01bdf0aa3766f642 stops firing when left-click is released while right-click stays held. An intervening new left press fires again. The red browser test spent three extra rounds on the exact parent. Both button orders passed on the candidate, along with the packaged rooftop and Sidon touch regressions. Reviewed the rotated rooftop HUD. All 341 Node tests and both standalone package budgets passed.
+- Phase 05 remains open for the physical input, focus and safe-area matrix. Next reproduce the release and re-press with an actual mouse and check touch and focus on iPhone Safari and Android Chrome. [Reproduction and measured budgets](evidence/arena-mouse-chords.md).
+
 ### Reuse district snapshot encoding on repeated polls · 2026-12-29
 
 - Started from live 1dc92f3 with Windows ancestor 2b98a32. Opt-in `BRL_ENCODE_DUTY=1` reuses the encoded snapshot for the same viewer, frame and loot variant. Fresh room metadata and input processing stay per request. Local Host validation uses the bound listener port without an address lookup per request. The targeted worker test failed on the parent, then passed with the fix. The loopback transport regression verified two independent loot variants, manual departure and the automatic jump deadline.

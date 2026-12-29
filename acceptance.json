@@ -207,6 +207,11 @@
       "scope": "partial, software only",
       "remaining": "Physical touch, keyboard, safe areas and focus order on the target matrix."
     },
+    "arenaMouseChords": {
+      "build": "01bdf0aa3766f642",
+      "evidence": "evidence/arena-mouse-chords.md",
+      "scope": "Packaged software-Chromium rooftop mouse button orders and touch regression, plus Sidon field input. Physical pointer, touch, focus and safe-area matrix remains open."
+    },
     "deploymentUI": {
       "build": "2fcbd3ce71feda1f",
       "evidence": "evidence/deployment-ui.md",

@@ -32,22 +32,24 @@ export function arenaInput(active,player,aim,pause){
  pad.onpointermove=move
  function release(e){
    if(e.pointerId===stick)center()
-   if(e.pointerId===fire){
+   if(fire==='mouse'?e.pointerType==='mouse':e.pointerId===fire){
      fire=null
      if(e.type!=='pointerup')tap=open=false
    }
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,release)
+ // Pointerup follows the last mouse button, not necessarily the trigger.
+ addEventListener('mouseup',e=>{if(e.button===0&&fire==='mouse')fire=null})
  function target(e){
    mouse={x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}
  }
  canvas.addEventListener('pointermove',e=>{
-   if(active()&&(e.pointerId===fire||fire==null&&e.pointerType==='mouse'))target(e)
+   if(active()&&(e.pointerId===fire||(fire==null||fire==='mouse')&&e.pointerType==='mouse'))target(e)
  })
  function press(e){
    if(!active()||e.button!==0||fire!=null||!player()?.hp)return
-   fire=e.pointerId
-   e.currentTarget.setPointerCapture(fire)
+   fire=e.pointerType==='mouse'||e.type==='mousedown'?'mouse':e.pointerId
+   if(e.type==='pointerdown')e.currentTarget.setPointerCapture(e.pointerId)
    deployed=e.currentTarget===trigger&&!!player().y
    if(e.currentTarget===trigger){
      mouse=null
@@ -55,8 +57,12 @@ export function arenaInput(active,player,aim,pause){
    }else target(e)
    tap=true
  }
- canvas.addEventListener('pointerdown',press)
- trigger.onpointerdown=press
+ for(const control of [canvas,trigger]){
+   control.addEventListener('pointerdown',press)
+   // When right went down first, the left button has no pointerdown.
+   control.addEventListener('mousedown',e=>{if(e.buttons&2)press(e)})
+   control.oncontextmenu=e=>{if(active())e.preventDefault()}
+ }
  $('arenaReload').onclick=()=>{if(active())reload=true}
  addEventListener('keydown',e=>{
    if(e.code==='Escape'&&!shortcut(e))return pause()
