@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "colliderResidencyReplay": {
+      "build": "56effbd9e994fdc2",
+      "evidence": "evidence/worker-collider-residency.md",
+      "scope": "Supplemental eliminated-player collider refresh regression and replay-only timing of terrain, roof and solid collider work. Exact snapshot replays passed. Internet timing, larger client targets and physical evidence remain open."
+    },
     "vehicleSeatElimination": {
       "build": "8ca7f4b486cfe72d",
       "evidence": "evidence/vehicle-seat-elimination.md",

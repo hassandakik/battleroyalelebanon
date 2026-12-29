@@ -94,7 +94,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    // Three commands per 50 ms, with a short allowance for late packets.
    tick(measure=false){
-     sim.doors();cars.refresh()
+     if(!state.eliminated){sim.doors();cars.refresh()}
      credit=Math.min(30,credit+3);idle=queue.length?0:idle+1
      const budget=credit
      while(credit>0&&queue.length){const c=queue.shift();ack=c.n;apply(c);credit--}

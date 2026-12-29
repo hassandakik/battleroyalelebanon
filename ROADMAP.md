@@ -11,6 +11,11 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Skip collider refreshes for eliminated online players · 2026-12-29
+
+- Based on live 9ca2b93 with Windows ancestor 2b98a32. Eliminated district players still acknowledge queued orders and report their last position. Only living players refresh their door and vehicle colliders. The focused regression reproduced three door refreshes for two living players on the parent. Build 56effbd9e994fdc2 passed all 338 Node tests and both standalone size gates.
+- The mixed Baalbek run passed at 52.89 ms worker p95 with 24 intentionally dropped polls and both software browsers landing. Reviewed the landing HUD. A separate 16-client loopback run passed at 52.95 ms worker p95. Both the 903-tick and 1,206-tick Baalbek captures matched every report digest. Replay classified the expensive residency calls as Rapier terrain mesh creation even with vertex buffers ready. Phase 23 remains open for internet timing and larger client targets. Next test ways to reuse cooked terrain shapes under exact contact and memory checks. [Reproduction and measured budgets](evidence/worker-collider-residency.md).
+
 ### Clear the district driver's seat on elimination · 2026-12-29
 
 - Based on live 05b519f with Windows ancestor 2b98a32. The first elimination snapshot clears the private ride and pose, stops the car and lets a surviving teammate take the wheel. Tested ring and lethal impact damage paths. On build 8ca7f4b486cfe72d, all 336 Node tests and original package gates passed.

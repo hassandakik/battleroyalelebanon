@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {districtGame} from '../server/district-game.js'
+import {districtGame,terrain} from '../server/district-game.js'
 import {replayDigest,replayLimits} from '../server/district-replay.js'
 import {solverProfile} from '../server/solver-profile.js'
 import {check} from '../src/orders.js'
@@ -17,6 +17,7 @@ export function replayDistrict(records,{detail=false}={}){
  assert.ok(Array.isArray(cfg.teams)&&cfg.teams.length===cfg.ids.length&&cfg.teams.every(n=>Number.isSafeInteger(n)&&n>=0&&n<16),'invalid replay teams')
  assert.ok([1,2,4].includes(cfg.size)&&[20,40].includes(cfg.count)&&Number.isInteger(cfg.area)&&Number.isSafeInteger(cfg.seed)&&[0,1,2].includes(cfg.skill),'invalid replay config')
  const game=districtGame({...cfg,profilePhysics:detail})
+ const terrainVertices=detail?new WeakSet(terrain(cfg.area).level.tiles.map(tile=>tile.vertices)):undefined
  const loot={},timings=[]
  let events=0,commands=0,releases=0,peakAttempts=0,landed=new Set()
  const verify=(record,reports,t)=>assert.equal(replayDigest(reports),record.digest,'report digest mismatch at step '+t)
@@ -37,7 +38,7 @@ export function replayDistrict(records,{detail=false}={}){
        game.receive(id,data)
      }
      const profile={},start=performance.now()
-     if(detail)profile.solver=solverProfile(()=>game.step(profile),true)
+     if(detail)profile.solver=solverProfile(()=>game.step(profile),true,terrainVertices)
      else game.step(profile)
      const reports=game.reports(id=>loot[id]),ms=performance.now()-start
      verify(r,reports,r.t)

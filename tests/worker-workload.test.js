@@ -104,3 +104,44 @@ test('detailed solver wrappers are restored even after an injected exception',()
  },true),/injected replay step failure/)
  methods.forEach(([proto,name],i)=>assert.equal(proto[name],originals[i]))
 })
+
+test('eliminated players acknowledge queued orders without refreshing their collision world',()=>{
+ const game=districtGame({ids:['P1','P2','P3'],teams:[0,0,1],size:2,area:9,seed:21,count:3,profilePhysics:true})
+ try{
+   for(let i=0;i<450&&game.report('P1').me.falling;i++)game.step()
+   const player=game.people.get('P1')
+   assert.equal(player.report().falling,false)
+   player.state.hurt(100)
+   game.step()
+   const prior=game.report('P1')
+   assert.equal(prior.me.hp,0)
+   const commands=Array.from({length:6},(_,i)=>({n:i+1,a:0,b:-1,y:.2,f:1,k:['ride']}))
+   game.receive('P1',{commands,view:prior.t})
+   const profile={}
+   game.step(profile)
+   const next=game.report('P1')
+   assert.equal(next.me.ack,6)
+   assert.deepEqual(next.me.at,prior.me.at)
+   assert.equal(next.me.ride,null)
+   assert.equal(profile.physics.doors.calls,2,'only living players refresh door colliders')
+   assert.equal(profile.physics.vehicles.calls,2*game.state.vehicles.length,'only living players refresh vehicle colliders')
+ }finally{game.close()}
+})
+
+test('detailed replay separates terrain, roof and solid collider operations',()=>{
+ const world=new R.World({x:0,y:0,z:0})
+ const terrain=new Float32Array([0,0,0,0,0,1,1,0,0])
+ const roof=terrain.slice(),indices=new Uint32Array([0,1,2])
+ const shapes=[R.ColliderDesc.trimesh(terrain,indices),R.ColliderDesc.trimesh(roof,indices),R.ColliderDesc.cuboid(1,1,1)]
+ const meshes=new WeakSet([terrain]),colliders=[]
+ try{
+   const created=solverProfile(()=>{for(const s of shapes)colliders.push(world.createCollider(s))},true,meshes)
+   const removed=solverProfile(()=>{for(const c of colliders)world.removeCollider(c,true)},true,meshes)
+   for(const kind of ['terrain','roof','solid']){
+     assert.equal(created[kind+'Create'].calls,1)
+     assert.equal(removed[kind+'Remove'].calls,1)
+   }
+   assert.equal(created.createCollider.calls,3)
+   assert.equal(removed.removeCollider.calls,3)
+ }finally{world.free()}
+})

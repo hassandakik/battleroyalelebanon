@@ -14,19 +14,31 @@ const detailMethods=[
  [R.KinematicCharacterController.prototype,'computedMovement','computedMovement'],
  [R.KinematicCharacterController.prototype,'computedGrounded','computedGrounded']
 ]
-export function solverProfile(run,detail=false){
- const data={},saved=[]
+export function solverProfile(run,detail=false,terrainVertices){
+ const data={},saved=[],bucket=()=>({calls:0,ms:0,maxMs:0,cpuMs:threadTime()===null?null:0})
+ if(terrainVertices)for(const shape of ['terrain','roof','solid'])for(const action of ['Create','Remove'])
+   data[shape+action]=bucket()
+ function record(group,ms,used){
+   group.calls++;group.ms+=ms;group.maxMs=Math.max(group.maxMs,ms)
+   if(group.cpuMs!==null)group.cpuMs=used===null?null:group.cpuMs+used
+ }
  try{
    for(const [proto,name,key] of detail?[...methods,...detailMethods]:methods){
-     const fn=proto[name],bucket=data[key]={calls:0,ms:0,maxMs:0,cpuMs:threadTime()===null?null:0}
+     const fn=proto[name],group=data[key]=bucket()
+     const action=terrainVertices&&(key==='createCollider'?'Create':key==='removeCollider'?'Remove':null)
      saved.push([proto,name,fn])
      proto[name]=function(...args){
+       let kind
+       if(action){
+         const shape=args[0].shape
+         kind=shape instanceof R.TriMesh?terrainVertices.has(shape.vertices)?'terrain':'roof':'solid'
+       }
        const start=performance.now(),cpu=threadTime()
        try{return fn.apply(this,args)}
        finally{
          const ms=performance.now()-start,used=cpuSince(cpu)
-         bucket.calls++;bucket.ms+=ms;bucket.maxMs=Math.max(bucket.maxMs,ms)
-         if(bucket.cpuMs!==null)bucket.cpuMs=used===null?null:bucket.cpuMs+used
+         record(group,ms,used)
+         if(kind)record(data[kind+action],ms,used)
        }
      }
    }
