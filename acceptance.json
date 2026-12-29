@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "vehicleBrakeBuild": {
+      "build": "cb164e95c5c247a6",
+      "evidence": "evidence/vehicle-brake-keyboard.md",
+      "scope": "Byte-identical clean rebuild, release inspector and unchanged offline package budgets."
+    },
     "cloudTextureBuild": {
       "build": "7f36e7c86f295fa3",
       "evidence": "evidence/cloud-texture-startup.md",
@@ -246,6 +251,11 @@
   },
   "05": {
     "state": "implemented",
+    "vehicleBrakeKeyboard": {
+      "build": "cb164e95c5c247a6",
+      "evidence": "evidence/vehicle-brake-keyboard.md",
+      "scope": "Packaged keyboard braking alongside held throttle, focused Seat isolation, and reviewed software WebGL 2 and WebGPU HUDs. Physical input and layout acceptance remains open."
+    },
     "fieldKeyboardFocus": {
       "build": "fc90586fd7a3b582",
       "evidence": "evidence/field-keyboard-focus.md",

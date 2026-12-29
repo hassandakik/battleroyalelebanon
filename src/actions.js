@@ -14,10 +14,13 @@ const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',Key
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 export function actions(level,sim,input,camera,active,touch,quality){
- let tap=false,keyTap=false,notice=0,triggerId=null
+ let tap=false,keyTap=false,brakeTap=false,notice=0,triggerId=null
  const fire=new Set(),brakes=new Set()
+ function releaseBrakeKeys(){
+   brakes.delete('Enter');brakes.delete('Space');brakeTap=false
+ }
  function release(){
-   fire.clear();brakes.clear();triggerId=null;tap=keyTap=false
+   fire.clear();brakes.clear();triggerId=null;tap=keyTap=brakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -105,7 +108,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
-   if(shortcut(e)){fire.delete('key');brakes.delete('key');keyTap=false;return}
+   if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    if(pack.open&&e.code==='Escape'){
      e.preventDefault();setPack(false);return
@@ -117,13 +120,23 @@ export function actions(level,sim,input,camera,active,touch,quality){
      buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
      return
    }
-   if(!enabled()||e.repeat)return
+   if(!enabled())return
+   // A focused Brake acts immediately on either activation key. Other
+   // focused buttons keep native Space activation while driving.
+   const brakeKey=e.target===trigger?(e.code==='Enter'||e.code==='Space'):
+     e.code==='Space'&&!e.target?.closest?.('button:focus-visible')
+   if(driving()&&pack.hidden&&brakeKey){
+     e.preventDefault()
+     if(!e.repeat){brakes.add(e.code);brakeTap=true}
+     return
+   }
+   if(e.repeat)return
    if(keys[e.code])act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
-   if(e.code==='Space'&&driving())brakes.add('key')
    if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Space')brakes.delete('key')})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');brakes.delete(e.code)})
+ trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
  canvas.addEventListener('mousedown',e=>{
@@ -144,7 +157,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
  addEventListener('pointercancel',endPointer)
  trigger.oncontextmenu=canvas.oncontextmenu=e=>e.preventDefault()
  activateButton(trigger,()=>{
-   if(enabled()&&pack.hidden&&!driving()&&!fight?.boarded&&!fight?.falling)keyTap=true
+   if(!enabled()||!pack.hidden||fight?.boarded||fight?.falling)return
+   if(driving())brakeTap=true
+   else keyTap=true
  })
  function pressTrigger(e){
    if(e.button||!enabled()||triggerId!=null||!pack.hidden)return
@@ -185,7 +200,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,reset,driving,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
-     const link=fight?.link,brake=brakes.size>0
+     const link=fight?.link,brake=brakes.size>0||brakeTap&&lastStep
      if(link?.offline)return
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
@@ -215,7 +230,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)
-     if(lastStep)tap=keyTap=false
+     if(lastStep)tap=keyTap=brakeTap=false
    },
    draw(show,third,dt=0,avatar=null){
      // Quality can change while paused, when no tick runs.
