@@ -1,12 +1,12 @@
 // Diagnostic of actual authoritative room setup, including the navigation
 // grid. Cold national map decoding is kept separate in the per-area output.
 // This measures CPU and JS geometry construction, not GPU allocation.
+import {canvasStub} from './canvas-stub.js'
 import {createHash} from 'node:crypto'
 import * as T from 'three/webgpu'
 import {terrain} from '../server/district-game.js'
 let canvases=0,geometries=0,seen=new WeakSet()
-const noop=()=>{}
-globalThis.document={createElement(){canvases++;return {getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})}}}
+globalThis.document={createElement(){canvases++;return canvasStub()}}
 const original=T.BufferGeometry.prototype.setAttribute
 T.BufferGeometry.prototype.setAttribute=function(...args){
  if(!seen.has(this)){seen.add(this);geometries++}

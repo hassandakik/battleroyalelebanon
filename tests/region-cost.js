@@ -1,10 +1,10 @@
+import {canvasStub} from './canvas-stub.js'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {country,decode} from '../src/region.js'
 import assert from 'node:assert/strict'
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const data=decode(gunzipSync(readFileSync('public/south.bin')))
 const samples=[]
 let boxes=0,groups=0,parts=0

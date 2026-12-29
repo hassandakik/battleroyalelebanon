@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -5,8 +6,7 @@ import {district} from '../src/district.js'
 import {prepare} from '../src/stream.js'
 import {country,decode} from '../src/region.js'
 import {simulation,ready} from '../src/physics.js'
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 await ready
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 const digest=createHash('sha256'),bodies=createHash('sha256')

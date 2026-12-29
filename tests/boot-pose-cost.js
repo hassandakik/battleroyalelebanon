@@ -1,5 +1,6 @@
 // CPU-only full operator pose on real locally streamed collision lists.
 // No renderer, frame submission, GPU allocation or physical device claim.
+import {canvasStub} from './canvas-stub.js'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
@@ -8,8 +9,7 @@ import {district} from '../src/district.js'
 import {prepare} from '../src/stream.js'
 import {country,decode} from '../src/region.js'
 import {simulation,ready} from '../src/physics.js'
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 await ready
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true),results=[],hash=createHash('sha256')
 for(const area of [0,8,208,212]){

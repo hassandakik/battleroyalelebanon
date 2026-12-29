@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -7,8 +8,7 @@ import {ready,simulation} from '../src/physics.js'
 await ready
 const data=decode(gunzipSync(readFileSync('public/south.bin')))
 test('South skips hidden ground and shares shading across independently streamed borders',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>delete globalThis.document)
  const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
  t.after(()=>sim.dispose())
@@ -62,8 +62,7 @@ test('South skips hidden ground and shares shading across independently streamed
 })
 
 test('coast rendering leaves walkable ground and Rapier height buffers untouched',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>delete globalThis.document)
  const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
  t.after(()=>sim.dispose())
@@ -110,8 +109,7 @@ test('coast rendering leaves walkable ground and Rapier height buffers untouched
 for(const [town,x,z] of [[1,-760,56],[8,-828,32]]){
  const home=data.spots[town]
  test(home.place.name+' keeps coastal normals continuous and preserves raised playable land',t=>{
-   const noop=()=>{}
-   globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+   globalThis.document={createElement:canvasStub}
    t.after(()=>delete globalThis.document)
    const level=country(data,town),sim=simulation(level.solids,level.bounds,level)
    t.after(()=>sim.dispose())

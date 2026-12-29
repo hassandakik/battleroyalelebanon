@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
@@ -5,8 +6,7 @@ import {readFileSync} from 'node:fs'
 import {country,decode} from '../src/region.js'
 import {ready,simulation} from '../src/physics.js'
 await ready
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 
 test('remote district residency retires meshes and physics, remembers doors until reset',t=>{

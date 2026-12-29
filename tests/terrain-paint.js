@@ -14,17 +14,22 @@ try{
    const i=Math.round((home.x+1280)/256),j=Math.round(home.z/256)
    const pos={x:i*256-home.x,z:j*256-home.z}
    pos.y=level.ground(pos.x,pos.z)
-   const rect=CanvasRenderingContext2D.prototype.fillRect
-   let fills=0
-   CanvasRenderingContext2D.prototype.fillRect=function(...args){
+   const proto=CanvasRenderingContext2D.prototype,rect=proto.fillRect,put=proto.putImageData
+   let fills=0,tintFills=0,tintUploads=0
+   proto.fillRect=function(...args){
      if(this.canvas.width===512)fills++
+     if(this.canvas.width===33)tintFills++
      return rect.apply(this,args)
+   }
+   proto.putImageData=function(...args){
+     if(this.canvas.width===33)tintUploads++
+     return put.apply(this,args)
    }
    const show=level.viewer({stream(){}}),start=performance.now()
    let chunks
    for(let tick=0;tick<90;tick++)chunks=show(pos,'Low')
    const ms=performance.now()-start
-   CanvasRenderingContext2D.prototype.fillRect=rect
+   proto.fillRect=rect;proto.putImageData=put
    const canvas=document.createElement('canvas')
    canvas.width=canvas.height=1024
    canvas.style.width='768px'
@@ -49,11 +54,15 @@ try{
        interior+=delta(k+8*d)
      }
    }
-   return {chunks,ms,painted,fills,join:join/2048,blocks:blocks/(31*2048),interior:interior/(31*2048)}
+   return {chunks,ms,painted,fills,tintFills,tintUploads,join:join/2048,blocks:blocks/(31*2048),interior:interior/(31*2048)}
  })
  console.log(stats)
  await page.screenshot({path:(process.env.OUT||'/tmp')+'/terrain-paint.png'})
  assert.equal(stats.painted,4)
  assert.ok(stats.fills<=stats.chunks*2)
  assert.ok(stats.join<3&&stats.blocks<stats.interior+1)
+ if(process.env.BASELINE!=='1'){
+   assert.equal(stats.tintFills,0,'terrain tint must avoid per-texel canvas draws')
+   assert.equal(stats.tintUploads,stats.fills,'upload tint once per painted terrain tile')
+ }
 }finally{await browser.close();await server.close()}

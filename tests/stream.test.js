@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {scenery,tree} from '../src/scenery.js'
@@ -48,8 +49,7 @@ test('all local district windows include the player tile within budget',()=>{
  }
 })
 test('streaming round trips retire colliders and dispose terrain without seam holes',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>{delete globalThis.document})
  const level=prepare(district(0),0)
  const sim=simulation(level.solids,level.bounds,level)
@@ -119,15 +119,14 @@ test('vehicle and pedestrian cross streamed tile edges on real relief',t=>{
 import {fleet} from '../src/fleet.js'
 import {loadout} from '../src/loadout.js'
 test('drive actual fleet from Downtown through the full connector into Hamra',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>{delete globalThis.document})
  const level=prepare(district(0),0)
  const sim=simulation(level.solids,level.bounds,level)
  t.after(()=>sim.dispose())
  const update=streamer(level,sim)
  update(sim.position())
- const motor=fleet(level,sim,noop),state=loadout()
+ const motor=fleet(level,sim,()=>{}),state=loadout()
  for(let j=0;j<65;j++)sim.tick(0,3.6,false)
  motor.enter()
  const v=motor.current
@@ -215,8 +214,7 @@ test('rain stays above a continuous roof while the camera travels inside the cov
  }
 })
 test('corridor travel releases both district maps only after the last shared tile leaves',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>{delete globalThis.document})
  const level=prepare(district(0),0),update=streamer(level,{stream(){}})
  const releases=[]

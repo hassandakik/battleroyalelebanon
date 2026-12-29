@@ -1,5 +1,6 @@
 // Run from each checkout with Node 24. The hook times the real normal
 // builder on the actual tiles opened by each route, without changing it.
+import {canvasStub} from './canvas-stub.js'
 import {registerHooks} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -32,8 +33,7 @@ registerHooks({load(url,context,next){
  return {...file,source:source.replace(originalCall,'const shading=globalThis.measureNormals(normals,tile,bed)')}
 }})
 const {country,decode}=await import(moduleURL)
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 for(const [asset,national] of [['south.bin',false],['lebanon.bin',true]]){
  const data=decode(gunzipSync(readFileSync('public/'+asset)),national)
  for(const id of (national?[8,12,14,23]:[0,1,3,7,8,11])){

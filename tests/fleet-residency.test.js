@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
@@ -8,7 +9,7 @@ import {fleet} from '../src/fleet.js'
 import {PerspectiveCamera,Vector3} from 'three/webgpu'
 await ready
 const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 
 test('national fleet shares immutable mesh buffers and keeps independent wheel poses and vehicle state',t=>{

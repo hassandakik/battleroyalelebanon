@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Batch terrain tint painting during streaming · 2026-12-29
+
+- Started from live `6cf7b09` with Windows ancestor `2b98a32`. Build `26d683a6dfa8bf77` removed 17,424 per-pixel canvas fills on a 16-tile route. It now transfers the same ground colors once per tile from a reused scratch buffer.
+- The four-tile Sidon raster and all 30 paired South frames matched byte for byte across software WebGL 2 and WebGPU. Reviewed road joins, street, airborne, sunset and return views. All 342 Node tests passed. The offline package tests reached gameplay in all four native/fallback decoder cases. South passed the original gzip limit with 105 bytes to spare.
+- Phase 04 stays open. The next physical work is to measure final texture upload stalls and sustained frame, memory and thermal budgets on repeated device routes. [Reproduction, measurements and scope](evidence/terrain-tint-streaming.md).
+
 ### Make Fire and rooftop Chute work from the keyboard · 2026-12-29
 
 - Started from live `09868bd` with Windows ancestor `2b98a32`. Build `14e9d0e9beeda5fd` lets Enter and Space activate focused Fire in Sidon and rooftop play. It also supports pointerless clicks, preserves the immediate touch press and prevents duplicate clicks and Enter auto-repeat.

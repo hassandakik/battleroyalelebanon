@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {gunzipSync} from 'node:zlib'
@@ -13,8 +14,7 @@ import {field,withinField} from '../src/field.js'
 import {coverMap} from '../src/climate.js'
 import {overlaps,vehicle} from '../src/motor.js'
 await ready
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 const down={x:0,y:-1,z:0}
 

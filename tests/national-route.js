@@ -1,4 +1,5 @@
 // Follow neighbouring raster cells. This checks streaming, not drivable roads.
+import {canvasStub} from './canvas-stub.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -8,7 +9,7 @@ import {clientSimulation} from '../src/client-physics.js'
 import {fleet} from '../src/fleet.js'
 await ready
 const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 const {nx,nz,cell}=data.head
 const point=({x,z})=>Math.floor(z/cell)*nx+Math.floor(x/cell)

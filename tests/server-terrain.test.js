@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -7,8 +8,7 @@ import {prepare} from '../src/stream.js'
 import {country,decode} from '../src/region.js'
 import {terrain} from '../server/district-game.js'
 
-const dummy=()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??(()=>{})})})
-const drawing=()=>{globalThis.document={createElement:dummy}}
+const drawing=()=>{globalThis.document={createElement:canvasStub}}
 const noDrawing=()=>{globalThis.document={createElement(){throw Error('An authoritative room must not create canvases')}}}
 const doorData=l=>l.doors.map(({shape,axis,open})=>({shape,axis,open}))
 function same(a,b){

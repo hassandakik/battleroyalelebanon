@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {places,checks,local,geographic,plan,roads} from '../src/geo.js'
@@ -54,8 +55,7 @@ test('OSM graph preserves source lines, junctions, motorway and local connectivi
 })
 test('all district meshes and colliders, continuous tile edges, stair and roof routes',t=>{
  // Canvas drawing is independently exercised by the two browser suites.
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>{delete globalThis.document})
  let total=0,maxTriangles=0,maxSolids=0
  for(let i=0;i<places.length;i++){

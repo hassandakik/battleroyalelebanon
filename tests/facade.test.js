@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {gunzipSync} from 'node:zlib'
@@ -11,8 +12,7 @@ import {coverMap} from '../src/climate.js'
 import {field} from '../src/field.js'
 
 await ready
-const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const down={x:0,y:-1,z:0}
 function match(level,sim,p,dir,len,expected,peer){
  const ray=new T.Raycaster(new T.Vector3(p.x,p.y,p.z),new T.Vector3(dir.x,dir.y,dir.z),0,len)

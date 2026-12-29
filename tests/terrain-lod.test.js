@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -6,8 +7,7 @@ import {country,decode} from '../src/region.js'
 import {distantRelief,farRelief,reliefError} from '../src/terrain-lod.js'
 const data=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
 test('far countryside reduces submitted terrain faces without changing near collision or terrain seams',t=>{
- const noop=()=>{}
- globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+ globalThis.document={createElement:canvasStub}
  t.after(()=>delete globalThis.document)
  const level=country(data,12),sim={stream(tiles){this.tiles=tiles}},view=level.viewer(sim)
  const p={x:1040,z:850}

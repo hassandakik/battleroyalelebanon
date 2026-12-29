@@ -325,6 +325,7 @@ export function country(data,start,draw=true){
    tint.width=tint.height=33
    grain.width=grain.height=256
    const tones=tint.getContext('2d'),dust=grain.getContext('2d')
+   const palette=tones.createImageData(33,33),rgba=palette.data
    let seed=73
    const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
    for(let n=0;n<2250;n++){
@@ -341,15 +342,18 @@ export function country(data,start,draw=true){
      const g=slot.canvas.getContext('2d')
      g.setTransform(1,0,0,1,0,0);g.setLineDash([])
      // Ochre soil, olive scrub along the contours and pale shoreline.
+     let pixel=0
      for(let v=0;v<=32;v++)for(let u=0;u<=32;u++){
        const h=vertices[(v*65+u)*6+1]+base,x=i*size+u*8,z=j*size+v*8
        const t=Math.max(0,Math.min(1,h/900))
        const patch=Math.sin(x*.042+Math.cos(z*.055))+Math.cos(z*.031+x*.019)+Math.sin(h*.32)
        const green=Math.max(0,Math.min(1,(patch+.6)*.48))
        const k=4*Math.sin(x*.13-z*.15)+Math.max(0,1-h/8)*22
-       tones.fillStyle=h<-.43?'#c4e1d8':h<-.04?'#ab906d':h<.4?(patch>.2?'#c4ab80':'#b69b72'):'rgb('+Math.round(187-46*t-34*green+k)+','+Math.round(169-26*t-10*green+k)+','+Math.round(137-46*t-30*green+k)+')'
-       tones.fillRect(u,v,1,1)
+       const color=h<-.43?0xc4e1d8:h<-.04?0xab906d:h<.4?(patch>.2?0xc4ab80:0xb69b72):
+         Math.round(187-46*t-34*green+k)<<16|Math.round(169-26*t-10*green+k)<<8|Math.round(137-46*t-30*green+k)
+       rgba[pixel++]=color>>16;rgba[pixel++]=color>>8&255;rgba[pixel++]=color&255;rgba[pixel++]=255
      }
+     tones.putImageData(palette,0,0)
      g.drawImage(tint,.5,.5,32,32,0,0,512,512)
      g.fillStyle=flecks
      g.fillRect(0,0,512,512)

@@ -1,3 +1,4 @@
+import {canvasStub} from './canvas-stub.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
@@ -15,7 +16,7 @@ import {vehicle,overlaps} from '../src/motor.js'
 import {gunfire} from '../src/effects.js'
 await ready
 const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 const levels=places.map((_,i)=>district(i))
 const grids=levels.map(l=>field(l.site.ground,l.solids,l.site.base))
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

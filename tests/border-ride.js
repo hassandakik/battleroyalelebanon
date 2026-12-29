@@ -1,5 +1,6 @@
 // Probe the actual Naqoura masks with a controlled, flat shoulder. Isolate the
 // boundary decision from terrain and check both local and server-owned cars.
+import {canvasStub} from './canvas-stub.js'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
@@ -8,7 +9,7 @@ import {crewed,fleet} from '../src/fleet.js'
 import {simulation,ready} from '../src/physics.js'
 await ready
 const noop=()=>{}
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})}
+globalThis.document={createElement:canvasStub}
 for(const name of ['south','lebanon']){
  const data=decode(gunzipSync(readFileSync('public/'+name+'.bin')),name==='lebanon')
  const level=country(data,data.spots.findIndex(t=>t.place.name==='Naqoura'))
