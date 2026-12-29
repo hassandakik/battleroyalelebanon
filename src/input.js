@@ -22,8 +22,11 @@ export function controls(canvas,active,sensitivity){
   }
   addEventListener('keydown',e=>{
     if(shortcut(e)){keys.clear();keyJump=false;return}
-    if(!active()||e.target?.closest?.('button:focus-visible'))return
-    if(e.code==='Space')e.preventDefault()
+    if(!active())return
+    if(e.code==='Space'){
+      if(e.target?.closest?.('button:focus-visible'))return
+      e.preventDefault()
+    }
     if(e.repeat)return
     keys.add(e.code)
     if(e.code==='Space')keyJump=true

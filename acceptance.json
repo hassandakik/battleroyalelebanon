@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "fieldKeyboardBuild": {
+      "build": "fc90586fd7a3b582",
+      "evidence": "evidence/field-keyboard-focus.md",
+      "scope": "A second build from a clean install matched the candidate byte for byte. The release inspector and both original standalone size gates passed."
+    },
     "productionMinifier": {
       "build": "dfa733a670b3e49d",
       "evidence": "evidence/offline-minifier.md",
@@ -231,6 +236,11 @@
   },
   "05": {
     "state": "implemented",
+    "fieldKeyboardFocus": {
+      "build": "fc90586fd7a3b582",
+      "evidence": "evidence/field-keyboard-focus.md",
+      "scope": "Packaged software Chromium movement and native action-button focus in Sidon. Physical input, rotation and safe areas remain open."
+    },
     "secondaryPointer": {
       "build": "5ef4e87dbe202b88",
       "evidence": "evidence/secondary-pointer.md",

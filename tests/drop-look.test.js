@@ -30,6 +30,28 @@ test('Jump accepts keyboard and assistive activation without repeating a pointer
  assert.equal(input.sample().jump,false)
 })
 
+test('Field movement works with keyboard focus on an action button',t=>{
+ const events={}
+ globalThis.document={querySelector:surface}
+ globalThis.addEventListener=(name,fn)=>events[name]=fn
+ t.after(()=>{delete globalThis.document;delete globalThis.addEventListener})
+ let active=true,prevented=false
+ const input=controls(surface(),()=>active,()=>2)
+ const press=(code,focused=true)=>events.keydown({
+   code,target:{closest:()=>focused},preventDefault(){prevented=true}
+ })
+ press('KeyW');press('ShiftLeft');press('Space')
+ assert.deepEqual(input.sample(),{a:0,b:-1,run:true,yaw:0,jump:false})
+ assert.equal(prevented,false,'Space on the focused button keeps its native activation')
+ events.keyup({code:'KeyW'});events.keyup({code:'ShiftLeft'})
+ press('Space',false)
+ assert.deepEqual(input.sample(),{a:0,b:0,run:false,yaw:0,jump:true})
+ assert.equal(prevented,true,'Space outside the focused button belongs to the field')
+ active=false
+ press('KeyD');press('Space')
+ assert.deepEqual(input.sample(),{a:0,b:0,run:false,yaw:0,jump:false})
+})
+
 test('drop view levels smoothly, hands pitch to the player on drag and resets on a new approach',t=>{
  const canvas={setPointerCapture(){}},camera={rotation:{set(p,y){this.x=p;this.y=y}}}
  globalThis.document={querySelector:surface}

@@ -14,7 +14,14 @@ try{
  const page=await browser.newPage({viewport:{width:720,height:430},hasTouch:true,offline:true})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'})))
+ await page.addInitScript(()=>{
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+   const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage
+   proto.drawImage=function(image,...args){
+     if(this.canvas.id==='radar'&&args.length===2)window.mapOffset=args
+     return draw.call(this,image,...args)
+   }
+ })
  await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+(rooftop?'':'?area=9'))
  if(rooftop){
    await page.click('#battle')
@@ -42,6 +49,25 @@ try{
  assert.equal(await fire.evaluate(el=>el.matches(':focus-visible')),true,'Fire must show keyboard focus')
  const initial=await ammo()
  assert.equal(initial,24)
+ if(!rooftop){
+   const stride=async(key,button)=>{
+     await page.waitForFunction(()=>window.mapOffset?.every(Number.isFinite))
+     const before=await page.evaluate(()=>window.mapOffset)
+     await page.keyboard.down(key)
+     try{
+       await page.waitForFunction(([x,z])=>Math.hypot(window.mapOffset[0]-x,window.mapOffset[1]-z)>.5,before,{timeout:5000})
+     }catch(error){
+       throw new Error('Sidon must move with '+key+' while '+button+' has keyboard focus',{cause:error})
+     }finally{await page.keyboard.up(key)}
+     assert.equal(await page.locator(button).evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')),true)
+   }
+   await stride('d',control)
+   await page.locator('#jump').focus()
+   await stride('a','#jump')
+   await fire.focus()
+   assert.equal(await ammo(),initial,'movement must not spend a round')
+   console.log('Sidon: moved with Fire and Jump focused')
+ }
  await page.keyboard.press('Control+Enter')
  await settle()
  assert.equal(await ammo(),initial,'a browser chord must not fire')

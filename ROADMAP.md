@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Preserve field movement with keyboard focus · 2026-12-29
+
+- Started from live `da2424e` with Windows ancestor `2b98a32`. Build `fc90586fd7a3b582` restores field movement and sprint while action buttons have keyboard focus. Space keeps its native button activation. The exact parent stalled with Fire focused. Packaged Sidon moved with both Fire and Jump focused on the candidate.
+- All 343 serial Node tests passed on retry after reproducing the first run's V8 crash on the exact parent. Packaged WebGL 2 and WebGPU, both offline decoder paths and 3,924 simulated layouts passed. Reviewed Sidon and Rooftop focus and the rotated Sidon HUD.
+- A clean install reproduced the candidate build byte for byte. Both offline packages passed the original limits, with 10,342 gzip bytes free in South. Phase 01 retains verification. Phase 05 still requires the physical input and safe-area matrix. Start with simultaneous keyboard and button use, then verify physical touch, focus order and orientation. [Regression tests, package measurements and scope](evidence/field-keyboard-focus.md).
+
 ### Recover offline package space with production minification · 2026-12-29
 
 - Started from live `e5a1286` with Windows ancestor `2b98a32`. Build `dfa733a670b3e49d` uses pinned Terser for production JavaScript. South gzip fell from 1,258,273 to 1,247,944 bytes, saving 10,329 bytes. Training saved 8,695 bytes. Two build trees produced matching output with the original caps and decoded data.
