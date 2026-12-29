@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 5b268629c4ae2e0e; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 58aaa99d1ca37c0a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Recover South package headroom and check rematch jitter · 2026-12-29
+
+- Built from live 44e8728 with Windows ancestor 2b98a32. Filling the existing engine token code space took South to 1,257,690 gzip bytes, 509 fewer than main and 601 below the unchanged cap. Two clean packages match. The original module, physics and map bytes compare equal.
+- Build 58aaa99d1ca37c0a passed 333 Node tests, eight packaged WebGL 2/WebGPU boots and seven corrupted-package recovery cases. Two browser clients also completed a rooftop Royale match and rematch through an outage, delayed polls and five drops.
+- Phase 23 remains open for internet timing and multiplayer scale. Phase 05 still needs the physical input matrix. Next, run steady jitter and a rematch on a connected district with multiple clients. [Reproduction and measured budgets](evidence/offline-headroom-58aaa99d.md).
 
 ### Restore authoritative vehicle state at reconnect · 2026-12-29
 

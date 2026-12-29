@@ -2,7 +2,9 @@ import {checksum} from './south-stream.js'
 
 const valid=/^[A-Za-z_$][A-Za-z0-9_$]{2,62}$/
 const words=/[A-Za-z_$][A-Za-z0-9_$]{2,}/g
-const limit=1500000,maxWords=768
+// The longest codes use escape prefixes 124 through 127. Prefixes
+// 128 and above still escape literal UTF-8 bytes.
+const limit=1500000,maxWords=251+4*256
 function invalid(){throw Error('Damaged game token stream')}
 
 // A byte-aligned dictionary for the UTF-8 module, not a JS parser. Restore
@@ -17,7 +19,8 @@ export function packTokens(raw){
  const ranked=[...counts].filter(([,n])=>n>2).sort((a,b)=>score(b)-score(a)||(a[0]<b[0]?-1:1)).slice(0,maxWords).map(([word])=>word)
  // Keep frequent words in their existing code-width tier. Alphabetical
  // codes within each tier group related words for LZMA's literal context.
- const list=[...ranked.slice(0,127).sort(),...ranked.slice(127,251).sort(),...ranked.slice(251).sort()]
+ // Reverse order reduces the compressed stream on the bundled module.
+ const list=[...ranked.slice(0,127).sort().reverse(),...ranked.slice(127,251).sort().reverse(),...ranked.slice(251).sort().reverse()]
  const index=new Map(list.map((word,i)=>[word,128+i]))
  const out=new Uint8Array(2*raw.length+8192),header=new DataView(out.buffer)
  header.setUint32(0,raw.length,true);header.setUint32(4,checksum(raw),true);out[8]=list.length<=127?list.length:255

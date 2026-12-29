@@ -38,3 +38,19 @@ test('extended token dictionary preserves exact Unicode and rejects invalid esca
  assert.throws(()=>restoreTokens(bad),/Damaged/)
  assert.throws(()=>restoreTokens(packed.subarray(0,packed.length-1)),/Damaged/)
 })
+
+test('the last wide token fits below the literal UTF-8 escape range',()=>{
+ const words=Array.from({length:1300},(_,i)=>'field_'+i.toString(36).padStart(3,'0'))
+ const raw=Buffer.from(words.map(word=>word+' '+word+' '+word).join(';')+' · لبنان')
+ const packed=packTokens(raw)
+ assert.equal(packed[8],255)
+ assert.equal(new DataView(packed.buffer).getUint16(9,true),1275)
+ assert.deepEqual(Buffer.from(restoreTokens(packed)),raw)
+ // Prefix 127 and suffix 255 are the final dictionary code. This
+ // corpus uses every table entry, so that code must occur in the body.
+ let at=11
+ for(let i=0;i<1275;i++)at+=packed[at]+1
+ assert.ok(Buffer.from(packed.subarray(at)).includes(Buffer.of(255,127,255)))
+ new DataView(packed.buffer).setUint16(9,1276,true)
+ assert.throws(()=>restoreTokens(packed),/Damaged game token stream/)
+})

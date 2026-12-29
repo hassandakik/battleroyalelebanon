@@ -7,6 +7,8 @@ const host=local()
 await once(host,'listening')
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgpu','--enable-unsafe-swiftshader']})
 const errors=[]
+const jitter=process.argv.includes('--jitter')
+let impaired=0,dropped=0
 async function participant(){
  const page=await browser.newPage({viewport:{width:480,height:320}})
  page.on('pageerror',e=>errors.push(e.message))
@@ -23,7 +25,7 @@ try{
    await page.click('#signIn')
    await page.waitForSelector('#signOut')
  }
- const cases=process.argv.includes('--reconnect')?[['Royale',2]]:squads?[1,3,4,5].map(size=>['Royale',size]):[['FFA',1],['TDM',2],['Royale',2]]
+ const cases=(jitter||process.argv.includes('--reconnect'))?[['Royale',2]]:squads?[1,3,4,5].map(size=>['Royale',size]):[['FFA',1],['TDM',2],['Royale',2]]
  for(const [mode,size] of cases){
    await a.selectOption('#format',mode)
    if(mode!=='FFA')await a.selectOption('#squad',String(size))
@@ -38,6 +40,16 @@ try{
    }
    await a.click('#launch')
    await Promise.all([a,b].map(page=>page.waitForSelector('#combatHUD')))
+   // Impair only the second client. Continue the same route across the
+   // result and rematch, including the receipt of the new round.
+   if(jitter)await b.route('**/match',async route=>{
+     const data=route.request().postDataJSON()
+     if(data?.op!=='poll')return route.continue()
+     const n=++impaired
+     if(n%11===0){dropped++;return route.abort()}
+     await new Promise(done=>setTimeout(done,[20,210,70,140][n%4]))
+     return route.continue()
+   })
    await a.keyboard.down('j')
    if(mode==='Royale'&&size===2){
      const originalRoom=await b.innerText('#roomCode')
@@ -58,8 +70,18 @@ try{
    if(mode==='FFA'||size===1)assert.ok(result.some(t=>t.includes('Victory'))&&result.some(t=>t.includes('Defeat')))
    else assert.equal(result[0].split(' ')[0],result[1].split(' ')[0])
    if(mode==='Royale'&&size===2){
+     const original=await b.textContent('#roomCode')
+     const before=impaired,lossBefore=dropped
      await a.click('#launch')
      await Promise.all([a,b].map(page=>page.waitForSelector('#combatHUD')))
+     assert.equal(await b.textContent('#roomCode'),original)
+     if(jitter){
+       for(let i=0;i<200&&impaired-before<30;i++)await b.waitForTimeout(100)
+       assert.ok(impaired-before>=30&&dropped-lossBefore>=2)
+       assert.ok(await a.isVisible('#combatHUD')&&await b.isVisible('#combatHUD'))
+       console.log('Rematch preserved both clients under jitter',JSON.stringify({impaired,dropped,rematchPolls:impaired-before}))
+       await b.unroute('**/match')
+     }
      await Promise.all([a,b].map(page=>page.click('#roundPause')))
    }
    for(const p of [b,a]){await p.click('#leaveRoom');await p.waitForSelector('#createOptions')}
