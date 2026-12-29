@@ -19,6 +19,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
    const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})
    running++
+   const forwarded=new Map()
    let reports={},ready=false,due=0,open=true
    function close(){if(open){open=false;running--;worker.terminate()}}
    worker.on('message',m=>{
@@ -52,17 +53,20 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
        if(!ready||!open)return
        const {commands,view,loot}=data,ack=reports[id]?.me?.ack??0
        // The worker has already applied this prefix. Keep the intact
-       // validated suffix and deliver the view and loot versions even
-       // when there are no new orders.
+       // validated suffix and deliver view or loot changes even when
+       // there are no new orders.
        let first=0
        while(first<commands.length&&commands[first].n<=ack)first++
+       const prior=forwarded.get(id),same=prior&&prior.view===view&&prior.loot===loot
+       if(same&&first===commands.length)return
        worker.postMessage(['orders',id,{commands:first?commands.slice(first):commands,view,loot}])
+       if(!same)forwarded.set(id,{view,loot})
      },
      report(id,loot){
        const r=reports[id]
        return r&&(r.lootVersion===loot?{...r,loot:undefined}:r)
      },
-     release(id){delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])}
+     release(id){forwarded.delete(id);delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])}
    }
  }}
 }

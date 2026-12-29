@@ -64,5 +64,12 @@ test('district host drops only orders the worker has already acknowledged',()=>{
    assert.deepEqual(worker.sent[1],['orders','P1',{commands:[],view:2,loot:8}])
    assert.throws(()=>match.receive('P1',{commands:[{...order(9),a:NaN}]}),/Invalid commands/)
    assert.equal(worker.sent.length,2)
+   // A duplicated poll with no new input or metadata need not wake the worker.
+   match.receive('P1',{commands:[order(12)],view:2,loot:8})
+   assert.equal(worker.sent.length,2)
+   match.receive('P1',{commands:[],view:2,loot:9})
+   assert.deepEqual(worker.sent[2],['orders','P1',{commands:[],view:2,loot:9}])
+   match.receive('P1',{commands:[order(15)],view:2,loot:9})
+   assert.deepEqual(worker.sent[3],['orders','P1',{commands:[order(15)],view:2,loot:9}])
  }finally{match.close()}
 })

@@ -8,7 +8,9 @@ import {local} from '../server/local.js'
 
 const area=Number(process.env.AREA||208),seconds=Number(process.env.DURATION||30)
 assert.ok(Number.isFinite(seconds)&&seconds>=30)
+const jitter=process.env.JITTER==='1'
 const ticks=[],worker=[]
+let impaired=0,dropped=0
 let measuring=false,previous,bytes=0,polls=0
 const server=local(0,interval=>{if(measuring)ticks.push(interval)},':memory:',{
  measureDistrict(_,frame){
@@ -62,6 +64,13 @@ try{
  await Promise.all(clients.map(({key})=>post({op:'join',key,code,transport:true})))
  await first.click('#launch')
  await Promise.all([first,second].map(page=>page.waitForSelector('#bail:visible',{timeout:90000})))
+ if(jitter)await second.route('**/match',async route=>{
+   if(route.request().postDataJSON()?.op!=='poll')return route.continue()
+   const n=++impaired
+   if(n%11===0){dropped++;return route.abort()}
+   await sleep([20,210,70,140][n%4])
+   return route.continue()
+ })
  await Promise.all([first,second].map(page=>page.keyboard.press('Space')))
  const begin=performance.now()
  measuring=true
@@ -91,7 +100,8 @@ try{
  const workerDrift=intervals.reduce((sum,interval)=>sum+interval-50,0)
  console.log(JSON.stringify({area,browserClients:2,scriptedClients:6,polls,seconds:elapsed,hubTicks:ticks.length,
    workerTicks:worker.length,hubP95:p95(ticks),workerP95:p95(intervals),hubDrift,workerDrift,
-   scriptedResponseKBpsPerClient:bytes/elapsed/6/1000,clientsObserved}))
+   scriptedResponseKBpsPerClient:bytes/elapsed/6/1000,clientsObserved,impaired,dropped}))
+ if(jitter)assert.ok(impaired>=30&&dropped>=2,'insufficient impaired browser traffic')
  assert.ok(clientsObserved.every(c=>c.landed&&c.activePolls>=30),'browser participants did not land and send enough live orders')
  assert.ok(Math.abs(hubDrift)<50&&p95(ticks)<60,'existing clock gate')
  assert.ok(worker.length>=ticks.length-8&&worker.every((row,i)=>!i||row.t===worker[i-1].t+1),'incomplete worker trace')

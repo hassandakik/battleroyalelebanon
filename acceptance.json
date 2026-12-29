@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "nationalMixedJitter": {
+      "build": "57bc7ef6bd4e1c42",
+      "evidence": "evidence/national-mixed-jitter.md",
+      "scope": "Supplemental host-side no-op poll suppression. A second national area passed mixed software-browser and scripted load with 26 deliberate drops and separately passed the 16-scripted-client clock gate. Internet timing, larger client targets and physical evidence remain open."
+    },
     "nationalOrderForwarding": {
       "build": "57bc7ef6bd4e1c42",
       "evidence": "evidence/national-order-forwarding.md",

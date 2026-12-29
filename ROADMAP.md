@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Skip repeated worker wakeups on district polls · 2026-12-29
+
+- Based on live d5782a9 with Windows ancestor 2b98a32. After validation, polls with no new orders and unchanged view and loot metadata skip the worker message. The regression verifies delivery of changed metadata and new commands. All 335 Node tests passed, and both packaged pages passed size limits with byte-identical client output.
+- In national area 212, a 30-second run with two packaged software browser clients and six scripted clients passed at 52.25 ms worker p95 with 600 contiguous ticks. Both browsers landed and continued sending orders through 26 deliberately dropped polls. Reviewed the landing HUD. A separate 45-second run with 16 scripted clients passed at 51.52 ms worker p95.
+- Phase 23 remains open for internet timing and larger client targets. Phases 02 and 04–07 still need their physical-device evidence. Next, reproduce the longer worker intervals with a fixed command stream and isolate the cost of ticking human participants. [Reproduction and measured budgets](evidence/national-mixed-jitter.md).
+
 ### Skip acknowledged district orders before worker forwarding · 2026-12-29
 
 - From live 747a2d5 with Windows ancestor 2b98a32. The room host trims already-acknowledged movement commands after validating the complete packet. New command order and view and loot metadata are preserved. The targeted regression caught redundant delivery on the parent.
