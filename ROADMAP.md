@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reduce procedural texture startup work · 2026-12-29
+
+- Started from live `fc87bcf` with Windows ancestor `2b98a32`. Build `0ac50458fe5bb02f` skips the 4 MiB temporary grid and interpolation at the finest roof octave. Street surfaces skip an unused 128 KiB packed texture. All texture bytes and the 11 BC4 levels matched the parent. The nine-pair median roof aggregate time was 176.07 ms before and 146.32 ms after on the local software host.
+- Reviewed compressed roof detail, night lights, rain pools and the South street. All 59 paired software WebGL 2 and WebGPU captures matched. All 342 serial Node tests passed. Both offline pages launched through both decoder paths and rebuilt byte-identically after a clean install. South passed its existing gzip cap with 18 bytes to spare.
+- Phases 04 and 07 stay open. Next measure cold startup, texture uploads and sustained timing on the device matrix, and compare native BC4 and fallback allocation. Recover more South package headroom before increasing offline payloads. [Reproduction, measurements and scope](evidence/surface-texture-startup.md).
+
 ### Prevent secondary clicks from activating touch-layout controls · 2026-12-29
 
 - Started from live `d6eb409` with Windows ancestor `2b98a32`. Build `5ef4e87dbe202b88` prevents secondary clicks from firing, braking, jumping or moving the touch sticks. It ends a held primary Fire or Brake press even while the other mouse button remains down.

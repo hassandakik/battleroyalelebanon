@@ -12,12 +12,18 @@ function tile(data,n,format){
   tex.needsUpdate=true
   return tex
 }
-export function aggregate(n=1024){
-  const packed=new Uint8Array(n*n*2),height=new Uint8Array(n*n)
+export function aggregate(n=1024,heightOnly=false){
+  const packed=heightOnly?null:new Uint8Array(n*n*2),height=new Uint8Array(n*n)
   let seed=2106
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const noise=new Float32Array(n*n)
   for(let size=4;size<=n;size*=2){
+    // The finest octave lands exactly on texels. Round the seeded
+    // samples as the Float32 grid would before adding them in place.
+    if(size===n){
+      for(let i=0;i<noise.length;i++)noise[i]+=Math.fround(random())-.5
+      break
+    }
     const grid=new Float32Array(size*size)
     for(let i=0;i<grid.length;i++)grid[i]=random()
     for(let row=0;row<n;row++){
@@ -33,11 +39,13 @@ export function aggregate(n=1024){
   }
   for(let i=0;i<noise.length;i++){
     const v=T.MathUtils.clamp(noise[i]*.24+.5,0,1)
-    packed[i*2]=95+159*v
-    packed[i*2+1]=245-90*v
+    if(packed){
+      packed[i*2]=95+159*v
+      packed[i*2+1]=245-90*v
+    }
     height[i]=v*185+random()*70
   }
-  return {packed:tile(packed,n,T.RGFormat),bump:tile(height,n,T.RedFormat)}
+  return {packed:packed&&tile(packed,n,T.RGFormat),bump:tile(height,n,T.RedFormat)}
 }
 
 // Bake ambient exposure from the height and distance of local occluders.
@@ -117,7 +125,7 @@ function bootContact(){
 // Shared by every streamed tile. Both periods divide a 256 m origin
 // shift, keeping the grain and wet patches fixed across recentering.
 export function streetSurface(roof){
-  const {bump}=aggregate(256)
+  const {bump}=aggregate(256,true)
   const wet=roof.wet=uniform(0),contact=roof.contact=bootContact()
   const fine=texture(bump,positionWorld.xz.div(8)).r
   const broad=texture(bump,positionWorld.zx.div(32)).r

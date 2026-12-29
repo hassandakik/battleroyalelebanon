@@ -157,6 +157,11 @@
   },
   "04": {
     "state": "implemented",
+    "surfaceTextureStartup": {
+      "build": "0ac50458fe5bb02f",
+      "evidence": "evidence/surface-texture-startup.md",
+      "scope": "Alternating CPU-side texture preparation samples, matching raster output and unchanged offline limits. Physical startup and sustained budgets remain open."
+    },
     "terrainTintStreaming": {
       "build": "26d683a6dfa8bf77",
       "evidence": "evidence/terrain-tint-streaming.md",
@@ -329,6 +334,11 @@
   },
   "07": {
     "state": "implemented",
+    "surfaceTextureStartup": {
+      "build": "0ac50458fe5bb02f",
+      "evidence": "evidence/surface-texture-startup.md",
+      "scope": "Exact original texture bytes and mip levels, plus reviewed software native BC4 and R8 fallback. Target GPU allocation and performance remain open."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",

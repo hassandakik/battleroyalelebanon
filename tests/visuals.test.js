@@ -14,6 +14,9 @@ test('roof occlusion follows obstacles and fades into open areas',()=>{
 test('tile maps are deterministic with mips and bounded allocation',()=>{
  const a=aggregate(),b=aggregate(16)
  assert.deepEqual(b.bump.image.data,aggregate(16).bump.image.data)
+ const heightOnly=aggregate(16,true)
+ assert.equal(heightOnly.packed,null)
+ assert.deepEqual(heightOnly.bump.image.data,b.bump.image.data)
  const bytes=a.packed.image.data.length+a.bump.image.data.length+exposure([]).image.data.length
  assert.ok(bytes*4/3<4.5*1024**2)
  assert.ok(a.bump.generateMipmaps&&a.packed.generateMipmaps)
