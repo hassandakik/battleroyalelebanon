@@ -11,7 +11,7 @@ import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null}={}){
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null,sites=[]}={}){
  const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
  let planner
  try{planner=readFileSync(new URL('../dist/drop-planner.js',import.meta.url))}catch{}
@@ -36,6 +36,11 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
  const site=origin&&new URL(origin)
  if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
  if(!site&&bind!=='127.0.0.1')throw Error('Set BRL_ORIGIN before accepting outside connections')
+ // Pages on these exact addresses may use the rooms from another host. They
+ // get no cookies or credentials; every request carries its own session key.
+ for(const s of sites)if(!s.startsWith('https://')||new URL(s).origin!==s)throw Error('BRL_SITES must list plain https addresses')
+ if(sites.length&&!site)throw Error('BRL_SITES needs BRL_ORIGIN')
+ const shared=new Set(['/match','/lobby-status','/featured'])
  const server=createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
    res.setHeader('X-Content-Type-Options','nosniff')
@@ -43,9 +48,14 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    const host=req.headers.host
    if(req.method==='GET'&&req.url==='/health')return res.end('ok')
    const own=site&&host===site.host
+   const path=req.url.split('?')[0],guest=own&&shared.has(path)&&sites.includes(req.headers.origin)
    if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
-     req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
-   const path=req.url.split('?')[0]
+     req.headers.origin&&!guest&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
+   if(guest){
+     res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
+     res.setHeader('Vary','Origin')
+     if(req.method==='OPTIONS')return res.writeHead(204,{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'}).end()
+   }
    if(req.method==='GET'&&path==='/drop-planner.js'&&planner)return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':planner.length}).end(planner)
    if(req.method==='GET'&&path==='/lobby-status'){
      return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.presence()))
@@ -144,6 +154,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  schedule()
  const home=process.env.BRL_DATA||join(homedir(),'.brl'),port=+(process.env.PORT||8080),origin=process.env.BRL_ORIGIN||null
  mkdirSync(home,{mode:0o700,recursive:true})
- local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6),clientHeader:process.env.BRL_CLIENT_HEADER?.toLowerCase()||null})
+ local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6),clientHeader:process.env.BRL_CLIENT_HEADER?.toLowerCase()||null,sites:(process.env.BRL_SITES||'').split(',').map(s=>s.trim()).filter(Boolean)})
    .once('listening',()=>console.log(origin?'Rooms for '+origin+' on port '+port:'Local rooftop rooms at http://127.0.0.1:'+port+'/'))
 }

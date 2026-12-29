@@ -1,14 +1,16 @@
 import {installLobby,lobbyPage} from './tools/lobby-build.js'
+import {roomServer,connect} from './tools/room-server.js'
 import {original,browserPhysics} from './tools/physics-build.js'
 import {encodeDistricts} from './src/district-pack.js'
 import {data,strip} from './src/district-data.js'
 import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
-const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+const hash=createHash('sha256'),server=roomServer()
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','tools/room-server.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
+if(server)hash.update(server)
 const build=hash.digest('hex').slice(0,16)
 // Keep large immutable base64 payloads out of the parser and minifier.
 // The digest-bearing markers participate in Rollup's chunk hash; only
@@ -61,12 +63,14 @@ function packDistricts(){
 }
 export default {
   base:'./',
-  plugins:[packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:(html,ctx)=>html.replace('__BUILD__',build).replace('</body>',ctx.server?'<script type="module" src="/drop-planner.js"></script></body>':'</body>'),
+  plugins:[{name:'room-server',apply:'build',enforce:'pre',transform(code,id){
+    if(id.endsWith('/src/rooms.js')||id.endsWith('/src/deploy.js'))return {code:connect(code,server,1),map:null}
+  }},packDistricts(),packPhysics(),{name:'build-id',transformIndexHtml:(html,ctx)=>html.replace('__BUILD__',build).replace('</body>',ctx.server?'<script type="module" src="/drop-planner.js"></script></body>':'</body>'),
     configureServer(server){
       server.middlewares.use((req,res,next)=>{
         if(req.method!=='GET'||!['/','/lobby.html'].includes(req.url))return next()
         res.setHeader('Content-Type','text/html; charset=utf-8')
         res.end(lobbyPage(build,'/index.html'))
       })
-    }},{name:'lobby-output',apply:'build',writeBundle(){installLobby(build)}}]
+    }},{name:'lobby-output',apply:'build',writeBundle(){installLobby(build,server)}}]
 }

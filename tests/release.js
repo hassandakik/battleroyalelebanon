@@ -1,3 +1,4 @@
+import {roomServer} from '../tools/room-server.js'
 import {separate,loader,moduleTag,packSouth} from '../tools/south-pack.js'
 import {expand} from '../tools/south-stream.js'
 import {restoreTokens} from '../tools/south-tokens.js'
@@ -43,9 +44,10 @@ function checkPhysics(page){
 }
 checkPhysics(html)
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','tools/room-server.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
+if(roomServer())hash.update(roomServer())
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
 console.log({build,bytes:Buffer.byteLength(html),gzip:gzipSync(html).length})
 // The connected map is the same game with its data inside.

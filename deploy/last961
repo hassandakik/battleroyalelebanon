@@ -1,0 +1,298 @@
+#!/usr/bin/env bash
+# LAST 961 room server for Ubuntu 24.04 (arm64 or x64). See deploy/README.md.
+#   install [REF]   build and start it, reachable from this machine only
+#   open HOST       publish it at https://HOST for the game site
+#   close           make it private again
+#   update [REF]    build a newer version; goes back if it does not start
+#   backup | restore FILE | status
+set -euo pipefail
+# Without this a failed build inside $(…) would carry on.
+shopt -s inherit_errexit
+
+REPO=${LAST961_SOURCE:-https://github.com/hassandakik/battleroyalelebanon.git}
+SITE=${LAST961_SITE:-https://battleroyalelebanon.pages.dev}
+NODE=24.24.0
+ROOT=/opt/last961 DATA=/var/lib/last961 CONF=/etc/last961.env CADDY=/etc/caddy/Caddyfile
+UNIT=/etc/systemd/system PORT=8080
+
+say(){ echo "last961: $*"; }
+die(){ echo "last961: $*" >&2; exit 1; }
+as_game(){ runuser -u last961 -- env HOME="$ROOT/build-home" PATH="$ROOT/node/bin:/usr/bin:/bin" "$@"; }
+
+healthy(){
+  for _ in $(seq 40); do
+    if curl -fsS -m 3 "http://127.0.0.1:$PORT/lobby-status" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+install_node(){
+  if [ "$("$ROOT/node/bin/node" -v 2>/dev/null || true)" = "v$NODE" ]; then return; fi
+  local arch sum dir
+  case $(uname -m) in
+    aarch64) arch=arm64 sum=1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31 ;;
+    x86_64) arch=x64 sum=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17 ;;
+    *) die "unsupported processor $(uname -m)" ;;
+  esac
+  dir=$(mktemp -d)
+  curl -fsSL "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-$arch.tar.xz" -o "$dir/node.tar.xz"
+  echo "$sum  $dir/node.tar.xz" | sha256sum -c --quiet - || die 'the Node.js download does not match its checksum'
+  mkdir "$dir/node"
+  tar -xJf "$dir/node.tar.xz" -C "$dir/node" --strip-components=1 --no-same-owner
+  rm -rf "$ROOT/node.old"
+  if [ -d "$ROOT/node" ]; then mv "$ROOT/node" "$ROOT/node.old"; fi
+  mv "$dir/node" "$ROOT/node"
+  chmod 755 "$ROOT/node"
+  rm -rf "$dir"
+}
+
+# Prints the release folder. Built without root, then owned by root so that
+# the running server cannot change its own code.
+build_release(){
+  local ref=$1 sha dir
+  if [ -d "$ROOT/source" ]; then git -C "$ROOT/source" remote set-url origin "$REPO"
+  else git init -q --bare "$ROOT/source"; git -C "$ROOT/source" remote add origin "$REPO"; fi
+  git -C "$ROOT/source" fetch -q --depth 1 origin "$ref"
+  sha=$(git -C "$ROOT/source" rev-parse FETCH_HEAD)
+  dir=$ROOT/releases/$sha
+  if [ ! -f "$dir/.ready" ]; then
+    rm -rf "$dir"; mkdir -p "$dir"
+    git -C "$ROOT/source" archive "$sha" | tar -x -C "$dir"
+    chown -R last961: "$dir"
+    ( cd "$dir"
+      as_game npm ci --no-audit --no-fund
+      as_game npm run preview:offline
+      as_game npm prune --omit=dev --no-audit --no-fund ) >&2
+    chown -R root: "$dir"; chmod -R go-w "$dir"
+    touch "$dir/.ready"
+  fi
+  echo "$dir"
+}
+
+point_to(){ ln -sfn "$1" "$ROOT/current.new"; mv -T "$ROOT/current.new" "$ROOT/current"; }
+
+write_units(){
+  cat > "$UNIT/last961.service" <<U
+[Unit]
+Description=LAST 961 room server
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=last961
+WorkingDirectory=$ROOT/current
+EnvironmentFile=$CONF
+ExecStart=$ROOT/node/bin/node server/local.js
+Restart=always
+RestartSec=3
+StateDirectory=last961
+StateDirectoryMode=0700
+MemoryMax=75%
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
+U
+  cat > "$UNIT/last961-backup.service" <<U
+[Unit]
+Description=LAST 961 account backup
+
+[Service]
+Type=oneshot
+User=last961
+UMask=0077
+WorkingDirectory=$ROOT/current
+ExecStart=$ROOT/node/bin/node tools/backup-accounts.js $DATA/rooftop.sqlite $DATA/backups 14
+StateDirectory=last961
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+U
+  cat > "$UNIT/last961-backup.timer" <<U
+[Unit]
+Description=Daily LAST 961 account backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+U
+  systemctl daemon-reload
+}
+
+# Three simultaneous district matches until the machine has been measured.
+write_conf(){
+  local matches
+  matches=$(sed -n 's/^BRL_MATCHES=//p' "$CONF" 2>/dev/null || true)
+  { echo "PORT=$PORT"; echo "BRL_DATA=$DATA"; echo "BRL_MATCHES=${matches:-3}"
+    if [ -n "${1:-}" ]; then
+      echo "BRL_ORIGIN=https://$1"; echo "BRL_SITES=$SITE"; echo "BRL_CLIENT_HEADER=x-last961-client"
+    fi; } > "$CONF.new"
+  chmod 644 "$CONF.new"; mv "$CONF.new" "$CONF"
+}
+
+# Oracle's Ubuntu images refuse everything except SSH in iptables, separately
+# from the cloud network's own rules.
+firewall(){
+  local tool rule=(INPUT -p tcp -m multiport --dports '80,443' -m comment --comment last961 -j ACCEPT)
+  for tool in iptables ip6tables; do
+    command -v $tool >/dev/null || continue
+    if [ "$1" = open ]; then $tool -C "${rule[@]}" 2>/dev/null || $tool -I "${rule[@]}"
+    else while $tool -D "${rule[@]}" 2>/dev/null; do :; done; fi
+  done
+  if command -v netfilter-persistent >/dev/null; then netfilter-persistent save >/dev/null 2>&1 || say 'could not save the firewall rules for the next restart'; fi
+}
+
+do_install(){
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  [ "$ID $VERSION_ID" = 'ubuntu 24.04' ] || die 'this needs Ubuntu 24.04'
+  if [ -e "$ROOT/current" ]; then die 'already installed; use update'; fi
+  export DEBIAN_FRONTEND=noninteractive
+  local had_caddy=yes
+  command -v caddy >/dev/null || had_caddy=no
+  apt-get update -q
+  apt-get install -qy ca-certificates curl git xz-utils caddy
+  # The package starts its own web page at once. Nothing is public yet.
+  if [ $had_caddy = no ]; then systemctl disable --now caddy; fi
+  id last961 >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin last961
+  mkdir -p "$ROOT/releases" "$ROOT/build-home"
+  chown last961: "$ROOT/build-home"
+  install_node
+  local dir; dir=$(build_release "${1:-main}")
+  point_to "$dir"
+  write_conf; write_units
+  ln -sfn "$ROOT/current/deploy/last961" /usr/local/bin/last961
+  systemctl enable -q --now last961.service last961-backup.timer
+  healthy || die 'the server did not start; see: journalctl -u last961'
+  say "installed $(basename "$dir" | cut -c1-8). Only this machine can reach it."
+}
+
+do_open(){
+  local host=${1:-} tls=''
+  [[ $host =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || die 'usage: last961 open rooms.example.com'
+  if [ -s $CADDY ] && ! grep -q '^# last961' $CADDY; then
+    # Only the untouched file that the package installed may be replaced.
+    (cd / && dpkg-query -W -f='${Conffiles}\n' caddy | awk -v f=$CADDY '$1==f{print $2"  "f}' | md5sum -c --quiet - >/dev/null 2>&1) ||
+      die "$CADDY has other settings; add this server there by hand"
+  fi
+  if [ "${LAST961_TEST_CERTIFICATE:-}" = 1 ]; then tls='tls internal'; fi
+  cat > $CADDY <<C
+# last961 writes this file
+{
+	servers {
+		protocols h1 h2
+	}
+}
+$host {
+	$tls
+	encode gzip
+	reverse_proxy 127.0.0.1:$PORT {
+		header_up X-Last961-Client {remote_host}
+	}
+}
+C
+  caddy validate --adapter caddyfile --config $CADDY >/dev/null 2>&1 || die 'the web server settings are not valid'
+  write_conf "$host"
+  systemctl restart last961
+  healthy || { do_close; die 'the server did not start, so it is private again'; }
+  firewall open
+  systemctl enable -q caddy; systemctl restart caddy
+  local extra=()
+  if [ -n "$tls" ]; then extra=(-k); fi
+  for _ in $(seq 45); do
+    if curl -fsS -m 4 "${extra[@]}" --resolve "$host:443:127.0.0.1" "https://$host/health" >/dev/null 2>&1; then
+      say "open at https://$host for $SITE"; return
+    fi
+    sleep 2
+  done
+  do_close
+  die "no certificate for $host after 90 seconds, so it is private again. Check that the name points here and that ports 80 and 443 are open in the cloud network. Details: journalctl -u caddy"
+}
+
+do_close(){
+  if [ -s $CADDY ] && grep -q '^# last961' $CADDY; then systemctl disable -q --now caddy; fi
+  firewall close
+  write_conf
+  systemctl restart last961
+  healthy || die 'the server did not start; see: journalctl -u last961'
+  say 'private: only this machine can reach it'
+}
+
+do_backup(){
+  systemctl start last961-backup.service || die 'the backup failed; see: journalctl -u last961-backup'
+  say "saved $(find "$DATA/backups" -name 'accounts-*.sqlite' | sort | tail -1)"
+}
+
+do_update(){
+  local before dir
+  before=$(readlink -f "$ROOT/current")
+  install_node
+  dir=$(build_release "${1:-main}")
+  if [ "$dir" = "$before" ]; then say 'already on this version'; return; fi
+  do_backup
+  point_to "$dir"; systemctl restart last961
+  if ! healthy; then
+    point_to "$before"; systemctl restart last961; healthy || true
+    die "$(basename "$dir" | cut -c1-8) did not start, so the previous version is running again"
+  fi
+  write_units
+  # Keep the running version and the one before it.
+  find "$ROOT/releases" -mindepth 1 -maxdepth 1 ! -path "$dir" ! -path "$before" -exec rm -rf {} +
+  say "running $(basename "$dir" | cut -c1-8)"
+}
+
+do_restore(){
+  local file=${1:-} kept
+  [ -f "$file" ] || die 'usage: last961 restore FILE'
+  file=$(readlink -f "$file")
+  # Its answer must be seen, not only its exit code.
+  "$ROOT/node/bin/node" "$ROOT/current/tools/backup-accounts.js" --check "$file" | grep -qE '^[0-9]+ players$' || die 'that file is not a good backup; nothing changed'
+  kept=$DATA/before-restore-$(date -u +%Y%m%dT%H%M%SZ).sqlite
+  systemctl stop last961
+  if [ -f $DATA/rooftop.sqlite-journal ]; then systemctl start last961; die 'the database has unfinished work; try again'; fi
+  if [ -f $DATA/rooftop.sqlite ]; then mv $DATA/rooftop.sqlite "$kept"; fi
+  install -o last961 -g last961 -m 600 "$file" $DATA/rooftop.sqlite
+  systemctl start last961
+  if ! healthy; then
+    systemctl stop last961
+    if [ -f "$kept" ]; then mv "$kept" $DATA/rooftop.sqlite; else rm -f $DATA/rooftop.sqlite; fi
+    systemctl start last961
+    die 'the server did not start with that backup, so the previous accounts are back'
+  fi
+  say "restored; the previous accounts are in $kept"
+}
+
+do_status(){
+  systemctl is-active last961 || true
+  basename "$(readlink -f "$ROOT/current")"
+  sed -n 's/^BRL_ORIGIN=/public at /p' $CONF
+  grep -q ^BRL_ORIGIN= $CONF || echo 'private'
+  curl -fsS -m 3 "http://127.0.0.1:$PORT/lobby-status" || true; echo
+  find "$DATA/backups" -name 'accounts-*.sqlite' 2>/dev/null | sort | tail -1
+}
+
+command=${1:-}; if [ $# -gt 0 ]; then shift; fi
+case $command in install|open|close|update|backup|restore|status) ;; *) sed -n '2,8s/^# //p' "$0"; exit 2 ;; esac
+[ "$(id -u)" = 0 ] || die 'run it with sudo'
+if [ "$command" != install ] && [ ! -e "$ROOT/current" ]; then die 'not installed yet'; fi
+cd /
+"do_$command" "$@"

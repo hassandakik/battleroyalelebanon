@@ -1,8 +1,11 @@
+import {roomServer,disconnect} from './tools/room-server.js'
 import {packSouth} from './tools/south-pack.js'
 import {gunzipSync} from 'node:zlib'
 import {encodeMap} from './src/map-codec.js'
 import {readFileSync,writeFileSync} from 'node:fs'
-const read=path=>readFileSync(path,'utf8')
+const server=roomServer()
+// The standalone pages never call the public room server.
+const read=path=>disconnect(readFileSync(path,'utf8'),server).replace('name="rooms" content="on"','name="rooms" content="off"')
 const html=read('dist/game.html')
  .replace('<script type="module" src="./drop-planner.js"></script>','')
  .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/,(_,src)=>
