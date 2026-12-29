@@ -16,6 +16,7 @@ import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 import {threadTime,cpuSince} from './thread-time.js'
+import {terrainColliders} from './terrain-colliders.js'
 import {physicsProfile} from './physics-profile.js'
 await ready
 const cache=new Map()
@@ -37,7 +38,8 @@ export function terrain(area){
 }
 export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false}){
  const {level:base,grid}=terrain(area)
- const level={...base,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
+ const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
+ const level={...base,terrainCollider:terrainPool?.descriptor,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
  const people=new Map(),probe=profilePhysics?physicsProfile():null
@@ -84,6 +86,6 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
      return Object.fromEntries([...people].map(([id,p])=>[id,report(id,p.report(),loot(id))]))
    },
    release(id){match.release(id);people.get(id)?.close();people.delete(id)},
-   close(){for(const p of people.values())p.close();people.clear()}
+   close(){try{for(const p of people.values())p.close()}finally{people.clear();terrainPool?.close()}}
  }
 }

@@ -115,7 +115,7 @@ export function simulation(boxes,bounds=null,level={}){
     stream(wanted,p){
       let changed=false
       for(const t of wanted)if(!terrain.has(t)){
-        terrain.set(t,world.createCollider(R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(t.ox||0,t.oy||0,t.oz||0)));changed=true
+        terrain.set(t,world.createCollider(level.terrainCollider?.(t)??R.ColliderDesc.trimesh(t.vertices,t.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES).setTranslation(t.ox||0,t.oy||0,t.oz||0)));changed=true
       }
       for(const [t,c] of terrain)if(!wanted.has(t)){world.removeCollider(c,true);terrain.delete(t);changed=true}
       const nearby=b=>Math.abs(p.x-b[0])<120+b[3]/2&&Math.abs(p.z-b[2])<120+b[5]/2

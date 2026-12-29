@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "sharedTerrainColliders": {
+      "build": "b264128171261c69",
+      "evidence": "evidence/shared-terrain-colliders.md",
+      "scope": "Opt-in cache with exact replay and independent physics-world lifecycle coverage. Process peak memory and mesh cook counts improved on the recorded workload. Loopback clock gates remain open, and physical-device and internet-scale qualification are pending."
+    },
     "colliderResidencyReplay": {
       "build": "56effbd9e994fdc2",
       "evidence": "evidence/worker-collider-residency.md",
