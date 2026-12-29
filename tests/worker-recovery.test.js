@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {EventEmitter} from 'node:events'
 import {Worker} from 'node:worker_threads'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {districts} from '../server/district-host.js'
@@ -39,4 +40,29 @@ test('terminating a live national worker clears stale snapshots and permits a fr
  assert.equal(post(b,'poll').code,next)
  post(a,'leave');post(b,'leave')
  assert.equal(pool.available(),true)
+})
+
+test('district host drops only orders the worker has already acknowledged',()=>{
+ let worker
+ class Observed extends EventEmitter{
+   constructor(){super();worker=this;this.sent=[]}
+   postMessage(data){this.sent.push(data)}
+   terminate(){}
+ }
+ const pool=districts(1,Observed)
+ const match=pool.start({area:208,ids:['P1'],teams:[0],size:1})
+ try{
+   const order=n=>({n,a:0,b:-.5,y:0,f:0})
+   worker.emit('message',{t:1,winner:null,players:[],reports:{P1:{me:{ack:12}}}})
+   const batch={commands:[order(9),order(12),order(13),order(14)],view:1,loot:7}
+   match.receive('P1',batch)
+   assert.deepEqual(worker.sent[0],['orders','P1',{...batch,commands:[order(13),order(14)]}])
+   assert.equal(batch.commands.length,4)
+   // A retry still carries the client's view and known loot even if
+   // every motion command in the packet has already been processed.
+   match.receive('P1',{commands:[order(11)],view:2,loot:8})
+   assert.deepEqual(worker.sent[1],['orders','P1',{commands:[],view:2,loot:8}])
+   assert.throws(()=>match.receive('P1',{commands:[{...order(9),a:NaN}]}),/Invalid commands/)
+   assert.equal(worker.sent.length,2)
+ }finally{match.close()}
 })

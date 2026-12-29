@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Skip acknowledged district orders before worker forwarding · 2026-12-29
+
+- From live 747a2d5 with Windows ancestor 2b98a32. The room host trims already-acknowledged movement commands after validating the complete packet. New command order and view and loot metadata are preserved. The targeted regression caught redundant delivery on the parent.
+- In national area 208, the 45-second 16-scripted-client test passed at 52.537 ms worker p95. A separate 30-second run with two packaged browser clients and six scripted clients passed at 52.559 ms worker p95 and 601 contiguous intervals. Reviewed the landing HUD. The client package is byte-identical to build 57bc7ef6bd4e1c42.
+- Phase 23 remains open for broader scene, connection and capacity qualification. Next, run the mixed browser setup on a second national area with sustained jitter. Physical inputs and GPU evidence are still open. [Measurements and reproduction](evidence/national-order-forwarding.md).
+
 ### Keep district rematches on the newest round · 2026-12-29
 
 - Built from live 830b6fa with Windows ancestor 2b98a32. A delayed result or loading packet can no longer overwrite the newer district round state. The same-round message path still processes one-use deliveries.

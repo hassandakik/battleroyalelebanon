@@ -46,7 +46,18 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
    return {state,close,
      // A thread that falls behind skips ticks instead of building a backlog.
      step(){if(ready&&open&&due<4){due++;worker.postMessage(measure?['step',performance.now()]:['step'])}},
-     receive(id,data){if(data===undefined)return;check(data);if(ready&&open)worker.postMessage(['orders',id,{commands:data.commands,view:data.view,loot:data.loot}])},
+     receive(id,data){
+       if(data===undefined)return
+       check(data)
+       if(!ready||!open)return
+       const {commands,view,loot}=data,ack=reports[id]?.me?.ack??0
+       // The worker has already applied this prefix. Keep the intact
+       // validated suffix and deliver the view and loot versions even
+       // when there are no new orders.
+       let first=0
+       while(first<commands.length&&commands[first].n<=ack)first++
+       worker.postMessage(['orders',id,{commands:first?commands.slice(first):commands,view,loot}])
+     },
      report(id,loot){
        const r=reports[id]
        return r&&(r.lootVersion===loot?{...r,loot:undefined}:r)
