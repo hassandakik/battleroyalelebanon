@@ -11,6 +11,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
 
+### Clear the district driver's seat on elimination · 2026-12-29
+
+- Based on live 05b519f with Windows ancestor 2b98a32. The first elimination snapshot clears the private ride and pose, stops the car and lets a surviving teammate take the wheel. Tested ring and lethal impact damage paths. On build 8ca7f4b486cfe72d, all 336 Node tests and original package gates passed.
+- A packaged software Chromium client recovered its Tripoli vehicle through six deliberately dropped polls and opened the placement panel on elimination. Reviewed the recovered driving HUD and the placement panel. In a separate 45-second Baalbek run with 16 scripted clients, worker p95 was 52.05 ms, with a 98.18 ms maximum and −1.47 ms drift. All sixteen landed.
+- The exact 903-tick generated stream matched all snapshots across revisions. Detailed replay found recurring slow ticks dominated by collider residency updates. Next isolate terrain and building collider updates at those ticks. Phase 23 remains open for internet timing and larger client targets. Phases 02 and 04–07 still need their physical-device evidence. [Reproduction and measured budgets](evidence/vehicle-seat-elimination.md).
+
 ### Skip repeated worker wakeups on district polls · 2026-12-29
 
 - Based on live d5782a9 with Windows ancestor 2b98a32. After validation, polls with no new orders and unchanged view and loot metadata skip the worker message. The regression verifies delivery of changed metadata and new commands. All 335 Node tests passed, and both packaged pages passed size limits with byte-identical client output.

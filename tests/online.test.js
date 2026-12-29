@@ -320,6 +320,43 @@ test('squad health reflects server vehicle damage, first aid and elimination',t=
  assert.equal(game.state.alive,3)
 })
 
+test('elimination clears the private vehicle seat before the next room snapshot',t=>{
+ for(const cause of ['ring','impact']){
+   const game=districtGame({ids:['P1','P2','P3'],teams:[0,0,1],size:2,area:9,seed:21,count:3})
+   t.after(()=>game.close())
+   for(let i=0;i<450&&game.report('P1').me.falling;i++)game.step()
+   const v=game.state.vehicles[0],p=game.people.get('P1'),mate=game.people.get('P2')
+   assert.ok(!p.report().falling&&!mate.report().falling)
+   const place=player=>player.sim.teleport({x:v.x+Math.cos(v.yaw)*1.9,y:v.y+.95,z:v.z-Math.sin(v.yaw)*1.9})
+   place(p);place(mate)
+   for(let i=0;i<8;i++)game.step()
+   const send=(id,n,k)=>game.receive(id,{commands:[{n,a:0,b:0,y:0,f:0,k}]})
+   send('P1',1,['ride']);send('P2',1,['ride']);game.step()
+   assert.deepEqual(v.crew.slice(0,2),['P1','P2'])
+   assert.equal(p.report().ride?.[1],0)
+   assert.equal(mate.report().ride?.[1],1)
+   v.speed=1
+   if(cause==='impact'){p.state.hurt(100);game.step()}
+   else{
+     p.state.hp=1
+     game.state.zone.r=1
+     while(game.state.t%20!==19)game.step()
+     game.step()
+     assert.match(p.report().notes.at(-1)[1],/Outside the ring/)
+   }
+   const {me}=game.report('P1')
+   assert.equal(me.hp,0,cause)
+   assert.deepEqual(me.ride,null,cause)
+   assert.equal(me.car,undefined,cause)
+   assert.deepEqual(v.crew.slice(0,2),[null,'P2'],cause)
+   assert.equal(v.speed,0,cause)
+   assert.equal(game.state.events.filter(e=>e.id==='P1').length,1,cause)
+   for(let n=2;n<=v.seats;n++){send('P2',n,['seat']);game.step()}
+   assert.equal(v.crew[0],'P2',cause)
+   assert.equal(mate.report().ride?.[1],0,cause)
+ }
+})
+
 test('authoritative last round and release reload at exactly the same tick as local gameplay',t=>{
  const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4,count:2})
  t.after(()=>game.close())

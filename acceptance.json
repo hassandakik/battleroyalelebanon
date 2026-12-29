@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "vehicleSeatElimination": {
+      "build": "8ca7f4b486cfe72d",
+      "evidence": "evidence/vehicle-seat-elimination.md",
+      "scope": "Supplemental authoritative rider cleanup, first defeated-player poll and software-browser placement review after Tripoli vehicle reconnect. Baalbek 16-client loopback and exact replay passed. Physical-device and internet-scale gates remain open."
+    },
     "nationalMixedJitter": {
       "build": "57bc7ef6bd4e1c42",
       "evidence": "evidence/national-mixed-jitter.md",

@@ -8,7 +8,7 @@ import {districtGame} from '../server/district-game.js'
 import {hub} from '../server/hub.js'
 
 const area=208
-let game,id,vehicle,jitter=false,requests=0,dropped=0
+let game,id,vehicle,defeat,jitter=false,requests=0,dropped=0
 const sent=[]
 const clock=[]
 const rooms=hub(null,{
@@ -48,6 +48,7 @@ const server=createServer(async(req,res)=>{
      const guest=rooms.request({op:'hello'})
      rooms.request({op:'join',key:guest.key,code:reply.code,transport:true})
    }
+   if(reply.id===id&&reply.duty?.me.hp===0&&!defeat)defeat=reply.duty.me
    const json=JSON.stringify(reply)
    if(n)setTimeout(()=>res.end(json),[20,210,70,140][n%4])
    else res.end(json)
@@ -123,6 +124,15 @@ try{
  await until(()=>vehicle.speed===0,'fresh brake stopped the car')
  await touch('touchEnd')
  if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/vehicle-reconnect.jpg'})
+ // Inject lethal loadout damage at the same boundary as a vehicle impact.
+ // Publish and consume the result through the ordinary room poll path.
+ game.people.get(id).state.hurt(100)
+ await page.waitForFunction(()=>document.querySelector('#headline').textContent.startsWith('Eliminated'))
+ assert.ok(defeat)
+ assert.equal(defeat.ride,null)
+ assert.equal(defeat.car,undefined)
+ assert.equal(vehicle.crew[0],null)
+ if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/vehicle-eliminated.jpg'})
  assert.ok(requests>=30&&dropped>=2)
  assert.deepEqual(errors,[])
  const sorted=clock.toSorted((a,b)=>a-b)

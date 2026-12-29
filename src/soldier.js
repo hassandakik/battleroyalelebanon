@@ -80,8 +80,10 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
-   if(state.eliminated)match.down(id)
-   else person.hp=state.hp
+   if(state.eliminated){
+     match.down(id)
+     if(cars.current)cars.release()
+   }else person.hp=state.hp
  }
  let last=null
  return {state,sim,note,
@@ -115,6 +117,9 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const hp=state.hp
      if(by)state.hurt(n)
      else{state.hp=Math.max(0,state.hp-n);if(!state.hp)state.eliminated=true}
+     // External damage runs between input ticks. Clear the private seat
+     // before the room publishes the elimination snapshot.
+     if(state.eliminated&&cars.current)cars.release()
      note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
      return state.hp
    },
