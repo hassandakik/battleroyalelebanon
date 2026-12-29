@@ -68,3 +68,53 @@ test('a transport failure on join never repeats a side effect',async t=>{
  assert.deepEqual(calls,['hello','join'])
  assert.equal(client.connected(),false)
 })
+
+test('a delayed district result cannot unlock a rematch that is already loading',async t=>{
+ const timers=[]
+ t.mock.method(globalThis,'setInterval',fn=>{timers.push(fn);return 0})
+ const lobby={mode:'District',area:9,code:'fixture',host:session.id,size:1,messages:[]}
+ const ended={...lobby,round:'old',tick:12,duty:{winner:0}}
+ const loading={...lobby,round:'new',tick:13,loading:true}
+ const received=[],signals=[]
+ let send,deliver
+ t.mock.method(globalThis,'fetch',async()=>{const reply=send;return {json:()=>reply}})
+ const client=rooms(()=>({}),()=>null,()=>{},()=>{},message=>signals.push(message),{
+   area:9,outgoing:()=>null,receive:(_,id,round)=>received.push([id,round])
+ })
+ t.after(()=>client.shutdown())
+ el('headline').textContent='Last squad standing'
+ el('pingOpt').checked=true
+ send={...ended,tick:10,duty:{winner:null}}
+ client.resume(session)
+ await new Promise(setImmediate)
+ assert.equal(client.live(),true)
+
+ send=new Promise(resolve=>{deliver=resolve})
+ const delayed=timers[1]()
+ send=loading
+ await timers[1]()
+ assert.equal(el('headline').textContent,'Preparing the district…')
+ assert.equal(el('launch').hidden,true)
+
+ const ping={type:'pings',from:'P1',x:10,z:12}
+ deliver({...ended,messages:[ping]})
+ await delayed
+ assert.deepEqual(signals,[ping])
+ assert.equal(el('headline').textContent,'Preparing the district…')
+ assert.equal(el('launch').hidden,true)
+ assert.deepEqual(received,[[session.id,'old']])
+
+ // End and Launch can be answered in the same server tick.
+ send={...ended,tick:13}
+ await timers[1]()
+ assert.equal(el('launch').hidden,true)
+
+ send={...loading,loading:false,duty:{winner:null}}
+ await timers[1]()
+ assert.deepEqual(received,[[session.id,'old'],[session.id,'new']])
+ assert.equal(el('headline').textContent,'Match continues')
+
+ send=loading
+ await timers[1]()
+ assert.equal(el('headline').textContent,'Match continues')
+})

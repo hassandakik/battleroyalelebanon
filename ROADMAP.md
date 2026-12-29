@@ -8,8 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 58aaa99d1ca37c0a; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+
+### Keep district rematches on the newest round · 2026-12-29
+
+- Built from live 830b6fa with Windows ancestor 2b98a32. A delayed result or loading packet can no longer overwrite the newer district round state. The same-round message path still processes one-use deliveries.
+- Build 57bc7ef6bd4e1c42 passed a connected national rematch with two software browser clients. The guest received a late round-one result during round-two loading. Both boarded the new transport, and the guest paused and resumed in the same room through 47 impaired poll attempts including four drops. Reviewed the recovered transport HUD. All 334 Node tests, four packaged boots and both existing reconnect regressions passed.
+- Two clean packages match. South gzip is 1,257,828 bytes, 463 below the cap. Physical inputs and internet performance remain open. Next, exercise mixed real-browser clients and the worker clock under a longer national load. [Reproduction and measured budgets](evidence/national-rematch-57bc7ef6.md).
 
 ### Recover South package headroom and check rematch jitter · 2026-12-29
 

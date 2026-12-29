@@ -6,13 +6,17 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "58aaa99d1ca37c0a",
-    "evidence": "evidence/offline-headroom-58aaa99d.md",
+    "build": "57bc7ef6bd4e1c42",
+    "evidence": "evidence/national-rematch-57bc7ef6.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "priorOfflineHeadroom": {
+      "build": "58aaa99d1ca37c0a",
+      "evidence": "evidence/offline-headroom-58aaa99d.md"
+    },
     "priorVehicleReconnect": {
       "build": "5b268629c4ae2e0e",
       "evidence": "evidence/vehicle-reconnect-5b268629.md"
@@ -752,6 +756,11 @@
       "build": "f00a9c7fed2c6fe6",
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
+    },
+    "nationalRematchJitter": {
+      "build": "57bc7ef6bd4e1c42",
+      "evidence": "evidence/national-rematch-57bc7ef6.md",
+      "scope": "Two packaged browser clients passed a controlled rematch on connected national terrain under reordered, delayed and dropped loopback polls. Internet timing and scale remain open."
     },
     "rooftopRematchJitter": {
       "build": "58aaa99d1ca37c0a",

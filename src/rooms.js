@@ -14,11 +14,11 @@ function redirect(area,session){
 export function rooms(settings,command,receive,disconnected,signal,mission=null,connection=()=>{}){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
  const pending=[],profile=profileUI()
- let over,tick=0,signed=false,connectionEpoch=0,closed=false
+ let over,tick=0,loading=false,signed=false,connectionEpoch=0,closed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
  const reset=()=>{
-   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;over=undefined;roster=[];version='';pending.length=0
+   mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;loading=false;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
    $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
@@ -115,7 +115,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    if(closed)return false
    // A reordered poll can still carry chat or voice messages delivered only
    // once. Keep them without restoring a stale lobby or simulation.
-   if(mission&&r.code===code&&r.tick<tick){
+   if(mission&&r.code===code&&(r.tick<tick||r.round===roundId&&(r.loading||loading))){
      if(r.round===roundId)await messages(r)
      return true
    }
@@ -144,10 +144,13 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    $('party').hidden=r.public||r.host!==id||!!duel||roster.length>r.size||r.mode==='FFA'
    $('launch').hidden=r.host!==id||over===null
    $('continue').hidden=over!==null||!!r.loading||!!r.duty?.place
-   if(mission)show('headline',r.loading?'Preparing the district…':$('headline').textContent==='Preparing the district…'?'Match continues':$('headline').textContent)
+   if(mission){
+     tick=r.tick;loading=!!r.loading
+     show('headline',loading?'Preparing the district…':$('headline').textContent==='Preparing the district…'?'Match continues':$('headline').textContent)
+   }
    if(r.roster)draw(r)
    if(r.duty){
-     tick=r.tick;roundId=r.round;mission.receive(r.duty,id,r.round)
+     roundId=r.round;mission.receive(r.duty,id,r.round)
    }
    await messages(r)
    if(closed)return
