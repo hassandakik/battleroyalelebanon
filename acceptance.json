@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "cloudTextureBuild": {
+      "build": "7f36e7c86f295fa3",
+      "evidence": "evidence/cloud-texture-startup.md",
+      "scope": "Identical clean rebuild, original offline package limits, integrity checks and software Chromium offline decoder coverage."
+    },
     "fieldKeyboardBuild": {
       "build": "fc90586fd7a3b582",
       "evidence": "evidence/field-keyboard-focus.md",
@@ -167,6 +172,11 @@
   },
   "04": {
     "state": "implemented",
+    "cloudTextureStartup": {
+      "build": "7f36e7c86f295fa3",
+      "evidence": "evidence/cloud-texture-startup.md",
+      "scope": "Paired CPU cloud texture creation measurements, exact texels, reviewed coastal views and paired software renderer captures. Physical startup and frame, memory and thermal budgets remain open."
+    },
     "surfaceTextureStartup": {
       "build": "0ac50458fe5bb02f",
       "evidence": "evidence/surface-texture-startup.md",

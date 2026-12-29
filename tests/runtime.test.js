@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {samples,budget} from '../src/performance.js'
 import {legTarget} from '../src/gait.js'
 import {ready,simulation} from '../src/physics.js'
@@ -59,6 +60,16 @@ test('procedural sky tiles stay deterministic',()=>{
  const a=cloudField(64),b=cloudField(64)
  assert.deepEqual(a.image.data,b.image.data)
  assert.ok(new Set(a.image.data).size>50)
+ a.dispose();b.dispose()
+ // Capture the cloud data used by the sky and sea before optimizing the bake.
+ for(const [size,digest] of [
+   [256,'5f0ef51518ba9902158759aa1a13d66636dd4764d73d0b59e860cebebb47555b'],
+   [63,'b6535ecdad2cf7fdf336ecd8cbc219930a770537def078f073e5ce6a9c42e716']
+ ]){
+   const map=cloudField(size)
+   assert.equal(createHash('sha256').update(map.image.data).digest('hex'),digest)
+   map.dispose()
+ }
 })
 test('mouse lock failure leaves drag controls available',()=>{
  lockMouse({})

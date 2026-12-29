@@ -10,6 +10,13 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reduce cloud texture startup work · 2026-12-29
+
+- Started from live `59ddc3c` with Windows ancestor `2b98a32`. Build `7f36e7c86f295fa3` reuses cloud sampling coordinates and skips the 256 KiB finest grid. The isolated warm median fell from 25.42 ms to 13.19 ms. The first-call median in separate Node processes fell from 104.90 ms to 54.28 ms.
+- All cloud texels matched across nine sizes. Reviewed the shoreline, rain, fog and South descent. All 64 paired software WebGL 2 and WebGPU captures were identical. Both offline decoder paths opened each package, and a clean install rebuilt the packages byte-for-byte. South stays 10,389 gzip bytes under the existing limit.
+- All 343 serial Node tests passed on retry. The first run hit the previously recorded V8 worker-recovery crash. The worker checks passed in isolation.
+- Phase 04 still needs cold startup, GPU upload, sustained frame, memory and thermal measurements on the target devices. Phase 01 retains package verification. [Reproduction, measurements and visual checks](evidence/cloud-texture-startup.md).
+
 ### Preserve field movement with keyboard focus · 2026-12-29
 
 - Started from live `da2424e` with Windows ancestor `2b98a32`. Build `fc90586fd7a3b582` restores field movement and sprint while action buttons have keyboard focus. Space keeps its native button activation. The exact parent stalled with Fire focused. Packaged Sidon moved with both Fire and Jump focused on the candidate.

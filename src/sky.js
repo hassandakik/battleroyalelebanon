@@ -7,18 +7,34 @@ export function cloudField(n=256){
   let seed=517
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const values=new Float32Array(n*n)
+  const first=new Int32Array(n),next=new Int32Array(n),fade=new Float64Array(n)
   let weight=1,total=0
   for(let size=4;size<=n;size*=2){
-    const grid=Float32Array.from({length:size*size},random)
-    const value=(x,y)=>grid[(y%size)*size+x%size]
-    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-      const u=i*size/n,v=j*size/n,x=Math.floor(u),y=Math.floor(v)
-      const a=T.MathUtils.smoothstep(u-x,0,1),b=T.MathUtils.smoothstep(v-y,0,1)
-      const low=value(x,y)*(1-a)+value(x+1,y)*a
-      const high=value(x,y+1)*(1-a)+value(x+1,y+1)*a
-      values[j*n+i]+=weight*((1-b)*low+b*high)
+    total+=weight
+    // At full resolution each texel has one sample. Keep the rounding
+    // of the octave grid without writing and then reading it.
+    if(size===n){
+      for(let i=0;i<values.length;i++)values[i]+=weight*Math.fround(random())
+      break
     }
-    total+=weight;weight*=.62
+    const grid=new Float32Array(size*size)
+    for(let i=0;i<grid.length;i++)grid[i]=random()
+    // The square tile uses identical sample coordinates on both axes.
+    for(let i=0;i<n;i++){
+      const u=i*size/n,x=Math.floor(u)
+      first[i]=x;next[i]=(x+1)%size
+      fade[i]=T.MathUtils.smoothstep(u-x,0,1)
+    }
+    for(let j=0;j<n;j++){
+      const top=first[j]*size,bottom=next[j]*size,b=fade[j],row=j*n
+      for(let i=0;i<n;i++){
+        const x=first[i],right=next[i],a=fade[i]
+        const low=grid[top+x]*(1-a)+grid[top+right]*a
+        const high=grid[bottom+x]*(1-a)+grid[bottom+right]*a
+        values[row+i]+=weight*((1-b)*low+b*high)
+      }
+    }
+    weight*=.62
   }
   const map=new T.DataTexture(Uint8Array.from(values,x=>255*x/total),n,n,T.RedFormat)
   map.wrapS=map.wrapT=T.RepeatWrapping
