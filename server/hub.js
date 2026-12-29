@@ -281,6 +281,7 @@ export function hub(accounts,district=null,now=Date.now){
    // recipient an entire roster on the same four ticks.
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
+   const duty=room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined)
    return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,
        ...(p.account&&m.account&&p!==m?accounts.friendship(p.account,m.account):{friend:p.friends.has(m.id),ask:p.asks.has(m.id)}),
@@ -290,11 +291,11 @@ export function hub(accounts,district=null,now=Date.now){
        ...(room.mode==='District'&&room.members.size>=room.size*2&&district.available?.()===false?{busy:true}:{}),
        seconds:room.members.size<room.size*2?0:Math.max(0,Math.ceil(((room.ready??tick+80)-tick)/20))
      }:undefined,
-     loading:room.game?.report&&!room.game.report(p.id)&&room.game.state.winner===null||undefined,
+     loading:room.game?.report&&!duty&&room.game.state.winner===null||undefined,
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
      creditError:room.creditError||undefined,ranked:!!room.ranked,
      clip:data.seenReplay!==room.round?room.game?.replay?.():undefined,
-     messages:p.messages.splice(0),game:room.game?.report?undefined:room.game?.state,duty:room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined),ack:p.seq,tick}
+     messages:p.messages.splice(0),game:room.game?.report?undefined:room.game?.state,duty,ack:p.seq,tick}
  }
  function advance(){
    tick++

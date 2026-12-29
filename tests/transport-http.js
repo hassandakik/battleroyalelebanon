@@ -24,6 +24,16 @@ try{
  assert.ok(first.duty&&second.duty)
  assert.equal(first.duty.me.boarded,true);assert.equal(second.duty.me.boarded,true)
  assert.deepEqual(first.duty.plane,second.duty.plane)
+ const version=first.duty.lootVersion
+ const respond=(p,loot)=>request({op:'poll',key:p.key,round:first.round,duty:{commands:[],view:first.duty.t,loot}})
+ const burst=await Promise.all([respond(a,version),respond(b,-1),respond(a,version),respond(b,-1)])
+ for(const [i,r] of burst.entries()){
+   assert.equal(r.id,i%2?b.id:a.id)
+   assert.equal(r.round,first.round)
+   assert.equal(r.duty.lootVersion,version)
+   if(i%2)assert.ok(r.duty.loot.length>0)
+   else assert.equal(r.duty.loot,undefined)
+ }
  const input={commands:[{n:1,a:0,b:0,y:0,f:2}],view:first.duty.t,loot:first.duty.lootVersion}
  await request({op:'poll',key:a.key,round:first.round,duty:input})
  for(let i=0;i<50;i++){

@@ -757,6 +757,11 @@
       "evidence": "evidence/windows-vps.md",
       "scope": "supplemental local checks"
     },
+    "districtHttpEncoding": {
+      "build": "b264128171261c69",
+      "evidence": "evidence/district-http-encoding.md",
+      "scope": "Supplemental viewer-scoped loot variants and local timing. Encoded report reuse and the terrain cache remain opt-in. Internet timing, larger-client targets and physical-device evidence remain open."
+    },
     "districtWorkerLifetime": {
       "build": "b264128171261c69",
       "evidence": "evidence/district-worker-lifetime.md",

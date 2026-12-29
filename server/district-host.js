@@ -19,7 +19,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
    const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})
    running++
-   const forwarded=new Map()
+   const forwarded=new Map(),knownLoot=new WeakMap()
    let reports={},ready=false,due=0,open=true
    function close(){if(open){open=false;worker.terminate()}}
    worker.on('message',m=>{
@@ -66,7 +66,10 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
      },
      report(id,loot){
        const r=reports[id]
-       return r&&(r.lootVersion===loot?{...r,loot:undefined}:r)
+       if(!r||r.loot===undefined||r.lootVersion!==loot)return r
+       let compact=knownLoot.get(r)
+       if(!compact){compact={...r,loot:undefined};knownLoot.set(r,compact)}
+       return compact
      },
      release(id){forwarded.delete(id);delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])}
    }

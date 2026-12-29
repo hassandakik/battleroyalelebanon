@@ -100,3 +100,27 @@ test('worker completion timing is opt-in and stays outside client snapshots',()=
  assert.deepEqual(FakeWorker.instances[1].posts,[['step']])
  plain.close()
 })
+
+
+test('district reports reuse each player and loot variant only within one published frame',()=>{
+ const host=districts(1,FakeWorker),match=host.start({...cfg(),ids:['P1','P2'],teams:[0,1]})
+ const worker=FakeWorker.instances.at(-1)
+ const emit=(t,lootVersion)=>worker.emit('message',{t,winner:null,players:[],reports:{
+   P1:{t,lootVersion,loot:[[1,0,0,0]],me:{ack:t}},
+   P2:{t,lootVersion,loot:[[1,0,0,0]],me:{ack:0}}
+ }})
+ try{
+   emit(1,7)
+   const known=match.report('P1',7),full=match.report('P1',6)
+   assert.equal(match.report('P1',7),known)
+   assert.equal(match.report('P1',6),full)
+   assert.equal(known.loot,undefined)
+   assert.deepEqual(full.loot,[[1,0,0,0]])
+   assert.equal(match.report('P2',7).me.ack,0)
+   emit(2,8)
+   assert.equal(match.report('P1',8).me.ack,2)
+   assert.notEqual(match.report('P1',8),known)
+   assert.notEqual(match.report('P1',7),full)
+   assert.deepEqual(match.report('P1',7).loot,[[1,0,0,0]])
+ }finally{match.close()}
+})

@@ -12,7 +12,8 @@ import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
 // origin is the public https address when a trusted proxy fronts this server.
 export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null}={}){
- const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap()
+ const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap(),encodedDuty=new WeakMap()
+ const reuseDuty=process.env.BRL_ENCODE_DUTY==='1'
  let planner
  try{planner=readFileSync(new URL('../dist/drop-planner.js',import.meta.url))}catch{}
  const page=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8').replace('name="rooms" content="off"','name="rooms" content="on"').replace('</body>',planner&&name.startsWith('Lebanon-')?'<script type="module" src="./drop-planner.js"></script></body>':'</body>')
@@ -36,6 +37,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
  const site=origin&&new URL(origin)
  if(site&&(site.protocol!=='https:'||site.origin!==origin))throw Error('BRL_ORIGIN must be a plain https address')
  if(!site&&bind!=='127.0.0.1')throw Error('Set BRL_ORIGIN before accepting outside connections')
+ const allowedLocalHosts=new Set()
  const server=createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
    res.setHeader('X-Content-Type-Options','nosniff')
@@ -43,7 +45,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    const host=req.headers.host
    if(req.method==='GET'&&req.url==='/health')return res.end('ok')
    const own=site&&host===site.host
-   if(!own&&!['localhost','127.0.0.1'].some(h=>host===h+':'+server.address().port)||
+   if(!own&&!allowedLocalHosts.has(host)||
      req.headers.origin&&req.headers.origin!==(own?origin:'http://'+host))return res.writeHead(403).end()
    const path=req.url.split('?')[0]
    if(req.method==='GET'&&path==='/drop-planner.js'&&planner)return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':planner.length}).end(planner)
@@ -91,7 +93,7 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
      // Only the operator's named proxy header is trusted, never a default one.
      const source=own&&clientHeader?String(req.headers[clientHeader]||'unknown').slice(0,64):null
      const result=game.request(command,source)
-     let frameData
+     let frameData,field='game'
      if(result.game){
        const s=result.game
        // A late admission changes the roster before the next simulation step.
@@ -103,9 +105,16 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
          cache.set(s,frame)
        }
        frameData=frame.value;result.game=undefined
+     }else if(reuseDuty&&result.duty){
+       // Each report is an immutable snapshot for one viewer and loot variant.
+       // Keep the response's live metadata fresh even when that report repeats.
+       const duty=result.duty
+       frameData=encodedDuty.get(duty)
+       if(frameData===undefined){frameData=JSON.stringify(duty);encodedDuty.set(duty,frameData)}
+       field='duty';result.duty=undefined
      }
      const meta=JSON.stringify(result)
-     res.end(frameData?meta.slice(0,-1)+',"game":'+frameData+'}':meta)
+     res.end(frameData?meta.slice(0,-1)+',"'+field+'":'+frameData+'}':meta)
    }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid JSON':e.code?'Request unavailable':e.message}))}
  })
  let last=performance.now(),deadline=last+50
@@ -138,6 +147,10 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
  server.maxConnections=384
  server.once('close',()=>{cancel();ledger.close()})
  server.once('close',()=>{for(const r of game.rooms.values())r.game?.close?.()})
+ server.once('listening',()=>{
+   const {port}=server.address()
+   allowedLocalHosts.add('localhost:'+port);allowedLocalHosts.add('127.0.0.1:'+port)
+ })
  return server.listen(port,bind)
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
