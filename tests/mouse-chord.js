@@ -37,4 +37,54 @@ try{
  await page.mouse.up(button('left'))
  assert.deepEqual(errors,[])
  console.log('Pointer lock passed both button orders and independent releases')
+
+ const fallback=await browser.newPage({viewport:{width:720,height:420},offline:true})
+ fallback.on('pageerror',e=>errors.push(e.message))
+ await fallback.addInitScript(()=>{
+   HTMLCanvasElement.prototype.requestPointerLock=undefined
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',speed:'5'}))
+   const proto=CanvasRenderingContext2D.prototype,rotate=proto.rotate
+   proto.rotate=function(angle){
+     if(this.canvas.id==='radar')window.heading=angle
+     return rotate.call(this,angle)
+   }
+ })
+ await fallback.goto(pathToFileURL('dist/Lebanon-Training.html').href+'?area=9')
+ await fallback.click('#start')
+ await fallback.waitForFunction(()=>Number.isFinite(window.heading))
+ const heading=()=>fallback.evaluate(()=>new Promise(resolve=>
+   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(window.heading)))))
+ const turn=async(before,pixels,label)=>{
+   const offset=(await heading())-before
+   assert.ok(Math.abs(offset-pixels*.00055*5)<.001,label+': '+offset)
+ }
+ const mouse=fallback.mouse
+ await mouse.move(330,210)
+ const start=await heading()
+ await mouse.down(button('left'))
+ await mouse.move(365,210)
+ await turn(start,35,'fallback primary drag should look')
+ await mouse.down(button('right'))
+ await mouse.up(button('left'))
+ await mouse.move(400,210)
+ await turn(start,35,'releasing primary must stop drag with secondary still held')
+ await mouse.down(button('left'))
+ await mouse.move(422,210)
+ await turn(start,57,'pressing primary again during a secondary hold should resume drag')
+ await mouse.up(button('right'))
+ await mouse.move(447,210)
+ await turn(start,82,'releasing secondary must preserve the primary drag')
+ await mouse.up(button('left'))
+ await mouse.down(button('right'))
+ await mouse.move(490,210)
+ await turn(start,82,'a secondary-only drag should not move the camera')
+ await mouse.down(button('left'))
+ await mouse.move(510,210)
+ await turn(start,102,'fallback drag should also work when secondary is pressed first')
+ await mouse.up(button('left'))
+ await mouse.up(button('right'))
+ assert.equal(await fallback.evaluate(()=>document.pointerLockElement),null)
+ assert.deepEqual(errors,[])
+ if(process.env.OUT)await fallback.screenshot({path:process.env.OUT+'/field-mouse-fallback.jpg'})
+ console.log('Field drag fallback passed both button orders, releases and re-press')
 }finally{await browser.close()}

@@ -29,7 +29,7 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #reticle.blocked::after{content:'COVER';position:absolute;top:42px;left:50%;transform:translateX(-50%);color:#ffcd7d;font:700 10px monospace;letter-spacing:1px;background:#14202ada;padding:2px 4px;border-radius:3px}
 #stick,#jump{border:2px solid #fff8;background:#12203180;border-radius:50%;display:grid;place-items:center}
 #stick{width:120px;height:120px}i{background:#fffe;width:44px;height:44px;border-radius:50%}
-#jump{height:78px;width:78px}
+#hud #jump{height:78px;width:78px;padding:0}
 @media(max-width:640px){main{background:linear-gradient(0deg,#06111def,#06111d33);padding:6vh 7vw}h1{font-size:17vw}}
 @media(max-height:520px){header{display:none}main{padding:4vh 5vw;gap:8px}h1{font-size:48px;margin:4px 0 12px}button{padding:10px}p{margin-bottom:8px}h2{font-size:18px}}
 #settings{padding:18px;background:#091520de;border-radius:8px}#settings label{margin:9px 0}#settings p{font-size:14px;margin:12px 0}#settings select{max-width:52%}

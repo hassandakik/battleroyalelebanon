@@ -7,7 +7,7 @@ export const onRotate=reset=>globalThis.matchMedia?.('(orientation: portrait)').
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false,keyJump=false
-  let guide=false,sprint=false
+  let guide=false,sprint=false,mouseDrag=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
     const k=.00055*sensitivity()
@@ -25,16 +25,26 @@ export function controls(canvas,active,sensitivity){
   })
   addEventListener('keyup',e=>keys.delete(e.code))
   let freshLock=false
+  // Mouse events report each button transition, even during a chord.
+  canvas.onmousedown=e=>{
+    if(e.button||e.sourceCapabilities?.firesTouchEvents||!active()||lookId!=null||document.pointerLockElement)return
+    mouseDrag=true;lastX=e.clientX;lastY=e.clientY
+  }
+  addEventListener('mouseup',e=>{if(!e.button)mouseDrag=false})
   addEventListener('mousemove',e=>{
     // Ignore the synthetic cursor warp produced on pointer-lock entry.
     if(freshLock&&document.pointerLockElement===canvas){
       freshLock=false
       if(Math.hypot(e.movementX,e.movementY)>80)return
     }
-    if(active()&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
+    if(!active())return
+    if(document.pointerLockElement===canvas)look(e.movementX,e.movementY)
+    else if(mouseDrag&&!document.pointerLockElement&&(e.buttons&1)){
+      look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
+    }
   })
   function beginLook(e){
-    if(!active()||lookId!=null||document.pointerLockElement)return
+    if(e.pointerType==='mouse'||mouseDrag||!active()||lookId!=null||document.pointerLockElement)return
     lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY
     e.currentTarget.setPointerCapture(lookId)
   }
@@ -48,6 +58,7 @@ export function controls(canvas,active,sensitivity){
   function endLook(e){if(e.pointerId===lookId)lookId=null}
   trigger.onpointercancel=canvas.onpointercancel=canvas.onlostpointercapture=endLook
   addEventListener('pointerup',endLook)
+  addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')mouseDrag=false})
   trigger.addEventListener('lostpointercapture',endLook)
   function drag(e){
     if(moveId!==e.pointerId)return
@@ -67,7 +78,7 @@ export function controls(canvas,active,sensitivity){
   addEventListener('pointerup',e=>stick.onlostpointercapture(e))
   document.querySelector('#jump').onpointerdown=()=>{if(active())jump=true}
   function clearPointers(){
-    jump=false;lookId=null;stick.onlostpointercapture()
+    jump=mouseDrag=false;lookId=null;stick.onlostpointercapture()
   }
   onRotate(clearPointers)
   return {

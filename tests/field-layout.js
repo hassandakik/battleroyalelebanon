@@ -44,6 +44,11 @@ try{
          el('use').hidden=el('quickRide').hidden=el('zoom').hidden=false
          const list=[...document.querySelectorAll('#metrics,#address,#message,#mark,#matchStatus,#radar,#pause,#zoom,#stick,#jump,#trigger,#footActions button,#use,#quickRide,#reticle,#credit,#vitals')].filter(e=>e.offsetWidth)
          const bad=[]
+         const jump=el('jump'),title=document.createRange()
+         title.selectNodeContents(jump)
+         const button=jump.getBoundingClientRect(),text=title.getBoundingClientRect()
+         if(Math.abs(button.width-button.height)>1)bad.push('Jump target is not round')
+         if(Math.abs((text.left+text.right-button.left-button.right)/2)>1)bad.push('Jump label off center')
          if(badges){
            const panel=el('matchStatus')
            const [alive,action,members]=panel.textContent.split('\n')

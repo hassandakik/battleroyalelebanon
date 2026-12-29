@@ -19,6 +19,7 @@ try{
    }
  })
  await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+'?area=9')
+ await page.waitForFunction(()=>/WebGPU|WebGL 2/.test(document.querySelector('#info').textContent))
  await page.waitForSelector('#start:enabled')
  assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
  await page.tap('#start')
