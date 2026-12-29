@@ -157,6 +157,11 @@
   },
   "04": {
     "state": "implemented",
+    "terrainNormalStreaming": {
+      "build": "e7b282cb80f2801c",
+      "evidence": "evidence/terrain-normal-streaming.md",
+      "scope": "Paired streamed normal computation on a local CPU and exact software WebGL 2 and WebGPU captures. Physical frame time and memory budget acceptance remains open."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",

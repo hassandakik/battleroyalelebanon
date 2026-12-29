@@ -385,13 +385,20 @@ export function country(data,start,draw=true){
    // a seam, even before a neighbouring terrain tile has streamed in.
    function normals({i,j},vertices){
      const out=new Float32Array(vertices.length)
+     function write(k,x,z){
+       const inv=1/Math.sqrt(x*x+64+z*z)
+       out[k-1]=x*inv;out[k]=8*inv;out[k+1]=z*inv
+     }
+     for(let v=1;v<64;v++)for(let u=1,k=195*v+4;u<64;u++,k+=3){
+       write(k,vertices[k-3]-vertices[k+3],vertices[k-195]-vertices[k+195])
+     }
      const h=(u,v)=>u<0||v<0||u>64||v>64?
        sample(i*size+4*u,j*size+4*v):vertices[(65*v+u)*3+1]
-     for(let v=0,k=0;v<=64;v++)for(let u=0;u<=64;u++){
-       const x=h(u-1,v)-h(u+1,v),z=h(u,v-1)-h(u,v+1)
-       const inv=1/Math.sqrt(x*x+64+z*z)
-       out[k++]=x*inv;out[k++]=8*inv;out[k++]=z*inv
+     function edge(u,v){
+       write((65*v+u)*3+1,h(u-1,v)-h(u+1,v),h(u,v-1)-h(u,v+1))
      }
+     for(let n=0;n<=64;n++){edge(n,0);edge(n,64)}
+     for(let n=1;n<64;n++){edge(0,n);edge(64,n)}
      return out
    }
    // The height map includes raised ground offshore. Taper only the
