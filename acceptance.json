@@ -1,5 +1,10 @@
 {
   "01": {
+    "fieldPackPackage": {
+      "build": "1ea8258df4d1a63c",
+      "evidence": "evidence/field-pack-focus.md",
+      "scope": "Matching offline outputs from separate source trees with the original package checks."
+    },
     "rainCoverRasterBuild": {
       "build": "4336a14d6afb187f",
       "evidence": "evidence/rain-cover-raster.md",
@@ -330,6 +335,11 @@
     }
   },
   "05": {
+    "fieldPackFocus": {
+      "build": "1ea8258df4d1a63c",
+      "evidence": "evidence/field-pack-focus.md",
+      "scope": "Focus return to the Bag opener and subsequent keyboard navigation in software Chromium. Physical input and accessibility gates remain open."
+    },
     "state": "implemented",
     "compactContextControls": {
       "build": "0eed309c2aa0a400",

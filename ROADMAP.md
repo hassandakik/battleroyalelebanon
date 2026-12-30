@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Return focus to the Bag after closing the Field Pack · 2026-12-30
+
+- Started from live `71dc305` with Windows ancestor `2b98a32`. Build `1ea8258df4d1a63c` preserves the Bag opener's focus through the modal. The exact parent's 320 × 568 layout lost it after Escape.
+- Reviewed the keyboard focus ring on the portrait and landscape HUDs. Both offline packages passed the original integrity and size limits, and rebuilt byte for byte. South has 9,212 gzip bytes of headroom.
+- Phase 05 still needs physical checks for input, focus, safe areas and rotation. Include switching between touch and external keyboard while using the Field Pack. [Browser checks and reproduction](evidence/field-pack-focus.md).
+
 ### Rebuild rain cover faster while moving · 2026-12-30
 
 - Started from live `b061608` with Windows ancestor `2b98a32`. Build `4336a14d6afb187f` reuses column and row distances for pitched roofs and tanks and simplifies flat cover. On the local CPU the median rebuild dropped from 0.434 to 0.286 ms in Bsharri and from 0.559 to 0.287 ms in Naqoura.

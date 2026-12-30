@@ -90,7 +90,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat.state.action(key)
  }
  for(const b of document.querySelectorAll('[data-do]')){
-   b.onclick=()=>{if(!pack.contains(b))b.blur();act(b.dataset.do)}
+   b.onclick=()=>{
+     if(!pack.contains(b)){
+       // The modal restores the opener's focus. Touch activation does
+       // not necessarily focus the button before its click.
+       if(b.dataset.do==='pack')b.focus({preventScroll:true})
+       else b.blur()
+     }
+     act(b.dataset.do)
+   }
  }
  const slots=[]
  const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')

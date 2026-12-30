@@ -1,22 +1,30 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
-const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--disable-webgpu','--enable-unsafe-swiftshader']})
+const gpu=process.env.GPU==='1'
+const variants=['Keyboard','Touch','Landscape']
+const selected=process.argv.slice(2)
+assert.ok(selected.every(variant=>variants.includes(variant)),'Expected Keyboard, Touch or Landscape')
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader',
+ ...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 try{
- for(const variant of ['Keyboard','Touch','Landscape']){
+ for(const variant of (selected.length?selected:variants)){
    const mode=variant==='Keyboard'?'Keyboard':'Touch'
-   const page=await browser.newPage({viewport:variant==='Landscape'?{width:568,height:320}:mode==='Touch'?{width:320,height:568}:{width:800,height:480},hasTouch:mode==='Touch'})
+   const page=await browser.newPage({viewport:variant==='Landscape'?{width:568,height:320}:mode==='Touch'?{width:320,height:568}:{width:800,height:480},hasTouch:mode==='Touch',reducedMotion:'reduce'})
+   page.setDefaultTimeout(90000)
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    await page.addInitScript(mode=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode})),mode)
    await page.goto(pathToFileURL('dist/Lebanon-Training.html').href)
    await page.click('#start')
    await page.waitForSelector('#vitals')
+   assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
    const locked=()=>page.evaluate(()=>!!document.pointerLockElement)
    const original=await locked()
    const pack=page.locator('#pack')
+   const bag=page.locator('#footActions [data-do="pack"]')
    const focus=()=>page.evaluate(()=>document.activeElement.closest('#pack')!==null)
-   if(mode==='Touch')await page.tap('#footActions [data-do="pack"]')
+   if(mode==='Touch')await bag.tap()
    else await page.keyboard.press('b')
    await pack.waitFor()
    await page.screenshot({path:(process.env.OUT||'/tmp')+'/bag-'+variant+'.png'})
@@ -42,17 +50,27 @@ try{
    await page.keyboard.press('Escape')
    await pack.waitFor({state:'hidden'})
    assert.ok(await page.isVisible('#hud'))
+   if(mode==='Touch'){
+     assert.equal(await bag.evaluate(b=>document.activeElement===b),true,'Escape should return focus to Bag')
+     await page.keyboard.press('Shift+Tab')
+     assert.equal(await page.locator('[data-do="vault"]').evaluate(b=>document.activeElement===b),true)
+     await page.keyboard.press('Tab')
+     assert.equal(await bag.evaluate(b=>b.matches(':focus-visible')),true)
+     await page.screenshot({path:(process.env.OUT||'/tmp')+'/bag-return-'+variant+'.png'})
+     await page.keyboard.press('Enter')
+   }
    if(original)await page.waitForFunction(()=>!!document.pointerLockElement)
-   if(mode==='Touch')await page.tap('#footActions [data-do="pack"]')
-   else await page.keyboard.press('b')
+   if(mode==='Keyboard')await page.keyboard.press('b')
    await pack.waitFor()
    if(mode==='Touch')await page.tap('#packDone')
    else await page.click('#packDone')
    await pack.waitFor({state:'hidden'})
    assert.ok(await page.isVisible('#hud'))
+   if(mode==='Touch')assert.equal(await bag.evaluate(b=>document.activeElement===b),true,'Done should return focus to Bag')
    if(original)await page.waitForFunction(()=>!!document.pointerLockElement)
    await page.keyboard.press('Escape')
    await page.waitForSelector('#start')
+   assert.equal(await page.locator('#start').evaluate(b=>document.activeElement===b),true,'Paused play should focus Resume')
    assert.equal(await page.textContent('#start'),'Resume')
    assert.match(await page.textContent('#rounds'),/^24 \/ 36/)
    await page.click('#start')
