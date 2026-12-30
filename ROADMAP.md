@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Stop rooftop Fire when the pen tip lifts · 2026-12-30
+
+- Started from live `169087f` with Windows ancestor `2b98a32`. Build `6106f320c7240528` stops rooftop arena Fire on a pen tip release while the barrel button stays held. The parent consumed ten more rounds during the canvas regression after the tip lifted.
+- Both offline packages passed the original limits and rebuilt byte for byte. South has 8,780 gzip bytes of headroom.
+- Phase 05 remains open for the physical input matrix. Include independent pen tip and barrel releases on both the canvas and Fire button. [Measurements and reproduction](evidence/arena-pen-release.md).
+
 ### Build roof and street textures faster · 2026-12-30
 
 - Started from live `82afcb4` with Windows ancestor `2b98a32`. Build `d6f3e2a450b9bf2c` reuses sampling coordinates when baking the roof and street textures. Local median bake time fell from 109.493 to 94.777 ms for the roof and from 4.569 to 3.989 ms for the street. All tested texels and all 11 BC4 levels matched the parent.

@@ -33,9 +33,6 @@ export function arenaInput(active,player,aim,pause){
  function target(e){
    mouse={x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}
  }
- canvas.addEventListener('pointermove',e=>{
-   if(active()&&(e.pointerId===fire||(fire==null||fire==='mouse')&&e.pointerType==='mouse'))target(e)
- })
  function triggerAction(p){
    mouse=null
    if(p.y)open=true
@@ -49,7 +46,7 @@ export function arenaInput(active,player,aim,pause){
    const p=player()
    if(!active()||e.button!==0||fire!=null||!p?.hp)return
    fire=e.pointerType==='mouse'||e.type==='mousedown'?'mouse':e.pointerId
-   if(e.type==='pointerdown')e.currentTarget.setPointerCapture(e.pointerId)
+   if(e.type!=='mousedown')e.currentTarget.setPointerCapture(e.pointerId)
    deployed=e.currentTarget===trigger&&!!p.y
    if(e.currentTarget===trigger)triggerAction(p)
    else{target(e);tap=true}
@@ -58,8 +55,17 @@ export function arenaInput(active,player,aim,pause){
    control.addEventListener('pointerdown',press)
    // When right went down first, the left button has no pointerdown.
    control.addEventListener('mousedown',e=>{if(e.buttons&2)press(e)})
+   // A pen tip can lift or land while the barrel button keeps the pointer alive.
+   control.addEventListener('pointermove',e=>{
+     if(e.pointerType!=='pen')return
+     if(e.pointerId===fire&&!(e.buttons&1))fire=null
+     else if(e.button===0&&e.buttons&1)press(e)
+   })
    control.oncontextmenu=e=>{if(active())e.preventDefault()}
  }
+ canvas.addEventListener('pointermove',e=>{
+   if(active()&&(e.pointerId===fire||(fire==null||fire==='mouse')&&e.pointerType==='mouse'))target(e)
+ })
  $('arenaReload').onclick=()=>{if(active())reload=true}
  addEventListener('keydown',e=>{
    if(!e.repeat&&plainEscape(e))return pause()

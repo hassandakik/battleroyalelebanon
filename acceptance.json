@@ -1,5 +1,10 @@
 {
   "01": {
+    "arenaPenReleasePackage": {
+      "build": "6106f320c7240528",
+      "evidence": "evidence/arena-pen-release.md",
+      "scope": "Byte-identical local rebuild and original offline package, notice and integrity checks."
+    },
     "aggregateCoordinatePackage": {
       "build": "d6f3e2a450b9bf2c",
       "evidence": "evidence/aggregate-coordinate-cache.md",
@@ -395,6 +400,11 @@
     }
   },
   "05": {
+    "arenaPenRelease": {
+      "build": "6106f320c7240528",
+      "evidence": "evidence/arena-pen-release.md",
+      "scope": "Emulated pen input on rooftop arena canvas and Fire button. Physical input remains open."
+    },
     "movementStickChords": {
       "build": "6265c37fb0ce4d9a",
       "evidence": "evidence/movement-stick-chords.md",
