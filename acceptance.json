@@ -1,5 +1,10 @@
 {
   "01": {
+    "displayDensityPackage": {
+      "build": "b3d3ad6773034274",
+      "evidence": "evidence/display-density.md",
+      "scope": "Matching offline output from separate source and dependency trees with the original package checks."
+    },
     "districtGridPackage": {
       "build": "e028d33f3e65d044",
       "evidence": "evidence/district-grid-build.md",
@@ -162,6 +167,11 @@
     }
   },
   "02": {
+    "displayDensity": {
+      "build": "b3d3ad6773034274",
+      "evidence": "evidence/display-density.md",
+      "scope": "Density-only transitions while paused and playing on software WebGL 2 and WebGPU. Physical lifecycle validation remains open."
+    },
     "state": "implemented",
     "firstDrawRecovery": {
       "build": "3fc87ebc79f80a52",
@@ -256,6 +266,11 @@
     }
   },
   "04": {
+    "displayDensity": {
+      "build": "b3d3ad6773034274",
+      "evidence": "evidence/display-density.md",
+      "scope": "Existing Low drawing-buffer cap holds across density changes, including two densities sharing the same allocation. Physical stall validation remains open."
+    },
     "districtGridBuild": {
       "build": "e028d33f3e65d044",
       "evidence": "evidence/district-grid-build.md",

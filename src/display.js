@@ -28,6 +28,15 @@ export function observeDisplay(pause,restore){
   function suspend(){
     cancelAnimationFrame(pending);pending=0;pause()
   }
+  // Moving between displays can change pixel density at the same CSS size.
+  // Follow each new density so subsequent changes also trigger a resize.
+  function watchDensity(){
+    matchMedia('(resolution: '+devicePixelRatio+'dppx)').addEventListener('change',()=>{
+      watchDensity()
+      queue()
+    },{once:true})
+  }
+  watchDensity()
   addEventListener('resize',queue)
   addEventListener('pageshow',queue)
   addEventListener('pagehide',suspend)
