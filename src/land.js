@@ -2,18 +2,36 @@ import {carriageway} from './road.js'
 import * as T from 'three/webgpu'
 import {uv,vec2,vec3} from 'three/tsl'
 const size=512
+const segments=32,tileStride=segments+1,gridStride=4*segments+1
+const normalFaces=new Uint32Array(segments*segments*6)
+const reverseFaces=new Uint32Array(normalFaces.length)
+for(let row=0,offset=0;row<segments;row++)for(let col=0;col<segments;col++){
+  const k=row*tileStride+col
+  normalFaces.set([k,k+tileStride,k+1,k+tileStride,k+tileStride+1,k+1],offset)
+  reverseFaces.set([k,k+1,k+tileStride,k+tileStride,k+1,k+tileStride+1],offset)
+  offset+=6
+}
+export const tileFaces=(reverse=false)=>(reverse?reverseFaces:normalFaces).slice()
 export function tiles(ground){
+  // All sixteen tiles share the same lattice, including the seam vertices.
+  const heights=new Float32Array(gridStride*gridStride)
+  for(let row=0;row<gridStride;row++)for(let col=0;col<gridStride;col++)
+    heights[row*gridStride+col]=ground(col*4-256,row*4-256)
   const parts=[]
-  for(let j=-2;j<2;j++)for(let i=-2;i<2;i++){
-    const positions=[],uv=[],faces=[]
-    for(let row=0;row<=32;row++)for(let col=0;col<=32;col++){
-      const x=i*128+col*4,z=j*128+row*4
-      positions.push(x,ground(x,z),z)
-      uv.push(.5+x/size,.5-z/size)
-      const k=col+row*33
-      if(row&&col)faces.push(k-34,k-1,k-33,k-1,k,k-33)
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const vertices=new Float32Array(tileStride*tileStride*3),uv=new Float32Array(tileStride*tileStride*2)
+    for(let row=0;row<tileStride;row++){
+      const gz=j*segments+row,z=gz*4-256
+      for(let col=0;col<tileStride;col++){
+        const gx=i*segments+col,k=row*tileStride+col
+        vertices[k*3]=gx*4-256
+        vertices[k*3+1]=heights[gz*gridStride+gx]
+        vertices[k*3+2]=z
+        uv[k*2]=gx*4/size
+        uv[k*2+1]=1-gz*4/size
+      }
     }
-    parts.push({vertices:new Float32Array(positions),uv:new Float32Array(uv),indices:new Uint32Array(faces)})
+    parts.push({vertices,uv,indices:tileFaces()})
   }
   return parts
 }

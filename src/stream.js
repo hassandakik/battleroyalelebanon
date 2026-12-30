@@ -3,6 +3,7 @@ import * as T from 'three/webgpu'
 import {strip} from './district-data.js'
 import {plan,places,roads,distance} from './geo.js'
 import {district} from './district.js'
+import {tileFaces} from './land.js'
 import {scenery,collisionScenery,tree,roofBox} from './scenery.js'
 
 const {width,dz,heights}=strip,span=width-512
@@ -23,17 +24,29 @@ export function routeData(area){
     if(t>.95)return T.MathUtils.lerp(west.ground(256,z-dz*t)+west.base-base,y,(1-t)*20)
     return y
   }
+  // Sample the shared edges once. Keep x in double precision for the
+  // centre coordinates used by callers before the vertices are narrowed.
+  const across=417,down=129
+  const heightsGrid=new Float32Array(across*down),xByColumn=new Float64Array(across)
+  for(let col=0;col<across;col++){
+    const t=col/416,x=ox-256-t*span
+    xByColumn[col]=x
+    for(let row=0;row<down;row++)
+      heightsGrid[row*across+col]=ground(x,oz-256+row*4+t*dz)
+  }
   const tiles=[]
   for(let i=0;i<13;i++)for(let j=0;j<4;j++){
-    const vertices=[],indices=[],uv=[]
+    const vertices=new Float32Array(33*33*3),uv=new Float32Array(33*33*2)
     for(let r=0;r<=32;r++)for(let c=0;c<=32;c++){
-      const t=(i*32+c)/416,x=ox-256-t*span,z=oz-256+j*128+r*4+t*dz
-      vertices.push(x,ground(x,z),z)
-      uv.push(1-t,1-(j*32+r)/128)
-      const k=r*33+c
-      if(r&&c)indices.push(k-34,k-33,k-1,k-1,k-33,k)
+      const col=i*32+c,row=j*32+r,t=col/416,k=r*33+c
+      vertices[k*3]=xByColumn[col]
+      vertices[k*3+1]=heightsGrid[row*across+col]
+      vertices[k*3+2]=oz-256+row*4+t*dz
+      uv[k*2]=1-t
+      uv[k*2+1]=1-row/128
     }
-    tiles.push({x:vertices[1632],z:vertices[1634],vertices:new Float32Array(vertices),indices:new Uint32Array(indices),uv:new Float32Array(uv)})
+    const centerFraction=(i*32+16)/416
+    tiles.push({x:xByColumn[i*32+16],z:oz-256+j*128+64+centerFraction*dz,vertices,indices:tileFaces(true),uv})
   }
   return {ox,oz,offset,ground,tiles,segments:roads(strip).segments,
     limit(p){
