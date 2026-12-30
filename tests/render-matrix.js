@@ -23,11 +23,12 @@ try{
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const shadowEdge=process.argv.includes('--shadow-edge')
+ const stairContact=process.argv.includes('--stair-contact')
  const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -79,7 +80,27 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(shadowEdge){
+ if(stairContact){
+   // Actual fifth tread in the district shop, with two views of the
+   // same planted pose. Isolate ambient contact from sun shadows.
+   const pose={root:[3.8,.8,-.44],outfit:'Cedar',frameTime:0,period:'Dawn',tier:'Low',shadow:false}
+   for(const [name,height] of [['low',1.47],['high',2.17]]){
+     const view={...pose,eye:[4.53,height,.73],target:[3.8,.86,-.44]}
+     const on=await capture('stair-'+name,view)
+     const off=await capture('stair-'+name+'-off',{...view,contact:false})
+     const changed=await difference(on.shot,off.shot)
+     console.log(name,{changed})
+     assert.ok(changed>30,'stair tread must receive the boot shadow')
+     assert.deepEqual(on.state,off.state)
+     const airborne={...view,root:[3.8,1.8,-.44],air:true}
+     const jump=await capture('stair-'+name+'-jump',airborne)
+     const jumpOff=await capture('stair-'+name+'-jump-off',{...airborne,contact:false})
+     assert.ok(jump.shot.equals(jumpOff.shot),'airborne feet should not shade the steps in this view')
+     const restored=await capture('stair-'+name+'-restored',view)
+     assert.ok(restored.shot.equals(on.shot),'step contact must restore')
+   }
+   assert.deepEqual(errors,[])
+ }else if(shadowEdge){
    const sample=async(offset,shadow=true)=>{
      const frame=await page.evaluate(opts=>window.streetShadowEdge(opts),{offset,shadow})
      assert.deepEqual(frame.size,[1024,1024])

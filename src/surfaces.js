@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {materialAO,texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld} from 'three/tsl'
+import {materialAO,texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld,normalWorld,float,Fn,If} from 'three/tsl'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -108,7 +108,8 @@ function bootContact(){
     const r=delta.mul(vec3(2.7,4,2.7))
     return r.dot(r).oneMinus().clamp().pow(2).mul(.72)
   }
-  const mask=shade(feet[0]).max(shade(feet[1])).mul(enabled).oneMinus()
+  const contact=()=>shade(feet[0]).max(shade(feet[1]))
+  const mask=contact().mul(enabled).oneMinus()
   const update=avatar=>{
     enabled.value=avatar?.rig.visible?1:0
     if(!enabled.value)return
@@ -119,14 +120,28 @@ function bootContact(){
     }
   }
   update.bindGround=mat=>{mat.aoNode=mat.aoMap?materialAO.mul(mask):mask}
+  update.bindScenery=mat=>{
+    // The same soles can darken a tread or landing without marking risers.
+    mat.aoNode=Fn(()=>{
+      const ao=float(1).toVar()
+      If(enabled.greaterThan(0).and(normalWorld.y.greaterThan(.5)),()=>ao.assign(contact().oneMinus()))
+      return ao
+    })()
+  }
   return update
+}
+
+const districtContacts=new WeakMap()
+export function districtContact(dusk){
+  if(!districtContacts.has(dusk))districtContacts.set(dusk,bootContact())
+  return districtContacts.get(dusk)
 }
 
 // Shared by every streamed tile. Both periods divide a 256 m origin
 // shift, keeping the grain and wet patches fixed across recentering.
 export function streetSurface(roof){
   const {bump}=aggregate(256,true)
-  const wet=roof.wet=uniform(0),contact=roof.contact=bootContact()
+  const wet=roof.wet=uniform(0),contact=roof.contact=roof.dusk?districtContact(roof.dusk):bootContact()
   const fine=texture(bump,positionWorld.xz.div(8)).r
   const broad=texture(bump,positionWorld.zx.div(32)).r
   const pools=broad.mul(.68).add(fine.mul(.32)).smoothstep(.35,.66).mul(wet)

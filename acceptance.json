@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "stairContactBuild": {
+      "build": "1f0b451053a65c45",
+      "evidence": "evidence/stair-contact-lighting.md",
+      "scope": "Independent matching offline builds with the original integrity and package checks."
+    },
     "shadowBorderBuild": {
       "build": "df82643c97a4348f",
       "evidence": "evidence/district-shadow-border.md",
@@ -420,6 +425,11 @@
   },
   "06": {
     "state": "implemented",
+    "stairContact": {
+      "build": "1f0b451053a65c45",
+      "evidence": "evidence/stair-contact-lighting.md",
+      "scope": "Supplemental software contact shadows on district stairs and existing terrain incline. Physical lighting and frame timing remain open."
+    },
     "shadowBorder": {
       "build": "df82643c97a4348f",
       "evidence": "evidence/district-shadow-border.md",

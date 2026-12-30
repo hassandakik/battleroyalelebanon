@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {attribute,float,Fn,fwidth,If,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {districtContact} from './surfaces.js'
 
 // Every town and streamed chunk in a level shares its dusk uniform.
 const rainUniforms=new WeakMap()
@@ -12,6 +13,7 @@ export function facadeRain(dusk){
 // Painted props with a mask for lamps and windows that light up at dusk.
 export function paintwork(dusk){
  const mat=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.85})
+ districtContact(dusk).bindScenery(mat)
  // The existing mask reserves negative values for matte plaster. The
  // merged local positions keep its grain fixed when a region shifts.
  const mask=attribute('glow','float'),p=positionLocal.mul(2.8)
