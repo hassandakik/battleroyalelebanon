@@ -18,6 +18,7 @@ export function aggregate(n=1024,heightOnly=false){
   let seed=2106
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const noise=new Float32Array(n*n)
+  const first=new Int32Array(n),next=new Int32Array(n),weight=new Float64Array(n)
   for(let size=4;size<=n;size*=2){
     // The finest octave lands exactly on texels. Round the seeded
     // samples as the Float32 grid would before adding them in place.
@@ -27,14 +28,18 @@ export function aggregate(n=1024,heightOnly=false){
     }
     const grid=new Float32Array(size*size)
     for(let i=0;i<grid.length;i++)grid[i]=random()
+    // Each octave samples the same wrapped coordinates on both axes.
+    for(let i=0;i<n;i++){
+      const u=i*size/n,x=Math.floor(u)
+      first[i]=x;next[i]=x+1===size?0:x+1;weight[i]=u-x
+    }
     for(let row=0;row<n;row++){
-      const v=row*size/n,y=Math.floor(v),b=v-y
-      const top=y*size,bottom=y+1===size?0:top+size
+      const top=first[row]*size,bottom=next[row]*size,b=weight[row],offset=row*n
       for(let col=0;col<n;col++){
-        const u=col*size/n,x=Math.floor(u),a=u-x,right=x+1===size?0:x+1
+        const x=first[col],right=next[col],a=weight[col]
         const upper=grid[top+x]*(1-a)+grid[top+right]*a
         const lower=grid[bottom+x]*(1-a)+grid[bottom+right]*a
-        noise[row*n+col]+=upper*(1-b)+lower*b-.5
+        noise[offset+col]+=upper*(1-b)+lower*b-.5
       }
     }
   }

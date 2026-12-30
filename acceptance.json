@@ -1,5 +1,10 @@
 {
   "01": {
+    "aggregateCoordinatePackage": {
+      "build": "d6f3e2a450b9bf2c",
+      "evidence": "evidence/aggregate-coordinate-cache.md",
+      "scope": "Byte-identical local rebuild with pinned dependencies and original offline package, notice and integrity gates."
+    },
     "movementStickPackage": {
       "build": "6265c37fb0ce4d9a",
       "evidence": "evidence/movement-stick-chords.md",
@@ -286,6 +291,11 @@
     }
   },
   "04": {
+    "aggregateCoordinateBake": {
+      "build": "d6f3e2a450b9bf2c",
+      "evidence": "evidence/aggregate-coordinate-cache.md",
+      "scope": "Paired CPU texture bake measurements. Physical cold start, upload and sustained frame budgets remain open."
+    },
     "ambientExposure": {
       "build": "8d6d67808658e658",
       "evidence": "evidence/ambient-exposure-build.md",
@@ -573,6 +583,11 @@
     }
   },
   "07": {
+    "aggregateCoordinateTexture": {
+      "build": "d6f3e2a450b9bf2c",
+      "evidence": "evidence/aggregate-coordinate-cache.md",
+      "scope": "Byte-identical roof, street and BC4 texels and paired software browser views. Physical allocation remains open."
+    },
     "state": "implemented",
     "grazingPavement": {
       "build": "2fb007f2ce260c39",

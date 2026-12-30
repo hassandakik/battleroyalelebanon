@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import * as T from 'three/webgpu'
 import {actor,chase} from '../src/actor.js'
 import {climate} from '../src/climate.js'
@@ -20,6 +21,19 @@ test('tile maps are deterministic with mips and bounded allocation',()=>{
  const bytes=a.packed.image.data.length+a.bump.image.data.length+exposure([]).image.data.length
  assert.ok(bytes*4/3<4.5*1024**2)
  assert.ok(a.bump.generateMipmaps&&a.packed.generateMipmaps)
+})
+test('wrapped roof and street grain preserve the reference texels',()=>{
+ const cases=[
+   [1024,false,'1ee5ac8487b9dc543d2e4702dccdd3654c861abc096127322e5d71c2aec794c2'],
+   [63,false,'b7765751a588f3e0d0a6c62a4d05a9dd5c083636a56d1c200ed2acaa7d2b2ab2'],
+   [256,true,'c73f6325a5a590f7bdc3d1975cd42231331f86316ff1b5992174ace5e9ff64e0']
+ ]
+ for(const [size,heightOnly,expected] of cases){
+   const {packed,bump}=aggregate(size,heightOnly),hash=createHash('sha256')
+   if(packed)hash.update(packed.image.data)
+   assert.equal(hash.update(bump.image.data).digest('hex'),expected)
+   packed?.dispose();bump.dispose()
+ }
 })
 test('BC4 complete mip chain, index values and resource sizes',()=>{
  const flat=new Uint8Array(16).fill(70)
