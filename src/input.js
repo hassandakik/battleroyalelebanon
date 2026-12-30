@@ -53,7 +53,7 @@ export function controls(canvas,active,sensitivity){
     }
   })
   function beginLook(e){
-    if(e.pointerType==='mouse'||mouseDrag||!active()||lookId!=null||document.pointerLockElement)return
+    if(e.button||e.pointerType==='mouse'||mouseDrag||!active()||lookId!=null||document.pointerLockElement)return
     lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY
     e.currentTarget.setPointerCapture(lookId)
   }
@@ -61,6 +61,7 @@ export function controls(canvas,active,sensitivity){
   const trigger=document.querySelector('#trigger')
   trigger.onpointermove=canvas.onpointermove=e=>{
     if(lookId===e.pointerId&&!document.pointerLockElement){
+      if(e.pointerType==='pen'&&!(e.buttons&1)){endLook(e);return}
       look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
     }
   }

@@ -1,5 +1,10 @@
 {
   "01": {
+    "penInputPackage": {
+      "build": "41ca7ac390533538",
+      "evidence": "evidence/pen-input.md",
+      "scope": "Matching offline output from separate source and dependency trees with the original package and integrity checks."
+    },
     "escapeInputPackage": {
       "build": "fe565b4a2c59b824",
       "evidence": "evidence/escape-input.md",
@@ -375,6 +380,11 @@
     }
   },
   "05": {
+    "penInput": {
+      "build": "41ca7ac390533538",
+      "evidence": "evidence/pen-input.md",
+      "scope": "Emulated pen aim and Fire release in packaged Sidon. Physical pen and mixed input remain open."
+    },
     "escapeInput": {
       "build": "fe565b4a2c59b824",
       "evidence": "evidence/escape-input.md",

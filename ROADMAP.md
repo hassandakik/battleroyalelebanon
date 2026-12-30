@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Aim with the pen tip while firing · 2026-12-30
+
+- Started from live `78d4c69` with Windows ancestor `2b98a32`. Build `41ca7ac390533538` lets a pen drag on Fire turn the view in Touch mode. The parent fired without turning. The fix ends the drag and firing when the tip lifts while the barrel button is held.
+- Both offline packages passed the original limits and rebuilt byte for byte. South has 8,751 gzip bytes of headroom.
+- Phase 05 remains open for the physical input matrix. On devices with an active pen, check tip and barrel transitions, hover, and switching between pen, touch and keyboard. [Browser checks and reproduction](evidence/pen-input.md).
+
 ### Keep held Escape from pausing after inventory closes · 2026-12-30
 
 - Started from live `35631b6` with Windows ancestor `2b98a32`. The parent dismissed Settings on Ctrl+Escape and paused on the repeat of the press that closed the Field Pack. Build `fe565b4a2c59b824` keeps chords and repeats from triggering those game actions.

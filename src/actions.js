@@ -180,15 +180,17 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(driving())brakes.add('trigger')
    else {
      fire.add('trigger');tap=true
-     if(e.pointerType==='touch')input.beginLook(e)
+     input.beginLook(e)
    }
  }
  trigger.onpointerdown=pressTrigger
- // During a mouse chord, button changes arrive as pointermove events.
+ // During a mouse or pen chord, lifting the primary button can arrive
+ // as pointermove instead of pointerup while another button is held.
  trigger.addEventListener('pointermove',e=>{
-   if(e.pointerType!=='mouse')return
-   if(triggerId==='mouse'&&!(e.buttons&1))endTrigger(false)
-   else if(e.button===0&&e.buttons&1)pressTrigger(e)
+   const mouse=e.pointerType==='mouse'
+   if(!mouse&&e.pointerType!=='pen')return
+   if(triggerId===(mouse?'mouse':e.pointerId)&&!(e.buttons&1))endTrigger(false)
+   else if(mouse&&e.button===0&&e.buttons&1)pressTrigger(e)
  })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{
