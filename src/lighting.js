@@ -34,29 +34,43 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
   const right=new T.Vector3(),up=new T.Vector3(),staticCasters=new WeakMap()
+  const shadowProjection=new T.Matrix4()
+  let shadowRevision=0
   const origin=roof.origin, startX=origin?.x??0, startZ=origin?.z??0
   // Chunk spheres overlap the narrow shadow volume even when all their
   // geometry is safely outside it. Keep color/receive passes untouched.
   function shadowBounds(){
     sun.updateWorldMatrix(true,false);sun.target.updateWorldMatrix(true,false)
     sun.shadow.updateMatrices(sun)
+    if(!shadowProjection.equals(sun.shadow.matrix)){
+      shadowProjection.copy(sun.shadow.matrix);shadowRevision++
+    }
     const frustum=sun.shadow.getFrustum()
+    // The light update refreshed the scene. Consecutive sibling chunks
+    // can also share their parent's current world transform in this pass.
+    let parent=scene
     function check(o){
       if(!o.userData.chunk)return
       let entry=staticCasters.get(o)
       if(!o.castShadow&&!entry)return
       const g=o.geometry
       if(!g.boundingBox)g.computeBoundingBox()
-      o.updateWorldMatrix(true,false)
+      if(o.parent!==parent){parent=o.parent;parent.updateWorldMatrix(true,false)}
+      o.updateWorldMatrix(false,false)
       if(!entry){
-        entry={g:null,matrix:new T.Matrix4(),box:new T.Box3()}
+        entry={g:null,matrix:new T.Matrix4(),box:new T.Box3(),revision:-1}
         staticCasters.set(o,entry)
       }
-      if(entry.g!==g||!entry.matrix.equals(o.matrixWorld)){
+      const moved=entry.g!==g||!entry.matrix.equals(o.matrixWorld)
+      if(moved){
         entry.g=g;entry.matrix.copy(o.matrixWorld)
         entry.box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.25)
       }
-      o.castShadow=frustum.intersectsBox(entry.box)
+      // Each chunk tracks its own result so returning chunks refresh even
+      // if the light changed while they were hidden or out of the stream.
+      if(moved||entry.revision!==shadowRevision){
+        o.castShadow=frustum.intersectsBox(entry.box);entry.revision=shadowRevision
+      }
     }
     for(const o of scene.children)if(o.visible){
       if(sceneryRoots.has(o))o.traverseVisible(check)

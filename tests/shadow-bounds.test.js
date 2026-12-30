@@ -132,3 +132,35 @@ test('connected-map rebasing keeps the same ground point on the same shadow texe
    }
  }
 })
+
+test('static shadow culling reuses a stationary projection and refreshes returning chunks',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(),group=new T.Group()
+ const kit=scenery(group)
+ kit.box(40,2,0,2,4,50,0xffffff);kit.finish();scene.add(group)
+ const mesh=group.children[0]
+ const light=environment(scene,{district:true,solids:[],mat:{},wet:{}})
+ const original=T.Frustum.prototype.intersectsBox
+ let queries=0
+ T.Frustum.prototype.intersectsBox=function(box){queries++;return original.call(this,box)}
+ try{
+   const update=(x,period='Noon')=>{
+     camera.position.set(x,2,0)
+     light(0,camera,'High',period,'Clear',true)
+   }
+   update(0)
+   assert.equal(queries,1);assert.equal(mesh.castShadow,false)
+   for(let i=0;i<12;i++)update(0)
+   assert.equal(queries,1,'stationary frames should reuse the culling result')
+   group.visible=false
+   update(40);update(40)
+   assert.equal(queries,1)
+   group.visible=true
+   update(40)
+   assert.equal(queries,2);assert.equal(mesh.castShadow,true)
+   group.position.x=100
+   update(40)
+   assert.equal(queries,3);assert.equal(mesh.castShadow,false)
+   update(40,'Dawn');update(40,'Dawn')
+   assert.equal(queries,4,'the changed light projection should be queried once')
+ }finally{T.Frustum.prototype.intersectsBox=original}
+})

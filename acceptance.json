@@ -1,5 +1,10 @@
 {
   "01": {
+    "shadowProjectionPackage": {
+      "build": "cab596ebbaddd77b",
+      "evidence": "evidence/shadow-projection-reuse.md",
+      "scope": "Independent pinned installs and byte-identical offline packages within the original integrity and size gates."
+    },
     "roofBc4EncodingPackage": {
       "build": "3a05717895b11ef9",
       "evidence": "evidence/roof-bc4-encoding.md",
@@ -301,6 +306,11 @@
     }
   },
   "04": {
+    "shadowProjectionWork": {
+      "build": "cab596ebbaddd77b",
+      "evidence": "evidence/shadow-projection-reuse.md",
+      "scope": "Paired software browser shadow workload counts. Physical frame, memory and thermal budgets remain open."
+    },
     "roofBc4Encoding": {
       "build": "3a05717895b11ef9",
       "evidence": "evidence/roof-bc4-encoding.md",
@@ -549,6 +559,11 @@
     }
   },
   "06": {
+    "shadowProjectionReuse": {
+      "build": "cab596ebbaddd77b",
+      "evidence": "evidence/shadow-projection-reuse.md",
+      "scope": "Static culling invalidation and paired district and national shadow views in both software renderers. Physical timing and visual review remain open."
+    },
     "ambientExposure": {
       "build": "8d6d67808658e658",
       "evidence": "evidence/ambient-exposure-build.md",
