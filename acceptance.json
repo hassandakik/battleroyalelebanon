@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "compactNoticeBuild": {
+      "build": "072ab69de7d9b706",
+      "evidence": "evidence/compact-action-notices.md",
+      "scope": "Independent install and byte-identical rebuild with unchanged package and integrity limits."
+    },
     "compactSquadBuild": {
       "build": "38effe3eec908a16",
       "evidence": "evidence/compact-squad-hud.md",
@@ -281,6 +286,11 @@
   },
   "05": {
     "state": "implemented",
+    "compactActionNotices": {
+      "build": "072ab69de7d9b706",
+      "evidence": "evidence/compact-action-notices.md",
+      "scope": "Short touch action notices, full standard hint text, cover cue and reachable controls with simulated insets. Physical Phase 05 acceptance remains open."
+    },
     "compactSquadHud": {
       "build": "38effe3eec908a16",
       "evidence": "evidence/compact-squad-hud.md",

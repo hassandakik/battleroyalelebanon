@@ -11,7 +11,12 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{
-   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',stats:true}))
+   const frame=window.requestAnimationFrame.bind(window)
+   window.requestAnimationFrame=callback=>frame(function render(now){
+     if(window.holdNoticeFrame)frame(render)
+     else callback(now)
+   })
  })
  await page.goto(pathToFileURL(offline).href+'?area=9')
  await page.waitForSelector('#start:enabled',{timeout:120000})
@@ -59,6 +64,32 @@ try{
    document.getElementById('touchSize').value='Compact'
  })
  await check('cutout')
+ await page.setViewportSize({width:360,height:250})
+ if(process.env.OUT)await page.evaluate(()=>{
+   const message=document.getElementById('message')
+   const observer=new MutationObserver(()=>{
+     if(message.textContent!=='Face a low obstacle at arm’s length')return
+     window.holdNoticeFrame=true
+     observer.disconnect()
+   })
+   observer.observe(message,{childList:true,characterData:true,subtree:true})
+ })
+ await page.tap('[data-do="vault"]')
+ await page.waitForFunction(()=>document.getElementById('message').textContent==='Face a low obstacle at arm’s length',null,{polling:50})
+ const noticeGap=await page.evaluate(()=>{
+   const message=document.getElementById('message')
+   const action=document.querySelector('#footActions button').getBoundingClientRect()
+   return {gap:action.top-message.getBoundingClientRect().bottom,
+     fits:message.scrollWidth<=message.clientWidth}
+ })
+ assert.ok(noticeGap.gap>=1)
+ assert.ok(noticeGap.fits)
+ console.log('vault feedback',noticeGap)
+ if(process.env.OUT){
+   await page.screenshot({path:process.env.OUT+'/notice-'+gpu+'.jpg'})
+   await page.evaluate(()=>{window.holdNoticeFrame=false})
+ }
+ await page.setViewportSize({width:420,height:270})
  await page.tap('#pause')
  await page.waitForSelector('#panel:visible')
  await page.tap('#start')
