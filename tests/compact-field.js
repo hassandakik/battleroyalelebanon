@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {chromium} from 'playwright'
+
+const gpu=process.env.GPU==='1'
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader',
+ ...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
+const offline=process.env.OFFLINE_PAGE||'dist/Lebanon-Training.html'
+try{
+ const page=await browser.newPage({viewport:{width:360,height:250},hasTouch:true,offline:true,reducedMotion:'reduce'})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.addInitScript(()=>{
+   localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
+ })
+ await page.goto(pathToFileURL(offline).href+'?area=9')
+ await page.waitForSelector('#start:enabled',{timeout:120000})
+ assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
+ await page.tap('#start')
+ await page.waitForSelector('#vitals:visible')
+ async function check(state){
+   const report=await page.evaluate(()=>{
+     const bounds=id=>document.getElementById(id).getBoundingClientRect()
+     const points=['vitals','reticle','radar','address','stick','trigger','jump','actions','zoom','message']
+     const box=Object.fromEntries(points.map(id=>[id,bounds(id).toJSON()]))
+     const crosses=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom
+     return {rounds:document.getElementById('rounds').textContent,
+       gap:box.reticle.top-box.vitals.bottom,
+       centered:box.reticle.x+box.reticle.width/2===innerWidth/2&&box.reticle.y+box.reticle.height/2===innerHeight/2,
+       overlaps:points.filter(id=>id!=='vitals'&&crosses(box.vitals,box[id])),
+       opticCoversSight:crosses(box.zoom,box.reticle)}
+   })
+   console.log(state,report)
+   if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/'+state+'-'+gpu+'.jpg'})
+   assert.ok(report.centered,'sight must stay centered')
+   assert.deepEqual(report.overlaps,[])
+   assert.ok(report.gap>=2,'vitals should sit clear of the sight')
+   assert.equal(report.opticCoversSight,false)
+ }
+ await check('ready')
+ await page.tap('[data-do="take"]')
+ await page.waitForSelector('#zoom:visible')
+ await page.tap('#zoom')
+ await page.waitForSelector('#reticle.scoped')
+ await check('optic')
+ await page.tap('#trigger')
+ await page.waitForFunction(()=>/^23\s*\//.test(document.querySelector('#rounds').textContent))
+ await page.tap('[data-do="reload"]')
+ await page.waitForSelector('#reticle[data-task=reload]')
+ await check('reload')
+ await page.waitForFunction(()=>/^24\s*\//.test(document.querySelector('#rounds').textContent)&&!document.querySelector('#rounds').textContent.includes('Reload'))
+ await page.setViewportSize({width:420,height:270})
+ await check('resized')
+ // Substitute safe-area values in the packaged CSS for a simulated cutout.
+ await page.evaluate(()=>{
+   const hudStyle=[...document.querySelectorAll('style')].find(style=>style.textContent.includes('#reticle{'))
+   hudStyle.textContent=hudStyle.textContent.replace(/env\(safe-area-inset-(left|right|top|bottom)\)/g,
+     (_,edge)=>({left:'36px',right:'36px',top:'0px',bottom:'21px'})[edge])
+   document.getElementById('touchSize').value='Compact'
+ })
+ await check('cutout')
+ await page.tap('#pause')
+ await page.waitForSelector('#panel:visible')
+ await page.tap('#start')
+ await check('resumed')
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}

@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "compactFieldBuild": {
+      "build": "53cea313bfa7d9c2",
+      "evidence": "evidence/compact-field-hud.md",
+      "scope": "Independent install and byte-identical rebuild with unchanged standalone package and integrity checks."
+    },
     "automaticFramePacingBuild": {
       "build": "519b45333b5eef01",
       "evidence": "evidence/automatic-frame-pacing.md",
@@ -271,6 +276,11 @@
   },
   "05": {
     "state": "implemented",
+    "compactFieldHud": {
+      "build": "53cea313bfa7d9c2",
+      "evidence": "evidence/compact-field-hud.md",
+      "scope": "Packaged short-viewport practice sight, ammunition and optic layout checks. Separate squad layout and physical safe-area and input evidence remain open."
+    },
     "vehicleBrakeKeyboard": {
       "build": "cb164e95c5c247a6",
       "evidence": "evidence/vehicle-brake-keyboard.md",

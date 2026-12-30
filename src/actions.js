@@ -282,7 +282,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
      write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
      const near=!v&&!air&&combat.nearby()
-     if(!notice)write($('message'),near?(mobile?'Collect with Loot':'F · Collect supplies'):sim.crouched()?'Crouched':'')
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])

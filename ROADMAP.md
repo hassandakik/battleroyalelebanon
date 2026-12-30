@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Clear the sight in shallow touch practice · 2026-12-30
+
+- Started from live `58a0b2f` with Windows ancestor `2b98a32`. Build `53cea313bfa7d9c2` moves the field practice ammo and health card above the centered sight in short viewports and keeps the 2× button to its left. The exact parent's card covered the sight, Fire and the loot hint at 360 × 250. The candidate leaves a 2 px gap above the sight.
+- Both offline packages passed their original limits and a second build from a clean install matched byte for byte. South has 10,039 gzip bytes free. Phase 01 retains package verification.
+- Phase 05 stays open for physical touch, rotation and safe areas. The shortest squad-match view still needs a layout that reserves room for both the roster and vitals. [Visual review, browser checks and package measurements](evidence/compact-field-hud.md).
+
 ### Adapt graphics to recurring slow frames · 2026-12-30
 
 - Started from live `a186e03` with Windows ancestor `2b98a32`. Build `519b45333b5eef01` lowers Auto graphics in Sidon and Rooftop when frequent slow frames would go unnoticed by average FPS. It restores quality after three smooth windows. Manual presets stay fixed. The exact parent's Sidon canvas stayed at 360 px under an injected 60 FPS pattern with recurring 54 ms intervals. Software Chromium on the candidate reduced it to 324 px.
