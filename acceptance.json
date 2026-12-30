@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "wetPavementBuild": {
+      "build": "37236977b86cdec7",
+      "evidence": "evidence/wet-pavement-lighting.md",
+      "scope": "Original standalone package budgets, integrity and repeatable build."
+    },
     "compactContextBuild": {
       "build": "0eed309c2aa0a400",
       "evidence": "evidence/compact-context-controls.md",
@@ -405,6 +410,11 @@
   },
   "06": {
     "state": "implemented",
+    "wetPavement": {
+      "build": "37236977b86cdec7",
+      "evidence": "evidence/wet-pavement-lighting.md",
+      "scope": "Rainy Downtown night sky sheen and unchanged dry and daytime frames on software WebGL 2 and WebGPU. Physical timing and lighting acceptance remain open."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",

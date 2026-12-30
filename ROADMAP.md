@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Balance wet pavement lighting at night · 2026-12-30
+
+- Started from live `72d022e` with Windows ancestor `2b98a32`. Build `37236977b86cdec7` dims the reflected sky in street puddles as night falls. Amber guide lights and storefront signs stay readable in rainy Downtown.
+- Both software renderers preserved all four dry time presets and the three daytime rain presets byte for byte. The original package limits passed with 9,501 gzip bytes of South headroom. [Visual comparison, package checks and reproduction](evidence/wet-pavement-lighting.md).
+- Phase 06 stays open for grazing-angle and shadow/AO checks on physical devices, including sustained frame timing. Next, compare street reflections and shadow stability across a full day/night cycle on streamed terrain.
+
 ### Keep nearby interactions reachable on short touch screens · 2026-12-30
 
 - Started from live `90cc377` with Windows ancestor `2b98a32`. Build `0eed309c2aa0a400` gives the door and vehicle prompts a fixed slot at each end of the grounded touch action row. The parent's door prompt covered the radar at 360 × 250 with simulated cutouts.

@@ -133,7 +133,10 @@ export function streetSurface(roof){
   const variation=fine.sub(.5).mul(.42).add(1).mul(pools.mul(.37).oneMinus())
   const rough=fine.mul(.18).add(.82).mul(wet.mul(.4).oneMinus()).mul(pools.mul(.78).oneMinus())
   const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
-  const sheen=vec3(.14,.2,.27).mul(pools).mul(grazing.pow(3))
+  // Puddles reflect less skylight after dark. Keep a dim reflection and
+  // leave the pavement's separate amber guide lights at their full strength.
+  const skyLight=roof.dusk?.mul(.75).oneMinus()??1
+  const sheen=vec3(.14,.2,.27).mul(pools).mul(grazing.pow(3)).mul(skyLight)
   roof.shade=mat=>{
     contact.bindGround(mat)
     mat.colorNode=(mat.colorNode||texture(mat.map).rgb).mul(variation)

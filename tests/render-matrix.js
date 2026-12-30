@@ -1,7 +1,7 @@
 import {createServer} from 'vite'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dropMist,dropView} from '../src/drill.js'
 const gpu=process.env.GPU==='1',out=(process.env.OUT||'/tmp')+'/BRL-'+(gpu?'gpu':'gl')
 mkdirSync(out,{recursive:true})
@@ -21,10 +21,11 @@ try{
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
  const rebase=process.argv.includes('--shadow-recenter')
+ const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -76,7 +77,32 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(plaster){
+ if(pavement){
+   const view={eye:[.15,1.72,12.6],target:[0,1,0],tier:'Medium'}
+   const frames=new Map()
+   for(const period of ['Dawn','Noon','Sunset','Night'])for(const weather of ['Clear','Rain']){
+     const name=period+weather
+     const frame=await capture(name,{...view,period,weather})
+     assert.equal(frame.state.rain,weather==='Rain'?1:0)
+     frames.set(name,frame)
+   }
+   const paused=await capture('NightPaused',{...view,period:'Night',weather:'Rain'})
+   assert.ok(paused.shot.equals(frames.get('NightRain').shot),'wet night frame moved during pause')
+   const restored=await capture('NoonRestored',{...view,period:'Noon',weather:'Rain'})
+   assert.ok(restored.shot.equals(frames.get('NoonRain').shot),'daytime rain did not restore')
+   assert.deepEqual(errors,[])
+   const reference=process.env.REFERENCE
+   if(reference){
+     for(const [name,frame] of frames){
+       const before=readFileSync(reference+'/BRL-'+(gpu?'gpu':'gl')+'/'+name+'.png')
+       if(name==='NightRain'){
+         const changed=await difference(before,frame.shot)
+         console.log({name,changed,centralPixels:28800})
+         assert.ok(changed>300,'rain sheen must recede under the night sky')
+       }else assert.ok(frame.shot.equals(before),name+' changed from reference')
+     }
+   }
+ }else if(plaster){
    async function sample(name,options){
      const state=await page.evaluate(o=>window.plasterWeather(o),options)
      const shot=await page.screenshot({path:out+'/plaster-'+name+'.png'})
