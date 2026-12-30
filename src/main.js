@@ -9,7 +9,7 @@ import {area,atlas,navigation,label,provide} from './atlas.js'
 import {connected,national,country,fetchRegion} from './region.js'
 import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
-import {budget,samples} from './performance.js'
+import {budget,frameWindow,samples} from './performance.js'
 import {preferences} from './preferences.js'
 import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
@@ -27,6 +27,7 @@ import {dropView,dropMist} from './drill.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
+const frameRate=frameWindow()
 const fieldAudio=effects(document.getElementById('fieldVolume'),document.getElementById('fieldReadout'))
 let navigate,game,battles,online
 const book=area<0?null:journal()
@@ -99,6 +100,7 @@ function configure(){
   if(!started||failed)return
   tier=$('quality').value==='Auto'?preset(navigator):$('quality').value
   adapt=budget(tier)
+  frameRate.reset()
   scale=1
   avatar.outfit($('outfit').value)
   $('mobile').hidden=!!test||!touch();$('metrics').hidden=!$('stats').checked
@@ -157,7 +159,7 @@ function render(dt=0,speed=0){
   }
   submitFrame()
 }
-let forward=1,side=0,previousSpeed=0,last=0,acc=0,frames=0,since=0
+let forward=1,side=0,previousSpeed=0,last=0,acc=0
 function frame(now){
   try{draw(now)}catch(error){fail(error)}
 }
@@ -204,16 +206,16 @@ function draw(now){
     return
   }
   if(!test&&game.combat.state.eliminated&&!game.fighting()){menu();return}
-  render(dt,previousSpeed);frames++
-  if(now-since>=1500){
-    const fps=Math.round(frames*1000/(now-since))
-    frames=0;since=now
+  render(dt,previousSpeed)
+  const rate=frameRate.sample(now)
+  if(rate){
+    const {fps}=rate
     const stats=backend+' · '+tier+' · '+fps+' FPS · '+Math.round(scale*100)+'%'
     $('metrics').textContent=area>=0?fps+' FPS':stats
     $('metrics').title=stats
-    const next=adapt(fps)
-    if($('quality').value==='Auto'&&(next.scale!==scale||next.tier!==tier)){
-      tier=next.tier;scale=next.scale;resize()
+    if($('quality').value==='Auto'){
+      const next=adapt(fps,rate)
+      if(next.scale!==scale||next.tier!==tier){tier=next.tier;scale=next.scale;resize()}
     }
   }
   loop=requestAnimationFrame(frame)
@@ -254,7 +256,7 @@ function enter(){
   $('panel').hidden=true;$('hud').hidden=false
   if(test)scripted=route(0)
   if(!test&&!touch()){input.prepareLock();lockMouse(renderer.domElement)}
-  last=since=performance.now();frames=acc=0
+  last=performance.now();acc=0;frameRate.reset(last)
   loop=requestAnimationFrame(frame)
 }
 // The room keeps advancing while the pause menu has stopped the render loop.
@@ -402,27 +404,18 @@ async function boot(){
   game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){
-    let windowStart=0,framesInWindow=0,lastBattleFrame=0
-    battles=battle(scene,camera,dt=>{
-      const now=performance.now()
-      if(!windowStart||now-lastBattleFrame>2000){windowStart=now;framesInWindow=0}
-      lastBattleFrame=now
-      framesInWindow++
-      if(now-windowStart>=1500){
-        const fps=Math.round(1000*framesInWindow/(now-windowStart))
-        windowStart=now;framesInWindow=0
-        if($('quality').value==='Auto'){
-          const next=adapt(fps)
-          if(next.tier!==tier||next.scale!==scale){
-            tier=next.tier;scale=next.scale
-            fit(tier,scale)
-          }
+    battles=battle(scene,camera,(dt,rate)=>{
+      if(rate&&$('quality').value==='Auto'){
+        const next=adapt(rate.fps,rate)
+        if(next.tier!==tier||next.scale!==scale){
+          tier=next.tier;scale=next.scale
+          fit(tier,scale)
         }
       }
       const weather=light(dt,camera,tier,$('period').value,$('weather').value,$('ao').value==='On',$('shadows').value==='On')
       submitFrame()
       return weather
-    },()=>{windowStart=0;configure()},touch,fail)
+    },configure,touch,fail)
     $('battle').disabled=false
   }
   performance.mark('brl-scene')

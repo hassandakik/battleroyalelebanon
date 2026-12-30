@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Adapt graphics to recurring slow frames · 2026-12-30
+
+- Started from live `a186e03` with Windows ancestor `2b98a32`. Build `519b45333b5eef01` lowers Auto graphics in Sidon and Rooftop when frequent slow frames would go unnoticed by average FPS. It restores quality after three smooth windows. Manual presets stay fixed. The exact parent's Sidon canvas stayed at 360 px under an injected 60 FPS pattern with recurring 54 ms intervals. Software Chromium on the candidate reduced it to 324 px.
+- Reviewed the scaled-down Sidon view in software WebGL 2 and WebGPU. The packaged build passed 20 scripted WebGL 2 resize and suspend cycles and both offline decoder paths for Training and South. Two independent builds matched byte for byte and passed the original package limits. South has 10,161 gzip bytes free.
+- Phase 04 still needs the physical device matrix and 20-minute measurements of frame times, recovery, resize and shader stalls, memory and thermal behavior. Phase 01 retains package verification. [Test outcomes, measured budgets and reproduction commands](evidence/automatic-frame-pacing.md).
+
 ### Close canceled district workers cleanly · 2026-12-30
 
 - Started from live `7e1b1ce` with Windows ancestor `2b98a32`. District workers now close their physics state on normal room cancellation, with a 10-second watchdog for a stuck thread. The first snapshot waits until asynchronous module startup has finished. The parent canceled with exit code 1. The candidate exited cleanly across four startup and tick-zero cases, held capacity until exit and rejected late snapshots.

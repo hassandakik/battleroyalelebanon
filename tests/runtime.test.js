@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {samples,budget} from '../src/performance.js'
+import {samples,budget,frameWindow} from '../src/performance.js'
 import {legTarget} from '../src/gait.js'
 import {ready,simulation} from '../src/physics.js'
 import {climate} from '../src/climate.js'
@@ -27,6 +27,31 @@ test('scene budgets lower rapidly and recover slowly without overriding device c
  assert.equal(next(60).scale,.65)
  for(let i=0;i<30;i++)next(60)
  assert.deepEqual(next(60),{tier:'Medium',scale:1})
+})
+test('recurring slow frames lower Auto quality even when average FPS exceeds 55',()=>{
+ const frames=frameWindow(),adapt=budget('Medium')
+ function measure(intervals){
+   frames.reset(0)
+   let now=0
+   for(const ms of intervals){
+     const result=frames.sample(now+=ms)
+     if(result)return result
+   }
+ }
+ const uneven=Array.from({length:100},(_,i)=>i%10===0?54:12)
+ const rate=measure(uneven)
+ assert.equal(rate.fps,60)
+ assert.equal(rate.pressure,true)
+ assert.deepEqual(adapt(rate.fps,rate),{tier:'Low',scale:.9})
+ const isolated=measure([120,...Array(100).fill(16)])
+ assert.equal(isolated.pressure,false)
+ assert.equal(isolated.steady,true)
+ for(let i=0;i<4;i++)assert.equal(adapt(61,{steady:false}).scale,.9)
+ for(let i=0;i<2;i++)assert.equal(adapt(isolated.fps,isolated).scale,.9)
+ assert.equal(adapt(isolated.fps,isolated).scale,1)
+ frames.reset(5000)
+ assert.equal(frames.sample(4999),undefined)
+ assert.equal(frames.sample(5016),undefined)
 })
 test('immediate jump during spawn survives the first ground contact, reset clears buffer',t=>{
  const sim=simulation([[0,-.5,0,36,1,44]])

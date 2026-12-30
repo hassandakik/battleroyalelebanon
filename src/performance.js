@@ -21,16 +21,37 @@ export function samples(capacity=18000){
   }
 }
 
+// Count the tail without sorting or retaining frame timings. More than
+// floor(frames/20) intervals over a limit means the nearest-rank p95 failed it.
+export function frameWindow(){
+  let start,previous,frames,slow,late
+  function reset(now){start=previous=now;frames=slow=late=0}
+  return {reset,sample(now){
+    if(previous===undefined){reset(now);return}
+    const interval=now-previous
+    if(interval<=0)return
+    previous=now;frames++
+    if(interval>40)slow++
+    if(interval>20)late++
+    const elapsed=now-start
+    if(elapsed<1500)return
+    const slack=Math.floor(frames/20)
+    const rate={fps:Math.round(frames*1000/elapsed),pressure:slow>slack,steady:late<=slack}
+    reset(now)
+    return rate
+  }}
+}
+
 // Require sustained headroom before restoring expensive scene features.
 export function budget(ceiling){
   const levels=['Low','Medium','High']
   let index=levels.indexOf(ceiling),scale=1,headroom=0
-  return fps=>{
-    if(fps<30){
+  return (fps,{pressure=false,steady=true}={})=>{
+    if(fps<30||pressure){
       headroom=0
       if(index>0)index--
       scale=Math.max(.55,scale-(fps<19?.2:.1))
-    }else if(fps>=55){
+    }else if(fps>=55&&steady){
       if(++headroom>=3){
         if(scale<1)scale=Math.min(1,scale+.1)
         else if(index<levels.indexOf(ceiling))index++

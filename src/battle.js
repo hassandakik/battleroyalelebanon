@@ -8,10 +8,12 @@ import {mapPainter} from './radar.js'
 import {match,objectiveMode,liveMode} from './round.js'
 import {rooms} from './rooms.js'
 import {hosted} from './deploy.js'
+import {frameWindow} from './performance.js'
 const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch,fail){
  const view=arena(scene,camera),record=practice()
+ const frameRate=frameWindow()
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior,replayFrame=0
  const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
  const audio=effects($('battleVolume'),$('volumeReadout'))
@@ -69,7 +71,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    const scene=session?motion.sample(state,p,acc/.05):
      motion.sample(state,p,(now-frameTime)/100,prior?.players??null)
    view.draw(scene,scene.players.find(q=>q.id===id),dt,ping)
-   const weather=render(dt)
+   const weather=render(dt,frameRate.sample(now))
    audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
    const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
    const objective=state.objective
@@ -131,7 +133,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    if(document.hidden){panel(session?'Paused':'Room · match continues');return}
    $('zoneMap').hidden=$('ammo').hidden=$('shoot').hidden=false
    motion.reset();prior=null
-   clear();audio.start(state.t);previous=performance.now();acc=0
+   clear();audio.start(state.t);previous=performance.now();acc=0;frameRate.reset(previous)
    $('panel').hidden=true;$('combatHUD').hidden=false
    $('signal').hidden=!$('pingOpt').checked
    $('movePad').hidden=!touch()
