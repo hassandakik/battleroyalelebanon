@@ -2,6 +2,7 @@ import {walk} from './drill.js'
 import {stickVector,stickSprint} from './stick.js'
 // Let browser and OS chords take precedence over in-game bindings.
 export const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
+export const plainEscape=e=>e.code==='Escape'&&!e.shiftKey&&!shortcut(e)
 // Pointer presses already act immediately. Native clicks cover keyboard and assistive input.
 export function activateButton(button,activate){
   button.onclick=e=>{if(!e.detail&&!shortcut(e))activate()}

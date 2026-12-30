@@ -1,5 +1,10 @@
 {
   "01": {
+    "escapeInputPackage": {
+      "build": "fe565b4a2c59b824",
+      "evidence": "evidence/escape-input.md",
+      "scope": "Matching offline builds from separate source and dependency trees plus original package limits."
+    },
     "ambientExposurePackage": {
       "build": "8d6d67808658e658",
       "evidence": "evidence/ambient-exposure-build.md",
@@ -370,6 +375,11 @@
     }
   },
   "05": {
+    "escapeInput": {
+      "build": "fe565b4a2c59b824",
+      "evidence": "evidence/escape-input.md",
+      "scope": "Escape chords, held keys, plain actions and release fallback in the packaged software browser. Physical keyboard and mixed input remain open."
+    },
     "fieldPackFocus": {
       "build": "1ea8258df4d1a63c",
       "evidence": "evidence/field-pack-focus.md",

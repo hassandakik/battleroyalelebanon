@@ -7,7 +7,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
-import {activateButton,onRotate,shortcut} from './input.js'
+import {activateButton,onRotate,plainEscape,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -116,10 +116,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
+   // Chromium can cancel a dialog on a modified Escape too. Handle the
+   // modal's Escape here so it closes only for a fresh, plain press.
+   if(pack.open&&e.code==='Escape')e.preventDefault()
    if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
-   if(pack.open&&e.code==='Escape'){
-     e.preventDefault();setPack(false);return
+   if(pack.open&&plainEscape(e)){
+     if(!e.repeat)setPack(false)
+     return
    }
    if(pack.open&&e.key==='Tab'){
      const buttons=[...pack.querySelectorAll('button:enabled:not([hidden])')]

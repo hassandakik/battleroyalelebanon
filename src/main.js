@@ -20,7 +20,7 @@ import {city} from './world.js'
 import {ready,step,advance} from './physics.js'
 import {clientSimulation} from './client-physics.js'
 import {lookScale,normalFov} from './sight.js'
-import {controls} from './input.js'
+import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist} from './drill.js'
@@ -460,8 +460,13 @@ async function boot(){
   // send only the release. A press the game did see is already handled.
   let escape=false
   addEventListener('keydown',e=>{if(e.code==='Escape')escape=true},true)
-  addEventListener('keyup',e=>{if(e.code==='Escape'){if(!escape&&playing)menu();escape=false}})
-  addEventListener('keydown',e=>{if(!e.defaultPrevented&&e.code==='Escape'){if(playing)menu();else if(!$('settings').hidden)showSettings(false);else if(!$('checks').hidden)$('cancel').click()}})
+  addEventListener('keyup',e=>{if(e.code==='Escape'){if(!escape&&plainEscape(e)&&playing)menu();escape=false}})
+  addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.repeat||!plainEscape(e))return
+    if(playing)menu()
+    else if(!$('settings').hidden)showSettings(false)
+    else if(!$('checks').hidden)$('cancel').click()
+  })
   document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})
 }
 boot().catch(fail)

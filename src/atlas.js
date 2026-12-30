@@ -1,4 +1,4 @@
-import {shortcut} from './input.js'
+import {plainEscape,shortcut} from './input.js'
 import {districtRadar} from './district-radar.js'
 import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
@@ -81,7 +81,7 @@ export function atlas(){
     a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}))
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
   }
-  addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('atlas').hidden)show(false)})
+  addEventListener('keydown',e=>{if(!e.repeat&&plainEscape(e)&&!$('atlas').hidden)show(false)})
   if(area<0)return
   const place=placeOf(area)
   $('destination').textContent=area<connected?place.name:(area>=national?'Lebanon · ':'South Lebanon · ')+place.name
