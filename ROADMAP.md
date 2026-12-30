@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Keep nearby interactions reachable on short touch screens · 2026-12-30
+
+- Started from live `90cc377` with Windows ancestor `2b98a32`. Build `0eed309c2aa0a400` gives the door and vehicle prompts a fixed slot at each end of the grounded touch action row. The parent's door prompt covered the radar at 360 × 250 with simulated cutouts.
+- All 110 short squad cases passed with both prompts active. Both offline builds stayed within the original limits. South retains 9,503 gzip bytes of headroom.
+- Phase 05 stays open for physical touch, focus, orientation and safe areas. Next check touch controls during repeated rotation and focus loss on physical devices, and continue software qualification of lighting in Phase 06. [Measurements and reproduction](evidence/compact-context-controls.md).
+
 ### Keep long touch notices off the action buttons · 2026-12-30
 
 - Started from live `4fe8af7` with Windows ancestor `2b98a32`. Build `072ab69de7d9b706` gives grounded touch notices a dedicated line above the action buttons. The parent vault hint overlapped Duck at 360 × 250 with simulated cutouts. The new line preserves the full vault and landing hints. The cover cue shares the line when a notice is active.

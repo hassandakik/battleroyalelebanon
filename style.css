@@ -298,6 +298,28 @@ body.district .arena{display:none!important}
  }
  #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) #health{white-space:normal;line-height:1}
 }
+/* Reserve a slot on either side of the short action row for nearby interactions. */
+@media(min-width:360px) and (max-height:290px){
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])){
+   --action-slot:clamp(41px,(100vw - 2 * max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))) / 7,54px)
+ }
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])):has(#wheelActions:not([hidden])) #rounds{
+   font-size:10px;white-space:normal
+ }
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) #footActions{width:calc(5 * var(--action-slot) - 1px);gap:1px}
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) :is(#footActions button,#use,#quickRide){
+   width:calc(var(--action-slot) - 1px);min-width:0;padding:2px;font-size:11px;line-height:12px
+ }
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) :is(#use,#quickRide){
+   top:auto;bottom:calc(var(--floor) - 6px);min-height:42px;border-radius:8px
+ }
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) #use{
+   left:calc(50% - 3.5 * var(--action-slot));right:auto
+ }
+ #hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) #quickRide{
+   right:calc(50% - 3.5 * var(--action-slot));left:auto
+ }
+}
 #matchStatus :is(.squadSummary,.squadRoster){display:contents}
 #matchStatus b{display:inline-block;white-space:nowrap;vertical-align:top;color:#8bffe2;background:linear-gradient(to right,currentColor var(--hp),#ffffff38 0) left bottom/100% 2px no-repeat;padding-bottom:2px}
 #matchStatus b span{margin:0;color:inherit}

@@ -32,7 +32,7 @@ try{
        for(const [edge,value] of Object.entries({left:x,right:x,top:0,bottom:cutout?21:0}))
          document.documentElement.style.setProperty('--test-'+edge,value+'px')
        el('panel').hidden=el('brandIntro').hidden=true
-       for(const id of ['hud','playUI','actions','trigger','mobile','radar','credit','zoom','mark','matchStatus'])el(id).hidden=false
+       for(const id of ['hud','playUI','actions','trigger','mobile','radar','credit','zoom','mark','matchStatus','use','quickRide'])el(id).hidden=false
        el('hud').classList.add('fight')
        el('metrics').hidden=false;el('metrics').textContent='144 FPS'
        const self={team:1}
@@ -40,10 +40,17 @@ try{
        window.paintRoster('40 alive · 12 kills\nOutside · 1625 m to the ring',[self,...mates],self)
        el('rounds').textContent='24 / 96   2×   GRIP'
        el('health').textContent='HP 100   /   ARM 100   ·   0 down · Crouched'
+       el('use').textContent=blocked?'Step clear':'Open'
+       el('quickRide').textContent='Ride'
        const message=el('message'), sight=el('reticle')
        message.textContent=notice
        sight.classList.toggle('blocked',blocked)
-       const items=[...document.querySelectorAll('#message,#mark,#matchStatus,#radar,#pause,#zoom,#stick,#jump,#trigger,#footActions button,#reticle,#credit,#metrics,#vitals')]
+       const items=[...document.querySelectorAll('#message,#use,#quickRide,#mark,#matchStatus,#radar,#pause,#zoom,#stick,#jump,#trigger,#footActions button,#reticle,#credit,#metrics,#vitals')]
+       const buttons=['use','quickRide'].map(id=>el(id))
+       const labelsFit=buttons.every(b=>{
+         const r=b.getBoundingClientRect()
+         return b.scrollWidth<=b.clientWidth&&b.scrollHeight<=b.clientHeight&&r.left>=x-.25&&r.right<=innerWidth-x+.25
+       })
        const boxes=items.filter(e=>e.offsetWidth).map(e=>[e.id||e.textContent,e.getBoundingClientRect().toJSON()])
        const touch=items.filter(e=>e.matches('button,#stick')).every(e=>{
          const r=e.getBoundingClientRect()
@@ -54,7 +61,7 @@ try{
          range.selectNode(b.lastChild)
          return {text:b.textContent,readable:range.getBoundingClientRect().right<=b.getBoundingClientRect().right+0.25}
        })
-       return {boxes,badges,touch, noticeFits:message.scrollWidth<=message.clientWidth,
+       return {boxes,badges,touch,labelsFit,noticeFits:message.scrollWidth<=message.clientWidth,
          inlineCover:getComputedStyle(message,'::before').content.includes('COVER'),
          sightCover:getComputedStyle(sight,'::after').display!=='none'}
      },{cutout,notice,blocked})
@@ -62,15 +69,18 @@ try{
      for(const [i,[label,a]] of geometry.boxes.entries())for(const [other,b] of geometry.boxes.slice(i+1))
        assert.ok(!overlap(a,b),context+' '+label+' overlaps '+other)
      assert.ok(geometry.touch,context+' touch control')
+     assert.ok(geometry.labelsFit,context+' interaction label')
      if(!notice.startsWith('VeryLong'))assert.ok(geometry.noticeFits,context+' notice clipped')
      if(notice)assert.equal(geometry.inlineCover,blocked,context+' inline cover styling')
      if(blocked)assert.equal(geometry.sightCover,!notice,context+' sight cover visibility')
      assert.deepEqual(geometry.badges.map(b=>b.text),['GhassanZein 100','VeryLongTeammate 35','Marwan961 70','Short out'])
      assert.ok(geometry.badges.every(b=>b.readable),context+' roster health')
+     if(process.env.OUT&&width===360&&cutout&&notice==='Face a low obstacle at arm’s length')
+       await page.screenshot({path:process.env.OUT+'/both-context-buttons.jpg'})
      count++
    }
  }
- console.log(count,'short squad layouts with rosters and notices')
+ console.log(count,'short squad layouts with rosters, notices and both interactions')
  await page.close()
  if(process.env.LIVE==='1'){
    const live=await browser.newPage(options)

@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "compactContextBuild": {
+      "build": "0eed309c2aa0a400",
+      "evidence": "evidence/compact-context-controls.md",
+      "scope": "Independent install and byte-identical rebuild with original offline package and integrity limits."
+    },
     "compactNoticeBuild": {
       "build": "072ab69de7d9b706",
       "evidence": "evidence/compact-action-notices.md",
@@ -286,6 +291,11 @@
   },
   "05": {
     "state": "implemented",
+    "compactContextControls": {
+      "build": "0eed309c2aa0a400",
+      "evidence": "evidence/compact-context-controls.md",
+      "scope": "Short touch door and vehicle prompts, simultaneous safe-area simulation and actual Downtown taps. Physical Phase 05 acceptance remains open."
+    },
     "compactActionNotices": {
       "build": "072ab69de7d9b706",
       "evidence": "evidence/compact-action-notices.md",
