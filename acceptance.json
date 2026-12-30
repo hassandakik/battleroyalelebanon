@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "grazingPavementBuild": {
+      "build": "2fb007f2ce260c39",
+      "evidence": "evidence/pavement-grazing-filter.md",
+      "scope": "Matching independent offline builds with original integrity and package checks."
+    },
     "shopFloorBuild": {
       "build": "ae626eed6bc1c5b4",
       "evidence": "evidence/shop-floor-weather.md",
@@ -479,6 +484,11 @@
   },
   "07": {
     "state": "implemented",
+    "grazingPavement": {
+      "build": "2fb007f2ce260c39",
+      "evidence": "evidence/pavement-grazing-filter.md",
+      "scope": "Software pavement sampler contrast at shallow angles and two distances. Physical sampling cost and GPU allocation remain open."
+    },
     "shopFloorWeather": {
       "build": "ae626eed6bc1c5b4",
       "evidence": "evidence/shop-floor-weather.md",

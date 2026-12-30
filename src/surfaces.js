@@ -142,6 +142,9 @@ export function districtContact(dusk){
 // shift, keeping the grain and wet patches fixed across recentering.
 export function streetSurface(roof){
   const {bump}=aggregate(256,true)
+  // Keep sideways grain visible when long, thin pixel footprints cross a
+  // street or shoreline at a shallow angle. Retain the same R8 mip chain.
+  bump.anisotropy=4
   const wet=roof.wet=uniform(0),contact=roof.contact=roof.dusk?districtContact(roof.dusk):bootContact()
   const fine=texture(bump,positionWorld.xz.div(8)).r
   const broad=texture(bump,positionWorld.zx.div(32)).r

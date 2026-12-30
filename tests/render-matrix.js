@@ -25,11 +25,12 @@ try{
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
  const dryShop=process.argv.includes('--shop-floor')
+ const grazing=process.argv.includes('--grazing-pavement')
  const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -81,7 +82,37 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(dryShop){
+ if(grazing){
+   const sample=async(name,options)=>{
+     const state=await page.evaluate(o=>window.grazingPavement(o),options)
+     assert.deepEqual(state.size,[256,256])
+     assert.equal(state.bytes,65536)
+     const shot=await page.screenshot({path:out+'/grazing-'+name+'.png'})
+     const contrast=await page.evaluate(async bytes=>{
+       const img=new Image();img.src='data:image/png;base64,'+bytes;await img.decode()
+       const c=document.createElement('canvas');c.width=480;c.height=300
+       const g=c.getContext('2d');g.drawImage(img,0,0)
+       const data=g.getImageData(150,148,180,8).data
+       let total=0
+       for(let y=0;y<8;y++)for(let x=1;x<180;x++){
+         const k=(y*180+x)*4+1
+         total+=Math.abs(data[k]-data[k-4])
+       }
+       return total/(8*179)
+     },shot.toString('base64'))
+     return {shot,contrast,...state}
+   }
+   for(const weather of ['Clear','Rain'])for(const distance of [20,36]){
+     const name=weather+'-'+distance
+     const baseline=await sample(name+'-base',{distance,weather,control:true})
+     const final=await sample(name,{distance,weather})
+     console.log(name,{baseline:baseline.contrast,filtered:final.contrast,anisotropy:final.anisotropy})
+     assert.ok(final.contrast>baseline.contrast+.08,'grazing detail should survive mip filtering')
+     const repeat=await sample(name+'-repeat',{distance,weather})
+     assert.ok(final.shot.equals(repeat.shot),'fixed camera texture must be stable')
+   }
+   assert.deepEqual(errors,[])
+ }else if(dryShop){
    const sample=async(name,options)=>{
      const state=await page.evaluate(opts=>window.shopFloor(opts),options)
      assert.equal(state.rain,1)

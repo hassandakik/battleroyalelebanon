@@ -10,6 +10,7 @@ import {environment} from '../src/lighting.js'
 import {facadeRain,scenery} from '../src/scenery.js'
 import {actor} from '../src/actor.js'
 import {bc4,compressHeight} from '../src/compress.js'
+import {streetSurface} from '../src/surfaces.js'
 
 export async function inspect(gpu,area=-1,antialias=true,all=false){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias})
@@ -220,6 +221,39 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
+ let pavementSample
+ window.grazingPavement=async ({distance,control=false,weather='Clear'})=>{
+   if(!pavementSample){
+     const stage=new T.Scene()
+     stage.background=new T.Color(0x829ab2)
+     const lamp=new T.DirectionalLight(0xfffaf3,3.9)
+     lamp.position.set(0,20,-2)
+     stage.add(lamp,new T.HemisphereLight(0xffe9d6,0x9084ac,1.63))
+     const map=new T.DataTexture(new Uint8Array([166,156,137,255]),1,1)
+     map.colorSpace=T.SRGBColorSpace
+     map.needsUpdate=true
+     const variants=[false,true].map(control=>{
+       const mat=new T.MeshStandardNodeMaterial({map,fog:false})
+       const sample={mat}
+       const grain=streetSurface(sample)
+       if(control)grain.anisotropy=1
+       return {mat,grain,wet:sample.wet}
+     })
+     const plate=new T.Mesh(new T.PlaneGeometry(128,256).rotateX(-Math.PI/2),variants[0].mat)
+     plate.position.set(0,100,-24)
+     stage.add(plate)
+     pavementSample={plate,variants,stage}
+   }
+   const {plate,variants,stage}=pavementSample
+   const {mat,grain,wet}=variants[Number(control)]
+   camera.position.set(0,101.45,8)
+   camera.lookAt(0,100,8-distance)
+   plate.material=mat
+   wet.value=Number(weather==='Rain')
+   renderer.render(stage,camera)
+   if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+   return {anisotropy:grain.anisotropy,size:[grain.image.width,grain.image.height],bytes:grain.image.data.byteLength}
+ }
  window.shopFloor=async ({period,z,dry=false,boots=false,contact=true})=>{
    const frame=shot({eye:[.9,1.75,z+1.25],target:[0,0,z],root:[0,0,z],
      outfit:boots?'Cedar':null,frameTime:0,period,contact,tier:'Low',weather:'Rain',shadow:false})
