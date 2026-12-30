@@ -3,26 +3,31 @@ import * as T from 'three/webgpu'
 // BC4 uses two endpoints and sixteen 3-bit interpolation indices per block.
 export function bc4(source,width){
   const mips=[],block=new Uint8Array(16),indices=[0,2,3,4,5,6,7,1]
+  // Rounding the reciprocal up preserves the original integer quotient. The
+  // numerator is at most 1912, so the error is below 1/255, the smallest gap
+  // between a non-integral quotient and the next integer.
+  const inverse=new Uint32Array(256)
+  for(let span=1;span<256;span++)inverse[span]=Math.ceil(1048576/span)
   for(let n=width;n>=1;n/=2){
     const data=new Uint8Array(8*Math.ceil(n/4)**2)
+    const edge=n-1
     let offset=0
     for(let y=0;y<n;y+=4)for(let x=0;x<n;x+=4){
       let lo=255,hi=0
       // Cache the 4×4 samples for both passes, extending the last two mips.
-      for(let row=0;row<4;row++){
-        const start=Math.min(n-1,y+row)*n
-        for(let col=0;col<4;col++){
-          const sample=source[start+Math.min(n-1,x+col)]
-          block[row*4+col]=sample
-          lo=Math.min(lo,sample);hi=Math.max(hi,sample)
-        }
+      const a=Math.min(edge,x+1),b=Math.min(edge,x+2),c=Math.min(edge,x+3)
+      for(let row=0,i=0;row<4;row++,i+=4){
+        const start=Math.min(edge,y+row)*n
+        const p=source[start+x],q=source[start+a],r=source[start+b],s=source[start+c]
+        block[i]=p;block[i+1]=q;block[i+2]=r;block[i+3]=s
+        lo=Math.min(lo,p,q,r,s);hi=Math.max(hi,p,q,r,s)
       }
       data[offset++]=hi;data[offset++]=lo
-      const span=hi-lo||1
+      const span=hi-lo||1,reciprocal=inverse[span],half=span>>1
       for(let j=0;j<16;j+=8){
         let bits=0
         for(let i=0;i<8;i++){
-          const q=((hi-block[i+j])*7+(span>>1))/span|0
+          const q=((hi-block[i+j])*7+half)*reciprocal>>>20
           bits|=indices[q]<<(3*i)
         }
         for(let k=0;k<3;k++)data[offset++]=bits>>(8*k)

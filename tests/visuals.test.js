@@ -43,7 +43,12 @@ test('BC4 complete mip chain, index values and resource sizes',()=>{
  const ramp=bc4(Uint8Array.from({length:16},(_,i)=>i*17),4)[0].data
  assert.equal(ramp[0],255);assert.equal(ramp[1],0)
  assert.equal(ramp[2]&7,1);assert.equal(ramp[7]>>5,0)
- assert.equal(bc4(new Uint8Array(1024**2),1024).reduce((sum,m)=>sum+m.data.length,0),699064)
+ const {bump}=aggregate(1024,true)
+ const roof=bc4(bump.image.data,bump.image.width),hash=createHash('sha256')
+ assert.equal(roof.reduce((sum,m)=>sum+m.data.length,0),699064)
+ for(const mip of roof)hash.update(mip.data)
+ assert.equal(hash.digest('hex'),'9a1eec88177f2f388981360505af3e9d79afb5b8636ae1779e129267616fab34')
+ bump.dispose()
 })
 test('hour cycle wraps and precipitation eases in and out',()=>{
  const tick=climate()

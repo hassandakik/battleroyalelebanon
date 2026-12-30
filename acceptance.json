@@ -1,5 +1,10 @@
 {
   "01": {
+    "roofBc4EncodingPackage": {
+      "build": "3a05717895b11ef9",
+      "evidence": "evidence/roof-bc4-encoding.md",
+      "scope": "Byte-identical local rebuild with original offline package, notice and integrity gates."
+    },
     "arenaPenReleasePackage": {
       "build": "6106f320c7240528",
       "evidence": "evidence/arena-pen-release.md",
@@ -296,6 +301,11 @@
     }
   },
   "04": {
+    "roofBc4Encoding": {
+      "build": "3a05717895b11ef9",
+      "evidence": "evidence/roof-bc4-encoding.md",
+      "scope": "Paired first-call and warm CPU roof encoding measurements. Physical upload and sustained timing remain open."
+    },
     "aggregateCoordinateBake": {
       "build": "d6f3e2a450b9bf2c",
       "evidence": "evidence/aggregate-coordinate-cache.md",
@@ -593,6 +603,11 @@
     }
   },
   "07": {
+    "roofBc4TextureParity": {
+      "build": "3a05717895b11ef9",
+      "evidence": "evidence/roof-bc4-encoding.md",
+      "scope": "Exact BC4 mip parity and paired R8, decoded BC4 and native BC4 views in software Chromium. Physical GPU allocation remains open."
+    },
     "aggregateCoordinateTexture": {
       "build": "d6f3e2a450b9bf2c",
       "evidence": "evidence/aggregate-coordinate-cache.md",

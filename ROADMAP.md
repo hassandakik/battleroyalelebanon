@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Encode rooftop BC4 height faster · 2026-12-31
+
+- Started from live `47b4ebe` with Windows ancestor `2b98a32`. Build `3a05717895b11ef9` reduces the local first BC4 roof encode from 43.703 to 39.242 ms and the warm median from 18.569 to 15.787 ms. All 11 roof mip levels and 44 paired software browser captures matched the parent.
+- Both offline packages passed the original limits and rebuilt byte for byte. South has 8,748 gzip bytes of headroom.
+- Phases 04 and 07 remain open for first upload, driver allocations and sustained frame timing on physical devices. [Measurements and reproduction](evidence/roof-bc4-encoding.md).
+
 ### Stop rooftop Fire when the pen tip lifts · 2026-12-30
 
 - Started from live `169087f` with Windows ancestor `2b98a32`. Build `6106f320c7240528` stops rooftop arena Fire on a pen tip release while the barrel button stays held. The parent consumed ten more rounds during the canvas regression after the tip lifted.
