@@ -53,16 +53,34 @@ export function aggregate(n=1024,heightOnly=false){
 // Row 0 corresponds to +Z on the upper face of BoxGeometry.
 export function exposure(boxes,n=512){
   const data=new Uint8Array(n*n).fill(255)
+  const columns=new Float64Array(n),footprint=new Float64Array(n)
   for(const [x,y,z,w,h,d] of boxes){
     if(y+h/2<=0||y-h/2>.05)continue
     const radius=Math.min(2,h)
     const cx=(x/36+.5)*n,cy=(.5-z/44)*n
     const rx=(w/2+radius)*n/36,ry=(d/2+radius)*n/44
-    for(let j=Math.max(0,Math.floor(cy-ry));j<Math.min(n,cy+ry);j++)
-      for(let i=Math.max(0,Math.floor(cx-rx));i<Math.min(n,cx+rx);i++){
-        const distance=Math.hypot(Math.max(0,Math.abs(i+.5-cx)*36/n-w/2),Math.max(0,Math.abs(j+.5-cy)*44/n-d/2))
-        data[j*n+i]*=1-.83*Math.max(0,1-distance/radius)**3
+    const left=Math.max(0,Math.floor(cx-rx)),right=Math.min(n,cx+rx)
+    const top=Math.max(0,Math.floor(cy-ry)),bottom=Math.min(n,cy+ry)
+    if(left>=right||top>=bottom)continue
+    // Straight edges reuse a one-axis falloff. Corners still use both.
+    const shadeAt=distance=>1-.83*Math.max(0,1-distance/radius)**3
+    for(let i=left;i<right;i++){
+      const dx=Math.max(0,Math.abs(i+.5-cx)*36/n-w/2)
+      columns[i]=dx
+      footprint[i]=shadeAt(Math.hypot(dx,0))
+    }
+    for(let j=top;j<bottom;j++){
+      const row=j*n,dz=Math.max(0,Math.abs(j+.5-cy)*44/n-d/2)
+      if(!dz){
+        for(let i=left;i<right;i++)data[row+i]*=footprint[i]
+        continue
       }
+      const middle=shadeAt(Math.hypot(0,dz))
+      for(let i=left;i<right;i++){
+        const dx=columns[i]
+        data[row+i]*=dx?shadeAt(Math.hypot(dx,dz)):middle
+      }
+    }
   }
   return tile(data,n,T.RedFormat)
 }

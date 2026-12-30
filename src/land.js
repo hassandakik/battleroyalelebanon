@@ -125,6 +125,8 @@ export function land(scene,site,geometry,dusk){
 // the mask shares the map UVs through travel and origin shifts.
 export function districtExposure(solids,ground){
   const values=new Uint8Array(size*size).fill(255)
+  const columns=new Float64Array(size)
+  const footprint=new Uint8Array(size)
   for(const [x,y,z,w,h,d,,roof] of solids){
     if(roof)continue
     const floor=ground(x,z),rise=y+h/2-floor
@@ -133,12 +135,26 @@ export function districtExposure(solids,ground){
     const strength=Math.min(.85,rise*.38)*Math.min(1,Math.max(w,d)/1.5)
     const cx=x+256,cy=256-z
     const rx=w/2+reach,ry=d/2+reach
-    for(let j=Math.max(0,Math.floor(cy-ry));j<Math.min(size,cy+ry);j++){
+    const left=Math.max(0,Math.floor(cx-rx)),right=Math.min(size,cx+rx)
+    const top=Math.max(0,Math.floor(cy-ry)),bottom=Math.min(size,cy+ry)
+    if(left>=right||top>=bottom)continue
+    for(let i=left;i<right;i++){
+      const dx=Math.max(0,Math.abs(i+.5-cx)-w/2)
+      columns[i]=dx*dx
+      const fall=Math.max(0,1-Math.sqrt(columns[i])/reach)
+      footprint[i]=Math.round(255*(1-strength*fall*fall))
+    }
+    for(let j=top;j<bottom;j++){
       const dz=Math.max(0,Math.abs(j+.5-cy)-d/2)
-      for(let i=Math.max(0,Math.floor(cx-rx));i<Math.min(size,cx+rx);i++){
-        const dx=Math.max(0,Math.abs(i+.5-cx)-w/2)
-        const fall=Math.max(0,1-Math.sqrt(dx*dx+dz*dz)/reach)
-        const index=j*size+i
+      const row=j*size,depth=dz*dz
+      // Rows through the footprint differ only along the two x edges.
+      if(!dz){
+        for(let i=left;i<right;i++)values[row+i]=Math.min(values[row+i],footprint[i])
+        continue
+      }
+      for(let i=left;i<right;i++){
+        const fall=Math.max(0,1-Math.sqrt(columns[i]+depth)/reach)
+        const index=row+i
         values[index]=Math.min(values[index],Math.round(255*(1-strength*fall*fall)))
       }
     }

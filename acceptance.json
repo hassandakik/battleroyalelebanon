@@ -1,5 +1,10 @@
 {
   "01": {
+    "ambientExposurePackage": {
+      "build": "8d6d67808658e658",
+      "evidence": "evidence/ambient-exposure-build.md",
+      "scope": "Matching offline builds from separate source and dependency trees plus original package limits."
+    },
     "displayDensityPackage": {
       "build": "b3d3ad6773034274",
       "evidence": "evidence/display-density.md",
@@ -266,6 +271,11 @@
     }
   },
   "04": {
+    "ambientExposure": {
+      "build": "8d6d67808658e658",
+      "evidence": "evidence/ambient-exposure-build.md",
+      "scope": "Paired local CPU measurements for the original rooftop and district exposure bakes. Physical timing stays open."
+    },
     "displayDensity": {
       "build": "b3d3ad6773034274",
       "evidence": "evidence/display-density.md",
@@ -479,6 +489,11 @@
     }
   },
   "06": {
+    "ambientExposure": {
+      "build": "8d6d67808658e658",
+      "evidence": "evidence/ambient-exposure-build.md",
+      "scope": "Identical texture data and software renderer comparisons with ambient shading and shadow toggles. Physical visual review stays open."
+    },
     "state": "implemented",
     "shopFloorContact": {
       "build": "ae626eed6bc1c5b4",
