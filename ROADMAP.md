@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Keep the shop floor dry in rain · 2026-12-30
+
+- Started from live `fb3bd86` with Windows ancestor `2b98a32`. Build `ae626eed6bc1c5b4` uses the local district map coordinates to keep rain shading outside the shop floor. Wet effects ease in at the outside edge of the walls.
+- At noon, interior wet shading changed 13,284 central pixels on the parent. The candidate passed with zero changed interior pixels on both software renderers at Noon and Night, visible wet pavement, and boot contact on both sides. South retains 9,305 gzip bytes of headroom. [Visual review and reproduction](evidence/shop-floor-weather.md).
+- Phases 06 and 07 retain open physical lighting, GPU allocation and frame-time gates. Next local work can compare pavement detail at a distance and at grazing camera angles.
+
 ### Ground boots on district stairs · 2026-12-30
 
 - Started from live `09d9777` with Windows ancestor `2b98a32`. Build `1f0b451053a65c45` extends the existing boot contact shading to upward-facing district scenery, including stair treads and landings. A Dawn fixture on the actual shop stair changed zero central pixels on the parent and 2,130–2,377 on the candidate, depending on camera height and renderer.

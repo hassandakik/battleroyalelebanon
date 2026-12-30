@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {materialAO,texture,vertexColor,uniform,uv,vec2,vec3,mix,fwidth,cameraPosition,positionWorld,normalWorld,float,Fn,If} from 'three/tsl'
+import {groundWetExposure} from './land.js'
 
 // The seed and periodic noise parameters replace downloaded textures.
 // Store one byte of height and pack albedo + roughness in two channels.
@@ -144,15 +145,18 @@ export function streetSurface(roof){
   const wet=roof.wet=uniform(0),contact=roof.contact=roof.dusk?districtContact(roof.dusk):bootContact()
   const fine=texture(bump,positionWorld.xz.div(8)).r
   const broad=texture(bump,positionWorld.zx.div(32)).r
-  const pools=broad.mul(.68).add(fine.mul(.32)).smoothstep(.35,.66).mul(wet)
-  const variation=fine.sub(.5).mul(.42).add(1).mul(pools.mul(.37).oneMinus())
-  const rough=fine.mul(.18).add(.82).mul(wet.mul(.4).oneMinus()).mul(pools.mul(.78).oneMinus())
+  const depressions=broad.mul(.68).add(fine.mul(.32)).smoothstep(.35,.66)
   const grazing=cameraPosition.sub(positionWorld).normalize().y.abs().oneMinus()
   // Puddles reflect less skylight after dark. Keep a dim reflection and
   // leave the pavement's separate amber guide lights at their full strength.
   const skyLight=roof.dusk?.mul(.75).oneMinus()??1
-  const sheen=vec3(.14,.2,.27).mul(pools).mul(grazing.pow(3)).mul(skyLight)
   roof.shade=mat=>{
+    const exposure=groundWetExposure.get(mat)
+    const rain=exposure?wet.mul(exposure):wet
+    const pools=depressions.mul(rain)
+    const variation=fine.sub(.5).mul(.42).add(1).mul(pools.mul(.37).oneMinus())
+    const rough=fine.mul(.18).add(.82).mul(rain.mul(.4).oneMinus()).mul(pools.mul(.78).oneMinus())
+    const sheen=vec3(.14,.2,.27).mul(pools).mul(grazing.pow(3)).mul(skyLight)
     contact.bindGround(mat)
     mat.colorNode=(mat.colorNode||texture(mat.map).rgb).mul(variation)
     mat.roughnessNode=rough

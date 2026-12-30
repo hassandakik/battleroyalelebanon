@@ -24,11 +24,12 @@ try{
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
+ const dryShop=process.argv.includes('--shop-floor')
  const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -80,7 +81,28 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(stairContact){
+ if(dryShop){
+   const sample=async(name,options)=>{
+     const state=await page.evaluate(opts=>window.shopFloor(opts),options)
+     assert.equal(state.rain,1)
+     return page.screenshot({path:out+'/shop-'+name+'.png'})
+   }
+   for(const period of ['Noon','Night']){
+     for(const [name,z] of [['inside',.3],['outside',5]]){
+       const opts={period,z}
+       const rain=await sample(period+'-'+name,opts)
+       const dry=await sample(period+'-'+name+'-dry',{...opts,dry:true})
+       const changed=await difference(rain,dry)
+       console.log({period,name,changed})
+       if(name==='inside')assert.ok(rain.equals(dry),'sheltered shop floor shows wet shading')
+       else assert.ok(changed>200,'the exposed pavement must still get wet')
+       const boots=await sample(period+'-'+name+'-boots',{...opts,boots:true})
+       const noContact=await sample(period+'-'+name+'-no-contact',{...opts,boots:true,contact:false})
+       assert.ok(await difference(boots,noContact)>30,'the doorway route must retain boot contacts')
+     }
+   }
+   assert.deepEqual(errors,[])
+ }else if(stairContact){
    // Actual fifth tread in the district shop, with two views of the
    // same planted pose. Isolate ambient contact from sun shadows.
    const pose={root:[3.8,.8,-.44],outfit:'Cedar',frameTime:0,period:'Dawn',tier:'Low',shadow:false}

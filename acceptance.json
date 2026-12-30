@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "shopFloorBuild": {
+      "build": "ae626eed6bc1c5b4",
+      "evidence": "evidence/shop-floor-weather.md",
+      "scope": "Matching independent offline builds with original integrity and package checks."
+    },
     "stairContactBuild": {
       "build": "1f0b451053a65c45",
       "evidence": "evidence/stair-contact-lighting.md",
@@ -425,6 +430,11 @@
   },
   "06": {
     "state": "implemented",
+    "shopFloorContact": {
+      "build": "ae626eed6bc1c5b4",
+      "evidence": "evidence/shop-floor-weather.md",
+      "scope": "Boot contact preserved on sheltered ground and exposed pavement in both software renderers."
+    },
     "stairContact": {
       "build": "1f0b451053a65c45",
       "evidence": "evidence/stair-contact-lighting.md",
@@ -469,6 +479,11 @@
   },
   "07": {
     "state": "implemented",
+    "shopFloorWeather": {
+      "build": "ae626eed6bc1c5b4",
+      "evidence": "evidence/shop-floor-weather.md",
+      "scope": "Supplemental software rainy material comparisons at Noon and Night. Physical GPU allocation and timing remain open."
+    },
     "surfaceTextureStartup": {
       "build": "0ac50458fe5bb02f",
       "evidence": "evidence/surface-texture-startup.md",

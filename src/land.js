@@ -74,6 +74,7 @@ export function mapCanvas(site,n=1536,atlas=false,pin=true){
   }
   return canvas
 }
+export const groundWetExposure=new WeakMap()
 export function land(scene,site,geometry,dusk){
   const map=new T.CanvasTexture(mapCanvas(site))
   map.colorSpace=T.SRGBColorSpace
@@ -82,6 +83,10 @@ export function land(scene,site,geometry,dusk){
   // Local map coordinates keep the two storefront pools aligned even
   // when a district is translated to the opposite end of the route.
   const local=uv().sub(.5).mul(vec2(size,-size))
+  // Ease rain in just outside the shop walls. The terrain under the
+  // shop doubles as its floor, so use UVs to follow the building on travel.
+  groundWetExposure.set(mat,local.x.abs().sub(5.8)
+    .max(local.y.sub(2.84)).max(local.y.negate().sub(8.8)).smoothstep(0,.24))
   const offset=vec2(local.x.abs().sub(5.65),local.y.sub(7))
   const falloff=offset.dot(offset).div(21).oneMinus().clamp()
   mat.emissiveNode=vec3(.29,.14,.036).mul(falloff.mul(falloff)).mul(dusk)

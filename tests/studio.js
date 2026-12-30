@@ -220,6 +220,17 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
+ window.shopFloor=async ({period,z,dry=false,boots=false,contact=true})=>{
+   const frame=shot({eye:[.9,1.75,z+1.25],target:[0,0,z],root:[0,0,z],
+     outfit:boots?'Cedar':null,frameTime:0,period,contact,tier:'Low',weather:'Rain',shadow:false})
+   if(dry){
+     // Compare only wet ground shading under the same sky and rain.
+     roof.wet.value=0
+     renderer.render(scene,camera)
+   }
+   if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+   return frame
+ }
  let edgeReceiver
  window.streetShadowEdge=async ({offset,shadow=true})=>{
    // Keep the screen crop on the same world point as the light's tracked
