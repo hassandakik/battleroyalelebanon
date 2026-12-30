@@ -6,6 +6,25 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {districts} from '../server/district-host.js'
 import {hub} from '../server/hub.js'
 
+test('closing a district during startup or just after tick zero exits cleanly',{timeout:30000},async()=>{
+ let worker
+ class Observed extends Worker{
+   constructor(...args){super(...args);worker=this}
+ }
+ const pool=districts(1,Observed)
+ for(const [area,afterReady] of [[104,false],[212,true],[208,false],[0,true]]){
+   const match=pool.start({area,ids:['P1','P2'],teams:[0,1],size:1,count:2,seed:17,transport:true})
+   const exit=once(worker,'exit')
+   if(afterReady)await once(worker,'message')
+   match.close();match.close();match.step()
+   assert.equal(pool.available(),false)
+   assert.deepEqual(await exit,[0])
+   assert.equal(pool.available(),true)
+   assert.equal(match.state.failed,false)
+   assert.equal(match.state.winner,null)
+ }
+})
+
 test('terminating a live national worker clears stale snapshots and permits consecutive matches',async t=>{
  let worker
  class Observed extends Worker{

@@ -5,6 +5,7 @@ import {check} from '../src/orders.js'
 export const known=area=>Number.isInteger(area)&&(area>=0&&area<places.length||area>=100&&area<112||area>=200&&area<200+places.length)
 // A shared UTC start schedule, independent of the local match clock.
 const slotMs=20*60*1000
+const stopGraceMs=10000
 export function featured(now){
  const count=places.length,slot=Math.floor(now/slotMs)
  // A full cycle visits every national start in its original index order.
@@ -20,8 +21,16 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})
    running++
    const forwarded=new Map(),knownLoot=new WeakMap()
-   let reports={},ready=false,due=0,open=true
-   function close(){if(open){open=false;worker.terminate()}}
+   let reports={},ready=false,due=0,open=true,stopTimer
+   function close(){
+     if(!open)return
+     open=false
+     // Let the worker finish module startup and dispose its own physics.
+     // Bound the wait if a damaged worker cannot process the message.
+     stopTimer=setTimeout(()=>worker.terminate(),stopGraceMs)
+     stopTimer.unref()
+     worker.postMessage(['close'])
+   }
    worker.on('message',m=>{
      if(!open)return
      if(due)due--
@@ -39,6 +48,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
      close()
    })
    worker.once('exit',code=>{
+     clearTimeout(stopTimer)
      // A closing thread still owns its native memory and capacity slot.
      running--
      if(!open)return

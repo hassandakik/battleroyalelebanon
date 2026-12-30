@@ -18,6 +18,11 @@ const gc=[],collect=entries=>{
 let gcOverflow=0,ordersMs=0,orderCount=0,lastSendMs=0
 const observer=workerData.profile&&new PerformanceObserver(list=>collect(list.getEntries()))
 if(observer)observer.observe({entryTypes:['gc']})
+function shutdown(){
+ parentPort.off('message',receive)
+ if(observer)observer.disconnect()
+ try{game.close()}finally{parentPort.close()}
+}
 const publish=(start,profile)=>{
  const packing=profile&&performance.now(),packCpu=profile&&threadTime()
  const frame={winner:game.state.winner,t:game.state.t,
@@ -33,14 +38,11 @@ const publish=(start,profile)=>{
  if(capture)frame.capture=frame.t===0?capture.start(frame.reports):capture.step(frame.t,frame.reports)
  parentPort.postMessage(frame)
  if(profile)lastSendMs=performance.now()-frame.profile.at
- if(frame.winner!==null){
-   if(observer)observer.disconnect()
-   try{game.close()}finally{parentPort.close()}
- }
+ if(frame.winner!==null)shutdown()
 }
-publish()
-parentPort.on('message',([op,id,data])=>{
+function receive([op,id,data]){
  if(game.state.winner!==null)return
+ if(op==='close')return shutdown()
  if(op==='step'){
    if(observer){
      const start=performance.now(),profile={start,queueMs:start-id,humanMs:0,botMs:0,humanCpuMs:0,botCpuMs:0,commandAttempts:0,peakAttempts:0}
@@ -55,4 +57,10 @@ parentPort.on('message',([op,id,data])=>{
    loot[id]=data.loot;game.receive(id,data);capture?.receive(id,data)
    if(observer){ordersMs+=performance.now()-start;orderCount++}
  }
+}
+// The host can cancel as soon as it sees tick zero. Publish it after
+// asynchronous module evaluation has finished and the listener is ready.
+setImmediate(()=>{
+ parentPort.on('message',receive)
+ publish()
 })

@@ -52,11 +52,28 @@ test('operator close is idempotent and does not misreport an intentional stop',(
  const host=districts(1,FakeWorker),match=host.start(cfg()),worker=FakeWorker.instances[0]
  match.close();match.close()
  assert.equal(host.available(),false)
+ assert.deepEqual(worker.posts,[['close']])
+ worker.emit('message',{t:1,winner:0,players:[],reports:{P1:{t:1}}})
+ assert.equal(match.report('P1'),undefined)
  worker.emit('error',new Error('late stop'));worker.emit('exit',1)
  assert.equal(match.state.winner,null)
  assert.equal(match.state.failed,false)
- assert.equal(worker.terminated,true)
+ assert.equal(worker.terminated,false)
  assert.doesNotThrow(()=>host.start(cfg()).close())
+})
+
+test('an unresponsive closing worker is terminated after the grace period',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const host=districts(1,FakeWorker),match=host.start(cfg()),worker=FakeWorker.instances.at(-1)
+ match.close()
+ t.mock.timers.tick(9999)
+ assert.equal(worker.terminated,false)
+ t.mock.timers.tick(1)
+ assert.equal(worker.terminated,true)
+ assert.equal(host.available(),false)
+ worker.emit('exit',1)
+ assert.equal(host.available(),true)
+ assert.equal(match.state.failed,false)
 })
 
 test('a failed worker constructor does not consume district capacity',()=>{

@@ -845,6 +845,11 @@
   },
   "23": {
     "state": "implemented",
+    "districtWorkerShutdown": {
+      "build": "3fc87ebc79f80a52",
+      "evidence": "evidence/district-worker-shutdown.md",
+      "scope": "Graceful cancellation around asynchronous startup and tick zero, bounded escalation, and capacity held until thread exit. Local timing and higher-client targets require separate verification."
+    },
     "build": "363e8b1ad81a134c",
     "evidence": "evidence/local-rooms.md",
     "checks": [
