@@ -10,9 +10,32 @@ export function activateButton(button,activate){
 }
 // A new screen orientation invalidates the old HUD and aim coordinates.
 export const onRotate=reset=>globalThis.matchMedia?.('(orientation: portrait)').addEventListener?.('change',reset)
+export function bindMovementStick(pad,active,move,center){
+  let pointer=null
+  function release(e){
+    if(e&&e.pointerId!==pointer)return
+    pointer=null;center()
+  }
+  function press(e){
+    if(e.button||!active()||pointer!=null)return
+    pointer=e.pointerId;pad.setPointerCapture(pointer);move(e)
+  }
+  pad.onpointerdown=press
+  // While another button is held, primary transitions arrive as pointermove.
+  pad.onpointermove=e=>{
+    const chord=e.pointerType==='mouse'||e.pointerType==='pen'
+    if(chord&&!(e.buttons&1))release(e)
+    else if(pointer===e.pointerId)move(e)
+    else if(chord&&e.button===0)press(e)
+  }
+  pad.onpointercancel=pad.onlostpointercapture=release
+  pad.oncontextmenu=e=>{if(active())e.preventDefault()}
+  addEventListener('pointerup',release)
+  return release
+}
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
-  let x=0,z=0,yaw=0,pitch=0,moveId,lookId,lastX,lastY,jump=false,keyJump=false
+  let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false
   let guide=false,sprint=false,mouseDrag=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
@@ -70,28 +93,19 @@ export function controls(canvas,active,sensitivity){
   addEventListener('pointerup',endLook)
   addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')mouseDrag=false})
   trigger.addEventListener('lostpointercapture',endLook)
-  function drag(e){
-    if(moveId!==e.pointerId)return
+  const releaseStick=bindMovementStick(stick,active,e=>{
     const b=stick.getBoundingClientRect()
     const travel=b.width/3
     ;[x,z]=stickVector(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2,travel)
     sprint=stickSprint(x,z,sprint)
     knob.style.transform='translate('+x*(travel-2)+'px,'+z*(travel-2)+'px)'
-  }
-  stick.onpointerdown=e=>{
-    if(e.button||!active()||moveId!=null)return
-    moveId=e.pointerId;stick.setPointerCapture(moveId);drag(e)
-  }
-  stick.onpointermove=drag
-  stick.onpointercancel=e=>stick.onlostpointercapture(e)
-  stick.onlostpointercapture=e=>{if(e&&e.pointerId!==moveId)return;x=z=0;sprint=false;moveId=null;knob.style.transform=''}
-  addEventListener('pointerup',e=>stick.onlostpointercapture(e))
+  },()=>{x=z=0;sprint=false;knob.style.transform=''})
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
   jumpButton.onpointerdown=e=>{if(!e.button)requestJump()}
   activateButton(jumpButton,requestJump)
   function clearPointers(){
-    jump=mouseDrag=false;lookId=null;stick.onlostpointercapture()
+    jump=mouseDrag=false;lookId=null;releaseStick()
   }
   onRotate(clearPointers)
   return {

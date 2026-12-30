@@ -1,5 +1,10 @@
 {
   "01": {
+    "movementStickPackage": {
+      "build": "6265c37fb0ce4d9a",
+      "evidence": "evidence/movement-stick-chords.md",
+      "scope": "Byte-identical output from separate source and dependency trees with original offline package and integrity checks."
+    },
     "penInputPackage": {
       "build": "41ca7ac390533538",
       "evidence": "evidence/pen-input.md",
@@ -380,6 +385,11 @@
     }
   },
   "05": {
+    "movementStickChords": {
+      "build": "6265c37fb0ce4d9a",
+      "evidence": "evidence/movement-stick-chords.md",
+      "scope": "Mouse and emulated active pen joystick chords in packaged Sidon and the rooftop arena. Physical input remains open."
+    },
     "penInput": {
       "build": "41ca7ac390533538",
       "evidence": "evidence/pen-input.md",

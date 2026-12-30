@@ -1,4 +1,4 @@
-import {activateButton,onRotate,plainEscape,shortcut} from './input.js'
+import {activateButton,bindMovementStick,onRotate,plainEscape,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
@@ -8,30 +8,20 @@ export function arenaInput(active,player,aim,pause){
  const keys=new Set(),queued=new Set()
  const pressed=code=>keys.has(code)||queued.has(code)
  const clearKeys=()=>{keys.clear();queued.clear()}
- let dx=0,dz=0,mouse,stick,fire,deployed=false,tap=false,open=false,reload=false
- function center(){
-   dx=dz=0;stick=null;pad.firstChild.style.transform=''
- }
- function clearPointers(){
-   center();fire=null;mouse=null
-   tap=open=reload=false
- }
- onRotate(clearPointers)
- function clear(){clearKeys();clearPointers()}
- function move(e){
-   if(stick!==e.pointerId)return
+ let dx=0,dz=0,mouse,fire,deployed=false,tap=false,open=false,reload=false
+ const releaseStick=bindMovementStick(pad,active,e=>{
    const b=pad.getBoundingClientRect()
    const travel=b.width*.32
    ;[dx,dz]=stickVector(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2,travel)
    pad.firstChild.style.transform='translate('+dx*travel+'px,'+dz*travel+'px)'
+ },()=>{dx=dz=0;pad.firstChild.style.transform=''})
+ function clearPointers(){
+   releaseStick();fire=null;mouse=null
+   tap=open=reload=false
  }
- pad.onpointerdown=e=>{
-   if(e.button||!active()||stick!=null)return
-   stick=e.pointerId;pad.setPointerCapture(stick);move(e)
- }
- pad.onpointermove=move
+ onRotate(clearPointers)
+ function clear(){clearKeys();clearPointers()}
  function release(e){
-   if(e.pointerId===stick)center()
    if(fire==='mouse'?e.pointerType==='mouse':e.pointerId===fire){
      fire=null
      if(e.type!=='pointerup')tap=open=false
