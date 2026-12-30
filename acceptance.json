@@ -1,5 +1,10 @@
 {
   "01": {
+    "rainCoverRasterBuild": {
+      "build": "4336a14d6afb187f",
+      "evidence": "evidence/rain-cover-raster.md",
+      "scope": "Offline package integrity and repeatability on the local production build."
+    },
     "vps": {
       "build": "d3f3a5fe6c786488",
       "evidence": "evidence/windows-vps.md",
@@ -241,6 +246,11 @@
     }
   },
   "04": {
+    "rainCoverRaster": {
+      "build": "4336a14d6afb187f",
+      "evidence": "evidence/rain-cover-raster.md",
+      "scope": "Paired CPU raster rebuild times over real district solids. Physical sustained frame, memory and thermal evidence remains open."
+    },
     "state": "implemented",
     "automaticFramePacing": {
       "build": "519b45333b5eef01",
@@ -536,6 +546,11 @@
     }
   },
   "09": {
+    "rainCoverRaster": {
+      "build": "4336a14d6afb187f",
+      "evidence": "evidence/rain-cover-raster.md",
+      "scope": "Bit-identical roof cover heights, reviewed software browser captures and unchanged rain upload counts."
+    },
     "state": "verified",
     "build": "8e782f0234f6e9cf",
     "evidence": "evidence/training.md",

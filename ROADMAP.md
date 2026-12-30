@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Rebuild rain cover faster while moving · 2026-12-30
+
+- Started from live `b061608` with Windows ancestor `2b98a32`. Build `4336a14d6afb187f` reuses column and row distances for pitched roofs and tanks and simplifies flat cover. On the local CPU the median rebuild dropped from 0.434 to 0.286 ms in Bsharri and from 0.559 to 0.287 ms in Naqoura.
+- All 172 height grids and 18 software WebGL 2 and WebGPU captures matched the parent. All 347 Node tests and both 72,000-tick physics soaks passed. Both offline pages passed the original package limits, with 9,199 gzip bytes free in South. A second build with a separate dependency tree matched byte for byte.
+- Phase 09 retains functional verification. Phase 04 still needs physical measurements, including the first rainy frame and repeated roof-window rebuilds during the 20-minute route. [Measurements, visual review and reproduction](evidence/rain-cover-raster.md).
+
 ### Preserve pavement detail at grazing angles · 2026-12-30
 
 - Started from live `dcdee8c` with Windows ancestor `2b98a32`. Build `2fb007f2ce260c39` uses fourfold anisotropic filtering on the existing street and coastal grain texture. At 20 m and 36 m, dry and wet samples retained 2.6–3.9 times the control's adjacent-pixel contrast on software WebGL 2 and WebGPU.
