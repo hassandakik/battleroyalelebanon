@@ -220,6 +220,32 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
    return {rain,mist,hour,textures,geometries,...(site?{uv:[probe.x*sun.shadow.mapSize.x,probe.y*sun.shadow.mapSize.y]}:{})}
  }
  window.inspectFrame=shot
+ let edgeReceiver
+ window.streetShadowEdge=async ({offset,shadow=true})=>{
+   // Keep the screen crop on the same world point as the light's tracked
+   // position advances. Put the isolated receiver above the skyline.
+   const point=new T.Vector3(0,90,0)
+   camera.position.set(0,96,10)
+   camera.lookAt(point)
+   if(!edgeReceiver){
+     light(0,camera,'High','Dawn','Clear',true,true)
+     const towards=sun.position.clone().sub(sun.target.position).normalize()
+     const matte=new T.MeshLambertMaterial({color:0x909090,fog:false})
+     const slab=new T.Mesh(new T.PlaneGeometry(36,28).rotateX(-Math.PI/2),matte)
+     slab.position.copy(point)
+     slab.receiveShadow=true
+     const block=new T.Mesh(new T.BoxGeometry(4,4,4),matte)
+     block.position.copy(point).addScaledVector(towards,8)
+     block.castShadow=true
+     scene.add(slab,block)
+     edgeReceiver=new T.Vector3().crossVectors(T.Object3D.DEFAULT_UP,towards).normalize()
+   }
+   light(0,{position:point.clone().addScaledVector(edgeReceiver,offset)},'High','Dawn','Clear',true,shadow)
+   renderer.render(scene,camera)
+   if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+   const projected=point.applyMatrix4(sun.shadow.matrix)
+   return {uv:projected.x,size:sun.shadow.mapSize.toArray()}
+ }
  window.shadowView=async options=>{
    let calls=0,triangles=0,chunkCalls=0,chunkTriangles=0
    const original=new Map()

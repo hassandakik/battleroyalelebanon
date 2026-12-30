@@ -22,11 +22,12 @@ try{
  const headland=process.argv.includes('--headland')
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
+ const shadowEdge=process.argv.includes('--shadow-edge')
  const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -78,7 +79,36 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(lightingCycle){
+ if(shadowEdge){
+   const sample=async(offset,shadow=true)=>{
+     const frame=await page.evaluate(opts=>window.streetShadowEdge(opts),{offset,shadow})
+     assert.deepEqual(frame.size,[1024,1024])
+     const shot=await page.screenshot({path:out+'/edge-'+offset+(shadow?'':'-off')+'.png'})
+     const luma=await page.evaluate(async bytes=>{
+       const img=new Image();img.src='data:image/png;base64,'+bytes;await img.decode()
+       const ctx=document.createElement('canvas').getContext('2d')
+       ctx.canvas.width=480;ctx.canvas.height=300
+       ctx.drawImage(img,0,0)
+       const data=ctx.getImageData(236,146,8,8).data
+       return data.reduce((sum,n,i)=>sum+(i%4===1?n:0),0)/64
+     },shot.toString('base64'))
+     return {...frame,luma}
+   }
+   const unshadowed=(await sample(0,false)).luma
+   const offsets=[0,24,26,28,30,32]
+   const contrast=[]
+   for(const offset of offsets){
+     const {uv,luma}=await sample(offset)
+     assert.ok(Math.abs(uv-(.5-offset/60))<.001)
+     contrast.push(unshadowed-luma)
+   }
+   console.log({offsets,unshadowed,contrast})
+   const [center,inner,outer,nearEdge,boundary,outside]=contrast
+   assert.ok(center>4&&Math.abs(center-inner)<1,'interior shadow lost contrast')
+   assert.ok(outer<center*.9&&outer>center*.5&&nearEdge<outer&&nearEdge>center*.1,'outer band must fade gradually')
+   assert.ok(Math.abs(boundary)<1&&Math.abs(outside)<1,'edge must blend into the unshadowed street')
+   assert.deepEqual(errors,[])
+ }else if(lightingCycle){
    const draw=(period,dt=0,opts={})=>page.evaluate(o=>window.shadowRecenter(o),{
      period,dt,weather:'Rain',hold:true,...opts
    })

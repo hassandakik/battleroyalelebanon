@@ -1,5 +1,6 @@
 import {streetSurface} from './surfaces.js'
 import * as T from 'three/webgpu'
+import {PCFShadowFilter,mix} from 'three/tsl'
 import {climate,rainfall} from './climate.js'
 import {coast} from './coast.js'
 import {facadeRain,sceneryRoots} from './scenery.js'
@@ -19,6 +20,13 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   Object.assign(sun.shadow.camera,{left:-30,right:30,bottom:-30,top:30,near:.5,far:145})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024,1024)
+  // Fade only the outer six metres of the moving district shadow map.
+  // A receiver crossing its border should meet full light continuously.
+  if(roof.district)sun.shadow.filterNode=params=>{
+    const uv=params.shadowCoord.xy
+    const edge=uv.min(uv.oneMinus())
+    return mix(1,PCFShadowFilter(params),edge.x.min(edge.y).smoothstep(0,.1))
+  }
   // Initialize the shadow target once even when starting on Low. Otherwise
   // later shader bindings can retain a disposed depth texture on promotion.
   sun.shadow.needsUpdate=true

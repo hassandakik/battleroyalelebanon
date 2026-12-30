@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "shadowBorderBuild": {
+      "build": "df82643c97a4348f",
+      "evidence": "evidence/district-shadow-border.md",
+      "scope": "Matching independent offline builds and original integrity and package limits."
+    },
     "streamedNoonBuild": {
       "build": "380ad6cf716b0b74",
       "evidence": "evidence/streamed-noon-lighting.md",
@@ -415,6 +420,11 @@
   },
   "06": {
     "state": "implemented",
+    "shadowBorder": {
+      "build": "df82643c97a4348f",
+      "evidence": "evidence/district-shadow-border.md",
+      "scope": "Supplemental software WebGL 2 and WebGPU shadow-border and panning checks. Physical frame timing and lighting review remain open."
+    },
     "streamedNoon": {
       "build": "380ad6cf716b0b74",
       "evidence": "evidence/streamed-noon-lighting.md",
