@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "streamedNoonBuild": {
+      "build": "380ad6cf716b0b74",
+      "evidence": "evidence/streamed-noon-lighting.md",
+      "scope": "Independent matching standalone builds with original size and integrity checks."
+    },
     "wetPavementBuild": {
       "build": "37236977b86cdec7",
       "evidence": "evidence/wet-pavement-lighting.md",
@@ -410,6 +415,11 @@
   },
   "06": {
     "state": "implemented",
+    "streamedNoon": {
+      "build": "380ad6cf716b0b74",
+      "evidence": "evidence/streamed-noon-lighting.md",
+      "scope": "Software directional lighting, pause and recenter in rainy Naqoura. Physical lighting and frame timing remain open."
+    },
     "wetPavement": {
       "build": "37236977b86cdec7",
       "evidence": "evidence/wet-pavement-lighting.md",
@@ -492,6 +502,11 @@
       "Storm descent passed",
       "Chute visibility passed"
     ],
+    "streamedNoon": {
+      "build": "380ad6cf716b0b74",
+      "evidence": "evidence/streamed-noon-lighting.md",
+      "scope": "Supplemental software day–night cycling and pause during rain on streamed South terrain."
+    },
     "vps": {
       "evidence": "evidence/windows-vps.md",
       "scope": "Selected software checks. See report for individual builds and limits.",

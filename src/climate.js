@@ -15,7 +15,11 @@ export function climate(){
     rain+=(target[0]-rain)*k;mist+=(target[1]-mist)*k
     const angle=(hour-6)*Math.PI/12
     const altitude=Math.sin(angle)
-    direction.set(-.38*Math.cos(angle),altitude,-.93*Math.abs(Math.cos(angle))-.09).normalize()
+    const east=Math.cos(angle),side=Math.abs(east)
+    // Match the coastal arc outside noon while easing the change in
+    // north-south motion where the sun crosses its highest point.
+    const turn=Math.min(1,side/.2)
+    direction.set(-.38*east,altitude,-.93*side*turn*(2-turn)-.09).normalize()
     return {seconds,hour,rain,mist,direction,day:T.MathUtils.smoothstep(altitude,-.18,.15),
       noon:T.MathUtils.smoothstep(altitude,.1,.75)}
   }

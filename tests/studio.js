@@ -53,19 +53,20 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      const {x,y,z}=sim.position()
      return window.shadowView({eye:[x,y,z],target:[x-4,y-2,z-25],tier,period,shadow,weather,contact:false})
    }
-   window.shadowRecenter=async ({period,restore=false,shadow=true})=>{
+   window.shadowRecenter=async ({period,restore=false,shadow=true,hold=false,dt=0,weather='Clear'})=>{
      const t=site.region.spots[8]
      if(restore)level.recenter()
-     else{
+     else if(!hold){
        const o=site.where(),x=t.x-o.x,z=t.z-o.z+13
        sim.teleport({x,y:level.ground(x,z)+4,z})
        for(let n=0;n<60;n++)stream(sim.position(),'High')
      }
      const {x,y,z}=sim.position()
      const frame=window.inspectFrame({eye:[x,y,z],target:[x-3,y-2,z-19],
-       tier:'High',period,shadow,contact:false,shadowProbe:[x,y-2,z-12]})
+       tier:'High',period,shadow,contact:false,shadowProbe:[x,y-2,z-12],dt,weather})
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
-     return {...frame,origin:[site.where().x,site.where().z]}
+     return {...frame,origin:[site.where().x,site.where().z],
+       sunZ:(sun.position.z-sun.target.position.z)/70}
    }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()

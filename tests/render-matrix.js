@@ -21,11 +21,12 @@ try{
  const coast=process.argv.includes('--descent'),south=coast||process.argv.includes('--south')
  const headland=process.argv.includes('--headland')
  const rebase=process.argv.includes('--shadow-recenter')
+ const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const pavement=process.argv.includes('--wet-pavement')
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -77,7 +78,50 @@ try{
  assert.deepEqual(errors,[])
  console.log('Two full weather cycles passed',cycle.at(-1))
  }
- if(pavement){
+ if(lightingCycle){
+   const draw=(period,dt=0,opts={})=>page.evaluate(o=>window.shadowRecenter(o),{
+     period,dt,weather:'Rain',hold:true,...opts
+   })
+   await draw('Dawn',0,{hold:false})
+   const before=await draw('Cycle',53.5),noon=await draw('Cycle',.5),after=await draw('Cycle',.5)
+   const turn=Math.abs(before.sunZ+after.sunZ-2*noon.sunZ)
+   console.log('Noon turn',turn)
+   assert.ok(Math.abs(noon.hour-12)<1e-8&&turn<.006,'abrupt turn in the noon shadow direction')
+   const start=await draw('Noon')
+   let end
+   for(let n=1;n<=24;n++){
+     end=await draw('Cycle',10)
+     assert.equal(end.hour,(12+n)%24)
+     assert.equal(end.rain,1)
+     if([6,12,18,23].includes(end.hour)){
+       const filename=out+'/streamed-hour-'+end.hour+'.png'
+       const shot=await page.screenshot({path:filename})
+       assert.ok(shot.length>5000)
+       if(end.hour===23){
+         assert.deepEqual(await draw('Cycle'),end)
+         assert.ok(shot.equals(await page.screenshot()),'paused wet street changed')
+         const shifted=await draw('Cycle',0,{restore:true})
+         assert.notDeepEqual(shifted.origin,end.origin)
+         const slip=Math.max(...end.uv.map((u,i)=>Math.abs(u-shifted.uv[i])))
+         assert.ok(slip<1e-6,'wet night recenter shifted the shadow grid')
+         console.log('Wet night shadow recenter slip',slip)
+       }
+     }
+   }
+   assert.ok(Math.abs(end.sunZ-start.sunZ)<1e-12)
+   assert.ok(end.uv.every((u,i)=>Math.abs(u-start.uv[i])<1e-6))
+   // New angles can make Three upload previously culled geometry. Compare
+   // two cycle endpoints after the first pass has exercised all views.
+   const warmed=end
+   for(let n=1;n<=24;n++)end=await draw('Cycle',10)
+   assert.deepEqual([end.textures,end.geometries],[warmed.textures,warmed.geometries])
+   assert.equal(end.hour,warmed.hour)
+   assert.deepEqual(end.uv,warmed.uv)
+   assert.deepEqual(errors,[])
+   console.log('Two streamed rain lighting cycles passed',{
+     start:[start.textures,start.geometries],warmed:[warmed.textures,warmed.geometries],...end
+   })
+ }else if(pavement){
    const view={eye:[.15,1.72,12.6],target:[0,1,0],tier:'Medium'}
    const frames=new Map()
    for(const period of ['Dawn','Noon','Sunset','Night'])for(const weather of ['Clear','Rain']){

@@ -47,6 +47,15 @@ test('changing weather automatically transitions through rain and fog',()=>{
  assert.ok(tick(30,'Cycle','Changing').mist>.9)
  assert.ok(tick(30,'Cycle','Changing').mist<.01)
 })
+test('the cycling sun crosses noon without a sharp north-south turn',()=>{
+ const tick=climate()
+ tick(0,'Dawn','Clear')
+ const before=tick(53.5,'Cycle','Clear').direction.z
+ const noon=tick(.5,'Cycle','Clear').direction.z
+ const after=tick(.5,'Cycle','Clear').direction.z
+ assert.ok(Math.abs(before+after-2*noon)<.006,`sun direction: ${before}, ${noon}, ${after}`)
+ assert.ok(before<noon&&after<noon,'the sun must bend back toward the coast')
+})
 test('opposed steps blend into jump, then return to idle',()=>{
  const {pose,model}=actor()
  const bone=name=>model.skeleton.getBoneByName(name).rotation.x
