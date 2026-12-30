@@ -56,10 +56,11 @@ try{
            const self={team:7}
            const mates=members.split(' · ').map((entry,i)=>({team:7,id:entry.split(' ')[0],hp:stats?100:[100,31,0,93][i]}))
            window.paintRoster('Before',[self,...mates.map(p=>({...p,hp:1}))],self)
-           const first=panel.children[0]
+           const first=panel.querySelector('b')
            window.paintRoster(alive+'\n'+action,[self,...mates,{team:5,id:'AI',hp:100}],self)
-           if(first!==panel.children[0]||panel.children.length!==mates.length)bad.push('team')
-           for(const [i,b] of [...panel.children].entries()){
+           const badges=[...panel.querySelectorAll('b')]
+           if(first!==badges[0]||badges.length!==mates.length)bad.push('team')
+           for(const [i,b] of badges.entries()){
              const p=mates[i]
              if(b.style.getPropertyValue('--hp')!==p.hp+'%'||b.className!==(p.hp>35?'':p.hp?'hurt':'out'))bad.push('health')
              if(b.textContent!==p.id+' '+(p.hp||'out')||b.offsetHeight>parseFloat(getComputedStyle(b).lineHeight)+3||b.getBoundingClientRect().right>panel.getBoundingClientRect().right)bad.push('split '+b.textContent)
@@ -79,7 +80,7 @@ try{
          if(badges){
            const self={team:7}
            window.paintRoster('Solo',[self],self)
-           if(el('matchStatus').textContent!=='Solo'||el('matchStatus').children.length)bad.push('stale roster')
+           if(el('matchStatus').textContent!=='Solo'||el('matchStatus').querySelector('b'))bad.push('stale roster')
          }
          return bad
        },{inset,fight,stats,badges,rounds,size})

@@ -13,6 +13,11 @@
       "Both standalone pages pass original production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "compactSquadBuild": {
+      "build": "38effe3eec908a16",
+      "evidence": "evidence/compact-squad-hud.md",
+      "scope": "Independent install, byte-identical build and unchanged package and integrity limits."
+    },
     "compactFieldBuild": {
       "build": "53cea313bfa7d9c2",
       "evidence": "evidence/compact-field-hud.md",
@@ -276,6 +281,11 @@
   },
   "05": {
     "state": "implemented",
+    "compactSquadHud": {
+      "build": "38effe3eec908a16",
+      "evidence": "evidence/compact-squad-hud.md",
+      "scope": "Short touch squad layout, long callsigns, visible health, and the centered match sight. Physical device and input acceptance remains open."
+    },
     "compactFieldHud": {
       "build": "53cea313bfa7d9c2",
       "evidence": "evidence/compact-field-hud.md",

@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Separate squad status from the sight on short screens · 2026-12-30
+
+- Started from live `6622c4b` with Windows ancestor `2b98a32`. Build `38effe3eec908a16` puts the match headline and two-column squad roster above the vitals, leaving the centered sight and optic usable at short touch sizes. Long names can shorten visually while health stays visible. The exact parent's packaged styles put the roster over the vitals at 360 × 250.
+- All 14 simulated short layouts passed with four teammates, including simulated display cutouts. Both offline packages passed the original limits and rebuilt byte for byte from a separate install. South retains 9,802 gzip bytes of headroom.
+- Phase 05 remains open for physical-device input, safe areas, orientation and accessibility validation. Continue checking longer in-match notices and contextual actions on the shortest layouts. [Test results and reproduction](evidence/compact-squad-hud.md).
+
 ### Clear the sight in shallow touch practice · 2026-12-30
 
 - Started from live `58a0b2f` with Windows ancestor `2b98a32`. Build `53cea313bfa7d9c2` moves the field practice ammo and health card above the centered sight in short viewports and keeps the 2× button to its left. The exact parent's card covered the sight, Fire and the loot hint at 360 × 250. The candidate leaves a 2 px gap above the sight.

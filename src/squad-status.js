@@ -2,32 +2,40 @@
 // frequently than individual teammates' health.
 export function squadStatus(line,players,self,watch){
  const panel=document.getElementById('matchStatus')
- if(!panel.firstChild)panel.append(document.createTextNode(''))
- const header=panel.firstChild
+ if(!panel.firstElementChild){
+   for(const name of ['squadSummary','squadRoster']){
+     const part=document.createElement('div')
+     part.className=name
+     panel.append(part)
+   }
+ }
+ const [header,roster]=panel.children
  let i=0
  for(const p of players){
    if(p===self||p.team!==self.team)continue
    const hp=Math.max(0,Math.ceil(p.hp))
-   let badge=panel.children[i++]
+   let badge=roster.children[i++]
    if(!badge){
      badge=document.createElement('b')
-     if(i>1)panel.append(' ')
-     panel.append(badge)
+     if(i>1)roster.append(' ')
+     badge.append(document.createElement('span'),document.createTextNode(''))
+     roster.append(badge)
    }
-   if(p===watch){
-     if(!badge.hasAttribute('aria-current'))badge.setAttribute('aria-current','true')
-   }else if(badge.hasAttribute('aria-current'))badge.removeAttribute('aria-current')
-   const name=p.id+' '+(hp||'out')
-   if(badge.textContent!==name){
-     badge.textContent=name
+   if(p===watch){if(!badge.hasAttribute('aria-current'))badge.setAttribute('aria-current','true')}
+   else if(badge.hasAttribute('aria-current'))badge.removeAttribute('aria-current')
+   const label=badge.firstElementChild
+   if(label.textContent!==p.id){label.textContent=p.id;label.title=p.id}
+   const health=' '+(hp||'out')
+   if(badge.lastChild.data!==health){
+     badge.lastChild.data=health
      badge.style.setProperty('--hp',hp+'%')
      badge.className=hp>35?'':hp?'hurt':'out'
    }
  }
- while(panel.children.length>i){
-   panel.lastChild.remove()
-   if(panel.lastChild!==header)panel.lastChild.remove()
+ while(roster.children.length>i){
+   roster.lastChild.remove()
+   if(roster.lastChild)roster.lastChild.remove()
  }
  const text=line+(i?'\n':'')
- if(header.data!==text)header.data=text
+ if(header.textContent!==text)header.textContent=text
 }
