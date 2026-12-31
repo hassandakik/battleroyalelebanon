@@ -158,6 +158,49 @@ test('camera skips offscreen ground markers and keeps nearest eligible aim in ro
  assert.equal(view.aim(me,null,{players:players.slice(0,4)}),me.yaw)
 })
 
+test('quick Rooftops auto-aim taps aim like held keys and then restore the mouse target',async t=>{
+ const {PerspectiveCamera,Scene}=await import('three/webgpu')
+ const {arena}=await import('../src/arena.js')
+ const {arenaInput}=await import('../src/arena-input.js')
+ const canvas=Object.assign(new EventTarget(),{hasPointerCapture:()=>false})
+ const pad={firstChild:{style:{}}},shoot=new EventTarget(),arenaReload={}
+ const elements={view:{querySelector:()=>canvas},movePad:pad,shoot,arenaReload}
+ const events=new EventTarget()
+ globalThis.document={getElementById:id=>elements[id]}
+ globalThis.addEventListener=events.addEventListener.bind(events)
+ globalThis.innerWidth=480
+ globalThis.innerHeight=300
+ t.after(()=>{
+   for(const key of ['document','addEventListener','innerWidth','innerHeight'])delete globalThis[key]
+ })
+ const emit=(target,type,fields)=>target.dispatchEvent(Object.assign(new Event(type),fields))
+ const key=(type,fields={})=>emit(events,type,{code:'KeyJ',...fields})
+ const camera=new PerspectiveCamera(60,1.6,.05,650),view=arena(new Scene(),camera)
+ const p={id:'You',x:0,y:0,z:0,hp:100,yaw:0,team:0,speed:0}
+ const foe={...p,id:'Rival',x:2,team:1}
+ const state={players:[p,foe],t:0,mode:'FFA'}
+ view.draw(state,p,0)
+ const {command,clear}=arenaInput(()=>true,()=>p,(player,pointer)=>view.aim(player,pointer,state),()=>{})
+ emit(canvas,'pointermove',{pointerType:'mouse',pointerId:1,clientX:24,clientY:150})
+ const mouseYaw=command().yaw
+ assert.ok(mouseYaw<0,'the cursor points away from the rival')
+ key('keydown');key('keyup')
+ let shot=command()
+ assert.equal(shot.fire,true)
+ assert.equal(shot.yaw,Math.PI/2)
+ shot=command()
+ assert.equal(shot.fire,false)
+ assert.equal(shot.yaw,mouseYaw)
+ key('keydown')
+ assert.equal(command().yaw,Math.PI/2)
+ assert.equal(command().fire,true)
+ clear()
+ key('keyup')
+ assert.equal(command().fire,false)
+ key('keydown',{ctrlKey:true});key('keyup')
+ assert.equal(command().fire,false)
+})
+
 test('a crowded arena shares immutable palette meshes while preserving each rig pose and team colors',async()=>{
  const {PerspectiveCamera,Scene}=await import('three/webgpu')
  const {arena}=await import('../src/arena.js')

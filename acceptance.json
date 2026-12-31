@@ -1,5 +1,10 @@
 {
   "01": {
+    "rooftopsQueuedAimPackage": {
+      "build": "64ec37c5dddc37bc",
+      "evidence": "evidence/rooftops-queued-aim.md",
+      "scope": "Original standalone package size, fingerprint and integrity checks with byte-for-byte reproduction."
+    },
     "zeroViewportPackage": {
       "build": "2b2c12161e384f0a",
       "evidence": "evidence/zero-viewport-submission.md",
@@ -605,6 +610,11 @@
     }
   },
   "05": {
+    "rooftopsQueuedAim": {
+      "build": "64ec37c5dddc37bc",
+      "evidence": "evidence/rooftops-queued-aim.md",
+      "scope": "Queued keyboard input uses the actual arena aim routine. Packaged software-browser checks cover keyboard, mouse and simulated touch."
+    },
     "rooftopsMouseChord": {
       "build": "7a1dc9cec385054b",
       "evidence": "evidence/rooftops-mouse-chord.md",

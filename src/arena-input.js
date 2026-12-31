@@ -88,9 +88,10 @@ export function arenaInput(active,player,aim,pause){
  function command(){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
+   const autoAim=pressed('KeyJ')
    const action={dx:dx+keys.has('KeyD')-keys.has('KeyA'),dz:dz+keys.has('KeyS')-keys.has('KeyW'),
-     fire:fire!=null&&!deployed||tap||pressed('KeyJ'),open:open||pressed('Space'),reload:reload||pressed('KeyR'),
-     yaw:aim(p,keys.has('KeyJ')?null:mouse)}
+     fire:fire!=null&&!deployed||tap||autoAim,open:open||pressed('Space'),reload:reload||pressed('KeyR'),
+     yaw:aim(p,autoAim?null:mouse)}
    queued.clear();tap=open=reload=false
    return action
  }
