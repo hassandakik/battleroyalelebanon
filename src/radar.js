@@ -5,8 +5,26 @@ import {walls} from './round.js'
 export function mapPainter(canvas){
  const g=canvas.getContext('2d')
  const scale=canvas.width/140*3.6
- let lastState,lastTick,lastPing,lastPlayer
+ let lastState,lastTick,lastPing,lastPlayer,background
  const outline='#041521'
+ // The roof bounds, grid and cover never move. Bake them on the first draw.
+ function bake(){
+   const layer=document.createElement('canvas')
+   layer.width=canvas.width;layer.height=canvas.height
+   const base=layer.getContext('2d')
+   base.translate(layer.width/2,layer.height/2);base.scale(scale,scale)
+   base.fillStyle='#102738';base.fillRect(-18,-22,36,44)
+   base.lineWidth=.18;base.strokeStyle='#244152'
+   base.beginPath()
+   for(let i=-16;i<=16;i+=8){
+     base.moveTo(i,-22);base.lineTo(i,22)
+     base.moveTo(-18,i);base.lineTo(18,i)
+   }
+   base.stroke()
+   base.fillStyle='#8295a3'
+   for(const [x,z,w,d] of walls)base.fillRect(x-w,z-d,w*2,d*2)
+   return layer
+ }
  function dot(p,color,size){
    g.beginPath();g.arc(p.x,p.z,size,0,2*Math.PI)
    g.fillStyle=color;g.fill();g.stroke()
@@ -16,17 +34,8 @@ export function mapPainter(canvas){
    if(state===lastState&&state.t===lastTick&&ping===lastPing&&lastPlayer===me)return
    lastState=state;lastTick=state.t;lastPing=ping;lastPlayer=me
    g.clearRect(0,0,canvas.width,canvas.height)
+   g.drawImage(background??=bake(),0,0)
    g.save();g.translate(canvas.width/2,canvas.height/2);g.scale(scale,scale)
-   g.fillStyle='#102738';g.fillRect(-18,-22,36,44)
-   g.lineWidth=.18;g.strokeStyle='#244152'
-   g.beginPath()
-   for(let i=-16;i<=16;i+=8){
-     g.moveTo(i,-22);g.lineTo(i,22)
-     g.moveTo(-18,i);g.lineTo(18,i)
-   }
-   g.stroke()
-   g.fillStyle='#8295a3'
-   for(const [x,z,w,d] of walls)g.fillRect(x-w,z-d,w*2,d*2)
    if(state.mode==='Royale'){
      const r=state.radius
      g.save()

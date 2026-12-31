@@ -1,6 +1,18 @@
 // The district camera looks down -Z at yaw zero. The player (or watched
 // survivor) stays at the centre of the circular viewport, even at corners.
 const turn=Math.PI*2
+let compass
+function compassPaths(){
+  const rim=new Path2D(),ticks=[]
+  rim.arc(0,0,125,0,turn)
+  for(let i=0;i<16;i++){
+    const a=i*turn/16,u=Math.sin(a),v=-Math.cos(a),r=i%4?118:110
+    const tick=new Path2D()
+    tick.moveTo(126*u,126*v);tick.lineTo(r*u,r*v)
+    ticks.push(tick)
+  }
+  return {rim,ticks}
+}
 export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane){
   g.save()
   g.translate(128,128)
@@ -17,12 +29,11 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
   g.closePath()
   g.fillStyle='rgba(255,193,105,.24)';g.fill()
   g.strokeStyle='#ffe3ab99';g.lineWidth=2;g.stroke()
-  g.lineWidth=4;g.strokeStyle='#112a35';g.beginPath();g.arc(0,0,125,0,turn);g.stroke()
-  for(let i=0;i<16;i++){
-    const a=i*turn/16,u=Math.sin(a),v=-Math.cos(a)
-    const r=i%4?118:110
-    g.beginPath();g.moveTo(126*u,126*v);g.lineTo(r*u,r*v)
-    g.lineWidth=i%4?2:5;g.strokeStyle=i?'#fff9':'#ff862e';g.stroke()
+  // Keep the stroke order so the compass blends against the moving map.
+  const {rim,ticks}=compass??=compassPaths()
+  g.lineWidth=4;g.strokeStyle='#112a35';g.stroke(rim)
+  for(let i=0;i<ticks.length;i++){
+    g.lineWidth=i%4?2:5;g.strokeStyle=i?'#fff9':'#ff862e';g.stroke(ticks[i])
   }
   g.font='bold 24px sans-serif';g.textAlign='center'
   g.lineWidth=6;g.strokeStyle='#102332';g.fillStyle='#fff'

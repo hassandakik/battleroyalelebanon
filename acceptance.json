@@ -1,5 +1,10 @@
 {
   "01": {
+    "minimapPaintPackage": {
+      "build": "e994825a3880b322",
+      "evidence": "evidence/minimap-paint.md",
+      "scope": "Original offline caps, package integrity and reproducible bytes after caching fixed minimap artwork."
+    },
     "aircraftExitChordPackage": {
       "build": "dcefd23e55753b33",
       "evidence": "evidence/aircraft-exit-chord.md",
@@ -341,6 +346,11 @@
     }
   },
   "04": {
+    "minimapPaint": {
+      "build": "e994825a3880b322",
+      "evidence": "evidence/minimap-paint.md",
+      "scope": "Paired Chromium 2D raster comparisons and warm paint measurements for Rooftops and district maps. Physical frame-time, memory and thermal gates remain open."
+    },
     "tracerUploadRange": {
       "build": "42faf45935b575cd",
       "evidence": "evidence/tracer-upload-range.md",

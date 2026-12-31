@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reuse fixed minimap artwork · 2026-12-31
+
+- Started from live `7ce0202` with Windows ancestor `2b98a32`. Build `e994825a3880b322` caches the Rooftops map background and the district compass paths. All 48 paired browser frames matched the parent pixel for pixel.
+- The local 2D fixture median fell from 110.4 to 77.1 µs per Rooftops paint and from 1,918.7 to 1,768.7 µs per district paint. Both offline packages met their original limits and rebuilt byte for byte. South has 8,373 gzip bytes of headroom.
+- Phase 04 remains open for sustained frame times, memory and thermals on the physical device matrix. Include a populated Rooftops round and a moving district match with the HUD active. [Measurements and reproduction](evidence/minimap-paint.md).
+
 ### Restore aircraft exit during mouse and pen button chords · 2026-12-31
 
 - Started from live `612e953` with Windows ancestor `2b98a32`. Build `dcefd23e55753b33` uses the same primary-press handling for **Jump from aircraft** and **Jump**. The parent stayed aboard after a pen or mouse chord. The new press exits into free fall and leaves chute deployment to a separate action.
