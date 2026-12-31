@@ -61,13 +61,18 @@ export function actions(level,sim,input,camera,active,touch,quality){
      restoreLock=false
    }
  }
+ function closeInventory(){
+   if(!pack.open)return false
+   setPack(false)
+   return true
+ }
  // Pointer lock changes are queued, even when B is pressed twice quickly.
  function inventoryUnlock(){
    const pending=unlockPending
    unlockPending=false
    return pending||pack.open
  }
- pack.oncancel=e=>{e.preventDefault();setPack(false)}
+ pack.oncancel=e=>{e.preventDefault();closeInventory()}
  const act=key=>{
    if(!enabled())return
    if(combat.state.down&&!['pack','view'].includes(key))return
@@ -142,7 +147,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    if(pack.open&&plainEscape(e)){
-     if(!e.repeat)setPack(false)
+     if(!e.repeat)closeInventory()
      return
    }
    if(pack.open&&e.key==='Tab'){
@@ -251,7 +256,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  }
  return {
    notify,begin,opened:()=>fight?.link?.act('door'),fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
-   combat,cars,clear,release,reset,driving,inventoryUnlock,
+   combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
      if(lastStep)pad()

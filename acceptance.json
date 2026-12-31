@@ -1,5 +1,10 @@
 {
   "01": {
+    "escapeReleasePackage": {
+      "build": "59203f596bdfc62d",
+      "evidence": "evidence/escape-release-routing.md",
+      "scope": "Original offline package size, fingerprint and integrity checks for Escape release routing."
+    },
     "latePointerLockPackage": {
       "build": "f70b2db650ff5ea9",
       "evidence": "evidence/late-pointer-lock.md",
@@ -565,6 +570,11 @@
     }
   },
   "05": {
+    "escapeReleaseRouting": {
+      "build": "59203f596bdfc62d",
+      "evidence": "evidence/escape-release-routing.md",
+      "scope": "Packaged browser coverage for release-only Escape, Field Pack focus and Rooftops pause on both software backends. Physical input checks remain open."
+    },
     "latePointerLock": {
       "build": "f70b2db650ff5ea9",
       "evidence": "evidence/late-pointer-lock.md",
