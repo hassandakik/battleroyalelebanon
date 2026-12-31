@@ -73,7 +73,12 @@ $('export').onclick=()=>{
 }
 let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1,submitted=false
 const camera=new PerspectiveCamera(normalFov,1,.05,650)
-function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&matchMedia('(pointer:coarse)').matches}
+const coarsePointer=matchMedia('(pointer:coarse)')
+function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&coarsePointer.matches}
+function showControls(){
+  $('mobile').hidden=!!test||!touch()
+  $('info').textContent=[backend,tier,touch()?'Touch':'Keyboard + mouse'].join('  /  ')
+}
 // This game owns its animation loop. Retain the completed frame's counters
 // until the next submission so the device test can sample them between frames.
 function submitFrame(){
@@ -106,8 +111,8 @@ function configure(){
   frameRate.reset()
   scale=1
   avatar.outfit($('outfit').value)
-  $('mobile').hidden=!!test||!touch();$('metrics').hidden=!$('stats').checked
-  $('info').textContent=[backend,tier,touch()?'Touch':'Keyboard + mouse'].join('  /  ')
+  showControls()
+  $('metrics').hidden=!$('stats').checked
   resize()
 }
 function marks(mate){
@@ -441,6 +446,12 @@ async function boot(){
     suspend()
   },()=>{
     if(!failed)resize()
+  })
+  coarsePointer.addEventListener('change',()=>{
+    if(failed||$('mode').value!=='Auto')return
+    showControls()
+    input.clear();game.release();battles?.pointerChanged()
+    if(coarsePointer.matches&&document.pointerLockElement===renderer.domElement)document.exitPointerLock()
   })
   $('device').disabled=false;$('explore').disabled=false
   $('start').disabled=false;$('start').textContent=label

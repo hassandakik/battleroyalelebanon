@@ -1,5 +1,10 @@
 {
   "01": {
+    "autoPointerPackage": {
+      "build": "a6214395e70152b5",
+      "evidence": "evidence/auto-primary-pointer.md",
+      "scope": "Original package size and integrity checks and repeatable offline builds for the Auto control changes."
+    },
     "rooftopsCameraPackage": {
       "build": "fbcd213516317304",
       "evidence": "evidence/rooftops-camera-resize.md",
@@ -545,6 +550,11 @@
     }
   },
   "05": {
+    "autoPrimaryPointer": {
+      "build": "a6214395e70152b5",
+      "evidence": "evidence/auto-primary-pointer.md",
+      "scope": "Packaged browser checks for Auto primary pointer changes, stale input, manual mode and pointer lock. Physical input checks remain open."
+    },
     "escapeSuspension": {
       "build": "c9e383712f81192e",
       "evidence": "evidence/escape-after-suspension.md",

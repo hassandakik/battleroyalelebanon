@@ -56,7 +56,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
    }else{
      pack.close();pack.hidden=true
-     if(restoreLock&&resume){input.prepareLock();lockMouse(canvas)}
+     if(restoreLock&&resume&&!touch()){input.prepareLock();lockMouse(canvas)}
      restoreLock=false
    }
  }
@@ -218,7 +218,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  }
  return {
    notify,begin,opened:()=>fight?.link?.act('door'),fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
-   combat,cars,clear,reset,driving,inventoryUnlock,
+   combat,cars,clear,release,reset,driving,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
      const link=fight?.link,brake=brakes.size>0||brakeTap&&lastStep

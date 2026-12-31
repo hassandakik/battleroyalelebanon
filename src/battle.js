@@ -196,5 +196,10 @@ export function battle(scene,camera,render,restore,touch,fail){
    render(0)
    return true
  }
- return {active:()=>!!(raf||replayFrame),pause,redraw,shutdown}
+ function pointerChanged(){
+   if(!raf)return
+   clear()
+   $('movePad').hidden=!touch()
+ }
+ return {active:()=>!!(raf||replayFrame),pause,redraw,pointerChanged,shutdown}
 }
