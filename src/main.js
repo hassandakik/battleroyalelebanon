@@ -323,6 +323,7 @@ function fail(error,deviceLost=false){
   failed=true
   battles?.shutdown();online?.shutdown()
   $('battle').hidden=$('royale').hidden=$('royaleOptions').hidden=true
+  $('lobby').hidden=$('online').hidden=$('continue').hidden=true
   if(document.pointerLockElement)document.exitPointerLock()
   $('home').hidden=false;$('settings').hidden=true
   $('checks').hidden=$('device').hidden=$('atlas').hidden=$('explore').hidden=true
@@ -334,6 +335,8 @@ function fail(error,deviceLost=false){
   $('start').onclick=()=>location.reload()
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
+  // The optional web module inserts the tactical map after startup.
+  document.querySelector('#tacticalPlanner[open]')?.close()
   const graphics=loader==='graphics'
   const canFallback=graphics&&!!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl'
   reportFailure(error,graphics,canFallback)

@@ -1,5 +1,10 @@
 {
   "01": {
+    "districtGraphicsRecoveryPackage": {
+      "build": "ef6d5ba4a20d83f5",
+      "evidence": "evidence/district-graphics-recovery.md",
+      "scope": "Original package limits and byte-for-byte rebuild after district recovery UI changes."
+    },
     "resizeRecoveryPackage": {
       "build": "88599c99c49111aa",
       "evidence": "evidence/resize-allocation-recovery.md",
@@ -252,6 +257,11 @@
     }
   },
   "02": {
+    "districtGraphicsRecovery": {
+      "build": "ef6d5ba4a20d83f5",
+      "evidence": "evidence/district-graphics-recovery.md",
+      "scope": "Software context and device loss with the district room and Tactical Map open. Physical lifecycle qualification remains open."
+    },
     "resizeAllocationRecovery": {
       "build": "88599c99c49111aa",
       "evidence": "evidence/resize-allocation-recovery.md",
