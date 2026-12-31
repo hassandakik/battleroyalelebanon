@@ -1,4 +1,5 @@
 import {sight} from './round.js'
+import {guns} from './arsenal.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
@@ -34,7 +35,7 @@ export function gunfire(players,since,camera){
  const heard=[],c=camera.position,yaw=camera.rotation.y
  for(const q of players)if(q.shot&&q.shot.t>since){
    const dx=q.x-c.x,dz=q.z-c.z,h=Math.hypot(dx,dz),d=Math.hypot(h,(q.y??0)-(c.y??0))
-   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1/(1+d*.045)})
+   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1/(1+d*.045),rate:guns[q.gun]?.tone||1})
  }
  return heard.sort((a,b)=>b.level-a.level).slice(0,4)
 }
@@ -50,7 +51,7 @@ export function cues(last=-1){
    const elapsed=Math.min(5,Math.max(0,s.t-last))/20
    for(const q of s.players){
      if(q.shot&&q.shot.t>last&&s.t-q.shot.t<=3){
-       events.push({kind:'fire',...direction(me,q)})
+       events.push({kind:'fire',...direction(me,q),rate:guns[q.gun]?.tone||1})
        if(me===q&&q.shot.hit)events.push({kind:'hit',pan:0,level:.75})
      }
      const previous=steps.get(q.id)
@@ -127,10 +128,11 @@ export function effects(slider,notice){
    windGain.gain.setTargetAtTime(windLevel,context.currentTime,.1)
    for(const event of events(s,p))play(event,rain)
  }
- function play({kind,pan,level},rain=0){
+ function play({kind,pan,level,rate=1},rain=0){
      if(sources.size>=24)return
      const voice=context.createBufferSource(),gain=context.createGain(),stereo=context.createStereoPanner()
      voice.buffer=buffers[kind==='step'&&rain>.35?'splash':kind]
+     voice.playbackRate.value=rate
      gain.gain.value=level*(kind==='step'?.36:1)
      stereo.pan.value=pan
      voice.connect(gain).connect(stereo).connect(bus)
@@ -173,7 +175,7 @@ export function effects(slider,notice){
    }
    const state=combat.state
    const t=(field?.t??0)+dt*20
-   const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,
+   const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,gun:state.held?.(),
      y:!grounded&&!vehicle?1:0,speed:vehicle||next?0:speed}
    if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0}
    field={t,shots:state.shots}

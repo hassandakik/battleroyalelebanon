@@ -2,12 +2,12 @@
 // ticks. Damage holds to `near` metres, then eases to `least` of it at `far`,
 // which is also where the shot ends.
 export const guns={
- carbine:{name:'Carbine',ammo:'ammo',mag:24,cool:6,reload:102,dmg:34,head:2,near:40,far:110,least:.7,kick:.029},
- smg:{name:'SMG',ammo:'ammo',mag:32,cool:4,reload:84,dmg:23,head:1.8,near:14,far:70,least:.5,kick:.016},
- shotgun:{name:'Shotgun',ammo:'shell',mag:6,cool:46,reload:150,dmg:11,pellets:9,head:1.5,near:7,far:38,least:.12,cone:.035,kick:.09},
- dmr:{name:'Marksman rifle',ammo:'heavy',mag:12,cool:17,reload:120,dmg:48,head:2.1,near:90,far:230,least:.8,kick:.05,zoom:2},
- sniper:{name:'Sniper rifle',ammo:'heavy',mag:5,cool:80,reload:170,dmg:92,head:2.6,near:150,far:330,least:.85,kick:.12,zoom:4},
- lmg:{name:'Machine gun',ammo:'ammo',mag:75,cool:5,reload:230,dmg:29,head:1.8,near:45,far:140,least:.65,kick:.022}
+ carbine:{name:'Carbine',ammo:'ammo',mag:24,cool:6,reload:102,dmg:34,head:2,near:40,far:110,least:.7,kick:.029,tone:1},
+ smg:{name:'SMG',ammo:'ammo',mag:32,cool:4,reload:84,dmg:23,head:1.8,near:14,far:70,least:.5,kick:.016,tone:1.4},
+ shotgun:{name:'Shotgun',ammo:'shell',mag:6,cool:46,reload:150,dmg:11,pellets:9,head:1.5,near:7,far:38,least:.12,cone:.035,kick:.09,tone:0.62},
+ dmr:{name:'Marksman rifle',ammo:'heavy',mag:12,cool:17,reload:120,dmg:48,head:2.1,near:90,far:230,least:.8,kick:.05,zoom:2,tone:0.8},
+ sniper:{name:'Sniper rifle',ammo:'heavy',mag:5,cool:80,reload:170,dmg:92,head:2.6,near:150,far:330,least:.85,kick:.12,zoom:4,tone:0.52},
+ lmg:{name:'Machine gun',ammo:'ammo',mag:75,cool:5,reload:230,dmg:29,head:1.8,near:45,far:140,least:.65,kick:.022,tone:0.9}
 }
 // Wire and save order. Zero means an empty slot; append only.
 export const order=[null,'carbine','smg','shotgun','dmr','sniper','lmg']

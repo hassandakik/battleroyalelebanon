@@ -186,7 +186,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],gun:s.held(),yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
      else me().hp=s.hp
@@ -340,7 +340,26 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    hud(at,mate,self)
    return mate
  }
+ // Squad news and the list of recent eliminations.
+ let newsAt=0
+ const fallen=new Set()
+ function news(self){
+   for(const p of state.players)if(p.team===self.team&&p.id!==mine){
+     if(p.down&&p.hp>0){if(!fallen.has(p.id)){fallen.add(p.id);notify(p.id+' is down · stand beside them to revive')}}
+     else fallen.delete(p.id)
+   }
+   const recent=state.events.filter(e=>state.t-e.t<140).slice(0,4)
+   for(const e of recent)if(e.t>newsAt&&e.id!==mine){
+     const q=state.players.find(p=>p.id===e.id)
+     if(q?.team===self.team)notify(e.id+' was eliminated by '+e.by)
+   }
+   newsAt=Math.max(newsAt,state.events[0]?.t??0)
+   const squad=id=>state.players.find(p=>p.id===id)?.team===self.team
+   const text=recent.map(e=>(squad(e.by)||squad(e.id)?'▸ ':'')+e.by+' ✕ '+e.id).join('\n'),el=$('kills')
+   if(el.textContent!==text)el.textContent=text
+ }
  function hud(at,mate,self){
+   news(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
@@ -350,7 +369,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    squadStatus(summary+'\n'+line,state.players,self,mate)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
- $('matchStatus').hidden=false;$('hud').classList.add('fight')
+ $('matchStatus').hidden=false;$('hud').classList.add('fight');$('kills').textContent=''
  return {
    clearance(p){
      const mate=spectate()
