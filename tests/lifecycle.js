@@ -22,17 +22,23 @@ async function exerciseLifecycle(){
    const raf=window.requestAnimationFrame.bind(window)
    const cancel=window.cancelAnimationFrame.bind(window)
    const last=new WeakMap(),pending=new Map()
+   let order=0
    window.duplicate=null
+   window.reusedFrameTime=0
    window.cancelAnimationFrame=id=>{pending.delete(id);cancel(id)}
    window.requestAnimationFrame=fn=>{
-     const queuedAt=performance.now()
+     const queuedAt=++order
      const id=raf(t=>{
        pending.delete(id)
        const prior=last.get(fn)
+       const began=++order
        if(prior?.timestamp===t){
-         window.duplicate??={callback:String(fn).slice(0,180),prior,id,t,queuedAt,now:performance.now()}
+         // Consecutive requests can receive the same compositor timestamp.
+         // Only requests queued before the first began are simultaneous.
+         if(queuedAt<prior.began)window.duplicate??={callback:String(fn).slice(0,180),prior,id,t,queuedAt,began}
+         else window.reusedFrameTime++
        }
-       last.set(fn,{timestamp:t,id,now:performance.now()})
+       last.set(fn,{timestamp:t,id,began})
        fn(t)
      })
      for(const [other,callback] of pending){
@@ -78,6 +84,13 @@ async function exerciseLifecycle(){
    assert.equal(await page.evaluate(()=>window.duplicate),null)
    assert.equal(await page.evaluate(()=>window.audioLoops),0)
  }
+ const detected=await page.evaluate(()=>{
+   const same=()=>{}
+   const a=requestAnimationFrame(same),b=requestAnimationFrame(same)
+   cancelAnimationFrame(a);cancelAnimationFrame(b)
+   return window.duplicate?.pending?.[0]===a&&window.duplicate?.pending?.[1]===b
+ })
+ assert.equal(detected,true,'two concurrent requests must still trigger the duplicate detector')
  await click('exit');await click('device');await click('quick')
  await page.waitForFunction(()=>document.querySelector('#testStatus').textContent.includes('Clear'))
  assert.equal(await page.evaluate(()=>window.audioLoops),0)
@@ -88,7 +101,8 @@ async function exerciseLifecycle(){
  assert.equal(report.complete,false)
  assert.ok(report.resources.length&&report.build)
  assert.deepEqual(errors,[])
- console.log(browser.version(),report.backend,'20 lifecycle passes, three touches, partial export',report.build)
+ console.log(browser.version(),report.backend,'20 lifecycle passes, three touches, partial export',report.build,
+   {reusedFrameTime:await page.evaluate(()=>window.reusedFrameTime)})
  await page.close()
 }
 try{

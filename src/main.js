@@ -434,7 +434,12 @@ async function boot(){
   started=true;configure()
   performance.mark('brl-submitted')
   if(failed)return
-  observeDisplay(suspend,()=>{
+  let escape=false
+  observeDisplay(()=>{
+    // The release of a held key may be delivered to the next window.
+    escape=false
+    suspend()
+  },()=>{
     if(!failed)resize()
   })
   $('device').disabled=false;$('explore').disabled=false
@@ -468,7 +473,6 @@ async function boot(){
   if(area>=0)setTimeout(rehearse,60)
   // Safari can keep the Escape press to itself while the mouse is locked and
   // send only the release. A press the game did see is already handled.
-  let escape=false
   addEventListener('keydown',e=>{if(e.code==='Escape')escape=true},true)
   addEventListener('keyup',e=>{if(e.code==='Escape'){if(!escape&&plainEscape(e)&&playing)menu();escape=false}})
   addEventListener('keydown',e=>{

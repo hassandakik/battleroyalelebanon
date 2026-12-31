@@ -48,6 +48,21 @@ try{
  await visible('#panel')
  assert.equal(await page.textContent('#start'),'Resume')
  await page.click('#start')
+ for(const event of ['blur','pagehide','freeze']){
+   // The browser can consume the keyup while the document is suspended.
+   await page.evaluate(event=>{
+     dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',ctrlKey:true}))
+     const target=event==='freeze'?document:window
+     target.dispatchEvent(new Event(event))
+   },event)
+   await visible('#panel')
+   await page.click('#start')
+   await release(false)
+   assert.equal(await page.isVisible('#panel'),true,event+' must restore the Escape release fallback')
+   assert.equal(await page.textContent('#start'),'Resume')
+   await screenshot('field-resumed-'+event)
+   await page.click('#start')
+ }
  await page.click('#footActions [data-do="pack"]')
  await chords('#pack')
  await page.keyboard.down('Escape')

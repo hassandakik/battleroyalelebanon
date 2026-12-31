@@ -1,5 +1,10 @@
 {
   "01": {
+    "escapeSuspensionPackage": {
+      "build": "c9e383712f81192e",
+      "evidence": "evidence/escape-after-suspension.md",
+      "scope": "Original offline package limits, integrity and reproducible local rebuild after clearing pending Escape."
+    },
     "fieldHudVisibilityPackage": {
       "build": "9cddab8cb8942c9d",
       "evidence": "evidence/field-hud-visibility.md",
@@ -510,6 +515,11 @@
     }
   },
   "05": {
+    "escapeSuspension": {
+      "build": "c9e383712f81192e",
+      "evidence": "evidence/escape-after-suspension.md",
+      "scope": "Local browser checks for a lost Escape keyup across blur, page hide and freeze, alongside the existing input tests. Physical input qualification remains open."
+    },
     "aircraftExitChord": {
       "build": "dcefd23e55753b33",
       "evidence": "evidence/aircraft-exit-chord.md",
