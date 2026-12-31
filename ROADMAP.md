@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Update Rooftops controls only when their state changes · 2026-12-31
+
+- Started from live `71aeac1` with Windows ancestor `2b98a32`. Build `9f4bcaa26cee906c` skips redundant Reload and mic indicator attribute assignments during arena play. Both software rendering paths recorded 24 mutations on the parent and zero on the candidate over 12 steady grounded frames.
+- Two pinned installs produced identical offline packages within the original limits. South has 8,314 gzip bytes of headroom.
+- Phases 04 and 05 remain open. Include Reload during descent, landing and orientation changes in the sustained Rooftops run on physical devices. [Measurements and reproduction](evidence/rooftops-hud-updates.md).
+
 ### Skip inactive boot-contact shading · 2026-12-31
 
 - Started from live `3d3136f` with Windows ancestor `2b98a32`. Build `a5b3d79ca9f81916` skips both boot-shadow calculations when ambient occlusion is off or the avatar is hidden. Both generated shader backends passed the branch check, and 72 paired roof and shop-floor captures matched the parent byte for byte.

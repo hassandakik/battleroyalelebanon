@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch,fail){
  const view=arena(scene,camera),record=practice()
- const frameRate=frameWindow()
+ const frameRate=frameWindow(),reloadButton=$('arenaReload'),micButton=$('micLive'),voiceOpt=$('voiceOpt')
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior,replayFrame=0
  const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
  const audio=effects($('battleVolume'),$('volumeReadout'))
@@ -80,8 +80,10 @@ export function battle(scene,camera,render,restore,touch,fail){
    const score=objective?state.scores[p.team]+' – '+state.scores[1-p.team]:'Score '+state.scores[p.team]
    text('roundStatus',(royale?alive+' alive':score)+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
    text('ammo',!p.hp?royale?'Spectating':'Respawning':p.hp+' HP  /  '+(p.reload?'Reloading':p.ammo+' rounds'))
-   $('arenaReload').hidden=!!p.y||!p.hp||!touch()
-   $('arenaReload').disabled=!!p.reload||p.ammo===24
+   // Reassigning these reflected attributes sends mutations even when set.
+   const reloadHidden=!!p.y||!p.hp||!touch(),reloadDisabled=!!p.reload||p.ammo===24
+   if(reloadButton.hidden!==reloadHidden)reloadButton.hidden=reloadHidden
+   if(reloadButton.disabled!==reloadDisabled)reloadButton.disabled=reloadDisabled
    const bar=p.reload?100*(1-p.reload/34):100*p.ammo/24
    const ammo=$('ammo')
    const value=Math.round(bar)+'%'
@@ -89,7 +91,8 @@ export function battle(scene,camera,render,restore,touch,fail){
    ammo.classList.toggle('loading',!!p.reload)
    ammo.classList.toggle('low',p.ammo<=6&&!p.reload)
    text('shoot',p.y?'Chute':'Fire')
-   $('micLive').hidden=!$('voiceOpt').checked
+   const micHidden=!voiceOpt.checked
+   if(micButton.hidden!==micHidden)micButton.hidden=micHidden
    $('combatHUD').classList.toggle('danger',!!(p.hp&&royale&&Math.hypot(p.x,p.z)>state.radius))
    $('ammo').classList.toggle('hit',!!(p.shot?.hit&&state.t-p.shot.t<=4))
    const event=state.events[0]

@@ -1,5 +1,10 @@
 {
   "01": {
+    "rooftopsHudPackage": {
+      "build": "9f4bcaa26cee906c",
+      "evidence": "evidence/rooftops-hud-updates.md",
+      "scope": "Original offline caps and byte-for-byte reproducible output after guarding Rooftops HUD updates."
+    },
     "bootContactPackage": {
       "build": "a5b3d79ca9f81916",
       "evidence": "evidence/boot-contact-branch.md",
@@ -381,6 +386,11 @@
     }
   },
   "04": {
+    "rooftopsHudUpdates": {
+      "build": "9f4bcaa26cee906c",
+      "evidence": "evidence/rooftops-hud-updates.md",
+      "scope": "Packaged Rooftops HUD attribute mutation measurements under software WebGL 2 and WebGPU. Physical frame budgets remain open."
+    },
     "bootContactBranch": {
       "build": "a5b3d79ca9f81916",
       "evidence": "evidence/boot-contact-branch.md",
