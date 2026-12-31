@@ -1,5 +1,10 @@
 {
   "01": {
+    "rooftopsMouseChordPackage": {
+      "build": "7a1dc9cec385054b",
+      "evidence": "evidence/rooftops-mouse-chord.md",
+      "scope": "Original size, fingerprint and integrity checks for both standalone pages and byte-for-byte repeatable builds."
+    },
     "escapeReleasePackage": {
       "build": "59203f596bdfc62d",
       "evidence": "evidence/escape-release-routing.md",
@@ -570,6 +575,11 @@
     }
   },
   "05": {
+    "rooftopsMouseChord": {
+      "build": "7a1dc9cec385054b",
+      "evidence": "evidence/rooftops-mouse-chord.md",
+      "scope": "Packaged browser checks for middle-first primary fire and release on the Rooftops canvas and Fire button. Physical input checks remain open."
+    },
     "escapeReleaseRouting": {
       "build": "59203f596bdfc62d",
       "evidence": "evidence/escape-release-routing.md",
