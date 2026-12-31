@@ -6,6 +6,7 @@ import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
 import {drawTrails,rifleBatch,supply} from './models.js'
+import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
@@ -96,6 +97,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
+ const lush={ridge:.85,valley:.8,stone:.6,coast:.5,urban:.4,port:.3}[site.region?'':site.place?.style]??.65
+ const greens=cover(root,{ground:grid.ground,walkable:grid.walkable,road:paved(site),origin:site.region?()=>site.where():undefined,lush})
  const aircraft=state.plane&&transport(state.plane)
  if(aircraft)root.add(aircraft.rig)
  const edge=new T.Mesh(new T.CylinderGeometry(1,1,1400,96,1,true),new T.MeshBasicMaterial({color:0x25bfee,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}))
@@ -220,6 +223,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    watched=living[(living.indexOf(current)+1)%living.length]
  }
  function draw(dt,show,avatar){
+   greens.update(camera.position)
    root.visible=show
    if(!show||!state.players.length)return
    clock+=dt
@@ -389,7 +393,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    close(){
      $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger')
-     scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
+     greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();weapons.dispose()
