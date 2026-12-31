@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reuse the district shadow axes at fixed hours · 2026-12-31
+
+- Started from live `cd5b107` with Windows ancestor `2b98a32`. Build `39ae512c3b7a4008` keeps the light direction and shadow axes for the current hour. Camera tracking and texel snapping still follow movement and map rebasing. The local diagnostic removed all 240 axis cross products across 120 fixed-hour updates.
+- Both standalone pages meet the original budgets. South has 8,035 gzip bytes of headroom. [Measurements and reproduction](evidence/fixed-hour-shadows.md).
+- Phases 04 and 06 remain open. Repeat Downtown at High and the shadow and AO comparisons on the physical desktop and mobile matrix.
+
 ### Reuse steady sky colors · 2026-12-31
 
 - Started from live `fbd54ea` with Windows ancestor `2b98a32`. Build `0b60c810e0a6f5a8` reuses the sky, reflection and fog colors while daylight, noon and cloud cover are steady. The fixed-weather diagnostic removed 840 color blends over 120 updates while the sea and altitude fog continued to update.

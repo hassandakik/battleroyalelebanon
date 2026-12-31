@@ -238,6 +238,38 @@ test('district shadows track the camera in light-space texels without sliding ov
  }
 })
 
+test('fixed hours reuse the district shadow basis while the camera and sun can still move',async t=>{
+ const {environment}=await import('../src/lighting.js')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ const tick=environment(scene,{district:true,solids:[],mat:{},wet:{}})
+ const sun=scene.children.find(o=>o.isDirectionalLight)
+ // Count basis work alone. The shadow renderer and culling are tested separately.
+ sun.shadow.needsUpdate=false
+ const locate=(dt,period,weather)=>tick(dt,camera,'Low',period,weather,true,false)
+ locate(0,'Dawn','Clear')
+ const first=sun.target.position.clone(),offset=sun.position.clone().sub(first)
+ const cross=T.Vector3.prototype.crossVectors
+ let pairs=0
+ T.Vector3.prototype.crossVectors=function(a,b){pairs++;return cross.call(this,a,b)}
+ t.after(()=>{T.Vector3.prototype.crossVectors=cross})
+ for(let i=1;i<=120;i++){
+   camera.position.set(i*.1,2,i*-.05)
+   locate(1/60,'Dawn','Fog')
+ }
+ assert.equal(pairs,0,'the same light angle should reuse the basis')
+ assert.ok(sun.target.position.distanceTo(first)>10)
+ assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)<1e-10)
+ assert.ok(camera.position.distanceTo(sun.target.position)<.06)
+ locate(3,'Cycle','Clear')
+ assert.equal(pairs,2)
+ assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)>.1)
+ locate(0,'Cycle','Clear')
+ assert.equal(pairs,2)
+ locate(0,'Dawn','Clear')
+ assert.equal(pairs,4)
+ assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)<1e-10)
+})
+
 test('free fall reveals the landing area in clear and storm weather and restores district haze by touchdown',async()=>{
  const {environment}=await import('../src/lighting.js')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
