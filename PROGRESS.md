@@ -45,6 +45,10 @@ All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
 
+## Combat expansion · Linux container, software WebGL 2 · build 11c3bd3a909af938
+
+Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 373 of 373 unit tests, release and package checks, two 72,000-tick soaks. Chromium suites passed: escape-input, play, bag, touch-layout, field-layout (1,296), field-input, district-battle (also SQUAD=4 FULL=1 and AREA=100 with 100 players), district-online, paused-squad, spectator, national-browser, south-browser. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
+
 ## Cannot pass here
 
 - mouse-chord.js and bag.js: automated Chrome refuses pointer lock, even on a blank page. The drag-to-look path is covered.
@@ -58,5 +62,7 @@ See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close
 
 1. Physical iPhone and Android checks. Not tested.
 2. Safari frame rate with Low Power Mode off; Downtown WebGL 2 at High (49.6 FPS).
-3. South package has 41 bytes left under its cap.
+3. South package has 955 bytes left under its cap after the combat expansion. The next feature needs bytes freed or the owner's decision on the 1.2 MiB limit.
+5. Combat expansion on real hardware: frame rate with 100 players and ground cover, a real controller, WebGPU and Safari.
+6. Online rooms still field 40 on large maps. Raising that needs the load tiers rerun.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.
