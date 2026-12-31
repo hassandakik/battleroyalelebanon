@@ -1,4 +1,4 @@
-import {actionTicks} from './loadout.js'
+import {cures} from './loadout.js'
 // Preserve small on-screen corrections at the centre of the perspective view.
 export const normalFov=70,opticFov=35,scopeFov=17.5
 const half=fov=>Math.tan(fov*Math.PI/360)
@@ -12,7 +12,7 @@ export function drawSight(el,combat,scoped){
   const task=reload?'reload':heal?'heal':''
   if(el.dataset.task!==task)el.dataset.task=task
   if(task){
-    const remaining=combat.state[task]/(task==='reload'?combat.state.gun().reload:actionTicks[task])
+    const remaining=combat.state[task]/(task==='reload'?combat.state.gun().reload:(cures[combat.state.cure]||cures[1]).ticks)
     el.querySelector('.elapsed').setAttribute('stroke-dashoffset',String(remaining))
   }
 }

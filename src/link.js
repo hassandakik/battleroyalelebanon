@@ -3,7 +3,7 @@
 import {blankState,restore} from './duty.js'
 import {limits} from './loadout.js'
 // Timers and the weapon slots take the server's value as it is.
-const own=['hp','armor','mag','reload','heal','cool','down','slot','g0','g1','spare'],timers=['reload','heal','cool','down','slot','g0','g1'],stock=Object.keys(limits)
+const own=['hp','armor','mag','reload','heal','cure','boost','cool','down','slot','g0','g1','spare'],timers=['reload','heal','cure','boost','cool','down','slot','g0','g1'],stock=Object.keys(limits)
 const pick=m=>Object.fromEntries(own.map(k=>[k,m[k]??0]))
 const r4=v=>Math.round(v*1e4)/1e4
 export const load=s=>({...pick(s),...s.bag})

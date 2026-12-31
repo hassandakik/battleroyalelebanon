@@ -1,14 +1,14 @@
 import * as T from 'three/webgpu'
 import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
-import {names} from './loadout.js'
+import {names,cures} from './loadout.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
 import {load} from './link.js'
-import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -228,6 +228,21 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('message').textContent=''
    stream?.(sim.position())
  }
+ // Controller buttons. The right trigger fires or brakes while it is held.
+ const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
+ let padHeld=0
+ function pad(){
+   const p=enabled()?gamepad():null
+   let bits=0
+   if(p)for(const i in padKeys)if(p.buttons[i]?.pressed){
+     bits|=1<<i
+     if(!(padHeld&1<<i))act(padKeys[i])
+   }
+   padHeld=bits
+   const pull=!!p?.buttons[7]?.pressed&&pack.hidden
+   if(pull&&driving())brakes.add('pad');else brakes.delete('pad')
+   if(pull&&!driving())fire.add('pad');else fire.delete('pad')
+ }
  // Call after sim.reset(). A later reset() returns to free exploration.
  function begin(cfg){
    reset();level.fixed=true
@@ -239,6 +254,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,release,reset,driving,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
+     if(lastStep)pad()
      const link=fight?.link,brake=brakes.size>0||brakeTap&&lastStep
      if(link?.offline)return
      if(link){
@@ -319,7 +335,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · Heal…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
+     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
      const near=!v&&!air&&combat.nearby()
      if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
@@ -328,7 +344,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          hide(b,i>4&&!s.bag[item])
          write(b,(i+1)%10+'   '+name+' × '+s.bag[item])
        })
-       available(heal,!s.heal&&!s.reload&&s.hp<100&&s.bag.med)
+       available(heal,!s.heal&&!s.reload&&s.remedy())
        available(plate,!s.heal&&!s.reload&&s.armor<=50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
        available(swap,s.slot?s.g0:s.g1)

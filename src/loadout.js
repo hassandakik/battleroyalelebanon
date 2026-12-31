@@ -1,14 +1,27 @@
 // The offline range runs at the same 60 Hz as the controller.
 import {guns,order} from './arsenal.js'
 export const actionTicks={reload:102,heal:90}
-export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3}
-export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade'}
+export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3}
+// What Heal can use: first aid restores 45, a bandage 15 up to 75, and a drink
+// returns 40 over half a minute. Index 0 is nothing.
+export const cures=[null,{item:'med',ticks:90,name:'First aid'},{item:'bandage',ticks:42,name:'Bandage'},{item:'drink',ticks:60,name:'Energy drink'}]
+export const boostTicks=1800
+export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink'}
 export function loadout(){
-  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0}
+  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0}
   // Two weapon slots as indexes into `order`. `mag` belongs to the weapon
   // in hand and `spare` to the slung one, so every field stays a number.
-  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,bag}
+  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,cure:0,boost:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,bag}
   const held=()=>order[state.slot?state.g1:state.g0],gun=()=>guns[held()]
+  // The item Heal would use now, as an index into `cures`, or 0.
+  const remedy=()=>{
+    const {hp}=state
+    if(hp>=100)return 0
+    if(hp<=55&&bag.med)return 1
+    if(hp<75&&bag.bandage)return 2
+    if(bag.drink&&!state.boost)return 3
+    return bag.med?1:0
+  }
   const zoom=()=>bag.scope||gun()?.zoom===4?4:bag.optic||gun()?.zoom===2?2:1
   function transfer(src,dst,item,n,cap){
     if(state.eliminated||state.down||!Object.hasOwn(limits,item)||!Number.isSafeInteger(n)||n<1)return 0
@@ -38,7 +51,7 @@ export function loadout(){
     return 1
   }
   return Object.assign(state,{
-    gun,held,zoom,
+    gun,held,zoom,remedy,
     take(crate,item,n){return guns[item]?equip(crate,item,true):transfer(crate,bag,item,n,limits[item])},
     // Everything within reach. A second press exchanges the weapon in hand.
     collect(crate){
@@ -51,7 +64,7 @@ export function loadout(){
     drop(crate,item,n){
       const moved=transfer(bag,crate,item,n,Number.MAX_SAFE_INTEGER)
       if(zoom()<2)state.aim=false
-      if(!bag.med)state.heal=0
+      if(state.heal&&!bag[cures[state.cure]?.item])state.heal=0
       if(gun()&&!bag[gun().ammo])state.reload=0
       return moved
     },
@@ -78,7 +91,10 @@ export function loadout(){
       if(state.heal||state.reload)return
       const g=gun()
       if(key==='reload'&&g&&bag[g.ammo]&&state.mag<g.mag)state.reload=g.reload
-      if(key==='heal'&&bag.med&&state.hp<100)state.heal=actionTicks.heal
+      if(key==='heal'){
+        const cure=remedy()
+        if(cure){state.cure=cure;state.heal=cures[cure].ticks}
+      }
       if(key==='plate'&&bag.plate&&state.armor<=50){bag.plate--;state.armor+=50}
     },
     // A grenade leaves the hand. The match owns its flight.
@@ -105,7 +121,14 @@ export function loadout(){
         const g=gun(),n=Math.min(g.mag-state.mag,bag[g.ammo])
         bag[g.ammo]-=n;state.mag+=n
       }
-      if(state.heal&&!--state.heal){bag.med--;state.hp=Math.min(100,state.hp+45)}
+      if(state.boost&&!(--state.boost%45)&&state.hp<100&&!state.down&&!state.eliminated)state.hp++
+      if(state.heal&&!--state.heal){
+        const {item}=cures[state.cure]||cures[1]
+        bag[item]--
+        if(item==='med')state.hp=Math.min(100,state.hp+45)
+        else if(item==='bandage')state.hp=Math.max(state.hp,Math.min(75,state.hp+15))
+        else state.boost=boostTicks
+      }
     }
   })
 }

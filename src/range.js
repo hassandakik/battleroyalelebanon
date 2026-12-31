@@ -56,8 +56,8 @@ export function range(scene,sim,district,notify){
     for(const c of crates)scene.remove(c.object)
     crates.length=0;crateRevision++;state=loadout();flash=blocked=hit=score=0
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
-    add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1,smg:1})
-    add(-3,0,4.5,{ammo:96,med:2,plate:2,sniper:1,heavy:15,helmet:1})
+    add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1,smg:1,bandage:2})
+    add(-3,0,4.5,{ammo:96,med:2,plate:2,sniper:1,heavy:15,helmet:1,drink:1})
     beam.visible=incoming.visible=false
   }
   reset()
