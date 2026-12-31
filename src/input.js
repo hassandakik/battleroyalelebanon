@@ -83,10 +83,13 @@ export function controls(canvas,active,sensitivity){
   canvas.onpointerdown=beginLook
   const trigger=document.querySelector('#trigger')
   trigger.onpointermove=canvas.onpointermove=e=>{
+    const pen=e.pointerType==='pen'
+    if(pen&&!(e.buttons&1)){endLook(e);return}
     if(lookId===e.pointerId&&!document.pointerLockElement){
-      if(e.pointerType==='pen'&&!(e.buttons&1)){endLook(e);return}
       look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
     }
+    // Recontact during a barrel hold is a move event. Fire owns its own press.
+    else if(pen&&e.button===0&&e.currentTarget===canvas)beginLook(e)
   }
   function endLook(e){if(e.pointerId===lookId)lookId=null}
   trigger.onpointercancel=canvas.onpointercancel=canvas.onlostpointercapture=endLook

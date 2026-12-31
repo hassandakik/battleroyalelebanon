@@ -1,5 +1,10 @@
 {
   "01": {
+    "fieldPenRecontactPackage": {
+      "build": "2bf70ae653499625",
+      "evidence": "evidence/field-pen-recontact.md",
+      "scope": "Byte-identical offline packages from two pinned dependency installs within original integrity and size gates."
+    },
     "shadowProjectionPackage": {
       "build": "cab596ebbaddd77b",
       "evidence": "evidence/shadow-projection-reuse.md",
@@ -420,6 +425,11 @@
     }
   },
   "05": {
+    "fieldPenRecontact": {
+      "build": "2bf70ae653499625",
+      "evidence": "evidence/field-pen-recontact.md",
+      "scope": "Emulated pen recontact and independent tip and barrel releases on Fire and the field canvas. Physical input remains open."
+    },
     "arenaPenRelease": {
       "build": "6106f320c7240528",
       "evidence": "evidence/arena-pen-release.md",

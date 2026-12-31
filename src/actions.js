@@ -190,7 +190,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    const mouse=e.pointerType==='mouse'
    if(!mouse&&e.pointerType!=='pen')return
    if(triggerId===(mouse?'mouse':e.pointerId)&&!(e.buttons&1))endTrigger(false)
-   else if(mouse&&e.button===0&&e.buttons&1)pressTrigger(e)
+   else if(e.button===0&&e.buttons&1)pressTrigger(e)
  })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{

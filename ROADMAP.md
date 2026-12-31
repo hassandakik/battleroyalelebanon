@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Restore field pen actions on fresh contact · 2026-12-31
+
+- Started from live `65c9e17` with Windows ancestor `2b98a32`. Build `2bf70ae653499625` recognizes a new pen tip press on Fire or the field canvas while the barrel button stays held. The parent ignored the new press on Fire.
+- Both offline packages passed the original limits and reproduced byte for byte after separate pinned installs. South has 8,681 gzip bytes of headroom.
+- Phase 05 remains open for physical-device input. Check pen recontact, mixed input ownership and touch controls on the supported devices. [Measurements and reproduction](evidence/field-pen-recontact.md).
+
 ### Reuse static shadow culling · 2026-12-31
 
 - Started from live `a788d3e` with Windows ancestor `2b98a32`. Build `cab596ebbaddd77b` reuses static culling and parent transforms when preparing district shadows. Hidden and streamed chunks refresh when they return after a light change.
