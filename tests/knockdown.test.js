@@ -108,3 +108,19 @@ test('a downed loadout cannot act, and gets up with what it carried',()=>{
  s.knock();s.hurt(500);assert.ok(s.eliminated);s.rise(30);assert.equal(s.hp,0)
  assert.deepEqual(crawl({a:1,b:-1,run:true,jump:true,yaw:2}),{a:.3,b:-.3,run:false,jump:false,yaw:2})
 })
+
+test('the hit indicator points at the nearest shooter relative to the view',async()=>{
+ const {bearing}=await import('../src/theatre.js')
+ const at={x:10,z:10},near=(a,b)=>assert.ok(Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<1e-9,a+' '+b)
+ assert.equal(bearing(at,0,[]),null)
+ // Yaw zero looks down -Z: ahead is up, +X is to the right.
+ near(bearing(at,0,[{x:10,z:0}]),0)
+ near(bearing(at,0,[{x:20,z:10}]),Math.PI/2)
+ near(bearing(at,0,[{x:10,z:20}]),Math.PI)
+ near(bearing(at,0,[{x:0,z:10}]),-Math.PI/2)
+ // Turning left by a quarter brings the +X shooter behind.
+ near(bearing(at,Math.PI/2,[{x:20,z:10}]),Math.PI)
+ near(bearing(at,Math.PI/2,[{x:0,z:10}]),0)
+ // The closest shooter wins.
+ near(bearing(at,0,[{x:10,z:-90},{x:14,z:10}]),Math.PI/2)
+})

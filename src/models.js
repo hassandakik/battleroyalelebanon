@@ -198,8 +198,8 @@ export function rifle(overhead=false,kind='carbine'){
 }
 // One opaque instance draw for the overhead match rifles. The operator
 // pool already selects visible grounded bodies; keep the same hand pose.
-export function rifleBatch(capacity){
-  const {root}=rifle(true),mesh=new T.InstancedMesh(root.geometry,root.material,capacity)
+export function rifleBatch(capacity,kind='carbine'){
+  const {root}=rifle(true,kind),mesh=new T.InstancedMesh(root.geometry,root.material,capacity)
   mesh.name='Match rifles';mesh.castShadow=mesh.receiveShadow=true
   mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)

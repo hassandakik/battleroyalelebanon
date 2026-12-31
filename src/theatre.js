@@ -11,7 +11,7 @@ import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
-import {damage,order} from './arsenal.js'
+import {damage,order,guns} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 const $=id=>document.getElementById(id)
@@ -52,6 +52,14 @@ export function syncSupplies(combat,state,offline){
    }
    revision=combat.crateRevision
  }
+}
+// Screen angle, clockwise from straight ahead, of the nearest of `shooters`.
+export function bearing(at,yaw,shooters){
+ let best=null,near=Infinity
+ for(const p of shooters){const d=Math.hypot(p.x-at.x,p.z-at.z);if(d<near){near=d;best=p}}
+ if(!best)return null
+ const dx=best.x-at.x,dz=best.z-at.z
+ return Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw))
 }
 export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const {site,scene}=level,link=cfg.link||null
@@ -106,6 +114,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  root.add(edge,own)
  const most=Math.max(20,state.players.length),weapons=rifleBatch(most)
  root.add(weapons.mesh)
+ // One batch per weapon type, built the first time somebody carries it.
+ const arms={carbine:weapons}
+ const armed=id=>arms[id]??=(b=>(root.add(b.mesh),b))(rifleBatch(most,id))
  const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.StreamDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
  trails.frustumCulled=false;root.add(trails)
@@ -301,7 +312,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)
    }
-   weapons.begin()
+   for(const id in arms)arms[id].begin()
    for(const p of state.players)if(p.shown){
      let slot=shown.get(p)
      if(!slot){
@@ -321,9 +332,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      if(p.down){body.rig.position.y+=.2;body.rig.rotation.set(-1.4,q.yaw+Math.PI,0,'YXZ')}
      body.pose(dt,p.down?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||!!p.down,p.air||p.heal?null:0,false,p.chute)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air&&!p.down)weapons.add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
    }
-   weapons.end()
+   for(const id in arms)arms[id].end()
    for(const [i,m] of thrown.entries()){
      const g=state.bombs?.[i]
      m.visible=!!g
@@ -362,8 +373,19 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const text=recent.map(e=>(squad(e.by)||squad(e.id)?'▸ ':'')+e.by+' ✕ '+e.id).join('\n'),el=$('kills')
    if(el.textContent!==text)el.textContent=text
  }
+ // A red arc on the side the shot came from.
+ let lastHp=100,arcAt=0
+ function struck(at,self,watching){
+   const el=$('hurtFrom')
+   if(!watching&&self.hp<lastHp&&self.hp>0){
+     const from=bearing(at,camera.rotation.y,state.players.filter(p=>p.team!==self.team&&p.hp>0&&!p.hidden&&p.shot&&state.t-p.shot.t<=6))
+     if(from!==null){el.style.transform='rotate('+from.toFixed(3)+'rad)';el.classList.add('on');arcAt=state.t}
+   }
+   if(arcAt&&(state.t-arcAt>10||state.t<arcAt)){el.classList.remove('on');arcAt=0}
+   lastHp=watching?lastHp:self.hp
+ }
  function hud(at,mate,self){
-   news(self)
+   news(self);struck(at,self,!!mate)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
@@ -373,7 +395,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    squadStatus(summary+'\n'+line,state.players,self,mate)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
- $('matchStatus').hidden=false;$('hud').classList.add('fight');$('kills').textContent=''
+ $('matchStatus').hidden=false;$('hud').classList.add('fight');$('kills').textContent='';$('hurtFrom').classList.remove('on')
  return {
    clearance(p){
      const mate=spectate()
@@ -392,11 +414,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        {won:false,place,kills:self.kills,title:'Eliminated',text:'#'+place+' of '+field+(squads?' squads':'')+' in '+site.place.name+' · '+kills+(lastHit&&state.events.find(e=>e.id===mine)?.by===lastHit.id?' · by '+lastHit.id:'')}
    },
    close(){
-     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger')
+     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on')
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
-     skins.dispose();weapons.dispose()
+     skins.dispose();for(const id in arms)arms[id].dispose()
      for(const o of [edge,trails,badge,...thrown.slice(0,1),...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
