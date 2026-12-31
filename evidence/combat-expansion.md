@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `11c3bd3a909af938` starts from `25985fb51aeee3f00eb03946f1404ec0811981b9`. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `8a27c965bc3d0935` starts from `fbd54ea4d977f4de451ea76897fce34599175394`. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -24,10 +24,10 @@ The match's original random sequence is untouched. Weapon, gear and grenade roll
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,923,139 | 874,232 | `595c6c9805a6c6d13a7e7f74202e6a9d12a9db34349c6eeebb8d14538a99c184` |
-| South | 1,711,219 | 1,257,336 | `3446bed1aa027b0f85feb74c2c8877cb081a56416b2be8a022af6ff2584fda06` |
+| Training | 1,923,181 | 874,253 | `83189a607ef262cc703567ac4192a4dd2ff6201d790716eb772be6bb39a5820c` |
+| South | 1,711,214 | 1,257,317 | `520cfadf899bb15172696131294f06bb3ad98466541b61d11ed6ee2841885ffa` |
 
-Both meet the original 3.5 MiB raw and 1.2 MiB gzip limits. South has 955 gzip bytes of headroom. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the original 3.5 MiB raw and 1.2 MiB gzip limits. South has 974 gzip bytes of headroom. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -37,14 +37,15 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 | --- | --- |
 | `node --test --test-concurrency=3 tests/*.test.js` | 373 of 373 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
-| `npm run soak` | two passes of 72,000 physics ticks |
-| `escape-input.js`, `play.js`, `bag.js`, `touch-layout.js`, `field-input.js` | passed |
+| `npm run soak` (before `fbd54ea` was merged) | two passes of 72,000 physics ticks |
+| `arena-input.js`, `escape-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js` on this build | passed |
+| `touch-layout.js`, `field-input.js` | passed |
 | `field-layout.js` | 1,296 layouts, 0 failed |
 | `district-battle.js`; `SQUAD=4 FULL=1` to result and rematch; `AREA=100` with 100 players | passed |
 | `district-online.js`, `paused-squad.js`, `spectator.js` | passed |
 | `national-browser.js`, `south-browser.js` | passed |
 
-The field-layout, paused-squad, spectator, national and south runs used the same sources built with Node 22.24.0, before the merge of `25985fb51aeee3f00eb03946f1404ec0811981b9`.
+The touch-layout, field-input, field-layout, full squad, 100-player, paused-squad, spectator, national and south runs used the same sources built with Node 22.24.0, before `25985fb` and `fbd54ea` were merged.
 
 New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gamepad`, plus an online case for server-owned weapon slots and grenades.
 

@@ -1064,8 +1064,8 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 
 ### Combat expansion: weapons, knockdown and 100-player battles · 2026-12-31
 
-- Started from live `25985fb` on branch `claude/eager-pasteur-fhgr9e`. Build `11c3bd3a909af938` adds six weapons in two slots, helmet, 4× scope, grenades, bandages and energy drinks; squad knockdown and revive decided by the match; 100 offline players, eight ring stages and supply drops on the large maps; a pickup truck; a kill feed, hit direction arc, per-weapon models and tones, ground cover and controller support. Online rooms keep 40 players on large maps.
-- Both offline packages meet the original limits. South has 955 gzip bytes of headroom. A second independent install was not built.
+- Started from live `fbd54ea` on branch `claude/eager-pasteur-fhgr9e`. Build `8a27c965bc3d0935` adds six weapons in two slots, helmet, 4× scope, grenades, bandages and energy drinks; squad knockdown and revive decided by the match; 100 offline players, eight ring stages and supply drops on the large maps; a pickup truck; a kill feed, hit direction arc, per-weapon models and tones, ground cover and controller support. Online rooms keep 40 players on large maps.
+- Both offline packages meet the original limits. South has 974 gzip bytes of headroom. A second independent install was not built.
 - 373 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phases 18–22 gain scoped records and stay open or scoped to their original builds: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Prone, sliding and interiors are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
 
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
