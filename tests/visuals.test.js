@@ -131,7 +131,7 @@ test('shore meets the moving sea and quality switching reuses geometry',async()=
  const tick=environment(scene,roof)
  const camera=new T.PerspectiveCamera()
  tick(0,camera,'High','Sunset','Clear',true)
- const ocean=scene.children.find(obj=>obj.geometry?.type==='PlaneGeometry')
+ const ocean=scene.getObjectByName('Sea')
  const land=scene.children.find(obj=>obj.geometry?.type==='ExtrudeGeometry')
  const sun=scene.children.find(obj=>obj.isDirectionalLight)
  const waves=ocean.geometry

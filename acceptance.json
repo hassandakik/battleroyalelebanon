@@ -1,5 +1,10 @@
 {
   "01": {
+    "seaGridPackage": {
+      "build": "6d3cc8f4679fbad3",
+      "evidence": "evidence/sea-grid-allocation.md",
+      "scope": "Original standalone integrity and size limits after the detailed sea geometry allocation change."
+    },
     "chordRetargetingPackage": {
       "build": "8c2a3b6f254ea45c",
       "evidence": "evidence/chord-retargeting.md",
@@ -316,6 +321,11 @@
     }
   },
   "04": {
+    "seaGridAllocation": {
+      "build": "6d3cc8f4679fbad3",
+      "evidence": "evidence/sea-grid-allocation.md",
+      "scope": "CPU geometry-buffer bytes, paired first detailed grid construction and software-renderer comparisons. Physical timing and memory remain open."
+    },
     "shadowProjectionWork": {
       "build": "cab596ebbaddd77b",
       "evidence": "evidence/shadow-projection-reuse.md",
@@ -687,6 +697,11 @@
     }
   },
   "08": {
+    "seaGridVisuals": {
+      "build": "6d3cc8f4679fbad3",
+      "evidence": "evidence/sea-grid-allocation.md",
+      "scope": "Exact sea mesh and paired harbour, wave, Tyre and floating-origin captures in software WebGL 2 and WebGPU."
+    },
     "state": "verified",
     "build": "fe35535c92c202af",
     "evidence": "evidence/training.md",

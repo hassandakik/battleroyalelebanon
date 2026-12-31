@@ -85,12 +85,27 @@ export function coast(scene,base,travels=false,grain){
   const half=travels?512:310
   let plane
   function waves(){
-    const grid=new T.PlaneGeometry(half*2,half*2,192,192).rotateX(-Math.PI/2)
-    const pos=grid.attributes.position
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i)/half,z=pos.getZ(i)/half
-      pos.setXYZ(i,half*x*(.32+.68*x*x),0,half*z*(.32+.68*z*z))
+    // The shaders derive normals and sampling coordinates from position.
+    // Write only the indexed positions and preserve the original grid.
+    const divisions=192,stride=divisions+1,step=2*half/divisions
+    const axis=new Float32Array(stride)
+    for(let i=0;i<stride;i++){
+      const v=Math.fround(i*step-half)/half
+      axis[i]=half*v*(.32+.68*v*v)
     }
+    const positions=new Float32Array(stride*stride*3)
+    const indices=new Uint16Array(divisions*divisions*6)
+    for(let z=0,k=0;z<stride;z++)for(let x=0;x<stride;x++,k+=3){
+      positions[k]=axis[x];positions[k+2]=axis[z]
+    }
+    for(let z=0,k=0;z<divisions;z++)for(let x=0;x<divisions;x++){
+      const a=z*stride+x,b=a+stride
+      indices[k++]=a;indices[k++]=b;indices[k++]=a+1
+      indices[k++]=b;indices[k++]=b+1;indices[k++]=a+1
+    }
+    const grid=new T.BufferGeometry()
+    grid.setAttribute('position',new T.BufferAttribute(positions,3))
+    grid.setIndex(new T.BufferAttribute(indices,1))
     return grid
   }
   const cheap=new T.MeshBasicNodeMaterial({fog:false})

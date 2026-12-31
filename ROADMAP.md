@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reduce detailed sea geometry allocation · 2026-12-31
+
+- Started from live `d596b7c` with Windows ancestor `2b98a32`. Build `6d3cc8f4679fbad3` writes the detailed sea positions and triangle indices directly. The high-detail mesh uses 889,356 geometry-buffer bytes, down from 1,634,336. Both grid sizes match the parent exactly.
+- The offline package limits still pass. South has 8,572 gzip bytes of headroom.
+- Phase 04 remains open for physical-device timing and memory. Measure the first switch from Low to Medium or High and revisit the coast during the endurance run. [Measurements and reproduction](evidence/sea-grid-allocation.md).
+
 ### Route new primary presses to the control under the pointer · 2026-12-31
 
 - Started from live `af9a467` with Windows ancestor `2b98a32`. Build `8c2a3b6f254ea45c` releases capture on primary lift during a chord. In Sidon and Rooftops, the next pen or mouse press can switch between movement and Fire while the other button remains held.
