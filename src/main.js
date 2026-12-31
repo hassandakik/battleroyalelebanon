@@ -82,6 +82,8 @@ function showControls(){
 // This game owns its animation loop. Retain the completed frame's counters
 // until the next submission so the device test can sample them between frames.
 function submitFrame(){
+  // A pause can run before resize has restored a drawable viewport.
+  if(innerWidth<=0||innerHeight<=0)return
   renderer.info.reset()
   renderer.render(scene,camera)
   submitted=true

@@ -22,6 +22,17 @@ try{
      width.set.call(this,value)
    }})
    addEventListener('resize',()=>window.resizeEvents++)
+   window.graphicsCalls=0
+   const track=(proto,name)=>{
+     const original=proto[name]
+     proto[name]=function(...args){
+       window.graphicsCalls++
+       return original.apply(this,args)
+     }
+   }
+   for(const name of ['drawArrays','drawArraysInstanced','drawElements','drawElementsInstanced'])
+     track(WebGL2RenderingContext.prototype,name)
+   if(window.GPUQueue)track(GPUQueue.prototype,'submit')
  })
  await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
  await page.waitForSelector('#start:enabled',{timeout:120000})
@@ -48,12 +59,33 @@ try{
  const allocations=await page.evaluate(()=>window.bufferWidths)
  await density(3,1.4)
  assert.deepEqual(await page.evaluate(()=>window.bufferWidths),allocations,'the same capped density must keep the existing buffer')
- const active=await page.locator('#view canvas').screenshot(process.env.OUT?{path:process.env.OUT+'/density-active-'+gpu+'.png'}:{})
- assert.ok(active.length>6000)
+ // A collapsed viewport can report zero width while the old backing
+ // store is still allocated. Suspending play should submit no stale frame.
+ for(const dimension of ['innerWidth','innerHeight']){
+   await page.evaluate(dimension=>{
+     const descriptor=Object.getOwnPropertyDescriptor(window,dimension)
+     Object.defineProperty(window,dimension,{configurable:true,value:0})
+     window.restoreDimension=()=>Object.defineProperty(window,dimension,descriptor)
+     window.graphicsCalls=0
+     dispatchEvent(new Event('resize'))
+   },dimension)
+   await page.waitForSelector('#start:visible')
+   assert.equal(await page.textContent('#start'),'Resume')
+   assert.equal(await page.evaluate(()=>window.graphicsCalls),0,dimension+' at zero submitted a frame')
+   assert.deepEqual(await page.evaluate(()=>window.bufferWidths),allocations)
+   await page.evaluate(()=>{window.restoreDimension();dispatchEvent(new Event('resize'))})
+   await page.waitForFunction(()=>window.graphicsCalls>0)
+   assert.equal(await page.textContent('#start'),'Resume')
+   await page.click('#start')
+   await page.waitForSelector('#hud:visible')
+ }
  await page.click('#pause')
  await density(1,1)
  assert.deepEqual(await page.evaluate(()=>window.bufferWidths.slice(-3)),[500,560,400])
  assert.equal(await page.textContent('#start'),'Resume')
+ await page.click('#start')
+ const restored=await page.locator('#view canvas').screenshot(process.env.OUT?{path:process.env.OUT+'/density-restored-'+gpu+'.png'}:{})
+ assert.ok(restored.length>6000)
  assert.equal(await page.locator('#view canvas').count(),1)
  assert.deepEqual(errors,[])
  console.log('Display density transitions passed',browser.version())

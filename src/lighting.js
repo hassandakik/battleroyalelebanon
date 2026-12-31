@@ -33,7 +33,8 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   sun.shadow.normalBias=.036;sun.shadow.bias=-.00022
   // Match the shadow camera's orthographic basis. Quantizing world axes
   // instead moves the projection by fractional texels as the player walks.
-  const right=new T.Vector3(),up=new T.Vector3(),staticCasters=new WeakMap()
+  const right=new T.Vector3(),up=new T.Vector3(),lightOffset=new T.Vector3(),staticCasters=new WeakMap()
+  let lightHour
   const shadowProjection=new T.Matrix4()
   let shadowRevision=0
   const origin=roof.origin, startX=origin?.x??0, startZ=origin?.z??0
@@ -89,7 +90,7 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
   scene.fog=new T.FogExp2()
   const update=(dt,camera,tier,period,weather,occlude,shadows=true,descent=0,avatar=null,stormLift=descent)=>{
     const s=advance(dt,period,weather)
-    const {day,noon,rain:wet,mist,direction}=s
+    const {day,noon,rain:wet,mist,direction,hour}=s
     sky(s,camera,tier,descent,stormLift);rain(camera,s,tier,roof.coverRevision)
     if(distant)distant.visible=tier!=='Low'
     fill.color.set(0x849bd2).lerp(warm,day)
@@ -103,11 +104,19 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     }
     sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
     sun.intensity=(day*(2.9+noon)+.78*(1-day))* (1-.7*wet-.84*mist)
-    sun.position.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
+    // The camera moves independently of the solar direction. Preserve the
+    // light-space basis until the hour changes, even during weather blends.
+    const {camera:view,mapSize}=sun.shadow
+    if(hour!==lightHour){
+      lightHour=hour
+      lightOffset.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
+      if(roof.district){
+        right.crossVectors(view.up,lightOffset).normalize()
+        up.crossVectors(lightOffset,right).normalize()
+      }
+    }
+    sun.position.copy(lightOffset)
     if(roof.district){
-      const {camera:view,mapSize}=sun.shadow
-      right.crossVectors(view.up,sun.position).normalize()
-      up.crossVectors(sun.position,right).normalize()
       sun.target.position.copy(camera.position)
       const dx=origin?origin.x-startX:0,dz=origin?origin.z-startZ:0
       snap(right,(view.right-view.left)/mapSize.x,dx,dz)

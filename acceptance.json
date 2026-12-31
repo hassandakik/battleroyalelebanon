@@ -1,5 +1,20 @@
 {
   "01": {
+    "zeroViewportPackage": {
+      "build": "2b2c12161e384f0a",
+      "evidence": "evidence/zero-viewport-submission.md",
+      "scope": "Original standalone package size, fingerprint and integrity checks."
+    },
+    "fixedHourShadowPackage": {
+      "build": "39ae512c3b7a4008",
+      "evidence": "evidence/fixed-hour-shadows.md",
+      "scope": "Original standalone package size, fingerprint and integrity checks."
+    },
+    "steadySkyPackage": {
+      "build": "0b60c810e0a6f5a8",
+      "evidence": "evidence/steady-sky-colors.md",
+      "scope": "Original standalone package size, fingerprint and integrity checks."
+    },
     "rooftopsMouseChordPackage": {
       "build": "7a1dc9cec385054b",
       "evidence": "evidence/rooftops-mouse-chord.md",
@@ -307,6 +322,11 @@
     }
   },
   "02": {
+    "zeroViewportSubmission": {
+      "build": "2b2c12161e384f0a",
+      "evidence": "evidence/zero-viewport-submission.md",
+      "scope": "Simulated zero-dimension resize, buffer and draw submission instrumentation and manual resume. Physical device qualification remains open."
+    },
     "rooftopsCameraResize": {
       "build": "fbcd213516317304",
       "evidence": "evidence/rooftops-camera-resize.md",
@@ -421,6 +441,16 @@
     }
   },
   "04": {
+    "fixedHourShadows": {
+      "build": "39ae512c3b7a4008",
+      "evidence": "evidence/fixed-hour-shadows.md",
+      "scope": "District shadow-axis operation count and software renderer comparison. Physical frame, memory and thermal qualification remain open."
+    },
+    "steadySkyColors": {
+      "build": "0b60c810e0a6f5a8",
+      "evidence": "evidence/steady-sky-colors.md",
+      "scope": "Local color operation counts, software renderer comparison and Downtown night-rain play. Sustained physical frame and thermal qualification remains open."
+    },
     "sentryPoseUpdates": {
       "build": "6f0e1afa271360c0",
       "evidence": "evidence/sentry-pose-updates.md",
