@@ -94,7 +94,7 @@ function suspend(){
 function resize(){
   try{
     if(!fit(tier,scale)){suspend();return false}
-    if(!playing&&!battles?.active())render()
+    if(!playing&&!battles?.active()&&!battles?.redraw())render()
     return true
   }catch(error){fail(error);return false}
 }

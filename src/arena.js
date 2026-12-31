@@ -181,5 +181,5 @@ export function arena(scene,camera){
    }
    return nearest?Math.atan2(nearest.x-p.x,nearest.z-p.z):p.yaw
  }
- return {draw,aim,hide(){root.visible=false}}
+ return {draw,aim,visible:()=>root.visible,hide(){root.visible=false}}
 }

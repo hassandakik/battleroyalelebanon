@@ -190,5 +190,11 @@ export function battle(scene,camera,render,restore,touch,fail){
    audio.pause();coach.clear();clear()
    $('combatHUD').hidden=$('lobby').hidden=true
  }
- return {active:()=>!!(raf||replayFrame),pause,shutdown}
+ function redraw(){
+   if(!view.visible())return false
+   // Keep the camera and frozen arena pose after a backing-store resize.
+   render(0)
+   return true
+ }
+ return {active:()=>!!(raf||replayFrame),pause,redraw,shutdown}
 }

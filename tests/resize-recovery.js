@@ -10,12 +10,13 @@ const browser=await chromium.launch({executablePath:process.env.CHROME,args:[
  ]:['--disable-webgpu'])
 ]})
 try{
- for(const active of [true,false]){
+ for(const scene of ['training','settings','arena']){
    const page=await browser.newPage({viewport:{width:480,height:340},hasTouch:true,reducedMotion:'reduce',offline:true})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    await page.addInitScript(()=>{
-     localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
+     if(!localStorage.getItem('brl.preferences.1'))
+       localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
      const canvas=HTMLCanvasElement.prototype,width=Object.getOwnPropertyDescriptor(canvas,'width')
      Object.defineProperty(canvas,'width',{...width,set(value){
        if(window.failNextResize&&this.parentElement?.id==='view'&&value!==this.width){
@@ -33,14 +34,23 @@ try{
    await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
    await page.waitForSelector('#start:enabled',{timeout:90000})
    assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
-   if(active){
+   if(scene==='training'){
      await page.tap('#start')
      await page.waitForSelector('#hud:visible')
      assert.equal(await page.evaluate(()=>window.audioLoops),1)
-   }else{
+   }else if(scene==='settings'){
      await page.tap('#open')
      await page.selectOption('#quality','High')
      await page.waitForSelector('#settings:visible')
+   }else{
+     // Resize must recover even when the arena owns the frozen frame.
+     const click=id=>page.locator('#'+id).evaluate(button=>button.click())
+     await click('battle')
+     await page.selectOption('#format','FFA')
+     await click('solo')
+     await page.waitForSelector('#combatHUD:visible')
+     await click('roundPause')
+     await page.waitForSelector('#resumeSolo:visible')
    }
    await page.evaluate(()=>{window.failNextResize=true})
    await page.setViewportSize({width:340,height:480})
@@ -50,12 +60,14 @@ try{
    })
    assert.equal(await page.isVisible('#hud'),false)
    assert.equal(await page.isVisible('#settings'),false)
+   assert.equal(await page.isVisible('#lobby'),false)
+   assert.equal(await page.isVisible('#combatHUD'),false)
    assert.equal(await page.evaluate(()=>window.audioLoops),0)
    assert.equal(await page.locator('#start:focus').count(),1)
    assert.match(await page.innerText('#info'),/Graphics stopped/)
    assert.equal(await page.isVisible('#fallback'),gpu)
    const snap=name=>process.env.OUT&&page.screenshot({path:process.env.OUT+'/'+name+'.png'})
-   await snap((gpu?'gpu':'gl')+'-'+(active?'active':'settings')+'-recovery')
+   await snap((gpu?'gpu':'gl')+'-'+scene+'-recovery')
    if(gpu){
      await page.keyboard.press('Tab')
      assert.equal(await page.locator('#fallback:focus').count(),1)
@@ -65,17 +77,17 @@ try{
    if(gpu)await page.waitForURL(/#webgl$/)
    assert.match(await page.innerText('#info'),/WebGL 2/)
    assert.equal(await page.locator('#view canvas').count(),1)
-   assert.equal(await page.inputValue('#quality'),active?'Low':'High')
+   assert.equal(await page.inputValue('#quality'),scene==='settings'?'High':'Low')
    await page.tap('#start')
    await page.waitForSelector('#hud:visible')
    const frame=await page.locator('#view canvas').screenshot()
    assert.ok(frame.length>6000)
-   await snap((gpu?'gpu':'gl')+'-'+(active?'active':'settings')+'-recovered')
+   await snap((gpu?'gpu':'gl')+'-'+scene+'-recovered')
    await page.tap('#pause')
    assert.equal(await page.textContent('#start'),'Resume')
    assert.equal(await page.evaluate(()=>window.audioLoops),0)
    assert.deepEqual(errors,[])
-   console.log(browser.version(),{source:gpu?'WebGPU':'WebGL 2',active,recovered:'WebGL 2',canvasCount:1})
+   console.log(browser.version(),{source:gpu?'WebGPU':'WebGL 2',scene,recovered:'WebGL 2',canvasCount:1})
    await page.close()
  }
 }finally{await browser.close()}

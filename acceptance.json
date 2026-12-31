@@ -1,5 +1,10 @@
 {
   "01": {
+    "rooftopsCameraPackage": {
+      "build": "fbcd213516317304",
+      "evidence": "evidence/rooftops-camera-resize.md",
+      "scope": "Repeatable offline build and original payload and size checks after correcting the arena resize redraw."
+    },
     "rooftopsHudPackage": {
       "build": "9f4bcaa26cee906c",
       "evidence": "evidence/rooftops-hud-updates.md",
@@ -277,6 +282,11 @@
     }
   },
   "02": {
+    "rooftopsCameraResize": {
+      "build": "fbcd213516317304",
+      "evidence": "evidence/rooftops-camera-resize.md",
+      "scope": "Rooftops pause and lobby camera stability across resize and pageshow on software WebGL 2 and WebGPU. Physical lifecycle validation remains open."
+    },
     "districtGraphicsRecovery": {
       "build": "ef6d5ba4a20d83f5",
       "evidence": "evidence/district-graphics-recovery.md",
