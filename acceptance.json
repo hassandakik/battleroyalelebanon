@@ -1,5 +1,10 @@
 {
   "01": {
+    "sentryPosePackage": {
+      "build": "6f0e1afa271360c0",
+      "evidence": "evidence/sentry-pose-updates.md",
+      "scope": "Original offline size and integrity checks with byte-for-byte repeatable builds after changing sentry rendering."
+    },
     "autoPointerPackage": {
       "build": "a6214395e70152b5",
       "evidence": "evidence/auto-primary-pointer.md",
@@ -401,6 +406,11 @@
     }
   },
   "04": {
+    "sentryPoseUpdates": {
+      "build": "6f0e1afa271360c0",
+      "evidence": "evidence/sentry-pose-updates.md",
+      "scope": "Software renderer sentry pose and buffer version measurements with paired visual review. Physical frame budgets remain open."
+    },
     "rooftopsHudUpdates": {
       "build": "9f4bcaa26cee906c",
       "evidence": "evidence/rooftops-hud-updates.md",

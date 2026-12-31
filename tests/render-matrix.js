@@ -581,8 +581,39 @@ try{
    const draws=state.drawCalls-empty.drawCalls,triangles=state.triangles-empty.triangles
    console.log('Sentries',{draws,triangles,state,empty})
    const idle=await capture('sentry',front)
+   const frame=opts=>page.evaluate(o=>window.inspectFrame(o),opts)
+   const steady=await frame(front)
    const alert=await capture('alert',{...front,timer:23})
-   await capture('flank',{...front,eye:[1.85,2.58,-3.7]})
+   const charging=await frame({...front,timer:22})
+   const turning=await frame({...front,timer:22,playerX:1})
+   const samples=[steady,alert.state,charging,turning].map(({turns,updates})=>[turns,...updates])
+   console.log('Sentry turns and buffer version changes (steady, alert, charging, turning)',samples)
+   assert.deepEqual(samples,process.env.SENTRY_BASELINE==='1'?
+     Array.from({length:4},()=>[3,1,1,1]):[[0,0,0,0],[0,0,1,1],[0,0,1,0],[3,1,1,0]])
+   const flank=await capture('flank',{...front,eye:[1.85,2.58,-3.7]})
+   const colors=shot=>page.evaluate(async png=>{
+     const img=new Image()
+     img.src='data:image/png;base64,'+png
+     await img.decode()
+     const canvas=document.createElement('canvas')
+     canvas.width=img.width;canvas.height=img.height
+     const context=canvas.getContext('2d')
+     context.drawImage(img,0,0)
+     const {data}=context.getImageData(0,0,img.width,img.height)
+     let red=0,orange=0
+     for(let i=0;i<data.length;i+=4)if(data[i]===255){
+       if(data[i+1]===57&&data[i+2]===37)red++
+       if(data[i+1]===145&&data[i+2]===70)orange++
+     }
+     return {red,orange}
+   },shot.toString('base64'))
+   const warning=await colors(alert.shot),clear=await colors(flank.shot)
+   console.log('Sentry signal pixels', {warning,clear})
+   assert.ok(warning.red>100,'charging sentry should render red')
+   if(process.env.SENTRY_BASELINE!=='1'){
+     assert.equal(clear.red,0,'red warning color survived the first clear frame')
+     assert.ok(clear.orange>100,'idle sentry should render orange')
+   }
    assert.ok(!idle.shot.equals(alert.shot))
    const restored=await capture('restored',front)
    assert.ok(idle.shot.equals(restored.shot))

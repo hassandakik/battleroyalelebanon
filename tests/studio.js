@@ -404,17 +404,28 @@ export async function sentries(gpu){
  scene.background=new T.Color(0x506376)
  key.position.set(4,7,3)
  scene.add(key,new T.HemisphereLight(0xfff6ed,0x8698de,1.6))
- const combat=range(scene,{position:()=>({x:0,y:.885,z:8}),ray:()=>Infinity},false,()=>{})
+ const player=new T.Vector3()
+ const combat=range(scene,{position:()=>player,ray:()=>Infinity},false,()=>{})
  combat.state.eliminated=true
- window.inspectFrame=({eye,target,timer=0,down=false})=>{
+ const hull=scene.getObjectByName('Sentry housings'),signals=scene.getObjectByName('Sentry signals')
+ let turns=0
+ for(const {root} of combat.targets){
+   const lookAt=root.lookAt.bind(root)
+   root.lookAt=eye=>{turns++;return lookAt(eye)}
+ }
+ const versions=()=>[hull.instanceMatrix.version,signals.instanceMatrix.version,signals.instanceColor?.version||0]
+ window.inspectFrame=({eye,target,timer=0,down=false,playerX=0})=>{
+   player.set(playerX,.885,8)
    camera.position.fromArray(eye);camera.lookAt(...target)
    combat.targets[0].timer=timer
    for(const t of combat.targets)t.hp=down?0:100
+   const before=versions()
+   turns=0
    combat.render(camera,null,true)
    for(const c of combat.crates)c.object.visible=false
    renderer.render(scene,camera)
    const {drawCalls,triangles}=renderer.info.render
-   return {drawCalls,triangles,...renderer.info.memory}
+   return {drawCalls,triangles,turns,updates:versions().map((v,i)=>v-before[i]),...renderer.info.memory}
  }
  return {gpu:!!renderer.backend.isWebGPUBackend}
 }

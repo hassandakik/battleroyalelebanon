@@ -41,7 +41,7 @@ try{
  const shot=name=>page.screenshot({path:(process.env.OUT||'/tmp')+'/'+name+gpu+'.jpg'})
  const action=(key,name)=>gpu?page.keyboard.press(key):page.tap('[data-do="'+name+'"]')
  await open(base)
- await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Collect'))
+ await page.waitForFunction(text=>document.querySelector('#message').textContent===text,gpu?'F · Collect supplies':'Loot nearby')
  await shot('armed')
  await action('f','take')
  await page.waitForFunction(()=>document.querySelector('#rounds').textContent.includes('GRIP'))

@@ -60,29 +60,56 @@ export function sentries(scene,targets){
     mesh.visible=false
     scene.add(mesh)
   }
-  const tint=new T.Color(),eye=new T.Vector3()
+  // Three's instance-color node must read the current warning color during
+  // submission, including the first frame after a transition.
+  if(targets.length){
+    lights.setColorAt(0,new T.Color(0xff9146))
+    lights.instanceColor.setUsage(T.DynamicDrawUsage)
+  }
+  const tint=new T.Color(),eye=new T.Vector3(),previousEye=new T.Vector3()
+  const slots=targets.map(()=>({position:new T.Vector3()}))
+  let count=0
   return (enabled,player)=>{
-    let n=0
+    let n=0,hullChanged=false,signalsChanged=false,colorChanged=false
     eye.set(player.x,player.y+.45,player.z)
+    const eyeMoved=!eye.equals(previousEye)
     for(const t of targets){
       const {root,halo,timer}=t
       root.visible=enabled&&t.hp>0
       if(!root.visible)continue
-      // Track the player rather than rotating in place when the camera turns.
-      root.lookAt(eye)
+      const slot=slots[n],repacked=n>=count||slot.target!==t
+      const moved=repacked||eyeMoved||!slot.position.equals(root.position)
       const charging=timer>0&&timer<=30
       const radius=charging?1+.45*timer/30:1
-      halo.scale.set(radius,radius,1)
-      root.updateMatrixWorld()
-      hull.setMatrixAt(n,root.matrixWorld)
-      lights.setMatrixAt(n,halo.matrixWorld)
-      lights.setColorAt(n,tint.set(charging?0xff3925:timer?0xffcb52:0xff9146))
+      const color=charging?0xff3925:timer?0xffcb52:0xff9146
+      if(moved){
+        // Track the player, independently of the camera.
+        root.lookAt(eye)
+        slot.position.copy(root.position)
+      }
+      if(moved||slot.radius!==radius){
+        halo.scale.set(radius,radius,1)
+        root.updateMatrixWorld()
+        lights.setMatrixAt(n,halo.matrixWorld)
+        signalsChanged=true
+      }
+      if(moved){
+        hull.setMatrixAt(n,root.matrixWorld)
+        hullChanged=true
+      }
+      if(repacked||slot.color!==color){
+        lights.setColorAt(n,tint.set(color))
+        colorChanged=true
+      }
+      slot.target=t;slot.radius=radius;slot.color=color
       n++
     }
+    count=n;previousEye.copy(eye)
     for(const mesh of [hull,lights]){
       mesh.count=n;mesh.visible=n>0
-      if(n)mesh.instanceMatrix.needsUpdate=true
     }
-    if(n)lights.instanceColor.needsUpdate=true
+    if(hullChanged)hull.instanceMatrix.needsUpdate=true
+    if(signalsChanged)lights.instanceMatrix.needsUpdate=true
+    if(colorChanged)lights.instanceColor.needsUpdate=true
   }
 }

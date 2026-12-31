@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reuse stationary sentry poses · 2026-12-31
+
+- Started from live `6591fea` with Windows ancestor `2b98a32`. Build `6f0e1afa271360c0` skips redundant sentry pose calculations and instance-buffer writes on steady frames. Warning arcs still change during the countdown. Ten paired captures matched the parent across software WebGL 2 and WebGPU.
+- The original package checks passed and two pinned installs built identical output. South has 8,062 gzip bytes of headroom.
+- Phase 04 remains open. Include stationary aim and moving past charging sentries during the physical endurance run. [Measurements and reproduction](evidence/sentry-pose-updates.md).
+
 ### Follow primary pointer changes in Auto controls · 2026-12-31
 
 - Started from live `a4299be` with Windows ancestor `2b98a32`. Build `a6214395e70152b5` updates the touch controls in active field and Rooftops play when the browser's primary pointer changes. Input held during a switch is cleared. When switching away from a locked mouse, the existing pause flow lets play resume with touch.
