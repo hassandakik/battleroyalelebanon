@@ -1,8 +1,7 @@
 import {cameraDistance} from './camera.js'
 import * as T from 'three/webgpu'
-import {vehicle,drive,overlaps,vehiclesOverlap,seat,exitPoint,resetVehicle} from './motor.js'
+import {vehicle,drive,overlaps,vehiclesOverlap,seat,exitPoint,resetVehicle,kinds} from './motor.js'
 import {motorModel} from './models.js'
-const kinds=['Car','Bike','Truck']
 export const crewed=(kind,x,y,z,yaw)=>{const v=vehicle(kind,x,y,z,yaw);v.crew=Array(v.seats).fill(null);return v}
 // Pass shared to operate a match's vehicles without drawing them.
 export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={}){
@@ -12,7 +11,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(!shared){v.model=motorModel(v,level.site?.ground,assets);if(!travel)level.scene.add(v.model.root)}
    return v
  }
- const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%3],p.x,p.y,p.z,p.yaw)):kinds.map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
+ const parked=(shared||(level.garage?level.garage().map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)):kinds.slice(0,3).map((kind,i)=>crewed(kind,[0,-3.5,3.65][i],0,14.2)))).map(adopt),spare=[]
  const home=parked.map(v=>v.spawn)
  let cars=parked,current=null,mine=-1
  function sync(v){
@@ -41,7 +40,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  // Matches spread vehicles over the roads. Pass null to park them again.
  function scatter(spots){
    current=null;mine=-1
-   if(spots)while(parked.length+spare.length<spots.length)spare.push(adopt(crewed(kinds[spare.length%3],0,0,0)))
+   if(spots)while(parked.length+spare.length<spots.length)spare.push(adopt(crewed(kinds[spare.length%kinds.length],0,0,0)))
    cars=spots?[...parked,...spare].slice(0,spots.length):parked
    for(const v of [...parked,...spare]){
      v.model.root.visible=cars.includes(v)

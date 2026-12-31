@@ -19,8 +19,8 @@ function builder(){
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
 function motorTemplate(v){
-  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike'
-  const paint=bike?0xe4aa3c:truck?0x47746d:0xc5482d
+  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
+  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
   const {part,finish}=builder()
   if(bike){
     part(0,.61,0,.37,.36,1.2,steel)
@@ -37,11 +37,11 @@ function motorTemplate(v){
       part(.24*s,.52,.6,.09,.12,.57,steel,-.18)
     }
   }else{
-    const c=truck?-1.82:0
+    const c=truck?-1.82:pickup?-.62:0
     part(0,.46,0,w*.86,.28,l*.98,rubber)
-    part(0,.76,c,w,.57,truck?2:l*.95,paint)
-    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:2.17,glass)
-    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:2.22,paint)
+    part(0,.76,truck?c:0,w,.57,truck?2:l*.95,paint)
+    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:pickup?1.5:2.17,glass)
+    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:pickup?1.58:2.22,paint)
     if(truck){
       part(0,1.66,1,w,2.16,3.75,0xdcc9a4)
       for(let i=0;i<10;i++)part(0,1.66,-.77+i*.38,w+.03,2.1,.05,steel)
@@ -55,13 +55,22 @@ function motorTemplate(v){
         for(const y of [1.2,2.3])part(s*1.02,y,2.92,.25,.08,.05,rubber)
         part(s*1.13,2.74,1,.07,.04,3.75,steel)
       }
+    }else if(pickup){
+      // A cab up front and an open bed with a roll bar behind it.
+      part(0,1.2,c-.86,1.66,.12,.7,glass,-.75)
+      part(0,1.25,c+.78,1.66,.44,.07,glass)
+      for(const s of [-1,1])part(s*w*.47,1.16,1.33,.09,.26,2.1,paint)
+      part(0,1.16,2.36,w,.26,.09,paint)
+      part(0,1.06,1.33,w*.86,.05,2.05,rubber)
+      part(0,1.5,.36,w*.9,.07,.09,steel)
+      for(const s of [-1,1])part(s*w*.43,1.28,.36,.08,.48,.09,steel)
     }else{
       part(0,1.2,-1.22,1.61,.12,.7,glass,-.75)
       part(0,1.2,1.2,1.61,.12,.67,glass,.75)
       part(0,1.07,1.84,w*.9,.055,.14,paint)
       part(0,1.44,1.12,.48,.05,.06,0xf93725)
     }
-    const rear=truck?2.88:1.91
+    const rear=truck?2.88:pickup?2.41:1.91
     part(0,.49,rear-.04,w*.99,.18,.15,rubber)
     part(0,.7,rear,.58,.22,.06,steel)
     part(0,.7,rear+.04,.47,.14,.03,ivory)
@@ -72,7 +81,7 @@ function motorTemplate(v){
       part(s*w*.36,.75,rear+.035,.38,.15,.04,0xf93725)
       part(s*w*.29,.75,rear+.06,.08,.12,.02,ivory)
       part(s*w*.52,1.14,c-.7,.19,.14,.17,paint)
-      part(s*w*.5,.71,c,.035,.085,truck?1.94:3.55,ivory)
+      part(s*w*.5,.71,truck?c:0,.035,.085,truck?1.94:pickup?4.4:3.55,ivory)
     }
     for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
   }

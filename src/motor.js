@@ -1,8 +1,11 @@
 export const types={
   Car:{w:1.85,l:4,h:1.46,seats:4,top:29,power:8,turn:.56},
   Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52},
-  Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44}
+  Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44},
+  Pickup:{w:1.95,l:4.9,h:1.78,seats:4,top:26,power:7,turn:.5}
 }
+// Parking order, shared by the browser and the room server. Append only.
+export const kinds=['Car','Bike','Truck','Pickup']
 export function vehicle(kind,x,y,z,yaw=Math.PI){
   const spawn={x,y,z,yaw}
   return {kind,...types[kind],spawn,...spawn,hp:100,speed:0,steer:0,seat:-1,wheel:0,bank:0,slope:0}
