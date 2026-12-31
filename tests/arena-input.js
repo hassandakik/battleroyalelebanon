@@ -9,7 +9,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'})))
  await page.goto(pathToFileURL('dist/Lebanon-Training.html').href)
- await page.click('#battle');await page.selectOption('#format','FFA');await page.click('#solo')
+ await page.click('#battle');await page.selectOption('#format','FFA')
+ // Keep the player alive through the unchanged input checks on slow renderers.
+ await page.selectOption('#skill','Easy');await page.click('#solo')
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
  const session=await page.context().newCDPSession(page)
  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})

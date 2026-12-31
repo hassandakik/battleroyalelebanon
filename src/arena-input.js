@@ -1,4 +1,4 @@
-import {activateButton,bindMovementStick,onRotate,plainEscape,shortcut} from './input.js'
+import {activateButton,bindMovementStick,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
@@ -55,11 +55,14 @@ export function arenaInput(active,player,aim,pause){
    control.addEventListener('pointerdown',press)
    // When right went down first, the left button has no pointerdown.
    control.addEventListener('mousedown',e=>{if(e.buttons&2)press(e)})
-   // A pen tip can lift or land while the barrel button keeps the pointer alive.
+   // End capture at primary release so another control can receive the next press.
    control.addEventListener('pointermove',e=>{
-     if(e.pointerType!=='pen')return
-     if(e.pointerId===fire&&!(e.buttons&1))fire=null
-     else if(e.button===0&&e.buttons&1)press(e)
+     const pen=e.pointerType==='pen'
+     if(!pen&&e.pointerType!=='mouse')return
+     if(!(e.buttons&1)){
+       if((pen?e.pointerId:'mouse')===fire)fire=null
+       releaseChordCapture(e)
+     }else if(pen&&e.button===0)press(e)
    })
    control.oncontextmenu=e=>{if(active())e.preventDefault()}
  }

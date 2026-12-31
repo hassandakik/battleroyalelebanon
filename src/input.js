@@ -10,6 +10,10 @@ export function activateButton(button,activate){
 }
 // A new screen orientation invalidates the old HUD and aim coordinates.
 export const onRotate=reset=>globalThis.matchMedia?.('(orientation: portrait)').addEventListener?.('change',reset)
+export function releaseChordCapture(e){
+  const control=e.currentTarget
+  if(control.hasPointerCapture(e.pointerId))control.releasePointerCapture(e.pointerId)
+}
 export function bindMovementStick(pad,active,move,center){
   let pointer=null
   function release(e){
@@ -24,7 +28,9 @@ export function bindMovementStick(pad,active,move,center){
   // While another button is held, primary transitions arrive as pointermove.
   pad.onpointermove=e=>{
     const chord=e.pointerType==='mouse'||e.pointerType==='pen'
-    if(chord&&!(e.buttons&1))release(e)
+    if(chord&&!(e.buttons&1)){
+      release(e);releaseChordCapture(e)
+    }
     else if(pointer===e.pointerId)move(e)
     else if(chord&&e.button===0)press(e)
   }
@@ -84,7 +90,11 @@ export function controls(canvas,active,sensitivity){
   const trigger=document.querySelector('#trigger')
   trigger.onpointermove=canvas.onpointermove=e=>{
     const pen=e.pointerType==='pen'
-    if(pen&&!(e.buttons&1)){endLook(e);return}
+    if(pen&&!(e.buttons&1)){
+      endLook(e)
+      if(e.currentTarget===canvas)releaseChordCapture(e)
+      return
+    }
     if(lookId===e.pointerId&&!document.pointerLockElement){
       look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY
     }

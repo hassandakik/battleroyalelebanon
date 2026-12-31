@@ -1,5 +1,10 @@
 {
   "01": {
+    "chordRetargetingPackage": {
+      "build": "8c2a3b6f254ea45c",
+      "evidence": "evidence/chord-retargeting.md",
+      "scope": "Original standalone package sizes, reconstruction integrity and embedded notices."
+    },
     "fieldPenRecontactPackage": {
       "build": "2bf70ae653499625",
       "evidence": "evidence/field-pen-recontact.md",
@@ -425,6 +430,11 @@
     }
   },
   "05": {
+    "chordRetargeting": {
+      "build": "8c2a3b6f254ea45c",
+      "evidence": "evidence/chord-retargeting.md",
+      "scope": "Emulated mouse and pen movement-to-Fire and Fire-to-movement transfers during a secondary hold in Sidon and Rooftops. Physical input remains open."
+    },
     "fieldPenRecontact": {
       "build": "2bf70ae653499625",
       "evidence": "evidence/field-pen-recontact.md",

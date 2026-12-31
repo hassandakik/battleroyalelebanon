@@ -7,7 +7,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
-import {activateButton,onRotate,plainEscape,shortcut} from './input.js'
+import {activateButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -189,7 +189,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
  trigger.addEventListener('pointermove',e=>{
    const mouse=e.pointerType==='mouse'
    if(!mouse&&e.pointerType!=='pen')return
-   if(triggerId===(mouse?'mouse':e.pointerId)&&!(e.buttons&1))endTrigger(false)
+   if(!(e.buttons&1)){
+     if(triggerId===(mouse?'mouse':e.pointerId))endTrigger(false)
+     releaseChordCapture(e)
+   }
    else if(e.button===0&&e.buttons&1)pressTrigger(e)
  })
  trigger.onlostpointercapture=endPointer
