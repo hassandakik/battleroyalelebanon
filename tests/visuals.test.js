@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import * as T from 'three/webgpu'
 import {actor,chase} from '../src/actor.js'
 import {climate} from '../src/climate.js'
+import {coast} from '../src/coast.js'
 import {aggregate,exposure} from '../src/surfaces.js'
 import {bc4} from '../src/compress.js'
 test('roof occlusion follows obstacles and fades into open areas',()=>{
@@ -74,6 +75,33 @@ test('the cycling sun crosses noon without a sharp north-south turn',()=>{
  const after=tick(.5,'Cycle','Clear').direction.z
  assert.ok(Math.abs(before+after-2*noon)<.006,`sun direction: ${before}, ${noon}, ${after}`)
  assert.ok(before<noon&&after<noon,'the sun must bend back toward the coast')
+})
+test('steady sky palettes are reused while changes and descent fog still apply',t=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+ scene.fog=new T.FogExp2()
+ const draw=coast(scene,20)
+ const advance=climate(),blend=T.Color.prototype.lerp
+ let blends=0
+ T.Color.prototype.lerp=function(...args){blends++;return blend.apply(this,args)}
+ t.after(()=>{T.Color.prototype.lerp=blend})
+ draw(advance(0,'Noon','Clear'),camera,'Low')
+ const color=scene.fog.color.clone(),density=scene.fog.density
+ const sea=scene.getObjectByName('Sea'),height=sea.position.y
+ blends=0
+ for(let i=0;i<120;i++)draw(advance(1/60,'Noon','Clear'),camera,'Low',.5)
+ assert.equal(blends,0,'fixed weather should not recompute the sky palette')
+ assert.ok(scene.fog.color.equals(color))
+ assert.ok(scene.fog.density<density&&sea.position.y!==height)
+ draw(advance(0,'Noon','Rain'),camera,'Low')
+ assert.ok(blends>0&&!scene.fog.color.equals(color)&&scene.fog.density>density)
+ const rain=scene.fog.color.clone()
+ draw(advance(.5,'Noon','Fog'),camera,'Low')
+ assert.ok(!scene.fog.color.equals(rain),'weather blends should refresh the palette')
+ draw(advance(0,'Night','Clear'),camera,'Low')
+ assert.ok(!scene.fog.color.equals(color))
+ draw(advance(0,'Noon','Clear'),camera,'Low')
+ assert.ok(scene.fog.color.equals(color))
+ assert.equal(scene.fog.density,density)
 })
 test('opposed steps blend into jump, then return to idle',()=>{
  const {pose,model}=actor()

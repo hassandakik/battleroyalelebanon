@@ -125,16 +125,23 @@ export function coast(scene,base,travels=false,grain){
   const water=new T.Mesh(simple,cheap)
   water.name='Sea'
   scene.add(water)
+  let priorDay,priorNoon,priorCover
   return (state,camera,tier,descent=0,stormLift=descent)=>{
     const {day,noon,rain,mist,direction,seconds}=state
     daylight.value=day; sphere.position.copy(camera.position)
     const cover=Math.max(rain*.8,mist)
-    time.value=seconds;sun.value.copy(direction);storm.value=rain;glare.value=day*(1-cover)
-    overcast.set(0x95a7b5).multiplyScalar(.16+day*.84)
-    horizon.value.set(0x25335b).lerp(twilight,day).lerp(blue,noon).lerp(overcast,cover)
-    zenith.value.set(0x040920).lerp(dusk,day).lerp(midday,noon).lerp(overcast,cover*.8)
-    light.value.set(0xffce80).lerp(white,noon)
-    scene.fog.color.copy(horizon.value)
+    time.value=seconds;sun.value.copy(direction);storm.value=rain
+    // Fixed light and weather reuse the same sky and reflection palette.
+    // Direction, wave time and altitude fog still update independently.
+    if(day!==priorDay||noon!==priorNoon||cover!==priorCover){
+      priorDay=day;priorNoon=noon;priorCover=cover
+      glare.value=day*(1-cover)
+      overcast.set(0x95a7b5).multiplyScalar(.16+day*.84)
+      horizon.value.set(0x25335b).lerp(twilight,day).lerp(blue,noon).lerp(overcast,cover)
+      zenith.value.set(0x040920).lerp(dusk,day).lerp(midday,noon).lerp(overcast,cover*.8)
+      light.value.set(0xffce80).lerp(white,noon)
+      scene.fog.color.copy(horizon.value)
+    }
     // The high view looks through less ground haze. Retain the storm's
     // tint and rain, and blend back to the unchanged ground density.
     const groundMist=mist*.032+rain*.006

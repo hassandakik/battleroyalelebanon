@@ -1,5 +1,10 @@
 {
   "01": {
+    "steadySkyPackage": {
+      "build": "0b60c810e0a6f5a8",
+      "evidence": "evidence/steady-sky-colors.md",
+      "scope": "Original standalone package size, fingerprint and integrity checks."
+    },
     "rooftopsMouseChordPackage": {
       "build": "7a1dc9cec385054b",
       "evidence": "evidence/rooftops-mouse-chord.md",
@@ -421,6 +426,11 @@
     }
   },
   "04": {
+    "steadySkyColors": {
+      "build": "0b60c810e0a6f5a8",
+      "evidence": "evidence/steady-sky-colors.md",
+      "scope": "Local color operation counts, software renderer comparison and Downtown night-rain play. Sustained physical frame and thermal qualification remains open."
+    },
     "sentryPoseUpdates": {
       "build": "6f0e1afa271360c0",
       "evidence": "evidence/sentry-pose-updates.md",
