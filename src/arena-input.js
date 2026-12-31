@@ -53,8 +53,10 @@ export function arenaInput(active,player,aim,pause){
  }
  for(const control of [canvas,trigger]){
    control.addEventListener('pointerdown',press)
-   // When right went down first, the left button has no pointerdown.
-   control.addEventListener('mousedown',e=>{if(e.buttons&2)press(e)})
+   // Primary presses during any mouse chord have no pointerdown.
+   control.addEventListener('mousedown',e=>{
+     if((e.buttons&~1)&&!e.sourceCapabilities?.firesTouchEvents)press(e)
+   })
    // End capture at primary release so another control can receive the next press.
    control.addEventListener('pointermove',e=>{
      const pen=e.pointerType==='pen'

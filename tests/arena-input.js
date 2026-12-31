@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
-const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader','--disable-webgpu']})
+const gpu=process.env.GPU==='1'
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader',
+ ...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 try{
  const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'})))
- await page.goto(pathToFileURL('dist/Lebanon-Training.html').href)
+ await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
+ await page.waitForSelector('#start:enabled')
+ assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
  await page.click('#battle');await page.selectOption('#format','FFA')
  // Keep the player alive through the unchanged input checks on slow renderers.
  await page.selectOption('#skill','Easy');await page.click('#solo')
@@ -34,7 +38,7 @@ try{
  assert.match(await ammo(),/23 rounds/)
  await page.tap('#arenaReload')
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('Reloading'))
- await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-reload.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-reload-'+gpu+'.png'})
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
  const point=async(id,i)=>{
    const {x,y,width,height}=await page.locator(id).boundingBox()
@@ -101,7 +105,7 @@ try{
  await page.waitForTimeout(400);await wait()
  assert.equal((await ammo()).split('/')[1],rotated.split('/')[1],'stale touch kept firing after rotation')
  assert.equal(await knob(),'','stale touch rearmed movement')
- await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-rotation.png'})
+ await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-rotation-'+gpu+'.png'})
  await touch('touchEnd')
  const recovered=await ammo()
  await page.tap('#shoot')
@@ -125,6 +129,25 @@ try{
  await page.mouse.up({button:'right'})
  await spent(await magazineRounds())
  await page.mouse.up({button:'left'})
+ // Mouse chording reports the first button via pointerdown. Pressing
+ // primary while an auxiliary button is already held must still fire.
+ for(const [surface,position] of [['canvas',{x:160,y:218}],['Fire button',await point('#shoot',7)]]){
+   await page.tap('#arenaReload')
+   await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
+   await page.mouse.move(position.x,position.y)
+   await page.mouse.down({button:'middle'})
+   await wait()
+   assert.equal(await magazineRounds(),24,surface+' fired on the middle button')
+   await page.mouse.down({button:'left'})
+   await spent(24)
+   await page.mouse.up({button:'left'})
+   await wait()
+   const stopped=await magazineRounds()
+   await page.waitForTimeout(450);await wait()
+   assert.equal(await magazineRounds(),stopped,surface+' fired after the left release')
+   await page.screenshot({path:(process.env.OUT||'/tmp')+'/arena-middle-'+(surface==='canvas'?'canvas':'trigger')+'-'+gpu+'.png'})
+   await page.mouse.up({button:'middle'})
+ }
  assert.deepEqual(errors,[])
- console.log('Manual reload, two fingers, cancellation and freeze recovery passed')
+ console.log('Manual reload, two fingers, cancellation, freeze recovery and mouse chords passed',browser.version(),{gpu})
 }finally{await browser.close()}
