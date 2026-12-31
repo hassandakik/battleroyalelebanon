@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Route Escape release to the active play surface · 2026-12-31
+
+- Started from live `3b385a1` with Windows ancestor `2b98a32`. Build `59203f596bdfc62d` dismisses the Field Pack without pausing play when the browser delivers only an Escape release. A release-only Escape in Rooftops uses the existing round pause and Resume focus.
+- Both offline packages meet the original size and integrity limits. South has 8,062 gzip bytes of headroom.
+- Phase 05 remains open. Include native Escape and focus behavior in the physical input checks, especially when leaving pointer lock in Safari. [Reproduction and results](evidence/escape-release-routing.md).
+
 ### Release delayed pointer lock when play changes · 2026-12-31
 
 - Started from live `c67f17b` with Windows ancestor `2b98a32`. Build `f70b2db650ff5ea9` releases a late lock grant after pausing, opening the inventory, entering Device test, or switching to touch. The parent held the cursor after a delayed grant in the pause menu.

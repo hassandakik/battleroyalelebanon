@@ -485,7 +485,14 @@ async function boot(){
   // Safari can keep the Escape press to itself while the mouse is locked and
   // send only the release. A press the game did see is already handled.
   addEventListener('keydown',e=>{if(e.code==='Escape')escape=true},true)
-  addEventListener('keyup',e=>{if(e.code==='Escape'){if(!escape&&plainEscape(e)&&playing)menu();escape=false}})
+  addEventListener('keyup',e=>{
+    if(e.code!=='Escape')return
+    const releaseOnly=!escape
+    escape=false
+    if(!releaseOnly||e.defaultPrevented||!plainEscape(e))return
+    if(!playing)battles?.pause()
+    else if(!game.closeInventory())menu()
+  })
   addEventListener('keydown',e=>{
     if(e.defaultPrevented||e.repeat||!plainEscape(e))return
     if(playing)menu()
