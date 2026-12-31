@@ -116,6 +116,12 @@ export function controls(canvas,active,sensitivity){
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
   jumpButton.onpointerdown=e=>{if(!e.button)requestJump()}
+  // A mouse button or pen tip can press Jump while another button is held.
+  jumpButton.onpointermove=e=>{
+    if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
+    if(!(e.buttons&1))releaseChordCapture(e)
+    else if(e.button===0)requestJump()
+  }
   activateButton(jumpButton,requestJump)
   function clearPointers(){
     jump=mouseDrag=false;lookId=null;releaseStick()

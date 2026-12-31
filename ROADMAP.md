@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Restore Jump during mouse and pen button chords · 2026-12-31
+
+- Started from live `e4274c1` with Windows ancestor `2b98a32`. Build `2ccc52e27ca846bd` recognizes a fresh primary press over Jump while the secondary button is held. In the parent Sidon build a pen recontact left the player falling until the automatic chute at 44 m.
+- Both offline packages meet the original limits. South has 8,406 gzip bytes of headroom.
+- Phase 05 stays open for physical input checks. Verify manual deployment with an active pen and mouse, and confirm that a new press after release still controls Jump. [Measurements and reproduction](evidence/jump-chord-input.md).
+
 ### Upload only the active shot tracer vertices · 2026-12-31
 
 - Started from live `11bc634` with Windows ancestor `2b98a32`. Build `42faf45935b575cd` limits Rooftop and district tracer uploads to their drawn vertices. One Rooftop tracer transferred 48 bytes per update, down from 4,800, on both software renderers. A shot from outside the camera view still crossed the screen.

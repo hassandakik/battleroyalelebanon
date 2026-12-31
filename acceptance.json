@@ -1,5 +1,10 @@
 {
   "01": {
+    "jumpChordPackage": {
+      "build": "2ccc52e27ca846bd",
+      "evidence": "evidence/jump-chord-input.md",
+      "scope": "Original offline size, package integrity and reproducibility checks after changing the Jump control."
+    },
     "tracerUploadPackage": {
       "build": "42faf45935b575cd",
       "evidence": "evidence/tracer-upload-range.md",
@@ -460,6 +465,11 @@
     }
   },
   "05": {
+    "jumpChordInput": {
+      "build": "2ccc52e27ca846bd",
+      "evidence": "evidence/jump-chord-input.md",
+      "scope": "Manual chute deployment during a pen or mouse chord in packaged Sidon with software-rendered Chromium. Physical input acceptance remains open."
+    },
     "chordRetargeting": {
       "build": "8c2a3b6f254ea45c",
       "evidence": "evidence/chord-retargeting.md",

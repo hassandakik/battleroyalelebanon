@@ -25,6 +25,20 @@ test('Jump accepts keyboard and assistive activation without repeating a pointer
  assert.equal(input.sample().jump,true)
  jump.onclick?.({detail:1})
  assert.equal(input.sample().jump,false)
+ jump.hasPointerCapture=id=>id===3
+ let released
+ jump.releasePointerCapture=id=>{released=id}
+ for(const pointerType of ['mouse','pen']){
+   released=undefined
+   const move=(button,buttons)=>jump.onpointermove({button,buttons,pointerType,pointerId:3,currentTarget:jump})
+   move(-1,2)
+   assert.equal(released,3)
+   assert.equal(input.sample().jump,false)
+   move(0,3)
+   assert.equal(input.sample().jump,true)
+   move(-1,3);move(2,1);move(0,2)
+   assert.equal(input.sample().jump,false)
+ }
  active=false
  jump.onclick?.({detail:0})
  assert.equal(input.sample().jump,false)
