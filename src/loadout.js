@@ -7,11 +7,11 @@ export function loadout(){
   const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0}
   // Two weapon slots as indexes into `order`. `mag` belongs to the weapon
   // in hand and `spare` to the slung one, so every field stays a number.
-  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,shots:0,aim:false,eliminated:false,slot:0,g0:1,g1:0,spare:0,bag}
+  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,bag}
   const held=()=>order[state.slot?state.g1:state.g0],gun=()=>guns[held()]
   const zoom=()=>bag.scope||gun()?.zoom===4?4:bag.optic||gun()?.zoom===2?2:1
   function transfer(src,dst,item,n,cap){
-    if(state.eliminated||!Object.hasOwn(limits,item)||!Number.isSafeInteger(n)||n<1)return 0
+    if(state.eliminated||state.down||!Object.hasOwn(limits,item)||!Number.isSafeInteger(n)||n<1)return 0
     const amount=Math.min(n,src[item]||0,cap-(dst[item]||0))
     if(amount<=0||!Number.isSafeInteger(amount))return 0
     dst[item]=(dst[item]||0)+amount;src[item]-=amount
@@ -25,7 +25,7 @@ export function loadout(){
   // Take a weapon into a free slot, or exchange it for the one in hand.
   function equip(crate,id,swap){
     const n=order.indexOf(id)
-    if(state.eliminated||n<1||!crate[id]||state.g0===n||state.g1===n)return 0
+    if(state.eliminated||state.down||n<1||!crate[id]||state.g0===n||state.g1===n)return 0
     const free=!state.g0?0:!state.g1?1:-1
     if(free<0&&!swap)return 0
     state.reload=0;state.aim=false
@@ -57,12 +57,15 @@ export function loadout(){
     },
     hurt(n){
       if(!Number.isFinite(n)||n<=0||state.eliminated)return
-      const shield=Math.min(state.armor,Math.ceil(n*.65))
+      const shield=state.down?0:Math.min(state.armor,Math.ceil(n*.65))
       state.armor-=shield;state.hp=Math.max(0,state.hp-n+shield);state.heal=0
       if(!state.hp){state.eliminated=true;state.reload=0;state.aim=false}
     },
+    // Down but not out: the squad can still bring this player back.
+    knock(){Object.assign(state,{eliminated:false,down:1,hp:100,reload:0,heal:0,aim:false})},
+    rise(hp){if(state.down&&!state.eliminated){state.down=0;state.hp=hp}},
     action(key){
-      if(state.eliminated)return
+      if(state.eliminated||state.down)return
       if(key==='aim'&&zoom()>1)state.aim=!state.aim
       if(key==='swap'&&!state.heal&&(state.slot?state.g0:state.g1)){
         const mag=state.mag
@@ -80,13 +83,13 @@ export function loadout(){
     },
     // A grenade leaves the hand. The match owns its flight.
     toss(){
-      if(state.eliminated||state.heal||state.cool||!bag.frag)return false
+      if(state.eliminated||state.down||state.heal||state.cool||!bag.frag)return false
       bag.frag--;state.cool=30;state.reload=0
       return true
     },
     fire(){
       const g=gun()
-      if(!g)return false
+      if(!g||state.down)return false
       if(!state.mag){state.action('reload');return false}
       if(state.eliminated||state.cool||state.heal||state.reload)return false
       state.cool=g.cool;state.mag--;state.shots++

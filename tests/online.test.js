@@ -314,6 +314,12 @@ test('squad health reflects server vehicle damage, first aid and elimination',t=
  assert.equal(game.report('b').me.hp,85)
  assert.equal(hp('a'),85)
  assert.equal(rivalHP(),0)
+ // With a mate still standing the first fall is a knockdown, the second is final.
+ player.state.hurt(100)
+ game.step()
+ assert.equal(game.report('b').me.down,1);assert.equal(hp('a'),100)
+ assert.ok(game.report('a').players.find(p=>p[0]==='b')[2]&256)
+ assert.equal(game.state.alive,4)
  player.state.hurt(100)
  game.step()
  assert.equal(hp('a'),0)
@@ -344,8 +350,14 @@ test('elimination clears the private vehicle seat before the next room snapshot'
      game.state.zone.r=1
      while(game.state.t%20!==19)game.step()
      game.step()
-     assert.match(p.report().notes.at(-1)[1],/Outside the ring/)
+     assert.match(p.report().notes.at(-2)[1],/Outside the ring/)
    }
+   // A knockdown already gives up the seat. The second fall is the elimination.
+   const first=game.report('P1').me
+   assert.equal(first.down,1,cause);assert.equal(first.hp,100,cause);assert.deepEqual(first.ride,null,cause)
+   assert.deepEqual(v.crew.slice(0,2),[null,'P2'],cause)
+   assert.equal(game.state.events.length,0,cause)
+   p.state.hurt(100);game.step()
    const {me}=game.report('P1')
    assert.equal(me.hp,0,cause)
    assert.deepEqual(me.ride,null,cause)

@@ -111,6 +111,9 @@ test('eliminated players acknowledge queued orders without refreshing their coll
    for(let i=0;i<450&&game.report('P1').me.falling;i++)game.step()
    const player=game.people.get('P1')
    assert.equal(player.report().falling,false)
+   // Once down beside a standing mate, then out.
+   player.state.hurt(100)
+   game.step()
    player.state.hurt(100)
    game.step()
    const prior=game.report('P1')

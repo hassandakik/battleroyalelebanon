@@ -79,12 +79,15 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    cars.scatter(parking(site,grid,random,level.vehicles||6))
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
+     knock(){combat.state.knock();sim.crouch(true);if(cars.current)cars.release();notify('You are down · stay near a squad mate')},
+     rise(){combat.state.rise(30);notify('Back on your feet')},
+     hurt(p,n,by,cause){
      const s=combat.state,hp=s.hp
      if(by)s.hurt(n)
      else{s.hp=Math.max(0,s.hp-n);if(!s.hp)s.eliminated=true}
      if(by)lastHit=by
-     notify((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
+     if(cause!=='bleed')notify((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
      return s.hp
    }})
    state=match.state
@@ -297,9 +300,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        chute.visible=false
        continue
      }
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute)
+     // Somebody who is down lies where they fell.
+     if(p.down){body.rig.position.y+=.2;body.rig.rotation.set(-1.4,q.yaw+Math.PI,0,'YXZ')}
+     body.pose(dt,p.down?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||!!p.down,p.air||p.heal?null:0,false,p.chute)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air)weapons.add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down)weapons.add(hand,q.yaw+Math.PI)
    }
    weapons.end()
    for(const [i,m] of thrown.entries()){
@@ -318,7 +323,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  function hud(at,mate,self){
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
-   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
+   const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
+   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
    const offline=link&&$('roomError').dataset.offline
    const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')

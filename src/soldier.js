@@ -1,5 +1,5 @@
 // A person in an online match, simulated by the room server from their commands.
-import {walk,glide,residency,reachable} from './drill.js'
+import {walk,crawl,glide,residency,reachable} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
 import {loadout} from './loadout.js'
@@ -33,7 +33,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(state.drop(c.stock,item,item==='ammo'?12:1))match.state.lootVersion++
  }
  function act(key,c){
-   if(falling)return
+   if(falling||state.down)return
    if(key==='ride'){if(cars.current)cars.exit();else cars.enter();return}
    if(key==='recover')return cars.recover()
    if(cars.current){if(key==='seat')cars.change();return}
@@ -65,7 +65,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
    if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
    else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8),state)
-   else walk(sim,move)
+   else walk(sim,state.down?crawl(move):move)
    stream(sim.position())
    state.tick()
    if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
@@ -122,21 +122,27 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d={x:q.x-a.x,y:q.y+(sim.crouched()?.2:.45)-a.y,z:q.z-a.z},n=Math.hypot(d.x,d.y,d.z)
      return sim.ray(a,{x:d.x/n,y:d.y/n,z:d.z/n},n)>=n-.5
    },
-   hurt(n,by){
+   knock(){
+     state.knock();sim.crouch(true)
+     if(cars.current)cars.release()
+     note('You are down · stay near a squad mate')
+   },
+   rise(){state.rise(30);note('Back on your feet')},
+   hurt(n,by,cause){
      const hp=state.hp
      if(by)state.hurt(n)
      else{state.hp=Math.max(0,state.hp-n);if(!state.hp)state.eliminated=true}
      // External damage runs between input ticks. Clear the private seat
      // before the room publishes the elimination snapshot.
      if(state.eliminated&&cars.current)cars.release()
-     note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
+     if(cause!=='bleed')note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
      return state.hp
    },
    report(){
      const p=sim.position(),v=cars.current
      return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
-       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,bag:state.bag,hits,notes}
+       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,bag:state.bag,hits,notes}
    },
    close(){if(cars.current)cars.release();sim.dispose()}
  }

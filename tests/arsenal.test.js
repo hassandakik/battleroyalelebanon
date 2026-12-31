@@ -119,7 +119,7 @@ test('matches hand out weapons, and a grenade hurts by distance but not through 
  Object.assign(far,{x:spot.x,y:grid.ground(spot.x,spot.z+30),z:spot.z+30,hp:100})
  m.toss(a,{x:spot.x,y:y+.2,z:spot.z},{x:0,y:0,z:0});m.state.bombs[0].fuse=1;m.step()
  assert.equal(m.state.blasts.length,2);assert.equal(m.state.blasts[0].t,m.state.t)
- assert.ok(rival.hp<45,'close rival '+rival.hp);assert.equal(far.hp,100)
+ assert.equal(rival.down,1,'the close rival is knocked down while a mate stands');assert.equal(far.hp,100);assert.ok(!far.down)
  assert.deepEqual(hits.map(h=>h[0]),['A'],'the thrower is hurt, the squad mate is not')
  assert.ok(hits[0][1]>60&&hits[0][2]==='A')
  // The wire carries grenades and blasts to every viewer.

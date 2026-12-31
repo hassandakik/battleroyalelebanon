@@ -12,9 +12,9 @@ export function snapshotBatch(state){
  const rows=state.players.map(p=>{
    let hidden,rival,mate
    const pack=hp=>{
-     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)
+     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)
      const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
-     return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot]
+     return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot,...(p.rescue?[p.rescue]:[])]
    }
    return (me,eyes)=>{
      if(p.team===me.team)return mate??=pack(p.hp)
@@ -41,12 +41,12 @@ export function restore(state,s,id){
  state.t=s.t;state.alive=s.alive;state.teams=s.teams;state.winner=s.winner;state.events=s.events
  Object.assign(state.zone,s.zone,{until:s.zone.until??Infinity})
  for(const [n,row] of s.players.entries()){
-   const [who,team,bits,kills,x,y,z,yaw,speed,hp,shot]=row
+   const [who,team,bits,kills,x,y,z,yaw,speed,hp,shot,rescue]=row
    const p=state.players[n]??={id:who,n,x:0,y:-1000,z:0}
    Object.assign(p,{id:who,team,kills})
    if(bits<0){Object.assign(p,{hidden:true,hp:1,shot:null});continue}
    if(p.hidden){p.hidden=false;delete p.view}
-   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),
+   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),rescue:rescue||0,
      x:x/100,y:y/100,z:z/100,yaw:yaw/100,speed:speed/100})
    if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3]}
    else if(!shot)p.shot=null

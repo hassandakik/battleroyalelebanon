@@ -20,6 +20,8 @@ export function approach(level,angle){
  for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
  return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
 }
+// A downed player drags along the ground.
+export const crawl=c=>({...c,a:c.a*.3,b:c.b*.3,run:false,jump:false})
 export function walk(sim,{a,b,run,yaw,jump}){
  const speed=(run?8:4.5)/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
  sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)

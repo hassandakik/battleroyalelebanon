@@ -86,8 +86,9 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #packHealth{font:700 13px monospace;margin-top:4px}
 .packLabel{font-size:13px;margin:12px 0 6px;color:#bbccda}
 #slots,.packUse{display:grid;gap:4px}
-.packUse{margin-top:10px;grid-template-columns:repeat(3,1fr)}
-.packUse:has(#ride[hidden]){grid-template-columns:repeat(2,1fr)}
+.packUse{margin-top:10px;grid-template-columns:repeat(4,1fr)}
+.packUse:has(#ride[hidden]){grid-template-columns:repeat(3,1fr)}
+#hud #pack .packUse button{padding-left:2px;padding-right:2px}
 #hud #pack button{margin:0;min-height:44px}
 #hud #pack button:focus-visible{outline:2px solid #ffe3bb;outline-offset:-3px}
 #hud #slots button{text-align:left;white-space:pre;font:700 14px monospace}
@@ -96,7 +97,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 @media(max-height:470px) and (min-width:510px){
  #pack{width:min(540px,96%);padding:10px}
  #slots{grid-template-columns:repeat(2,1fr)}
- .packUse,.packUse:has(#ride[hidden]){grid-template-columns:repeat(5,1fr);margin-top:6px}
+ .packUse,.packUse:has(#ride[hidden]){grid-template-columns:repeat(7,1fr);margin-top:6px}
  .packLabel{margin:6px 0}
 }
 #lobby{padding:20px;background:#081521ef;border-radius:12px;width:min(450px,100%)}

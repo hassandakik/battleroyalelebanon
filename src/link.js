@@ -3,7 +3,7 @@
 import {blankState,restore} from './duty.js'
 import {limits} from './loadout.js'
 // Timers and the weapon slots take the server's value as it is.
-const own=['hp','armor','mag','reload','heal','cool','slot','g0','g1','spare'],timers=['reload','heal','cool','slot','g0','g1'],stock=Object.keys(limits)
+const own=['hp','armor','mag','reload','heal','cool','down','slot','g0','g1','spare'],timers=['reload','heal','cool','down','slot','g0','g1'],stock=Object.keys(limits)
 const pick=m=>Object.fromEntries(own.map(k=>[k,m[k]??0]))
 const r4=v=>Math.round(v*1e4)/1e4
 export const load=s=>({...pick(s),...s.bag})
@@ -78,6 +78,7 @@ export function link(id,first){
      }
      if(s.zoom()<2)s.aim=false
      s.eliminated=false
+     if(s.down&&!sim.crouched())sim.crouch(true)
      const same=String(h.ride)===String(m.ride)&&h.falling===m.falling&&h.duck===m.duck
      const at=m.car?{x:m.car[0],y:m.car[1],z:m.car[2]}:{x:m.at[0],y:m.at[1],z:m.at[2]},was=m.car&&h.car||h
      const d={x:at.x-was.x,y:at.y-was.y,z:at.z-was.z},error=Math.hypot(d.x,d.y,d.z)

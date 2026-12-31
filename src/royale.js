@@ -18,7 +18,7 @@ const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={c
 const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
 // humans: [{id,team}] in squad order. Bots fill every other place.
 export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,
- see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n)}){
+ see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
  const extra=()=>((other=Math.imul(other,1664525)+1013904223>>>0)/4294967296)
@@ -129,6 +129,9 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
    }
    if(q.bot)q.route=[]
+   q.down=0;q.rescue=0
+   // Nobody is left standing to help: the squad's downed members are out too.
+   if(!players.some(p=>p.team===q.team&&p.hp>0&&!p.down))for(const m of players)if(m.team===q.team&&m.hp>0)return fall(m,get(m.downBy)||by)
    if(players.some(p=>p.team===q.team&&p.hp>0))return
    state.places[q.team]=state.teams--
    if(state.teams===1){
@@ -136,18 +139,39 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      state.places[last.team]=1;state.winner=last.team
    }else if(!players.some(p=>!p.bot&&players.some(m=>m.team===p.team&&m.hp>0)))state.winner=humans.length?-1:null
  }
- function wound(q,n,by){
+ // In a squad the first fall is a knockdown while a mate still stands.
+ function drop(q,by){
+   if(q.down)return fall(q,by&&by!==q?by:get(q.downBy)||by)
+   if(size<2||!players.some(m=>m!==q&&m.team===q.team&&m.hp>0&&!m.down))return fall(q,by)
+   leave(q)
+   Object.assign(q,{down:1,downBy:by&&by!==q?by.id:null,rescue:0,hp:100,shot:null,heal:0,route:[],target:null,want:null,speed:0})
+   if(!q.bot)knock(q,by)
+ }
+ function wound(q,n,by,cause){
    if(q.hp<=0||q.air||state.winner!==null||by&&by!==q&&by.team===q.team)return false
    if(!q.bot){
-     q.hp=hurt(q,n,by)
-     if(q.hp<=0)fall(q,by)
+     q.hp=hurt(q,n,by,cause)
+     if(q.hp<=0)drop(q,by)
      return true
    }
-   const shield=by?Math.min(q.armor,Math.ceil(n*.65)):0
+   const shield=by&&!q.down?Math.min(q.armor,Math.ceil(n*.65)):0
    q.armor-=shield;q.hp=Math.max(0,q.hp-n+shield)
    if(by){q.heal=0;if(by!==q.target){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
-   if(!q.hp)fall(q,by)
+   if(!q.hp)drop(q,by)
    return true
+ }
+ // A downed player bleeds, and gets up when a mate stays close for six seconds.
+ function tend(){
+   for(const q of players){
+     if(!q.down||q.hp<=0)continue
+     const mate=players.find(m=>m!==q&&m.team===q.team&&m.hp>0&&!m.down&&!m.air&&!m.ride&&flat(m,q)<2.4&&Math.abs(m.y-q.y)<2&&(m.speed||0)<1.5&&!(m.shot&&state.t-m.shot.t<12))
+     q.rescue=mate?q.rescue+1:0
+     if(q.rescue>=TICK*6){
+       Object.assign(q,{down:0,rescue:0,hp:30,downBy:null,next:state.t+10})
+       if(!q.bot)rise(q)
+     }else if(!mate&&state.t%TICK===0)wound(q,4,null,'bleed')
+     if(state.winner!==null)return
+   }
  }
  const eye=p=>({x:p.x,y:p.y+(p.duck?1.05:1.5),z:p.z})
  function visible(p,q){
@@ -198,7 +222,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const nearby=[]
    for(const q of players)if(q.team!==p.team&&q.hp>0&&!q.air){
      const d=flat(p,q)
-     if(d<level.range*1.4)nearby.push([d,q])
+     // Somebody already down can wait until the standing rivals are dealt with.
+     if(d<level.range*1.4)nearby.push([d+(q.down?45:0),q])
    }
    nearby.sort((a,b)=>a[0]-b[0])
    const seen=p.alert&&visible(p,p.alert)?p.alert:nearby.slice(0,3).find(([,q])=>visible(p,q))?.[1]||null
@@ -245,6 +270,13 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
        const a=p.yaw+(random()<.5?1:-1)*Math.PI/2,s={x:p.x+Math.sin(a)*5,z:p.z+Math.cos(a)*5}
        if(field.direct(p,s))p.route=[s]
      }
+     return
+   }
+   // Help a downed squad mate before anything else that can wait.
+   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&flat(p,q)<60)
+   if(hurtMate){
+     if(flat(p,hurtMate)>1.8){if(!p.route.length||p.goal!==hurtMate)travel(p,hurtMate)}
+     else p.route=[]
      return
    }
    if(p.hp<60&&p.med&&!p.heal&&!p.want){p.heal=TICK*3;if(!p.node)p.route=[];return}
@@ -435,7 +467,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    for(let i=0;i<players.length&&state.winner===null;i++){
      // Rotate the order so no bot always plans or fires first.
      const p=players[(i+state.t)%players.length]
-     if(!p.bot||p.hp<=0)continue
+     if(!p.bot||p.hp<=0||p.down)continue
      if(p.wait)p.wait--
      move(p)
      if(p.air)continue
@@ -443,6 +475,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      shoot(p)
    }
    impacts()
+   if(size>1&&state.winner===null)tend()
    if(state.bombs.length&&state.winner===null)bombs()
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
@@ -461,7 +494,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      return players.flatMap((q,i)=>q.team===p.team||q.hp<=0||q.air?[]:past?[{q,air:false,hp:q.hp,duck:q.duck,x:past.at[i][0],y:past.at[i][1],z:past.at[i][2]}]:[{q,air:false,hp:q.hp,duck:q.duck,x:q.x,y:q.y,z:q.z}])
    },
    sync(id,data){const p=get(id);if(p.hp>0)Object.assign(p,data)},
-   down(id,by=null){const p=get(id);if(p?.hp>0&&state.winner===null)fall(p,by)},
+   down(id,by=null){const p=get(id);if(p?.hp>0&&state.winner===null)drop(p,by)},
    // A person who leaves hands their place to a bot.
    release(id){
      const p=get(id)

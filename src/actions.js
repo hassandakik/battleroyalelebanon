@@ -6,7 +6,7 @@ import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
-import {walk} from './drill.js'
+import {walk,crawl} from './drill.js'
 import {load} from './link.js'
 import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
@@ -70,6 +70,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  pack.oncancel=e=>{e.preventDefault();setPack(false)}
  const act=key=>{
    if(!enabled())return
+   if(combat.state.down&&!['pack','view'].includes(key))return
    if(key==='slot0'||key==='slot1'){
      if(pack.open||combat.state.slot===+key.at(-1))return
      key='swap'
@@ -257,7 +258,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      else if(v){
        cars.tick(-c.b,c.a,brake,combat.state)
        input.follow(v.yaw)
-     }else walk(sim,c)
+     }else walk(sim,combat.state.down?crawl(c):c)
      stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
      const firing=(tap||keyTap?lastStep:fire.size>0)&&$('pack').hidden
