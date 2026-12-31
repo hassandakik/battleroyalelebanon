@@ -1,5 +1,10 @@
 {
   "01": {
+    "fieldHudVisibilityPackage": {
+      "build": "9cddab8cb8942c9d",
+      "evidence": "evidence/field-hud-visibility.md",
+      "scope": "Original standalone package limits and payload integrity after guarding field HUD visibility writes."
+    },
     "districtGraphicsRecoveryPackage": {
       "build": "ef6d5ba4a20d83f5",
       "evidence": "evidence/district-graphics-recovery.md",
@@ -366,6 +371,11 @@
     }
   },
   "04": {
+    "fieldHudVisibility": {
+      "build": "9cddab8cb8942c9d",
+      "evidence": "evidence/field-hud-visibility.md",
+      "scope": "Packaged Sidon DOM mutation counts and local visual and functional HUD transitions. Sustained hardware budgets remain open."
+    },
     "minimapPaint": {
       "build": "e994825a3880b322",
       "evidence": "evidence/minimap-paint.md",

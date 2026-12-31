@@ -6,6 +6,7 @@ const gpu=process.env.GPU==='1'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader',
  ...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 const offline=process.env.OFFLINE_PAGE||'dist/Lebanon-Training.html'
+const baseline=process.env.HUD_BASELINE==='1'
 try{
  const page=await browser.newPage({viewport:{width:360,height:250},hasTouch:true,offline:true,reducedMotion:'reduce'})
  const errors=[]
@@ -42,12 +43,30 @@ try{
    assert.ok(report.gap>=2,'vitals should sit clear of the sight')
    assert.equal(report.opticCoversSight,false)
  }
+ async function steadyVisibility(state){
+   const result=await page.evaluate(async()=>{
+     const ids=['watchNext','bail','playUI','reticle','actions','trigger','zoom','jump','footActions','wheelActions','ride','quickRide']
+     const counts={}
+     const observer=new MutationObserver(records=>{
+       for(const {target} of records)counts[target.id]=(counts[target.id]||0)+1
+     })
+     for(const id of ids)observer.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden']})
+     for(let i=0;i<12;i++)await new Promise(requestAnimationFrame)
+     observer.disconnect()
+     return counts
+   })
+   console.log(state,'visibility writes in 12 frames',result)
+   if(baseline)assert.ok(result.watchNext>=10&&result.wheelActions>=10)
+   else assert.deepEqual(result,{},'an unchanged HUD should not rewrite visibility')
+ }
  await check('ready')
+ await steadyVisibility('ready')
  await page.tap('[data-do="take"]')
  await page.waitForSelector('#zoom:visible')
  await page.tap('#zoom')
  await page.waitForSelector('#reticle.scoped')
  await check('optic')
+ await steadyVisibility('optic')
  await page.tap('#trigger')
  await page.waitForFunction(()=>/^23\s*\//.test(document.querySelector('#rounds').textContent))
  await page.tap('[data-do="reload"]')

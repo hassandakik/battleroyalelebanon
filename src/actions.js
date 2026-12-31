@@ -13,6 +13,9 @@ const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
   KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
+// Reflect visibility only when it changes. Reassigning a present hidden
+// attribute each frame still sends mutation records to the browser.
+const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,notice=0,triggerId=null
  const fire=new Set(),brakes=new Set()
@@ -255,19 +258,19 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(stream&&drawn!==quality()){const mate=fight?.spectate();stream(mate?mate.view||mate:sim.position())}
      const mate=fight?.draw(dt,show,avatar)
      $('hud').classList.toggle('watching',!!mate)
-     next.hidden=!mate||!!fight.link||fight.mates().length<2
+     hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
      const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
-     bail.hidden=!aboard
+     hide(bail,!aboard)
      $('hud').classList.toggle('boarding',!!aboard)
      $('hud').classList.toggle('descending',air&&!aboard)
-     $('playUI').hidden=!show||!!mate||!!aboard
+     hide($('playUI'),!show||!!mate||!!aboard)
      combat.render(camera,third,show&&!v&&!aboard,air)
      if(!show)return
      if(mate||aboard){
-       $('reticle').hidden=true
+       hide($('reticle'),true)
        return mate
      }
      for(let i=0;i<bearings.length;i++){
@@ -280,21 +283,21 @@ export function actions(level,sim,input,camera,active,touch,quality){
        arrow.style.opacity=t.wound?Math.min(1,t.wound/18):1
      }
      if(v)cars.camera(camera,v,dt)
-     $('reticle').hidden=!!v||air
+     hide($('reticle'),!!v||air)
      if(!v)drawSight($('reticle'),combat,fov===opticFov)
      const mobile=touch()
-     $('actions').hidden=!mobile
-     trigger.hidden=!mobile||air
-     $('zoom').hidden=!mobile||air||!!v||!s.bag.optic||!$('pack').hidden
+     hide($('actions'),!mobile)
+     hide(trigger,!mobile||air)
+     hide($('zoom'),!mobile||air||!!v||!s.bag.optic||!$('pack').hidden)
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
      }
-     $('jump').hidden=!!v
-     $('footActions').hidden=!!v
-     $('wheelActions').hidden=!v
-     $('ride').hidden=!cars
-     $('quickRide').hidden=!cars||(!v&&!cars.nearby())
+     hide($('jump'),!!v)
+     hide($('footActions'),!!v)
+     hide($('wheelActions'),!v)
+     hide($('ride'),!cars)
+     hide($('quickRide'),!cars||(!v&&!cars.nearby()))
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
