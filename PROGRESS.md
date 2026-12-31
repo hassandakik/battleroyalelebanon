@@ -62,7 +62,7 @@ See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close
 
 1. Physical iPhone and Android checks. Not tested.
 2. Safari frame rate with Low Power Mode off; Downtown WebGL 2 at High (49.6 FPS).
-3. South package has 974 bytes left under its cap after the combat expansion. The next feature needs bytes freed or the owner's decision on the 1.2 MiB limit.
+3. The owner raised the offline page gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31 for the combat expansion.
 5. Combat expansion on real hardware: frame rate with 100 players and ground cover, a real controller, WebGPU and Safari.
 6. Online rooms still field 40 on large maps. Raising that needs the load tiers rerun.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.
