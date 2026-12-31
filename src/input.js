@@ -14,6 +14,17 @@ export function releaseChordCapture(e){
   const control=e.currentTarget
   if(control.hasPointerCapture(e.pointerId))control.releasePointerCapture(e.pointerId)
 }
+export function bindJumpButton(button,activate){
+  button.onpointerdown=e=>{if(!e.button)activate()}
+  // The primary press can arrive as a move during a mouse or pen chord.
+  button.onpointermove=e=>{
+    if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
+    if(!(e.buttons&1))releaseChordCapture(e)
+    else if(e.button===0)activate()
+  }
+  button.oncontextmenu=e=>e.preventDefault()
+  activateButton(button,activate)
+}
 export function bindMovementStick(pad,active,move,center){
   let pointer=null
   function release(e){
@@ -115,14 +126,7 @@ export function controls(canvas,active,sensitivity){
   },()=>{x=z=0;sprint=false;knob.style.transform=''})
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
-  jumpButton.onpointerdown=e=>{if(!e.button)requestJump()}
-  // A mouse button or pen tip can press Jump while another button is held.
-  jumpButton.onpointermove=e=>{
-    if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
-    if(!(e.buttons&1))releaseChordCapture(e)
-    else if(e.button===0)requestJump()
-  }
-  activateButton(jumpButton,requestJump)
+  bindJumpButton(jumpButton,requestJump)
   function clearPointers(){
     jump=mouseDrag=false;lookId=null;releaseStick()
   }

@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Restore aircraft exit during mouse and pen button chords · 2026-12-31
+
+- Started from live `612e953` with Windows ancestor `2b98a32`. Build `dcefd23e55753b33` uses the same primary-press handling for **Jump from aircraft** and **Jump**. The parent stayed aboard after a pen or mouse chord. The new press exits into free fall and leaves chute deployment to a separate action.
+- Both offline packages meet the original limits. South has 8,465 gzip bytes of headroom.
+- Phase 05 remains open for physical input review. Include the aircraft button with a pen barrel or right mouse button held, then verify independent chute activation. [Measurements and reproduction](evidence/aircraft-exit-chord.md).
+
 ### Restore Jump during mouse and pen button chords · 2026-12-31
 
 - Started from live `e4274c1` with Windows ancestor `2b98a32`. Build `2ccc52e27ca846bd` recognizes a fresh primary press over Jump while the secondary button is held. In the parent Sidon build a pen recontact left the player falling until the automatic chute at 44 m.

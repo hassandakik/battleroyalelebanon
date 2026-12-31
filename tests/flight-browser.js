@@ -34,24 +34,38 @@ try{
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
  const after=await page.screenshot({path:out+'/flight-orbit.jpg',type:'jpeg',quality:78})
  assert.notDeepEqual(before,after)
- await page.tap('#bail')
- await page.waitForFunction(()=>document.querySelector('#matchStatus').textContent.includes('Free fall'))
- await page.waitForFunction(()=>window.flightSounds.some(s=>s.loop&&s.seconds===2&&s.stopped))
- const chord=process.env.JUMP_CHORD
- if(chord){
-   const {x,y,width,height}=await page.locator('#jump').boundingBox()
+ async function pressDuringChord(id,pointerType,status){
+   const {x,y,width,height}=await page.locator(id).boundingBox()
    const point={x:Math.round(x+width/2),y:Math.round(y+height/2)}
    const pointer=(type,button,buttons,offset=0)=>cdp.send('Input.dispatchMouseEvent',{
-     type,button,buttons,pointerType:chord,x:point.x+offset,y:point.y
+     type,button,buttons,pointerType,x:point.x+offset,y:point.y
    })
    await pointer('mousePressed','right',2)
    await pointer('mouseMoved','none',2,4)
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-   assert.match(await page.locator('#matchStatus').textContent(),/Free fall/,'secondary-only hold must keep falling')
+   const stage=await page.locator('#matchStatus').textContent()
+   assert.match(stage,status,'secondary-only hold must preserve the flight stage')
    await pointer('mousePressed','left',3)
    await pointer('mouseReleased','left',2)
    await pointer('mouseReleased','right',0)
- }else if(process.env.JUMP_KEY){
+   return stage
+ }
+ const bailChord=process.env.BAIL_CHORD,bailKey=process.env.BAIL_KEY,chord=process.env.JUMP_CHORD
+ let remaining
+ if(bailChord){
+   const stage=await pressDuringChord('#bail',bailChord,/Transport/)
+   remaining=Number(stage.match(/Transport · (\d+)s/)?.[1])
+   assert.ok(remaining>=4,'manual exit requires at least four seconds on the flight timer')
+   // A manual press should exit well before the flight timer expires.
+   await page.waitForFunction(()=>document.querySelector('#bail').hidden,null,{timeout:2500})
+ }else if(bailKey){
+   await page.locator('#bail').focus()
+   await page.keyboard.press(bailKey)
+ }else await page.tap('#bail')
+ await page.waitForFunction(()=>document.querySelector('#matchStatus').textContent.includes('Free fall'))
+ await page.waitForFunction(()=>window.flightSounds.some(s=>s.loop&&s.seconds===2&&s.stopped))
+ if(chord)await pressDuringChord('#jump',chord,/Free fall/)
+ else if(process.env.JUMP_KEY){
    await page.locator('#pause').focus()
    await page.keyboard.press('Tab')
    assert.equal(await page.locator('#jump:focus-visible').count(),1)
@@ -70,5 +84,5 @@ try{
  await page.tap('#pause')
  await page.waitForFunction(()=>window.flightSounds.filter(s=>s.loop).every(s=>s.stopped))
  assert.deepEqual(errors,[])
- console.log('Sidon transport, touch orbit, manual chute and pause',chord||process.env.JUMP_KEY||'Touch',altitude+' m',browser.version(),{gpu})
+ console.log('Sidon transport, touch orbit, manual chute and pause',chord||process.env.JUMP_KEY||'Touch',altitude+' m',browser.version(),{gpu,bail:bailChord||bailKey||'Touch',remaining})
 }finally{await browser.close()}

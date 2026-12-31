@@ -9,6 +9,7 @@ const server=local(0);await once(server,'listening')
 const base='http://127.0.0.1:'+server.address().port+'/',out=process.env.OUT||tmpdir()
 const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-webgpu']})
 const errors=[]
+const bailButton=process.env.BAIL_BUTTON==='1'
 const [host,guest]=(process.env.AREAS||'9,20').split(',').map(Number),total=host>=100?40:20
 async function open(area){
  // Separate contexts keep session storage and focus apart.
@@ -42,7 +43,8 @@ async function open(area){
  }
  page.on('pageerror',e=>errors.push(e.stack))
  page.on('console',m=>{if(m.type()==='error'&&!/400/.test(m.text()))errors.push(m.text())})
- await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',shadows:'Off'})))
+ // Touch mode leaves the cursor free to use HUD buttons. Desktop mode takes pointer lock.
+ await page.addInitScript(mode=>localStorage.setItem('brl.preferences.1',JSON.stringify({mode,period:'Noon',quality:'Low',shadows:'Off'})),bailButton?'Touch':'Auto')
  await page.goto(base+(area>=100&&area<200?'Lebanon-South.html':'Lebanon-Training.html')+'?area='+area);await page.waitForSelector('#online:visible',{timeout:60000});await page.click('#online')
  return page
 }
@@ -77,7 +79,8 @@ try{
  await a.click('#launch')
  await Promise.all([a,b].map(p=>p.waitForSelector('#bail:visible',{timeout:90000})))
  await a.screenshot({path:out+'/online-transport.jpg'})
- await a.keyboard.press('Space')
+ if(bailButton)await a.click('#bail')
+ else await a.keyboard.press('Space')
  // Guest stays aboard until the shared deadline.
  await Promise.all([a,b].map(p=>status(p,new RegExp(total+' alive[^]*(Free fall|Parachute)[^]*P\\d+ 100'))))
  await a.screenshot({path:out+'/online-fall.jpg'})

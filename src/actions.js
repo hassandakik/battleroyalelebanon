@@ -7,7 +7,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk} from './drill.js'
 import {load} from './link.js'
-import {activateButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -112,7 +112,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
    $('slots').append(b);slots.push({b,name,item})
  }
- const bail=$('bail');bail.onclick=()=>{bail.blur();if(enabled()&&fight?.boarded)input.requestJump()}
+ const bail=$('bail')
+ bindJumpButton(bail,()=>{bail.blur();if(enabled()&&fight?.boarded)input.requestJump()})
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{

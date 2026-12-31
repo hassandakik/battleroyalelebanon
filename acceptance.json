@@ -1,5 +1,10 @@
 {
   "01": {
+    "aircraftExitChordPackage": {
+      "build": "dcefd23e55753b33",
+      "evidence": "evidence/aircraft-exit-chord.md",
+      "scope": "Original offline package caps and byte-for-byte reproduction after changing aircraft exit input."
+    },
     "jumpChordPackage": {
       "build": "2ccc52e27ca846bd",
       "evidence": "evidence/jump-chord-input.md",
@@ -465,6 +470,11 @@
     }
   },
   "05": {
+    "aircraftExitChord": {
+      "build": "dcefd23e55753b33",
+      "evidence": "evidence/aircraft-exit-chord.md",
+      "scope": "Emulated aircraft exit, independent chute input and visual review in the packaged Sidon match. Physical input remains open."
+    },
     "jumpChordInput": {
       "build": "2ccc52e27ca846bd",
       "evidence": "evidence/jump-chord-input.md",
