@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Skip inactive boot-contact shading · 2026-12-31
+
+- Started from live `3d3136f` with Windows ancestor `2b98a32`. Build `a5b3d79ca9f81916` skips both boot-shadow calculations when ambient occlusion is off or the avatar is hidden. Both generated shader backends passed the branch check, and 72 paired roof and shop-floor captures matched the parent byte for byte.
+- Both offline packages meet the original limits and rebuild byte for byte. South has 8,357 gzip bytes of headroom. The Node suite, physics soaks and packed browser starts passed.
+- Phases 04 and 06 remain open. On physical hardware, measure sustained frame times and check contact shadows during camera and ambient-occlusion changes on exposed roofs and sheltered floors. [Evidence and reproduction](evidence/boot-contact-branch.md).
+
 ### Restore Escape release fallback after suspension · 2026-12-31
 
 - Started from live `e2b2033` with Windows ancestor `2b98a32`. The previous field could ignore a release-only Escape after the window lost focus without receiving the earlier keyup. Build `c9e383712f81192e` clears the pending press when the display lifecycle suspends play.

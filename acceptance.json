@@ -1,5 +1,10 @@
 {
   "01": {
+    "bootContactPackage": {
+      "build": "a5b3d79ca9f81916",
+      "evidence": "evidence/boot-contact-branch.md",
+      "scope": "Original offline package caps and reproducible bytes after changing the ground boot-contact shader."
+    },
     "escapeSuspensionPackage": {
       "build": "c9e383712f81192e",
       "evidence": "evidence/escape-after-suspension.md",
@@ -376,6 +381,11 @@
     }
   },
   "04": {
+    "bootContactBranch": {
+      "build": "a5b3d79ca9f81916",
+      "evidence": "evidence/boot-contact-branch.md",
+      "scope": "Generated WebGL 2 and WebGPU shader branches skip both sole calculations when contact is disabled. Physical frame budgets remain open."
+    },
     "fieldHudVisibility": {
       "build": "9cddab8cb8942c9d",
       "evidence": "evidence/field-hud-visibility.md",
@@ -679,6 +689,11 @@
     }
   },
   "06": {
+    "bootContactBranch": {
+      "build": "a5b3d79ca9f81916",
+      "evidence": "evidence/boot-contact-branch.md",
+      "scope": "Paired rooftop and shop-floor visuals for both software renderers after changing the ground boot-contact shader. Physical visual acceptance remains open."
+    },
     "shadowProjectionReuse": {
       "build": "cab596ebbaddd77b",
       "evidence": "evidence/shadow-projection-reuse.md",

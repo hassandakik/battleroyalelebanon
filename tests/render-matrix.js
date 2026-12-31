@@ -15,6 +15,18 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error'||/validation error|invalid shader|failed to compile|destroyed texture|invalid_operation|deleted object/i.test(m.text()))errors.push(m.text())})
+ if(process.env.CONTACT_TRACE==='1')await page.addInitScript(()=>{
+   window.contactShaders=[]
+   const record=source=>{
+     if(/2\.7,\s*4\.0,\s*2\.7/.test(source))window.contactShaders.push(source)
+   }
+   const gl=WebGL2RenderingContext.prototype,shader=gl.shaderSource
+   gl.shaderSource=function(target,source){record(source);return shader.call(this,target,source)}
+   if(window.GPUDevice){
+     const gpu=GPUDevice.prototype,module=gpu.createShaderModule
+     gpu.createShaderModule=function(options){record(options.code);return module.call(this,options)}
+   }
+ })
  await page.route('**/inspect.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'inspect.html')
  const road=process.argv.includes('--road')
@@ -881,5 +893,24 @@ try{
  }
  console.log('Coast and character views captured')
  await weatherCycles()
+ }
+ if(process.env.CONTACT_TRACE==='1'){
+   const shaders=await page.evaluate(()=>[...new Set(window.contactShaders)])
+   assert.ok(shaders.length,'expected compiled contact shaders')
+   const terms=source=>[...source.matchAll(/2\.7,\s*4\.0,\s*2\.7/g)].length
+   let ground=0
+   for(const [i,source] of shaders.entries()){
+     writeFileSync(out+'/contact-'+i+'.txt',source)
+     let guarded=0
+     for(const [,condition,body] of source.matchAll(/if\s*\(([^\n]+)\)\s*\{([^{}]*)\}/g)){
+       const count=terms(body)
+       if(!count||!/nodeUniform\d+\s*>\s*0\.0/.test(condition))continue
+       if(!condition.includes('normalWorld'))ground++
+       guarded+=count
+     }
+     assert.equal(guarded,terms(source),'both sole calculations must be guarded')
+   }
+   assert.ok(ground>0,'expected a ground shader with a uniform contact branch')
+   console.log({compiledContactShaders:shaders.length,groundContactBranches:ground})
  }
 }finally{await browser.close();await server.close()}

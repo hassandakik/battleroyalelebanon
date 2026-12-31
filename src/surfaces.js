@@ -133,7 +133,13 @@ function bootContact(){
     return r.dot(r).oneMinus().clamp().pow(2).mul(.72)
   }
   const contact=()=>shade(feet[0]).max(shade(feet[1]))
-  const mask=contact().mul(enabled).oneMinus()
+  // In first person or with ambient occlusion off, skip both sole
+  // calculations in the ground shader. The flag is uniform for the draw.
+  const mask=Fn(()=>{
+    const ao=float(1).toVar()
+    If(enabled.greaterThan(0),()=>ao.assign(contact().oneMinus()))
+    return ao
+  })()
   const update=avatar=>{
     enabled.value=avatar?.rig.visible?1:0
     if(!enabled.value)return
