@@ -1,5 +1,10 @@
 {
   "01": {
+    "rainDrawPackage": {
+      "build": "5b1f4b40bf19b648",
+      "evidence": "evidence/rain-draw-preparation.md",
+      "scope": "Original standalone size and integrity gates after changing CPU rain draw preparation."
+    },
     "seaGridPackage": {
       "build": "6d3cc8f4679fbad3",
       "evidence": "evidence/sea-grid-allocation.md",
@@ -321,6 +326,11 @@
     }
   },
   "04": {
+    "rainDrawPreparation": {
+      "build": "5b1f4b40bf19b648",
+      "evidence": "evidence/rain-draw-preparation.md",
+      "scope": "Paired CPU rain update timings and exact buffer checks. Physical sustained timing and memory remain open."
+    },
     "seaGridAllocation": {
       "build": "6d3cc8f4679fbad3",
       "evidence": "evidence/sea-grid-allocation.md",
@@ -716,6 +726,11 @@
     }
   },
   "09": {
+    "rainDrawVisuals": {
+      "build": "5b1f4b40bf19b648",
+      "evidence": "evidence/rain-draw-preparation.md",
+      "scope": "Paired software checks for rain tiers, cover transitions, uploads and dry shop interiors."
+    },
     "rainCoverRaster": {
       "build": "4336a14d6afb187f",
       "evidence": "evidence/rain-cover-raster.md",
