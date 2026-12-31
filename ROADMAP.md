@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Upload only the active shot tracer vertices · 2026-12-31
+
+- Started from live `11bc634` with Windows ancestor `2b98a32`. Build `42faf45935b575cd` limits Rooftop and district tracer uploads to their drawn vertices. One Rooftop tracer transferred 48 bytes per update, down from 4,800, on both software renderers. A shot from outside the camera view still crossed the screen.
+- All eight paired tracer images matched the parent exactly. Both offline packages passed the original limits. South has 8,442 gzip bytes of headroom.
+- Phase 04 remains open for sustained physical frame budgets. Check bursts of simultaneous visible shots and repeated pauses during the physical endurance run. [Measurements and reproduction](evidence/tracer-upload-range.md).
+
 ### Reduce rain draw preparation on the CPU · 2026-12-31
 
 - Started from live `1e0d1ef` with Windows ancestor `2b98a32`. Build `5b1f4b40bf19b648` shares roof lookups across streak endpoints, avoids lookups above the tallest roof in the window, and writes the visible vertices directly.

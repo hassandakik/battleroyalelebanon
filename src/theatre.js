@@ -5,7 +5,7 @@ import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {rifleBatch} from './models.js'
+import {drawTrails,rifleBatch} from './models.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
@@ -99,7 +99,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  root.add(edge,own)
  const most=Math.max(20,state.players.length),weapons=rifleBatch(most)
  root.add(weapons.mesh)
- const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.DynamicDrawUsage)
+ const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.StreamDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
  trails.frustumCulled=false;root.add(trails)
  // Squad markers draw over walls so mates can regroup.
@@ -270,8 +270,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      }
    }
    for(;b<badges.length;b++)badges[b].visible=false
-   trails.geometry.setDrawRange(0,n);trails.visible=n>0
-   if(n)points.needsUpdate=true
+   drawTrails(trails,n)
    for(const slot of pool)if(!slot.p?.shown){
      slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)

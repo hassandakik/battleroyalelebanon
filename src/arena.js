@@ -2,7 +2,7 @@ import {quay} from './quay.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {operatorSkins} from './actor.js'
-import {rifleBatch} from './models.js'
+import {drawTrails,rifleBatch} from './models.js'
 import {sight,coverDistance} from './round.js'
 const teal=0x41ffe2,amber=0xff653d
 const line=(geometry,color)=>new T.LineSegments(geometry,new T.LineBasicMaterial({color}))
@@ -79,8 +79,8 @@ export function arena(scene,camera){
  const sphere=new T.Sphere(new T.Vector3(),1.7)
  const visible=new Map(),spare=[]
  const paths=new T.BufferGeometry(),tint=new T.Color()
- const points=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.DynamicDrawUsage)
- const colors=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.DynamicDrawUsage)
+ const points=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.StreamDrawUsage)
+ const colors=new T.BufferAttribute(new Float32Array(100*6),3).setUsage(T.StreamDrawUsage)
  paths.setAttribute('position',points);paths.setAttribute('color',colors)
  const trails=new T.LineSegments(paths,new T.LineBasicMaterial({vertexColors:true}))
  trails.frustumCulled=false;root.add(trails)
@@ -138,8 +138,7 @@ export function arena(scene,camera){
      sphere.center.set(p.x,p.y+(p.chute?2.2:1),p.z)
      if(frustum.intersectsSphere(sphere))visible.set(p.id,null)
    }
-   paths.setDrawRange(0,n);trails.visible=n>0
-   if(n)points.needsUpdate=colors.needsUpdate=true
+ drawTrails(trails,n)
    for(const slot of pool){
      if(visible.has(slot.id))visible.set(slot.id,slot)
      else{

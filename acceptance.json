@@ -1,5 +1,10 @@
 {
   "01": {
+    "tracerUploadPackage": {
+      "build": "42faf45935b575cd",
+      "evidence": "evidence/tracer-upload-range.md",
+      "scope": "Original offline package caps and payload checks after limiting tracer uploads."
+    },
     "rainDrawPackage": {
       "build": "5b1f4b40bf19b648",
       "evidence": "evidence/rain-draw-preparation.md",
@@ -326,6 +331,11 @@
     }
   },
   "04": {
+    "tracerUploadRange": {
+      "build": "42faf45935b575cd",
+      "evidence": "evidence/tracer-upload-range.md",
+      "scope": "Measured steady-update tracer buffer writes and paired visuals on software WebGL 2 and WebGPU. Physical timing remains open."
+    },
     "rainDrawPreparation": {
       "build": "5b1f4b40bf19b648",
       "evidence": "evidence/rain-draw-preparation.md",
@@ -1001,6 +1011,11 @@
     }
   },
   "18": {
+    "tracerUploadVisuals": {
+      "build": "42faf45935b575cd",
+      "evidence": "evidence/tracer-upload-range.md",
+      "scope": "Exact Rooftop tracer captures through count changes, absence, and return, including a shot originating offscreen."
+    },
     "state": "verified",
     "build": "cd0849195504eaf2",
     "evidence": "evidence/gameplay.md",

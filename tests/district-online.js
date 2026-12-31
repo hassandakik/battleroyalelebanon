@@ -50,7 +50,9 @@ const status=(p,re,timeout=90000)=>p.waitForFunction(s=>new RegExp(s).test(docum
 try{
  // The guest starts on another town. The invite must bring them to the right one.
  const [a,b]=await Promise.all([open(host),open(guest)])
- await a.selectOption('#squad','2');await a.click('#private')
+ await a.selectOption('#squad','2')
+ // Keep the clients alive long enough to check room behavior on software renderers.
+ await a.selectOption('#skill','Easy');await a.click('#private')
  await a.waitForSelector('#members:visible')
  const code=(await a.textContent('#roomCode')).split(' ').at(-1)
  assert.ok((await a.textContent('#roomCode')).startsWith(placeOf(host).name))

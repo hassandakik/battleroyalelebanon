@@ -185,6 +185,19 @@ export function rifleBatch(capacity){
     if(mesh.count)mesh.instanceMatrix.needsUpdate=true
   },dispose(){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()}}
 }
+// Reuse the reserved tracer buffers and transfer only the live vertices.
+export function drawTrails(mesh,count){
+  mesh.visible=count>0
+  const geometry=mesh.geometry
+  geometry.setDrawRange(0,count)
+  if(!count)return
+  for(const key in geometry.attributes){
+    const attribute=geometry.attributes[key]
+    attribute.clearUpdateRanges()
+    attribute.addUpdateRange(0,count*attribute.itemSize)
+    attribute.needsUpdate=true
+  }
+}
 export function supply(){
   const {part,finish}=builder()
   part(0,.24,0,.86,.48,.64,0x2f5148)
