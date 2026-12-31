@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Recover from a drawing-buffer resize failure · 2026-12-31
+
+- Started from live `aae5e68` with Windows ancestor `2b98a32`. A drawing-buffer allocation exception in the resize observer escaped the graphics recovery code on the parent. Build `88599c99c49111aa` stops the game and audio, focuses Reload and offers WebGL 2 when appropriate.
+- Both offline packages meet the original limits. Separate pinned builds reproduced identical bytes. South has 8,341 gzip bytes of headroom.
+- Phase 02 remains open for physical resize, suspension and device-loss verification. Check the recovery menu after orientation changes and while moving the game between displays. [Evidence and reproduction](evidence/resize-allocation-recovery.md).
+
 ### Reuse fixed minimap artwork · 2026-12-31
 
 - Started from live `7ce0202` with Windows ancestor `2b98a32`. Build `e994825a3880b322` caches the Rooftops map background and the district compass paths. All 48 paired browser frames matched the parent pixel for pixel.

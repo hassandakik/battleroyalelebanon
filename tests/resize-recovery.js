@@ -1,0 +1,81 @@
+// Inject one drawing-buffer allocation failure into the built game.
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {chromium} from 'playwright'
+
+const gpu=process.env.GPU==='1'
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:[
+ '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?[
+   '--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface'
+ ]:['--disable-webgpu'])
+]})
+try{
+ for(const active of [true,false]){
+   const page=await browser.newPage({viewport:{width:480,height:340},hasTouch:true,reducedMotion:'reduce',offline:true})
+   const errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   await page.addInitScript(()=>{
+     localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch',fieldVolume:'15'}))
+     const canvas=HTMLCanvasElement.prototype,width=Object.getOwnPropertyDescriptor(canvas,'width')
+     Object.defineProperty(canvas,'width',{...width,set(value){
+       if(window.failNextResize&&this.parentElement?.id==='view'&&value!==this.width){
+         window.failNextResize=false
+         window.resizeFailures=(window.resizeFailures||0)+1
+         throw new Error('Injected drawing buffer resize failure')
+       }
+       width.set.call(this,value)
+     }})
+     window.audioLoops=0
+     const audio=AudioBufferSourceNode.prototype,{start,stop}=audio
+     audio.start=function(...args){if(this.loop)window.audioLoops++;return start.apply(this,args)}
+     audio.stop=function(...args){if(this.loop)window.audioLoops--;return stop.apply(this,args)}
+   })
+   await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
+   await page.waitForSelector('#start:enabled',{timeout:90000})
+   assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
+   if(active){
+     await page.tap('#start')
+     await page.waitForSelector('#hud:visible')
+     assert.equal(await page.evaluate(()=>window.audioLoops),1)
+   }else{
+     await page.tap('#open')
+     await page.selectOption('#quality','High')
+     await page.waitForSelector('#settings:visible')
+   }
+   await page.evaluate(()=>{window.failNextResize=true})
+   await page.setViewportSize({width:340,height:480})
+   await page.waitForFunction(()=>window.resizeFailures===1)
+   await page.locator('#start').and(page.getByRole('button',{name:'Reload',exact:true})).waitFor({timeout:6000}).catch(async error=>{
+     throw new Error('Resize failure did not reach recovery: '+JSON.stringify(errors),{cause:error})
+   })
+   assert.equal(await page.isVisible('#hud'),false)
+   assert.equal(await page.isVisible('#settings'),false)
+   assert.equal(await page.evaluate(()=>window.audioLoops),0)
+   assert.equal(await page.locator('#start:focus').count(),1)
+   assert.match(await page.innerText('#info'),/Graphics stopped/)
+   assert.equal(await page.isVisible('#fallback'),gpu)
+   const snap=name=>process.env.OUT&&page.screenshot({path:process.env.OUT+'/'+name+'.png'})
+   await snap((gpu?'gpu':'gl')+'-'+(active?'active':'settings')+'-recovery')
+   if(gpu){
+     await page.keyboard.press('Tab')
+     assert.equal(await page.locator('#fallback:focus').count(),1)
+   }
+   await Promise.all([page.waitForEvent('load'),page.keyboard.press('Enter')])
+   await page.waitForSelector('#start:enabled',{timeout:90000})
+   if(gpu)await page.waitForURL(/#webgl$/)
+   assert.match(await page.innerText('#info'),/WebGL 2/)
+   assert.equal(await page.locator('#view canvas').count(),1)
+   assert.equal(await page.inputValue('#quality'),active?'Low':'High')
+   await page.tap('#start')
+   await page.waitForSelector('#hud:visible')
+   const frame=await page.locator('#view canvas').screenshot()
+   assert.ok(frame.length>6000)
+   await snap((gpu?'gpu':'gl')+'-'+(active?'active':'settings')+'-recovered')
+   await page.tap('#pause')
+   assert.equal(await page.textContent('#start'),'Resume')
+   assert.equal(await page.evaluate(()=>window.audioLoops),0)
+   assert.deepEqual(errors,[])
+   console.log(browser.version(),{source:gpu?'WebGPU':'WebGL 2',active,recovered:'WebGL 2',canvasCount:1})
+   await page.close()
+ }
+}finally{await browser.close()}

@@ -1,5 +1,10 @@
 {
   "01": {
+    "resizeRecoveryPackage": {
+      "build": "88599c99c49111aa",
+      "evidence": "evidence/resize-allocation-recovery.md",
+      "scope": "Original offline caps and reproducible bytes after drawing-buffer resize recovery."
+    },
     "minimapPaintPackage": {
       "build": "e994825a3880b322",
       "evidence": "evidence/minimap-paint.md",
@@ -247,6 +252,11 @@
     }
   },
   "02": {
+    "resizeAllocationRecovery": {
+      "build": "88599c99c49111aa",
+      "evidence": "evidence/resize-allocation-recovery.md",
+      "scope": "Injected drawing-buffer resize exceptions in packaged software WebGL 2 and WebGPU. Physical lifecycle and recovery gates remain open."
+    },
     "displayDensity": {
       "build": "b3d3ad6773034274",
       "evidence": "evidence/display-density.md",

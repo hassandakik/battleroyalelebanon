@@ -92,8 +92,11 @@ function suspend(){
   battles?.pause()
 }
 function resize(){
-  if(!fit(tier,scale)){suspend();return}
-  if(!playing&&!battles?.active()){try{render()}catch(error){fail(error)}}
+  try{
+    if(!fit(tier,scale)){suspend();return false}
+    if(!playing&&!battles?.active())render()
+    return true
+  }catch(error){fail(error);return false}
 }
 function configure(){
   $('fieldReadout').textContent=+$('fieldVolume').value?$('fieldVolume').value+'%':'Off'
@@ -215,7 +218,10 @@ function draw(now){
     $('metrics').title=stats
     if($('quality').value==='Auto'){
       const next=adapt(fps,rate)
-      if(next.scale!==scale||next.tier!==tier){tier=next.tier;scale=next.scale;resize()}
+      if(next.scale!==scale||next.tier!==tier){
+        tier=next.tier;scale=next.scale
+        if(!resize())return
+      }
     }
   }
   loop=requestAnimationFrame(frame)
@@ -331,6 +337,7 @@ function fail(error,deviceLost=false){
   const graphics=loader==='graphics'
   const canFallback=graphics&&!!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl'
   reportFailure(error,graphics,canFallback)
+  $('start').focus()
   // A first submission can fail even after WebGPU initialization worked.
   if(canFallback&&backend==='WebGPU'&&(deviceLost||!submitted))reloadWebGL()
   if(loader==='map'){
