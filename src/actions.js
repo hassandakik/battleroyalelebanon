@@ -1,4 +1,5 @@
-import {drawSight,normalFov,opticFov} from './sight.js'
+import * as T from 'three/webgpu'
+import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names} from './loadout.js'
 import {range} from './range.js'
@@ -11,7 +12,7 @@ import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,s
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -69,10 +70,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
  pack.oncancel=e=>{e.preventDefault();setPack(false)}
  const act=key=>{
    if(!enabled())return
-   if(pack.open&&!['pack','heal','plate','aim','view','ride'].includes(key))return
+   if(key==='slot0'||key==='slot1'){
+     if(pack.open||combat.state.slot===+key.at(-1))return
+     key='swap'
+   }
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag'].includes(key))return
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
-   if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
+   if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate','swap'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
      if(driving())cars.exit()
@@ -87,6 +92,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
      view.dispatchEvent(new Event('change'))
    }
    if(key==='pack')return setPack(!pack.open)
+   if(key==='frag'){
+     if(!fight)return notify('Grenades are issued in battle')
+     if(!combat.state.bag.frag)return notify('No grenades')
+     setPack(false)
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(!combat.state.toss())return
+     if(fight.link){fight.link.fire(d);fight.link.act('frag')}
+     else fight.toss(d)
+     return
+   }
    if(key==='take')combat.pickup()
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
    if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
@@ -104,7 +119,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
  }
  const slots=[]
- const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')
+ const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]'),swap=pack.querySelector('[data-do="swap"]'),frag=pack.querySelector('[data-do="frag"]')
  function available(button,usable){
    if(button.disabled===!usable)return
    if(!usable&&document.activeElement===button)done.focus()
@@ -149,12 +164,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.repeat)return
    if(keys[e.code])act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
-   if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
+   if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
  addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');brakes.delete(e.code)})
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
+ canvas.addEventListener('wheel',e=>{if(enabled()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('swap')},{passive:true})
+ $('rounds').onclick=()=>act('swap')
  canvas.addEventListener('mousedown',e=>{
    if(!enabled()||e.sourceCapabilities?.firesTouchEvents)return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
@@ -260,7 +277,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
+     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?scopeFov:opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      hide(bail,!aboard)
@@ -284,11 +301,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
-     if(!v)drawSight($('reticle'),combat,fov===opticFov)
+     if(!v)drawSight($('reticle'),combat,fov!==normalFov)
      const mobile=touch()
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
-     hide($('zoom'),!mobile||air||!!v||!s.bag.optic||!$('pack').hidden)
+     hide($('zoom'),!mobile||air||!!v||s.zoom()<2||!$('pack').hidden)
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
@@ -301,17 +318,20 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
+     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · Heal…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
      const near=!v&&!air&&combat.nearby()
      if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
-         write(b,(i+1)+'   '+name+' × '+s.bag[item])
+         hide(b,i>4&&!s.bag[item])
+         write(b,(i+1)%10+'   '+name+' × '+s.bag[item])
        })
        available(heal,!s.heal&&!s.reload&&s.hp<100&&s.bag.med)
        available(plate,!s.heal&&!s.reload&&s.armor<=50&&s.bag.plate)
-       available($('bagZoom'),s.bag.optic)
+       available($('bagZoom'),s.zoom()>1)
+       available(swap,s.slot?s.g0:s.g1)
+       available(frag,!!fight&&s.bag.frag)
        write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor)
      }
    }

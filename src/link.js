@@ -1,9 +1,12 @@
 // The browser's side of an online district match. Every 60 Hz command is
 // predicted here, sent, and compared with the server's answer for that command.
 import {blankState,restore} from './duty.js'
-const timers=['reload','heal','cool'],stock=['ammo','med','plate','optic','grip']
+import {limits} from './loadout.js'
+// Timers and the weapon slots take the server's value as it is.
+const own=['hp','armor','mag','reload','heal','cool','slot','g0','g1','spare'],timers=['reload','heal','cool','slot','g0','g1'],stock=Object.keys(limits)
+const pick=m=>Object.fromEntries(own.map(k=>[k,m[k]??0]))
 const r4=v=>Math.round(v*1e4)/1e4
-export const load=s=>({hp:s.hp,armor:s.armor,mag:s.mag,reload:s.reload,heal:s.heal,cool:s.cool,...s.bag})
+export const load=s=>({...pick(s),...s.bag})
 export function link(id,first){
  const state=blankState()
  restore(state,first,id)
@@ -55,7 +58,7 @@ export function link(id,first){
        // The room owns the exit moment, even during pause or packet delay.
        history=[];fight.boarded=false;fight.falling=m.falling;fight.flags.chute=m.chute
        sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
-       for(const k of ['hp','armor','mag','reload','heal','cool'])s[k]=m[k]
+       for(const k of own)s[k]=m[k]??s[k]
        Object.assign(s.bag,m.bag)
        return
      }
@@ -65,7 +68,7 @@ export function link(id,first){
      if(!known&&!resync&&m.ack<n&&n>first.me.ack+1000)return
      const now=()=>{const p=sim.position();return {x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:cars.current?[cars.cars.indexOf(cars.current),cars.mine]:null,car:cars.current&&{...cars.current},load:load(s)}}
      const h=known?history[0]:now(),later=known?history:[]
-     const server={hp:m.hp,armor:m.armor,mag:m.mag,reload:m.reload,heal:m.heal,cool:m.cool,...m.bag}
+     const server={...pick({...h.load,...m}),...m.bag}
      for(const k of Object.keys(server)){
        const d=server[k]-h.load[k]
        if(!d)continue
@@ -73,7 +76,7 @@ export function link(id,first){
        bag[k]=timer?server[k]:Math.max(0,bag[k]+d)
        for(const q of later)if(timer)q.load[k]=server[k];else q.load[k]+=d
      }
-     if(!s.bag.optic)s.aim=false
+     if(s.zoom()<2)s.aim=false
      s.eliminated=false
      const same=String(h.ride)===String(m.ride)&&h.falling===m.falling&&h.duck===m.duck
      const at=m.car?{x:m.car[0],y:m.car[1],z:m.car[2]}:{x:m.at[0],y:m.at[1],z:m.at[2]},was=m.car&&h.car||h

@@ -10,6 +10,7 @@ import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
+import {damage,order} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 const $=id=>document.getElementById(id)
@@ -107,17 +108,22 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  badge.renderOrder=5
  const badges=[]
  const pool=[],shown=new Map(),frustum=new T.Frustum(),clip=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),2.4)
+ // Grenades in flight and the flash where each one went off.
+ const round=new T.SphereGeometry(1,12,8),shell=new T.MeshStandardMaterial({color:0x2c3b2a,roughness:.7})
+ const flare=new T.MeshBasicMaterial({color:0xffb45e,transparent:true,depthWrite:false})
+ const thrown=Array.from({length:8},()=>{const m=new T.Mesh(round,shell);m.scale.setScalar(.075);m.visible=false;root.add(m);return m})
+ const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
  const supplies=syncSupplies(combat,state,!!match)
  combat.engage({
    remote:link?key=>link.act(key):null,
    fired:(d)=>link?.fire(d),
-   cast(o,d,far){
+   cast(o,d,far,gun){
      const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{}),q:p}))
-     const hit=strikeZone(list,o,d,far)
+     const hit=strikeZone(list,o,d,far,gun.cone)
      return hit&&{distance:hit.distance,point:new T.Vector3(o.x+d.x*hit.distance,o.y+d.y*hit.distance,o.z+d.z*hit.distance),apply(){
        if(!match)return false
        const {q}=hit.p
-       if(!match.hit(q,hit.head?68:34,me()))return false
+       if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me()))return false
        notify(q.hp<=0?'Eliminated '+q.id+' · '+me().kills:hit.head?'Headshot':'Hit')
        return true
      }}
@@ -164,7 +170,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
      else me().hp=s.hp
@@ -296,6 +302,17 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      if(!p.air)weapons.add(hand,q.yaw+Math.PI)
    }
    weapons.end()
+   for(const [i,m] of thrown.entries()){
+     const g=state.bombs?.[i]
+     m.visible=!!g
+     if(g)m.position.set(g.x,g.y,g.z)
+   }
+   for(const [i,m] of bursts.entries()){
+     const g=state.blasts?.[i],age=g?(flightClock-g.t)/20:1
+     m.visible=!!g&&age>=0&&age<.55
+     if(!m.visible)continue
+     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
+   }
    hud(at,mate,self)
    return mate
  }
@@ -317,6 +334,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
+   toss(d){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d)},
    result(){
      const self=me(),place=self&&state.places[self.team]
      if(!place)return null
@@ -331,7 +349,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();weapons.dispose()
-     for(const o of [edge,trails,badge,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),...bursts,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

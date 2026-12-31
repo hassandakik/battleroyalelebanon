@@ -2,7 +2,7 @@ import {sight} from './round.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42}[kind]
+ const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42,blast:1.1}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -23,6 +23,7 @@ export function sample(kind,rate){
      kind==='splash'?(.52*noise+.18*low)*Math.exp(-u*5)+.17*thud*Math.exp(-u*11):
      kind==='fire'?noise*.52*Math.exp(-u*39)+(.72*low+.32*thud)*Math.exp(-u*6):
      kind==='hit'?(noise-low)*.56*Math.exp(-u*9):
+     kind==='blast'?(1.5*low+.8*Math.sin(2*Math.PI*t*(74-40*u)))*Math.exp(-u*5)+noise*.7*Math.exp(-u*22):
      (.42*thud+.56*low+.09*noise)*Math.exp(-u*6)
    out[i]=Math.tanh(x)*Math.min(1,i/12,(out.length-i-1)/30)
  }
@@ -104,7 +105,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute','blast']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -142,6 +143,10 @@ export function effects(slider,notice){
    if(fight){
      if(fight.t<volley)volley=0
      for(const shot of gunfire(fight.players,Math.max(volley,fight.t-3),camera))play(shot)
+     for(const b of fight.blasts||[])if(b.t>Math.max(volley,fight.t-3)&&camera){
+       const dx=b.x-camera.position.x,dz=b.z-camera.position.z,h=Math.hypot(dx,dz),yaw=camera.rotation.y
+       play({kind:'blast',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1.6/(1+h*.03)})
+     }
      volley=fight.t
    }
    driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,

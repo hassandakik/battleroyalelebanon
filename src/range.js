@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
+import {guns,damage} from './arsenal.js'
 import {reachable} from './drill.js'
 import {sentries} from './sentries.js'
 import {rifle,supply} from './models.js'
@@ -16,8 +17,14 @@ export function nearest(origin,dir,targets,wall){
   return result
 }
 export function range(scene,sim,district,notify){
-  const gun=rifle(),targets=[],crates=[]
-  scene.add(gun.root)
+  // One model per weapon, built the first time it is drawn.
+  const models={},targets=[],crates=[]
+  const armed=id=>{
+    if(!models[id]){models[id]=rifle(false,id);scene.add(models[id].root)}
+    for(const k in models)if(k!==id)models[k].root.visible=false
+    return models[id]
+  }
+  armed('carbine')
   const start=district?[[10,1.66,0],[-11,1.66,3],[0,1.8,20]]:[[.3,1.66,-5],[-5,1.65,-7],[6,1.76,-2]]
   for(const xyz of start){
     const root=new T.Object3D(),halo=new T.Object3D()
@@ -49,8 +56,8 @@ export function range(scene,sim,district,notify){
     for(const c of crates)scene.remove(c.object)
     crates.length=0;crateRevision++;state=loadout();flash=blocked=hit=score=0
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
-    add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
-    add(-3,0,4.5,{ammo:96,med:2,plate:2})
+    add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1,smg:1})
+    add(-3,0,4.5,{ammo:96,med:2,plate:2,sniper:1,heavy:15,helmet:1})
     beam.visible=incoming.visible=false
   }
   reset()
@@ -72,10 +79,11 @@ export function range(scene,sim,district,notify){
     const c=nearby()
     if(!c)return notify('Move closer to a supply case')
     if(foe?.remote)return foe.remote('take')
-    let count=0
-    for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
-    if(!Object.values(c.stock).some(Boolean))remove(c)
-    notify(count?'Supplies collected':'Pack full')
+    const before=state.held(),count=state.collect(c.stock)
+    for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
+    if(!Object.keys(c.stock).length)remove(c)
+    const offer=Object.keys(c.stock).find(k=>guns[k])
+    notify(state.held()!==before?guns[state.held()].name+' equipped':count?'Supplies collected'+(offer?' · '+guns[offer].name+' left':''):'Pack full')
   }
   function drop(item){
     if(!state.bag[item]||state.eliminated||!sim.grounded())return
@@ -85,12 +93,13 @@ export function range(scene,sim,district,notify){
     if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
   }
   function shot(camera){
+    const gun=state.gun()
     if(!state.fire())return
     const dir=camera.getWorldDirection(new T.Vector3())
     const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
     muzzle.y+=sim.crouched()?.27:.52
-    const wall=Math.min(110,sim.ray(origin,dir,110))
-    const selected=foe?foe.cast(origin,dir,wall):nearest(origin,dir,targets,wall)
+    const wall=Math.min(gun.far,sim.ray(origin,dir,gun.far))
+    const selected=foe?foe.cast(origin,dir,wall,gun):nearest(origin,dir,targets,wall)
     let end=selected?.point||origin.addScaledVector(dir,wall)
     const aim=end.clone().sub(muzzle),distance=aim.length()
     const cover=sim.ray(muzzle,aim.normalize(),distance)
@@ -105,7 +114,7 @@ export function range(scene,sim,district,notify){
       if(selected.apply()){hit=7;score++}
     }else if(selected){
       const {t}=selected
-      t.hp=Math.max(0,t.hp-34);hit=7
+      t.hp=Math.max(0,t.hp-damage(gun,selected.distance));hit=7
       if(!t.hp){score++;t.timer=360;t.root.visible=false;notify('Target down · '+score)}
       else if(!t.timer)t.timer=75
     }
@@ -186,8 +195,9 @@ export function range(scene,sim,district,notify){
       if(visible&&!o.parent)scene.add(o)
       else if(!visible&&o.parent)scene.remove(o)
     }
+    const gun=armed(state.held())
     gun.root.visible=enabled&&!unarmed&&!state.eliminated&&!sim.vaulting()
-    gun.optic.visible=!!state.bag.optic;gun.grip.visible=!!state.bag.grip
+    gun.optic.visible=state.zoom()>1&&!state.gun().zoom;gun.grip.visible=!!state.bag.grip
     gun.root.quaternion.copy(camera.quaternion)
     if(third){
       third.getWorldPosition(gun.root.position)

@@ -3,7 +3,8 @@ import {walk,glide,residency,reachable} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
 import {loadout} from './loadout.js'
-import {strikeZone,total} from './royale.js'
+import {strikeZone} from './royale.js'
+import {damage,guns,order} from './arsenal.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
  let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
@@ -14,11 +15,12 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  function take(){
    const loot=match.state.loot,c=reachable(sim,loot)
    if(!c)return note('Move closer to a supply case')
-   let count=0
-   for(const item of Object.keys(c.stock))count+=state.take(c.stock,item,c.stock[item])
-   if(!total(c))loot.splice(loot.indexOf(c),1)
+   const before=state.held(),count=state.collect(c.stock)
+   for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
+   if(!Object.keys(c.stock).length)loot.splice(loot.indexOf(c),1)
    if(count)match.state.lootVersion++
-   note(count?'Supplies collected':'Pack full')
+   const offer=Object.keys(c.stock).find(k=>guns[k])
+   note(state.held()!==before?guns[state.held()].name+' equipped':count?'Supplies collected'+(offer?' · '+guns[offer].name+' left':''):'Pack full')
  }
  function put(item){
    if(!state.bag[item]||!sim.grounded())return
@@ -30,7 +32,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    }
    if(state.drop(c.stock,item,item==='ammo'?12:1))match.state.lootVersion++
  }
- function act(key){
+ function act(key,c){
    if(falling)return
    if(key==='ride'){if(cars.current)cars.exit();else cars.enter();return}
    if(key==='recover')return cars.recover()
@@ -40,6 +42,12 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(key==='crouch'){sim.crouch(!sim.crouched());return}
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
+   if(key==='frag'){
+     // Without an aim the grenade leaves along the facing, a little upward.
+     const o=sim.position(),d=c.d?{x:c.d[0],y:c.d[1],z:c.d[2]}:{x:-Math.sin(yaw)*.94,y:.34,z:-Math.cos(yaw)*.94}
+     if(state.toss())match.toss(match.get(id),{x:o.x,y:o.y+.5,z:o.z},d)
+     return
+   }
    state.action(key)
  }
  function eject(){
@@ -53,7 +61,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      if(c.f&2)eject()
      return
    }
-   for(const k of c.k||[])act(k)
+   for(const k of c.k||[])act(k,c)
    const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
    if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
    else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8),state)
@@ -61,15 +69,16 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    stream(sim.position())
    state.tick()
    if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
+   const gun=state.gun()
    if(!state.fire()||!c.d)return
    const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
    o.y+=sim.crouched()?.27:.52
-   const limit=Math.min(110,sim.ray(o,d,110)),hit=strikeZone(match.rivals(me,Math.max(match.state.t-10,Math.min(match.state.t,view))),o,d,limit)
+   const limit=Math.min(gun.far,sim.ray(o,d,gun.far)),hit=strikeZone(match.rivals(me,Math.max(match.state.t-10,Math.min(match.state.t,view))),o,d,limit,gun.cone)
    const reach=hit?hit.distance:limit
    me.shot={x:o.x+d.x*reach,y:o.y+d.y*reach,z:o.z+d.z*reach,t:match.state.t+1,hit:!!hit}
    if(!hit)return
    const {q}=hit.p
-   if(!match.hit(q,hit.head?68:34,me))return
+   if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me))return
    hits++;note(q.hp<=0?'Eliminated '+q.id+' · '+me.kills:hit.head?'Headshot':'Hit')
  }
  function publish(){
@@ -77,7 +86,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
-   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,healing:!!state.heal})
+   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1]],healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated){
@@ -127,7 +136,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const p=sim.position(),v=cars.current
      return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
-       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,bag:state.bag,hits,notes}
+       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cool:state.cool,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,bag:state.bag,hits,notes}
    },
    close(){if(cars.current)cars.release();sim.dispose()}
  }

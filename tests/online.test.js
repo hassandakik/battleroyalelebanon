@@ -382,3 +382,54 @@ test('authoritative last round and release reload at exactly the same tick as lo
  assert.equal(p.report().mag,7);assert.equal(p.report().bag.ammo,0)
  assert.equal(p.state.shots,1)
 })
+test('server owns weapon slots, their magazines and thrown grenades',async()=>{
+ const {guns,order}=await import('../src/arsenal.js')
+ const game=districtGame({ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:33,count:2})
+ const c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c,1),two=game.state.players[1]
+ const idle=b=>b.tick(),once=keys=>{let sent=false;step(b=>b.tick({},sent?[]:(sent=true,keys)));for(let i=0;i<8;i++)step(idle)}
+ for(let i=0;i<450&&(c.fight.falling||two.air);i++)step(idle)
+ for(let i=0;i<10;i++)step(idle)
+ const person=game.people.get('P1'),s=c.combat.state,box=game.state.loot.find(l=>!l.node)
+ box.stock={sniper:1,heavy:15,frag:2,helmet:1}
+ person.sim.teleport({x:box.x+1,y:box.y+.95,z:box.z});for(let i=0;i<8;i++)step(idle)
+ once(['take'])
+ const same=()=>{
+   const r=game.report('P1').me
+   // Timers run a few predicted ticks ahead of the acknowledged answer.
+   assert.deepEqual([s.slot,s.g0,s.g1,s.mag,s.spare,s.bag.heavy,s.bag.frag,s.bag.helmet],[r.slot,r.g0,r.g1,r.mag,r.spare,r.bag.heavy,r.bag.frag,r.bag.helmet])
+   return r
+ }
+ assert.equal(order[same().g1],'sniper');assert.equal(s.held(),'carbine');assert.equal(s.bag.frag,2)
+ assert.ok(!game.state.loot.includes(box),'an emptied case is removed')
+ assert.deepEqual(game.state.players[0].guns,['carbine','sniper'])
+ once(['swap'])
+ assert.equal(s.held(),'sniper');assert.equal(same().slot,1);assert.equal(s.spare,24)
+ for(let i=0;i<70;i++)step(idle)
+ assert.equal(same().mag,5);assert.equal(s.bag.heavy,10)
+ // One press of fire: the room spends one heavy round and holds the long bolt cycle.
+ let fired=false
+ step(b=>b.tick({},[],fired?null:(fired=true,{x:0,y:1,z:0})))
+ for(let i=0;i<4;i++)step(idle)
+ assert.equal(same().mag,4);assert.ok(person.state.cool>guns.sniper.cool-40)
+ // A grenade: the pack count and the flight both come from the room.
+ for(let i=0;i<30;i++)step(idle)
+ let thrown=false
+ step(b=>{
+   if(!thrown&&b.combat.state.toss()){thrown=true;b.net.fire({x:.8,y:.6,z:0});b.net.act('frag')}
+   b.tick()
+ })
+ for(let i=0;i<6;i++)step(idle)
+ assert.equal(same().bag.frag,1);assert.equal(game.state.bombs.length,1)
+ assert.equal(c.net.state.bombs.length,1)
+ for(let i=0;i<70;i++)step(idle)
+ assert.equal(game.state.bombs.length,0);assert.ok(c.net.state.blasts.length>=1||game.state.blasts.length===1)
+ same()
+ // A person who falls leaves both weapons' worth behind, bar the common carbine.
+ const cases=game.state.loot.length
+ game.state.players[0].air=false
+ person.hurt(500,two)
+ for(let i=0;i<4;i++)step(idle)
+ assert.equal(game.state.loot.length,cases+1)
+ assert.equal(game.state.loot.at(-1).stock.sniper,1);assert.equal(game.state.loot.at(-1).stock.carbine,undefined)
+ c.close();game.close()
+})

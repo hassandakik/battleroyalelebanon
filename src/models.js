@@ -132,15 +132,33 @@ export function motorModel(v,ground,cache){
     for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
   }}
 }
-export function rifle(overhead=false){
+// Receiver colour and what each weapon adds to the shared carbine frame.
+const frames={carbine:0x375760,smg:0x2b3138,shotgun:0x5b4630,dmr:0x4a4334,sniper:0x3d4a35,lmg:0x2e3a2c}
+export function rifle(overhead=false,kind='carbine'){
   const {part,finish}=builder()
-  part(0,0,0,.089,.115,.39,0x375760)
+  part(0,0,0,.089,.115,.39,frames[kind])
   part(0,.056,-.07,.095,.026,.53,rubber)
-  part(0,-.085,-.12,.064,.16,.11,rubber,-.19)
-  part(0,.005,-.31,.076,.082,.25,steel)
-  part(0,.024,-.52,.04,.04,.28,rubber)
-  part(0,.015,-.67,.062,.06,.08,0xdc7333)
-  part(0,0,.27,.08,.1,.18,rubber)
+  if(kind==='lmg')part(0,-.115,-.1,.14,.13,.16,0x39452f)
+  else if(kind==='smg')part(0,-.12,-.12,.05,.23,.06,rubber,-.08)
+  else if(kind!=='shotgun')part(0,-.085,-.12,.064,kind==='sniper'?.09:.16,.11,rubber,-.19)
+  part(0,.005,-.31,.076,.082,.25,kind==='shotgun'?frames.shotgun:steel)
+  if(kind==='smg')part(0,.024,-.47,.05,.05,.1,rubber)
+  else{
+    part(0,.024,-.52,.04,.04,.28,rubber)
+    part(0,.015,-.67,.062,.06,.08,kind==='carbine'?0xdc7333:steel)
+  }
+  part(0,0,.27,.08,.1,.18,kind==='shotgun'||kind==='sniper'?frames.shotgun:rubber)
+  // Longer barrels, a pump, glass and legs tell the weapons apart at a glance.
+  const reach={shotgun:.12,dmr:.16,sniper:.34,lmg:.14}[kind]
+  if(reach)part(0,.024,-.7-reach/2,kind==='shotgun'?.05:.034,kind==='shotgun'?.05:.034,reach,steel)
+  if(kind==='shotgun')part(0,-.03,-.5,.07,.055,.17,frames.shotgun)
+  if(kind==='dmr'||kind==='sniper'){
+    const long=kind==='sniper'?.36:.26
+    part(0,.125,-.03,.046,.046,long,rubber)
+    for(const end of [-1,1])part(0,.125,-.03+end*long/2,.058,.058,.03,steel)
+    part(0,.09,-.03,.03,.04,.08,rubber)
+  }
+  if(kind==='lmg'||kind==='sniper')for(const side of [-1,1])part(.05*side,-.1,-.6,.012,.2,.012,steel,.3*side)
   if(overhead){
     part(0,.092,.024,.062,.054,.14,rubber)
     part(0,-.1,-.29,.05,.135,.068,rubber)

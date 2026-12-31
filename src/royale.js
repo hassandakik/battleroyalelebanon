@@ -3,6 +3,7 @@
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
+import {guns,damage,fill} from './arsenal.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -12,10 +13,15 @@ export const names=['Rami','Nour','Karim','Yara','Ziad','Maya','Fadi','Rana','Ta
 const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,aim:.32,wait:16,react:15},{think:7,range:78,aim:.44,wait:12,react:9}]
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// What the cases and the bots carry besides the carbine everybody starts with.
+const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
+const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
 // humans: [{id,team}] in squad order. Bots fill every other place.
 export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n)}){
- let serial=seed,crateId=0
+ let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
+ // A second sequence for newer rules, so the first keeps its old course.
+ const extra=()=>((other=Math.imul(other,1664525)+1013904223>>>0)/4294967296)
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
@@ -27,6 +33,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(random()<.5)stock.med=1+Math.floor(random()*2)
    if(random()<.24)stock.optic=1
    if(random()<.24)stock.grip=1
+   if(extra()<.4){
+     const id=finds[Math.floor(extra()*finds.length)],kind=guns[id].ammo
+     stock[id]=1
+     if(kind!=='ammo')stock[kind]=fill[kind]
+   }
+   if(extra()<.16)stock.heavy=(stock.heavy||0)+10
+   if(extra()<.16)stock.shell=(stock.shell||0)+8
+   if(extra()<.22)stock.helmet=1
+   if(extra()<.28)stock.frag=1+Math.floor(extra()*2)
+   if(extra()<.1)stock.scope=1
    return stock
  }
  function within(c,r){
@@ -37,7 +53,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    return field.center(field.closest(c.x,c.z))
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
- const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -65,7 +81,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const angle=random()*Math.PI*2,top=field.ground(spot.x,spot.z)+150+random()*45,k=i-humans.length
    players.push({id:names[k%names.length]+(k<names.length?'':' '+(1+Math.floor(k/names.length))),n:i,team,bot:true,...spot,y:top,top,land:spot,
      follow:mate&&!mate.bot?mate:null,lean:{x:60*Math.cos(angle),z:60*Math.sin(angle)},
-     hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null})
+     hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null,
+     gun:extra()<.5?'carbine':finds[Math.floor(extra()*finds.length)],helmet:extra()<.3,frag:extra()<.3?1:0})
  }
  function plan(){
    const r=stages[zone.phase].r
@@ -102,7 +119,12 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    state.alive--;event(by?.id||'Zone',q.id)
    leave(q)
    if(!q.air){
-     const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0}
+     const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0,helmet:+!!q.helmet,frag:q.frag}
+     // Weapons other than the common carbine stay where their owner fell.
+     for(const id of q.guns||[q.gun])if(guns[id]&&id!=='carbine'){
+       gear[id]=1
+       if(q.bot&&guns[id].ammo!=='ammo')gear[guns[id].ammo]=fill[guns[id].ammo]
+     }
      for(const k of Object.keys(gear))if(!gear[k])delete gear[k]
      if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
    }
@@ -249,6 +271,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const before=total(c)
      if(c.stock.plate&&p.armor<=50){c.stock.plate--;p.armor+=50}
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
+     if(c.stock.helmet&&!p.helmet){c.stock.helmet--;p.helmet=true}
+     if(c.stock.frag&&p.frag<2){c.stock.frag--;p.frag++}
+     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>rank[p.gun])
+     if(better){c.stock[better]--;c.stock[p.gun]=(c.stock[p.gun]||0)+1;p.gun=better}
+     for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
      if(!total(c))loot.splice(i,1)
      if(total(c)!==before)state.lootVersion++
    }
@@ -256,14 +283,23 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function shoot(p){
    const q=p.target
    if(!q||p.heal||p.wait||p.ride||state.t-p.since<level.react||!visible(p,q))return
-   p.wait=level.wait+Math.floor(random()*level.wait*.6)
-   const d=flat(p,q)
-   const chance=level.aim*Math.max(.18,1.2-d/85)*(q.speed>5?.6:q.speed>1?.8:1)*(q.duck?.8:1)*(p.speed>1?.75:1)
+   const g=guns[p.gun],d=flat(p,q)
+   if(d>g.far)return
+   // Lob a grenade at somebody who holds still behind something.
+   if(p.frag&&d>9&&d<27&&!p.node&&extra()<.05){
+     p.frag--;p.wait=level.wait*2
+     const n=Math.hypot(q.x-p.x,q.z-p.z)||1,k=.55+d/60
+     toss(p,{x:p.x,y:p.y+1.5,z:p.z},{x:(q.x-p.x)/n*k,y:.62,z:(q.z-p.z)/n*k})
+     return
+   }
+   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*pace[p.gun])
+   const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.duck?.8:1)*(p.speed>1?.75:1)
    const hit=random()<chance,off=hit?0:1.1
    p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
    if(!hit)return
-   const damage=10+Math.floor(random()*7)
-   wound(q,q.ride?Math.ceil(damage/2):damage,p)
+   // Bots land a share of what the weapon does in a person's hands.
+   const dealt=Math.max(1,Math.round((10+Math.floor(random()*7))*damage(g,d)/34))
+   wound(q,q.ride?Math.ceil(dealt/2):dealt,p)
  }
  function steer(p){
    const v=p.ride
@@ -363,6 +399,35 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(zone.phase===stages.length-1){zone.until=Infinity;return}
    zone.phase++;zone.until=state.t+Math.round(stages[zone.phase].wait*TICK);plan()
  }
+ // Grenades fly at the match rate: gravity, a dull bounce, then the blast.
+ function toss(p,o,d){
+   state.bombs.push({id:++bombId,x:o.x,y:o.y,z:o.z,vx:d.x*17,vy:d.y*17+3,vz:d.z*17,fuse:TICK*3,by:p.id})
+ }
+ function burst(b){
+   const by=get(b.by),at={x:b.x,y:b.y+.4,z:b.z}
+   state.blasts.unshift({x:b.x,y:b.y,z:b.z,t:state.t});state.blasts.length=Math.min(4,state.blasts.length)
+   for(const q of players){
+     if(q.hp<=0||q.air)continue
+     const d=Math.hypot(q.x-b.x,q.y+1-b.y,q.z-b.z)
+     if(d<9&&(d<2||field.sight(at,eye(q),doors)))wound(q,Math.round(120*(1-d/9)**1.1),by)
+     if(state.winner!==null)return
+   }
+ }
+ function bombs(){
+   for(let i=state.bombs.length-1;i>=0;i--){
+     const b=state.bombs[i]
+     b.vy-=15/TICK
+     const x=b.x+b.vx/TICK,z=b.z+b.vz/TICK
+     // Walls send it back. It cannot be thrown over a building.
+     if(field.walkable(x,z)||b.y>field.ground(x,z)+14){b.x=x;b.z=z}
+     else{b.vx*=-.35;b.vz*=-.35}
+     b.y+=b.vy/TICK
+     const floor=field.ground(b.x,b.z)+.12
+     if(b.y<=floor){b.y=floor;b.vy=b.vy<-2?-b.vy*.3:0;b.vx*=.55;b.vz*=.55}
+     if(--b.fuse>0)continue
+     state.bombs.splice(i,1);burst(b)
+   }
+ }
  const trail=[]
  function step(){
    if(state.winner!==null)return
@@ -378,7 +443,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      shoot(p)
    }
    impacts()
-   if(state.t%TICK===0){
+   if(state.bombs.length&&state.winner===null)bombs()
+   if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.
      for(const p of players)if(p.hp>0&&!p.air&&!inside(p,zone))wound(p,n,null)
@@ -388,7 +454,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(trail.length>40)trail.shift()
  }
  const get=id=>players.find(p=>p.id===id)
- return {state,step,random,get,leave,
+ return {state,step,random,get,leave,toss,
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)
@@ -401,7 +467,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const p=get(id)
      if(!p||p.bot)return
      leave(p)
-     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false})
+     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false,
+       gun:p.guns?.find(id=>guns[id])||'carbine',helmet:!!p.bag?.helmet,frag:0})
      const spot=field.center(field.closest(p.x,p.z))
      if(p.air)Object.assign(p,{top:Math.max(p.y,field.ground(spot.x,spot.z)+3),land:spot,lean:{x:0,z:0}})
      else if(p.hp>0)Object.assign(p,spot,{y:field.ground(spot.x,spot.z)})
@@ -412,15 +479,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
 }
 // Three spheres approximate the figure. The head takes double damage.
 const upright=[[1.66,.2,true],[1.15,.36,false],[.45,.34,false]],low=[[1.12,.2,true],[.7,.36,false],[.35,.34,false]]
-export function strikeZone(players,o,d,limit){
+export function strikeZone(players,o,d,limit,cone=0){
  let best=null
  for(const p of players){
    if(p.hp<=0||p.air)continue
    for(const [h,r,head] of p.duck?low:upright){
      const x=p.x-o.x,y=p.y+h-o.y,z=p.z-o.z,t=x*d.x+y*d.y+z*d.z
-     const miss=x*x+y*y+z*z-t*t
-     if(t<=0||miss>r*r)continue
-     const at=t-Math.sqrt(r*r-miss)
+     // A spreading pattern is a cone: the figure grows with distance.
+     const miss=x*x+y*y+z*z-t*t,w=r+Math.max(0,t)*cone
+     if(t<=0||miss>w*w)continue
+     const at=t-Math.sqrt(w*w-miss)
      if(at>0&&at<limit){limit=at;best={p,distance:at,head}}
    }
  }
