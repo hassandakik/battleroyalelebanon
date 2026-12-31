@@ -492,6 +492,14 @@ async function boot(){
     else if(!$('settings').hidden)showSettings(false)
     else if(!$('checks').hidden)$('cancel').click()
   })
-  document.addEventListener('pointerlockchange',()=>{if(!game.inventoryUnlock()&&playing&&!document.pointerLockElement)menu()})
+  document.addEventListener('pointerlockchange',()=>{
+    const inventory=game.inventoryUnlock()
+    if(document.pointerLockElement===renderer.domElement){
+      // A delayed grant can arrive after the state that requested it ended.
+      if(!playing||test||touch()||$('pack').open)document.exitPointerLock()
+      return
+    }
+    if(!document.pointerLockElement&&!inventory&&playing&&!test)menu()
+  })
 }
 boot().catch(fail)

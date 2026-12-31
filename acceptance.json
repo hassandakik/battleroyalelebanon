@@ -1,5 +1,10 @@
 {
   "01": {
+    "latePointerLockPackage": {
+      "build": "f70b2db650ff5ea9",
+      "evidence": "evidence/late-pointer-lock.md",
+      "scope": "Original offline size and integrity checks and repeatable package bytes after the pointer-lock fix."
+    },
     "sentryPosePackage": {
       "build": "6f0e1afa271360c0",
       "evidence": "evidence/sentry-pose-updates.md",
@@ -560,6 +565,11 @@
     }
   },
   "05": {
+    "latePointerLock": {
+      "build": "f70b2db650ff5ea9",
+      "evidence": "evidence/late-pointer-lock.md",
+      "scope": "Native Chromium lock grants delivered at controlled lifecycle points with software rendering. Physical pointer behavior remains open."
+    },
     "autoPrimaryPointer": {
       "build": "a6214395e70152b5",
       "evidence": "evidence/auto-primary-pointer.md",
