@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Suspend frame submissions when the viewport collapses · 2027-01-01
+
+- Started from live `6e4947f` with Windows ancestor `2b98a32`. Build `2b2c12161e384f0a` pauses play when resize reports zero width or height and skips submission to the old drawing buffer. Restoring the viewport redraws the scene and leaves Resume available.
+- Both offline packages meet the original limits. South has 8,004 gzip bytes of headroom. [Measurements and reproduction](evidence/zero-viewport-submission.md).
+- Phase 02 remains open. Repeat collapse, restore and resume on supported physical desktop and mobile browsers alongside the existing lifecycle and graphics-loss checks.
+
 ### Reuse the district shadow axes at fixed hours · 2026-12-31
 
 - Started from live `cd5b107` with Windows ancestor `2b98a32`. Build `39ae512c3b7a4008` keeps the light direction and shadow axes for the current hour. Camera tracking and texel snapping still follow movement and map rebasing. The local diagnostic removed all 240 axis cross products across 120 fixed-hour updates.
