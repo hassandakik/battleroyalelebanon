@@ -117,6 +117,7 @@ function configure(){
 }
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
+  for(const d of fight?.state.drops||[])list.push({x:d.x,z:d.z,color:'#ff5a3c',r:9})
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
 }
@@ -377,7 +378,7 @@ async function boot(){
     await loadingStage('Building terrain…')
     provide(data);level=country(data,area-(area>=national?national:connected))
     performance.mark('brl-town')
-    $('royale').textContent='Big battle · 40 players →'
+    $('royale').textContent='Big battle · 100 players →'
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig)

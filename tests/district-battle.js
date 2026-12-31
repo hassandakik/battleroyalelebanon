@@ -10,7 +10,7 @@ const browser=await chromium.launch({...(process.env.CHROME?{executablePath:proc
 ]})
 try{
  for(const area of areas){
-   const south=+area>=100,total=south?40:20,crowd=total+' alive[^]*Free fall'
+   const south=+area>=100,total=south?100:20,crowd=total+' alive[^]*Free fall'
    const phone=process.env.PHONE==='1'
    const page=await browser.newPage(phone?{viewport:{width:390,height:760},hasTouch:true}:{viewport:{width:900,height:540}})
    const errors=[]

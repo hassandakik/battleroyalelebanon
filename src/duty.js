@@ -8,6 +8,7 @@ export function snapshotBatch(state){
  const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew])
  const doors=state.doors.map(d=>+!!d.open)
  const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z)]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t])
+ const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done])
  let loot
  const rows=state.players.map(p=>{
    let hidden,rival,mate
@@ -25,7 +26,7 @@ export function snapshotBatch(state){
  })
  return (viewer,extra,seenLoot)=>{
    const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
-   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),lootVersion,
+   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(drops.length?{drops}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
  }
 }
@@ -33,7 +34,7 @@ export function snapshot(state,viewer,extra,lootVersion){
  return snapshotBatch(state)(viewer,extra,lootVersion)
 }
 export function blankState(){
- return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
+ return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],drops:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
 }
 // Merge into one long-lived state so view objects survive between snapshots.
 export function restore(state,s,id){
@@ -54,6 +55,7 @@ export function restore(state,s,id){
  state.doors=s.doors
  state.bombs=(s.bombs||[]).map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  state.blasts=(s.blasts||[]).map(([x,y,z,t])=>({x:x/100,y:y/100,z:z/100,t}))
+ state.drops=(s.drops||[]).map(([x,y,z,done])=>({x:x/100,y:y/100,z:z/100,done}))
  state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place

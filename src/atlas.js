@@ -87,8 +87,8 @@ export function atlas(){
   $('destination').textContent=area<connected?place.name:(area>=national?'Lebanon · ':'South Lebanon · ')+place.name
   $('arabic').textContent=area<connected?place.ar:area>=national?'لبنان':'جنوب لبنان'
   $('hint').textContent='Battle 19 bots across the district, or explore freely · E opens the shop · F takes supplies · Vehicles behind you · T to ride'
-  if(area>=connected)$('hint').textContent='One connected map from Sidon to Naqoura and Hasbaya at real size · Battle 39 bots over 2 km, or drive between twelve towns · Vehicles in every town · T to ride'
-  if(area>=national)$('hint').textContent='Explore all 27 districts by road · T to ride · Battle 39 bots within 2 km of your start'
+  if(area>=connected)$('hint').textContent='One connected map from Sidon to Naqoura and Hasbaya at real size · Battle 99 bots over 2 km, or drive between twelve towns · Vehicles in every town · T to ride'
+  if(area>=national)$('hint').textContent='Explore all 27 districts by road · T to ride · Battle 99 bots within 2 km of your start'
   if(area<2)$('hint').textContent+=' · Orange practice route to '+places[1-area].name
   $('start').classList.remove('primary')
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true

@@ -80,6 +80,11 @@ try{
  const defeat=id=>{
    room.game.people.get(id).hurt(1000)
    rooms.advance()
+   // In a squad the first fall is a knockdown while a mate still stands.
+   if(room.game.report(id).me.down){
+     room.game.people.get(id).hurt(1000)
+     rooms.advance()
+   }
    assert.equal(room.game.report(id).me.hp,0)
  }
  const headline=async text=>{

@@ -268,7 +268,7 @@ export function country(data,start,draw=true){
  // The combined door list grows as towns stream in. Keep each town’s list
  // separate or a remote door will be shifted twice when the origin moves.
  const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:(spots.length===towns.length?connected:national)+start,
-   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
+   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:100,crates:400,vehicles:24,long:true,home:true}
  // Every wall of the match area, without drawing any of it.
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
  // Slide along the border instead of crossing it. Matches also end at the edge

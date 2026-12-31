@@ -44,7 +44,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
  const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(['Car','Bike','Truck'][i%3],p.x,p.y,p.z,p.yaw))
  const people=new Map(),probe=profilePhysics?physicsProfile():null
  const plane=transport?flight(level,grid,seed):null
- const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
    knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise()})
  const turn=random()*Math.PI*2

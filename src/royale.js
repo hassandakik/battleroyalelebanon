@@ -9,6 +9,11 @@ export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
  {wait:20,shrink:20,r:22,damage:7},{wait:15,shrink:25,r:0,damage:12}
 ]
+// Large maps run eight stages over about a quarter of an hour.
+export const longRings=[
+ {wait:60,shrink:45,r:215,damage:1},{wait:45,shrink:38,r:150,damage:1},{wait:38,shrink:32,r:100,damage:2},{wait:32,shrink:28,r:62,damage:3},
+ {wait:26,shrink:24,r:36,damage:5},{wait:20,shrink:20,r:18,damage:8},{wait:15,shrink:18,r:7,damage:11},{wait:12,shrink:20,r:0,damage:14}
+]
 export const names=['Rami','Nour','Karim','Yara','Ziad','Maya','Fadi','Rana','Tarek','Lama','Jad','Hala','Samir','Dana','Walid','Rita','Omar','Joelle','Hadi','Carla','Bilal','Mira','Elie','Sara','Nabil','Tala','Marwan','Zeina','Ghassan']
 const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,aim:.32,wait:16,react:15},{think:7,range:78,aim:.44,wait:12,react:9}]
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
@@ -17,7 +22,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
 const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
@@ -25,7 +30,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
- const loot=[],players=[],stages=rings.map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
+ const loot=[],players=[],stages=(long?longRings:rings).map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
  function crate(x,z,stock,y=field.ground(x,z),node){loot.push({id:++crateId,x,y,z,stock,...(node?{node}:{})});state.lootVersion++}
  function supplies(){
    const stock={ammo:24+24*Math.floor(random()*3)}
@@ -53,7 +58,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    return field.center(field.closest(c.x,c.z))
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
- const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -94,6 +99,17 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    to??={x:zone.x,z:zone.z}
    zone.from={x:zone.x,z:zone.z,r:zone.r};zone.to={x:to.x,z:to.z,r}
+   // From the second circle on, a supply drop comes down inside the next one.
+   if(zone.phase&&r>=20*scale){
+     let at=null
+     for(let i=0;i<80&&!at;i++){
+       const p=field.center(field.open[Math.floor(extra()*field.open.length)])
+       if(flat(p,zone.to)<=r*.75)at=p
+     }
+     at??=field.center(field.closest(to.x,to.z))
+     const land=field.ground(at.x,at.z)
+     state.drops.push({id:++crateId,x:at.x,z:at.z,y:land+150,land,t:state.t,done:0})
+   }
  }
  if(plane){
    const at=flightAt(plane,0)
@@ -431,6 +447,19 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(zone.phase===stages.length-1){zone.until=Infinity;return}
    zone.phase++;zone.until=state.t+Math.round(stages[zone.phase].wait*TICK);plan()
  }
+ // A drop sinks under its canopy and opens as the best case of the match.
+ function deliver(){
+   for(let i=state.drops.length-1;i>=0;i--){
+     const d=state.drops[i]
+     if(d.done){if(state.t-d.done>TICK*90)state.drops.splice(i,1);continue}
+     d.y=Math.max(d.land,d.y-6/TICK)
+     if(d.y>d.land)continue
+     d.done=state.t
+     const prize=extra()<.5?'sniper':'lmg'
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2}})
+     state.lootVersion++
+   }
+ }
  // Grenades fly at the match rate: gravity, a dull bounce, then the blast.
  function toss(p,o,d){
    state.bombs.push({id:++bombId,x:o.x,y:o.y,z:o.z,vx:d.x*17,vy:d.y*17+3,vz:d.z*17,fuse:TICK*3,by:p.id})
@@ -477,6 +506,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    impacts()
    if(size>1&&state.winner===null)tend()
    if(state.bombs.length&&state.winner===null)bombs()
+   if(state.drops.length)deliver()
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.

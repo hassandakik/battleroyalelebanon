@@ -5,7 +5,7 @@ import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch} from './models.js'
+import {drawTrails,rifleBatch,supply} from './models.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight} from './drill.js'
 import {parking} from './parking.js'
@@ -79,7 +79,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    cars.scatter(parking(site,grid,random,level.vehicles||6))
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
      knock(){combat.state.knock();sim.crouch(true);if(cars.current)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
@@ -115,6 +115,16 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const round=new T.SphereGeometry(1,12,8),shell=new T.MeshStandardMaterial({color:0x2c3b2a,roughness:.7})
  const flare=new T.MeshBasicMaterial({color:0xffb45e,transparent:true,depthWrite:false})
  const thrown=Array.from({length:8},()=>{const m=new T.Mesh(round,shell);m.scale.setScalar(.075);m.visible=false;root.add(m);return m})
+ // Supply drops: a large case under a canopy, then a beacon where it rests.
+ const parcels=Array.from({length:3},()=>{
+   const box=supply();box.scale.setScalar(1.5)
+   const silk=sail.clone();silk.scale.setScalar(1.6)
+   const beam=new T.Mesh(new T.CylinderGeometry(.5,.5,90,10,1,true),new T.MeshBasicMaterial({color:0xff4b2e,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}))
+   beam.position.y=45;box.add(beam)
+   box.visible=silk.visible=false;root.add(box,silk)
+   return {box,silk,beam}
+ })
+ let announced=0
  const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
  const supplies=syncSupplies(combat,state,!!match)
  combat.engage({
@@ -153,6 +163,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function announce(){
    const {zone}=state,now=zone.moving?zone.phase+.5:zone.phase
    if(now!==phase){if(phase>=0)notify(zone.moving?'The ring is closing':'Next ring marked in white');phase=now}
+   const falling=(state.drops||[]).filter(d=>!d.done).length
+   if(falling>announced)notify('Supply drop incoming · red marker on the map')
+   announced=falling
  }
  function tick(vehicle){
    if(link){
@@ -312,6 +325,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.visible=!!g
      if(g)m.position.set(g.x,g.y,g.z)
    }
+   for(const [i,{box,silk,beam}] of parcels.entries()){
+     const d=state.drops?.[i]
+     box.visible=!!d;silk.visible=!!d&&!d.done;beam.visible=!!d?.done
+     if(!d)continue
+     box.position.set(d.x,d.y,d.z);silk.position.set(d.x,d.y-1.2,d.z)
+   }
    for(const [i,m] of bursts.entries()){
      const g=state.blasts?.[i],age=g?(flightClock-g.t)/20:1
      m.visible=!!g&&age>=0&&age<.55
@@ -355,7 +374,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();weapons.dispose()
-     for(const o of [edge,trails,badge,...thrown.slice(0,1),...bursts,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }
