@@ -405,9 +405,16 @@ body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHU
 #arrange{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;touch-action:none;background:#0a141f59}
 #arrange::backdrop{background:transparent}
 #arrangeBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:max-content;max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));margin:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;white-space:nowrap;background:#14202aee;border:1px solid #fff3;border-radius:10px;padding:6px 8px;color:#fff;font-size:13px}
-#arrangeBar button{width:auto;min-width:44px;min-height:44px;margin:0;padding:4px 10px;text-align:center}
-#arrangeBar span{margin:0}
-@media(max-width:360px){#arrangeBar span{flex-basis:100%;text-align:center}}
+#arrangeBar button{width:auto;min-width:44px;min-height:44px;margin:0;padding:4px 7px;text-align:center;font-size:14px}
+#arrangeBar:has(#arrangePosition:not([hidden])){width:350px}
+#arrangePosition{flex:0 0 100%;display:grid;grid-template-columns:minmax(68px,1fr) repeat(4,44px);gap:6px;border-top:1px solid #fff3;padding-top:6px}
+#arrangePosition select{width:100%;min-width:44px;min-height:44px;font-size:14px}
+#arrangePosition select:focus-visible{outline:2px solid #ffe3bb;outline-offset:-3px}
+#arrangeOffset{grid-column:1/-1;margin:0;text-align:center;color:#a9f6dc}
+@media(max-width:420px){
+ #arrangePosition{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #arrangePosition select{grid-column:1/-1}
+}
 body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions){outline:2px dashed #ffd080;outline-offset:2px}
 body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions).picked{outline:3px solid #63f4c1}
 body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}

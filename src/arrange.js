@@ -1,7 +1,9 @@
 // Lets a touch player drag and resize the on-screen buttons. The result is
 // kept on this device as fractions of the screen, so it survives a rotation.
 const KEY='brl.touch-layout.1'
-export const movable=['stick','jump','trigger','zoom','quickRide','actions']
+const controlNames={stick:'Move stick',jump:'Jump',trigger:'Fire',zoom:'Optic',quickRide:'Ride',actions:'Action row'}
+const directions={left:[-8,0],up:[0,-8],down:[0,8],right:[8,0]}
+export const movable=Object.keys(controlNames)
 export const sizes=[.7,1.5]
 export function stored(store=globalThis.localStorage){
  try{
@@ -45,6 +47,29 @@ function editor(){
    if(picked)$(picked)?.classList.remove('picked')
    picked=id
    if(id)$(id).classList.add('picked')
+   const choice=$('arrangeControl')
+   if(choice){
+     choice.value=id||''
+     if(!$('arrangePosition').hidden)report(id&&place(id))
+   }
+ }
+ function report(offset){
+   const [x,y]=offset||[0,0]
+   const distance=(value,negative,positive)=>{
+     const pixels=Math.abs(Math.round(value))
+     return pixels?`${value<0?negative:positive} ${pixels} ${pixels===1?'pixel':'pixels'}`:''
+   }
+   const status=$('arrangeOffset')
+   const wording=[distance(x*innerWidth,'Left','Right'),distance(y*innerHeight,'Up','Down')].filter(Boolean).join(' · ')||'Default position'
+   if(status.textContent!==wording)status.textContent=wording
+ }
+ function move(dx,dy){
+   const w=innerWidth,h=innerHeight
+   if(!picked||!w||!h)return
+   const [x,y,size]=place(picked)||[0,0,1]
+   const next=place(picked,[x+dx/w,y+dy/h,size])
+   if(next[0]!==x||next[1]!==y){layout[picked]=next;save()}
+   report(next)
  }
  function at(x,y){
    let best=null,area=Infinity
@@ -55,10 +80,11 @@ function editor(){
    return best
  }
  function resize(step){
-   if(!picked)return notify('Tap a button first')
+   if(!picked)return notify('Choose a control or drag it first')
    const e=layout[picked]??=[0,0,1]
    e[2]=Math.round(Math.max(sizes[0],Math.min(sizes[1],e[2]+step))*10)/10
-   place(picked);save()
+   const offset=place(picked);save()
+   if(!$('arrangePosition').hidden)report(offset)
  }
  function endDrag(commit=false){
    if(!drag)return
@@ -66,6 +92,7 @@ function editor(){
    drag=null
    if(commit&&preview){layout[id]=preview;save()}
    else if(preview)place(id)
+   if(!$('arrangePosition').hidden)report(place(id))
    if(layer.hasPointerCapture(pointer))layer.releasePointerCapture(pointer)
  }
  function stop(){
@@ -77,30 +104,54 @@ function editor(){
    if(layer)return
    layer=document.createElement('dialog');layer.id='arrange'
    layer.setAttribute('aria-label','Touch layout editor')
-   layer.innerHTML='<div id="arrangeBar"><span>Drag a button</span><button data-a="smaller" aria-label="Smaller">−</button><button data-a="larger" aria-label="Larger">+</button><button data-a="reset">Reset</button><button data-a="done" class="primary" autofocus>Done</button></div>'
+   layer.innerHTML=`<div id="arrangeBar">
+     <button data-a="smaller" aria-label="Smaller">−</button>
+     <button data-a="larger" aria-label="Larger">+</button>
+     <button data-a="position" aria-expanded="false" aria-controls="arrangePosition">Position</button>
+     <button data-a="reset">Reset</button>
+     <button data-a="done" class="primary" autofocus>Done</button>
+     <div id="arrangePosition" hidden>
+       <select id="arrangeControl" aria-label="Touch control">${movable.map(id=>`<option value="${id}">${controlNames[id]}</option>`).join('')}</select>
+       <button data-a="left" aria-label="Move left">←</button>
+       <button data-a="up" aria-label="Move up">↑</button>
+       <button data-a="down" aria-label="Move down">↓</button>
+       <button data-a="right" aria-label="Move right">→</button>
+       <p id="arrangeOffset" role="status"></p>
+     </div>
+   </div>`
    document.body.append(layer);document.body.classList.add('arranging');layer.showModal();apply()
+   const position=$('arrangePosition'),choice=$('arrangeControl')
+   choice.onchange=()=>{if(drag)choice.value=picked;else pick(choice.value)}
    // The game handles Escape as a pause. Keep native button activation inside the editor.
    layer.oncancel=e=>e.preventDefault()
-   const buttons=[...layer.querySelectorAll('button')]
+   const controls=[...layer.querySelectorAll('button, select')]
    layer.onkeydown=e=>{
      if(e.code!=='Escape')e.stopPropagation()
      if(e.repeat&&e.key==='Enter')e.preventDefault()
      if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return
      e.preventDefault()
-     const index=buttons.indexOf(document.activeElement)
-     buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+     const tabs=controls.filter(el=>!el.closest('[hidden]'))
+     const index=tabs.indexOf(document.activeElement)
+     tabs[(index+(e.shiftKey?-1:1)+tabs.length)%tabs.length].focus()
    }
    layer.querySelector('#arrangeBar').onclick=e=>{
      const a=e.target.dataset?.a
      if(a==='done')stop()
      else if(drag)return
-     else if(a==='reset'){layout={};save();apply();pick(null)}
-     else if(a)resize(a==='larger'?.1:-.1)
+     else if(a==='position'){
+       position.hidden=!position.hidden
+       e.target.setAttribute('aria-expanded',String(!position.hidden))
+       if(position.hidden)e.target.focus()
+       else {pick(picked||movable[0]);choice.focus()}
+     }
+     else if(a==='reset'){layout={};save();apply();pick(position.hidden?null:picked)}
+     else if(a==='larger'||a==='smaller')resize(a==='larger'?.1:-.1)
+     else if(Object.hasOwn(directions,a))move(...directions[a])
    }
    layer.onpointerdown=e=>{
      if(e.button||drag||e.target.closest('#arrangeBar'))return
      const id=at(e.clientX,e.clientY)
-     pick(id)
+     if(id||position.hidden)pick(id)
      if(!id)return
      // Start from the position visible after clamping to this orientation.
      const [fx,fy,s]=layout[id]?place(id):[0,0,1]
@@ -118,7 +169,10 @@ function editor(){
      if(drag?.pointer===e.pointerId)endDrag()
    }
  }
- addEventListener('resize',()=>{endDrag();apply()})
+ addEventListener('resize',()=>{
+   endDrag();apply()
+   if(layer&&!$('arrangePosition').hidden)report(picked&&place(picked))
+ })
  apply()
  const self={start,stop,apply,active:()=>!!layer,notify:null}
  return self

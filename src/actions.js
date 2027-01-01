@@ -83,7 +83,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  pack.oncancel=e=>{e.preventDefault();closeInventory()}
  const act=key=>{
    if(!enabled())return
-   if(key==='layout'){if(pack.open)setPack(false,false);layout.start();notify('Drag a button to move it');return}
+   if(key==='layout'){if(pack.open)setPack(false,false);layout.start();notify('Drag a control or choose Position');return}
    if(combat.state.down&&!['pack','view'].includes(key))return
    // X recovers a vehicle from its seat and lies down on foot.
    if(key==='recover'&&!driving())key='prone'

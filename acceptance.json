@@ -1,5 +1,10 @@
 {
   "01": {
+    "keyboardPlacementPackage": {
+      "build": "0f05ac26a5599694",
+      "evidence": "evidence/touch-layout-keyboard.md",
+      "scope": "Byte-identical independent rebuild and package integrity within the checked-in budgets."
+    },
     "editorInputPackage": {
       "build": "8d3966e6e38aac4d",
       "evidence": "evidence/touch-editor-input.md",
@@ -760,6 +765,11 @@
     }
   },
   "05": {
+    "keyboardPlacement": {
+      "build": "0f05ac26a5599694",
+      "evidence": "evidence/touch-layout-keyboard.md",
+      "scope": "Packaged software WebGL 2 and WebGPU checks for keyboard selection and positioning, viewport clamping, and compact toolbar and readout fit. Physical input, safe-area and assistive-technology acceptance remain open."
+    },
     "editorInput": {
       "build": "8d3966e6e38aac4d",
       "evidence": "evidence/touch-editor-input.md",

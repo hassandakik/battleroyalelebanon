@@ -10,6 +10,13 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Place touch controls by keyboard · 2027-01-01
+
+- Started from live `b6a16e2` with Windows ancestor `2b98a32`. Build `0f05ac26a5599694` adds a Position panel for selecting all six touch controls, moving them in eight-pixel steps and reading their offset. Keyboard placement shares edge clamping and storage with drag placement.
+- Reviewed the expanded toolbar on software WebGL 2 and WebGPU in portrait and landscape. All ten interactive targets fit inside the 320-pixel viewport with at least 44 × 44 CSS-pixel targets.
+- Both offline packages reproduced byte for byte within the checked-in budgets. South is 1,275,552 bytes gzip, 17,261 above the historical 1.2 MiB ceiling. [Reproduction and results](evidence/touch-layout-keyboard.md).
+- Phase 05 remains open for physical input, safe areas and assistive technology. Next, keep custom touch placements inside safe-area insets when the viewport changes.
+
 ### Isolate gameplay input during touch layout editing · 2027-01-01
 
 - Started from live `e1c7c49` with Windows ancestor `2b98a32`. Build `8d3966e6e38aac4d` makes the editor a named modal, directs keyboard focus to Done, and blocks gameplay movement, door interaction, assisted aim and automatic fire while editing. Movement and firing also stay isolated during the controller sample that opens the Field Pack.
