@@ -63,7 +63,9 @@ test('road parking, boats, helicopters, petrol stations, loot, bot landings and 
    const {level,grid}=terrain(area),count=area>=100?40:20
    const before=earlier(level,grid,seed),turn=before.random()*Math.PI*2,{spots,pumps}=lineup(level,grid,seed,sequence(seed))
    // The shared line-up only appends: everything before the quads is as it was.
-   const n=before.spots.length,quads=spots.slice(n)
+   // (Planes were added after the quad bikes since; on the large maps they follow them.)
+   const n=before.spots.length,quads=spots.slice(n).filter(p=>p.kind!=='Plane')
+   assert.deepEqual(spots.slice(n+quads.length).map(p=>p.kind),Array(level.planes||0).fill('Plane'))
    assert.deepEqual(spots.slice(0,n),before.spots);assert.deepEqual(pumps,before.pumps)
    assert.ok(quads.length===(area>=100?8:2)&&quads.every(p=>p.kind==='Quad'))
    assert.deepEqual(quads,quadStands(level,grid,seed,[...before.spots,...before.pumps]))
@@ -75,7 +77,7 @@ test('road parking, boats, helicopters, petrol stations, loot, bot landings and 
      assert.deepEqual([vehicles[i].x,vehicles[i].y,vehicles[i].z,vehicles[i].yaw],[p.x,p.y,p.z,p.yaw])
    }
    assert.deepEqual(game.state.pumps,before.pumps)
-   assert.ok(vehicles.slice(n).every(v=>v.kind==='Quad'&&v.seats===2&&v.crew.length===2&&v.fuel>=35))
+   assert.ok(vehicles.slice(n,n+quads.length).every(v=>v.kind==='Quad'&&v.seats===2&&v.crew.length===2&&v.fuel>=35))
    // The match's own sequence ran on undisturbed: the first person starts where they always did.
    const start=approach(level,turn),[x,,z]=game.report('P1').me.at
    assert.ok(Math.hypot(x-start.x,z-start.z)<.01)
@@ -174,7 +176,7 @@ test('only quad bikes carry a 3 on the wire, and the browser rebuilds them by it
  try{
    const wire=JSON.parse(JSON.stringify(snapshot(game.state,'P1',game.people.get('P1').report()))),state=blankState()
    restore(state,wire,'P1')
-   assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.kind==='Quad'?3:v.fly?2:v.float?1:0))
+   assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.kind==='Quad'?3:v.wing?4:v.fly?2:v.float?1:0))
    assert.equal(vehicles.filter(v=>v.kind==='Quad').length,8)
    // As the browser does: a row names its kind, or takes the next road kind in parking order.
    let turn=0
@@ -183,7 +185,7 @@ test('only quad bikes carry a 3 on the wire, and the browser rebuilds them by it
    // Rows from before quad bikes, and from before any mark, still read as they did.
    const past=blankState()
    restore(past,{...wire,vehicles:wire.vehicles.filter(r=>r[7]!==3).map(r=>r[7]?r.slice(0,8):r.slice(0,7))},'P1')
-   assert.deepEqual(past.vehicles.map(v=>v.kind),vehicles.filter(v=>v.kind!=='Quad').map(v=>v.fly?'Helicopter':v.float?'Boat':undefined))
+   assert.deepEqual(past.vehicles.map(v=>v.kind),vehicles.filter(v=>v.kind!=='Quad').map(v=>v.wing?'Plane':v.fly?'Helicopter':v.float?'Boat':undefined))
  }finally{game.close()}
 })
 test('the quad model is one shared body on four fat tyres that roll and steer',async()=>{

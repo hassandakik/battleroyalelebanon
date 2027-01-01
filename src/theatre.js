@@ -275,8 +275,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        v.x+=(t.x-v.x)*k;v.y+=(t.y-v.y)*k;v.z+=(t.z-v.z)*k;v.speed=t.speed
        const turn=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k
        v.yaw+=turn;v.wheel+=t.speed/60/.35
-       // Somebody else's helicopter leans the way it is seen to move.
-       if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
+       // Somebody else's plane or helicopter leans the way it is seen to move.
+       if(v.wing){v.slope+=((t.y>v.y+.01?.2:t.y<v.y-.01?-.2:0)-v.slope)*.08;v.bank+=(Math.max(-.8,Math.min(.8,turn*40))-v.bank)*.1}
+       else if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
      }
      cars.refresh();sim.doors();supplies();announce();return
    }

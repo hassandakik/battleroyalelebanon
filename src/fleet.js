@@ -16,6 +16,8 @@ function barred(level,cars,v,self){
      const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
      if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return 'edge'
    }
+   // A plane looking ahead for the edge asks about nothing else.
+   if(v.probe)return false
  }else if(!v.float){
    const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
    if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return true
@@ -153,7 +155,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
      if(land&&!land(x,z))return null
      return sim.dismount(x,v.y,z)
    })
-   if(!p)return notify(v.float?'Bring the boat into the shallows':v.fly?'Land on level ground to get out':'Stop beside a clear exit')
+   if(!p)return notify(v.float?'Bring the boat into the shallows':v.wing?'Land and stop to get out':v.fly?'Land on level ground to get out':'Stop beside a clear exit')
    release();sim.teleport(p)
  }
  function recover(){
@@ -167,7 +169,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(current){v.seat=mine;sim.teleport({x:v.x,y:v.y+1,z:v.z})}
    sync(v);notify('Vehicle recovered')
  }
- // In a helicopter Brake climbs and `lower` descends.
+ // In a helicopter or a plane Brake climbs and `lower` descends.
  function tick(throttle,steer,brake,state,lower=false){
    const v=current
    v.seat=mine

@@ -12,7 +12,7 @@ function tail(v){
 // The ninth is what is left in its tank, in whole per cent, rounded up so
 // that only an empty tank reads empty. A tenth names the body of a car that
 // is not the plain saloon.
-const craft=[,'Boat','Helicopter','Quad']
+const craft=[,'Boat','Helicopter','Quad','Plane']
 // Capture one synchronous publication. Shared values and rows are wire
 // data, never live player records. Do not cache across match ticks.
 export function snapshotBatch(state){

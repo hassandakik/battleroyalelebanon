@@ -7,11 +7,14 @@ export const types={
   Helicopter:{w:2.2,l:6.4,h:2.6,seats:4,top:28,power:7,turn:1.5,fly:true,thirst:1.3},
   // A quad bike: two astride, quick off the mark, and with the clearance to
   // ride over kerbs, ledges and broken ground that stop a car.
-  Quad:{w:1.25,l:2.05,h:1.2,seats:2,top:27,power:13,turn:.6,clear:.4,thirst:.7,saddle:true}
+  Quad:{w:1.25,l:2.05,h:1.2,seats:2,top:27,power:13,turn:.6,clear:.4,thirst:.7,saddle:true},
+  // A light two-seat plane. It flies on its wings, so it needs speed. The
+  // box is the fuselage and the inner wing: the wing tips pass over things.
+  Plane:{w:4.4,l:6.6,h:2.3,seats:2,top:50,power:7,turn:1,fly:true,wing:true,thirst:.8}
 }
 // Parking order of the wheeled kinds, shared by the browser and the room
-// server. Append only. Boats, helicopters and quad bikes are placed by name,
-// never taken from this order.
+// server. Append only. Boats, helicopters, quad bikes and planes are placed
+// by name, never taken from this order.
 export const kinds=['Car','Bike','Truck','Pickup']
 // Bodies a Car can wear, by number: the saloon everybody knows, a hatchback,
 // a sport utility and a van. They drive alike and seat four. Only the height
@@ -131,6 +134,7 @@ export const climb=6,sink=4,ceiling=120
 // the match, which stops it without harm. Returns the damage of a hard hit,
 // like drive().
 export function fly(v,hand,deck,blocked){
+  if(v.wing)return aviate(v,hand,deck,blocked)
   // Out of fuel it comes down as it does with nobody at the controls.
   if(v.hp<=0||v.fuel<=0)hand=null
   const delta=1/60,{throttle=0,turn=0,rise=0}=hand||{}
@@ -177,6 +181,103 @@ export function fly(v,hand,deck,blocked){
   // The nose dips with speed and the body leans into its turn.
   v.slope+=(-.26*v.speed/v.top-v.slope)*.08
   v.bank+=(-v.steer*.34*Math.min(1,Math.abs(v.speed)/9)-v.bank)*.1
+  return impact
+}
+// A plane's wings carry it above `stall` metres a second. It leaves the
+// ground from `unstick`, settles to `approach` with the throttle let go, and
+// is set down whole at no more than `gentle` down and `brisk` along. It may
+// climb to `reach` above the ground under it.
+export const stall=17,unstick=21,approach=23,gentle=4.5,brisk=28,reach=150
+// One fixed step of a plane, called through fly() with the same hand, deck
+// and blocked. throttle opens the engine or, pulled back, brakes in the air
+// and on the wheels; turn banks it; rise pulls the nose up or pushes it down.
+// With every control let go it slows to its approach speed and holds its
+// height, and with `rise` down as well it comes in to a soft landing by itself. Below
+// `stall` it drops until it has its speed again. With no fuel it glides. With
+// nobody at the controls it stops and sinks like a helicopter. The edge of
+// the match turns it round without harm: blocked is also asked about poses
+// a little way ahead, marked `probe`, and need only answer 'edge' for those. Returns the damage of a hard
+// landing or of flying into something.
+export function aviate(v,hand,deck,blocked){
+  if(v.hp<=0)hand=null
+  const delta=1/60,{throttle=0,turn=0,rise=0}=hand||{},dry=!(v.fuel>0)&&v.fuel!==undefined
+  const here=deck(v),under=Number.isFinite(here)?here:v.y,grounded=v.y-under<.02
+  let speed=v.speed
+  const stalled=!grounded&&speed<stall
+  // The engine: open with the throttle forward, and otherwise just enough to
+  // hold the approach speed in the air.
+  const open=!!hand&&!dry&&throttle>0,idle=!!hand&&!dry&&!throttle&&!grounded
+  if(hand&&!dry)spend(v,open?1:idle?.45:0)
+  v.steer+=((hand?turn:0)-v.steer)*.07
+  if(!hand)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-(grounded?18:9)*delta)||0
+  else if(throttle<0)speed=grounded?Math.max(-4,speed-(speed>0?14:4)*delta):Math.max(0,speed-6*delta)
+  else if(open)speed=Math.min(Math.max(speed,v.top),speed+v.power*throttle*delta)
+  else if(grounded)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-3*delta)||0
+  else if(speed>approach)speed=Math.max(approach,speed-(rise<0?5:2.5)*delta)
+  else if(idle)speed=Math.min(approach,speed+v.power*delta)
+  if(!grounded&&hand){
+    // Height is paid for in speed and bought back in a dive; a turn costs a little.
+    speed-=(.32*v.lift+(speed>approach?1.2*Math.abs(v.steer):0))*delta
+    // Falling with the wings let go, or gliding without an engine, the nose finds speed again.
+    if(stalled&&throttle>=0)speed+=5*delta
+    else if(dry&&speed<approach&&throttle>=0)speed=Math.min(approach,speed+3*delta)
+    speed=Math.max(0,Math.min(v.top*1.1,speed))
+  }
+  const length=speed*delta
+  let yaw=v.yaw-v.steer*delta*(grounded?1.1*Math.max(-1,Math.min(1,speed/5)):15/Math.max(15,speed))
+  let x=v.x-length*Math.sin(yaw),z=v.z-length*Math.cos(yaw)
+  let floor=x===v.x&&z===v.z&&yaw===v.yaw?under:deck({...v,x,z,yaw}),impact=0
+  function strike(soft){
+    const hit=soft?0:Math.max(0,Math.round((Math.abs(speed)-4)*3))
+    impact+=hit;speed=0;v.hp=Math.max(0,v.hp-hit);x=v.x;z=v.z;yaw=v.yaw;floor=under
+  }
+  // Rolling, gentle ground carries the wheels. A bank or a hillside met in
+  // the air is flown into.
+  if(!Number.isFinite(floor)||floor-v.y>(grounded?.3:1.2)+Math.abs(length)*.64)strike()
+  const height=v.y-floor,soft=1.2+Math.max(0,height)*.9,margin=Math.max(0,Math.min(1,(speed-stall)/6))
+  let want=0
+  if(!hand)want=-Math.min(sink,soft)
+  else if(grounded)want=rise>0&&speed>=unstick?5:0
+  else if(stalled)want=-Math.min(14,3+(stall-speed)*.9)
+  else{
+    want=rise>0?8*rise*margin:rise<0?rise*Math.min(10,soft):0
+    // Coming in with the throttle closed it floats just off the ground
+    // until it is slow enough to be set down whole.
+    if(rise<0&&throttle<=0&&speed>brisk-2&&height<4)want=0
+    if(dry)want=Math.min(want,-Math.min(3.5,soft))
+    if(height>reach)want=Math.min(want,-3)
+  }
+  v.lift+=Math.max(-12*delta,Math.min(12*delta,want-v.lift))
+  if(grounded&&want<=0)v.lift=0
+  const level=()=>grounded&&v.lift<=0?floor:Math.max(floor,v.y+v.lift*delta)
+  let y=level()
+  const wall=blocked({...v,x,y,z,yaw}),inward=Math.sin(v.yaw)*v.z-Math.cos(v.yaw)*v.x<0?1:-1
+  // Whether the unseen edge of the match lies a little way off on this bearing.
+  const fringe=a=>blocked({...v,x:x-40*Math.sin(yaw+a),y,z:z-40*Math.cos(yaw+a),yaw,probe:true})==='edge'
+  if(wall==='edge'){
+    // Nothing is to be seen there: it wheels round towards the middle and flies on.
+    x=v.x;z=v.z;floor=under;y=level()
+    yaw=v.yaw+inward*2*delta
+    if(grounded)speed=0
+  }else if(wall){
+    strike();y=level()
+    if(blocked({...v,y})){y=v.y;v.lift=0}
+  }else if(!grounded&&(fringe(0)||fringe(.7)||fringe(-.7))){
+    // Coming up to it in the air, it banks hard away before it gets there.
+    yaw+=inward*1.5*delta;v.steer+=(-inward-v.steer)*.2
+  }
+  if(!grounded&&y<=floor+.02){
+    // Wheels on the ground: whole if it came down gently and not too fast.
+    const down=Math.max(0,-v.lift),hit=Math.round(Math.max(0,down-gentle)*10+Math.max(0,speed-brisk)*1.5)
+    if(hit){impact+=hit;v.hp=Math.max(0,v.hp-hit);if(!v.hp)speed=0}
+    y=floor;v.lift=0
+  }
+  Object.assign(v,{x,y,z,yaw,speed})
+  v.aloft=y>floor
+  // The nose follows the climb and drops in a stall; the wings lean into the turn.
+  const nose=v.aloft?Math.max(-.5,Math.min(.5,v.lift/Math.max(12,speed)))-(stalled?.3:0):0
+  v.slope+=(nose-v.slope)*.1
+  v.bank+=((v.aloft?-v.steer*.8:0)-v.bank)*.1
   return impact
 }
 export function exitPoint(v,valid){

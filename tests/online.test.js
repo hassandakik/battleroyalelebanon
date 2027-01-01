@@ -531,6 +531,85 @@ test('both sides agree on the body of every car, and on a drive in a van along a
    assert.ok(corrections<=3,corrections)
  }finally{c.close();game.close()}
 })
+test('both sides agree on a plane: its take-off run, a climbing turn, a landing on open ground, and a jump from it',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:5,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(101)
+ try{
+   for(let i=0;i<900&&c.fight.falling;i++)step(b=>b.tick())
+   // The planes come last, after the quad bikes, and the browser builds them from the row's mark.
+   const index=game.state.vehicles.findIndex(v=>v.kind==='Plane'),v=game.state.vehicles[index],plane=c.cars.cars[index],person=game.people.get('P1')
+   assert.equal(index,game.state.vehicles.length-2)
+   assert.deepEqual([plane.kind,plane.wing,plane.fly,plane.seats,plane.w,plane.l,plane.crew.length],['Plane',true,true,2,v.w,v.l,2])
+   const stand={...v.spawn},side={x:stand.x+3.2*Math.cos(stand.yaw),z:stand.z-3.2*Math.sin(stand.yaw)}
+   person.sim.teleport({...side,y:grid.ground(side.x,side.z)+1})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.errors.length=0
+   const board=()=>{
+     assert.equal(c.cars.nearby(),plane)
+     c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+     assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(c.cars.current,plane)
+   }
+   const agree=()=>{
+     for(let i=0;i<10;i++)step(b=>b.tick())
+     assert.ok(Math.hypot(plane.x-v.x,plane.y-v.y,plane.z-v.z)<.05&&Math.abs(plane.yaw-v.yaw)<.01&&plane.hp===v.hp,'machines agree')
+   }
+   board()
+   const fuel=v.fuel
+   let high=0,far=0,lifted=0,hits=0
+   const flown=(b,input)=>{
+     const hp=plane.hp;b.tick(input);hits+=plane.hp<hp
+     high=Math.max(high,c.cars.height(plane));far=Math.max(far,flat(plane,stand))
+     if(!lifted&&plane.aloft)lifted=flat(plane,stand)
+   }
+   // Throttle forward along the run, Up once it is fast enough, then a climbing turn to the right.
+   for(let i=0;i<100;i++)step(b=>flown(b,{b:-1,brake:plane.speed>=21}))
+   for(let i=0;i<60;i++)step(b=>flown(b,{b:-1,brake:true,a:.6}))
+   for(let i=0;i<40;i++)step(b=>flown(b,{b:-1}))
+   // In the air the room is the two delayed ticks behind, and no further apart than that.
+   const gap=Math.hypot(plane.x-v.x,plane.y-v.y,plane.z-v.z)
+   assert.ok(gap<plane.speed*.3&&Math.abs(plane.yaw-v.yaw)<.05&&Math.abs(plane.speed-v.speed)<1&&!c.errors.some(e=>e>.05),JSON.stringify({gap,speed:plane.speed}))
+   assert.ok(lifted>0&&lifted<120&&high>30&&far>200&&plane.aloft&&v.aloft&&hits===0,JSON.stringify({lifted,high,far,hits}))
+   // Everything let go but Down: it slows and comes in by itself. Brake on the wheels stops it.
+   let down=0
+   for(;down<900&&(plane.aloft||v.aloft||plane.speed>0);down++)step(b=>flown(b,{run:true,b:plane.aloft||plane.speed<=0?0:1}))
+   for(let i=0;i<40&&plane.speed;i++)step(b=>flown(b,{}))
+   agree()
+   assert.ok(v.fuel<fuel-1&&plane.fuel===Math.ceil(v.fuel),'the room\'s tank, mirrored')
+   assert.ok(!plane.aloft&&!v.aloft&&plane.speed===0&&c.cars.height(plane)===0&&plane.hp===100&&v.hp===100&&hits===0,'landed whole '+JSON.stringify({down,hp:[plane.hp,v.hp],at:[plane.x,plane.y,plane.z]}))
+   c.tick({},['ride']);for(let i=0;i<12;i++)step(b=>b.tick())
+   let at=game.report('P1').me,p=c.sim.position()
+   assert.equal(at.ride,null);assert.equal(c.cars.current,null);assert.deepEqual(v.crew,[null,null])
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05&&flat(p,plane)<5)
+   const flight=c.errors.filter(e=>e>.05).length
+   // Over to the other plane and up along its own run, then out at height:
+   // both sides fall and open the canopy.
+   const other=index+1,w=game.state.vehicles[other],second=c.cars.cars[other],next={...w.spawn},beside={x:next.x+3.2*Math.cos(next.yaw),z:next.z-3.2*Math.sin(next.yaw)}
+   assert.equal(second.kind,'Plane')
+   person.sim.teleport({...beside,y:grid.ground(beside.x,beside.z)+1})
+   for(let i=0;i<14;i++)step(b=>b.tick())
+   assert.equal(c.cars.nearby(),second)
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.deepEqual(game.report('P1').me.ride,[other,0]);assert.equal(c.cars.current,second)
+   for(let i=0;i<260&&c.cars.height(second)<40;i++)step(b=>b.tick({b:-1,brake:second.speed>=21}))
+   const height=c.cars.height(second)
+   assert.ok(height>=40&&second.speed>30&&second.hp===100,JSON.stringify({height,speed:second.speed,hp:second.hp}))
+   c.tick({},['ride'])
+   assert.ok(c.fight.falling&&!c.cars.current)
+   let drop=0
+   for(;drop<500&&c.fight.falling;drop++)step(b=>b.tick({yaw:second.yaw}))
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   at=game.report('P1').me;p=c.sim.position()
+   assert.ok(!at.falling&&at.ride===null&&c.fight.flags.chute&&c.sim.grounded())
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05)
+   // The room brings the empty plane down, and the browser follows it there.
+   let sinking=0
+   for(;sinking<600&&w.aloft;sinking++)step(b=>b.tick())
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.ok(!w.aloft&&w.speed===0&&w.hp===100&&Math.hypot(second.x-w.x,second.y-w.y,second.z-w.z)<.02)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({lifted,high,far,down,flight,height,drop,sinking,corrections,landed:[plane.x,plane.z]})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
 test('both sides agree on a lift ride to the roof, a walk on it and the ride back down',()=>{
  // Two people and no bots, so nobody is shot while standing in the shaft.
  const game=districtGame({ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:4,count:2}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)

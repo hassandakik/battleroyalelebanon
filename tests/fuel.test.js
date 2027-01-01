@@ -95,7 +95,7 @@ test('parking, loot, buy stations, bot landings and the first start are the same
      assert.deepEqual([vehicles[i].x,vehicles[i].y,vehicles[i].z,vehicles[i].yaw],[p.x,p.y,p.z,p.yaw])
    }
    // Stations are sited before any vehicle kind added after the helicopters.
-   assert.deepEqual(pumps,stations(level,grid,seed,vehicles.filter(v=>v.kind!=='Quad').map(v=>v.spawn)))
+   assert.deepEqual(pumps,stations(level,grid,seed,vehicles.filter(v=>v.kind!=='Quad'&&v.kind!=='Plane').map(v=>v.spawn)))
    assert.equal(pumps.length,area>=100?10:3)
    // The match's own sequence ran on undisturbed.
    const start=approach(level,turn),[x,,z]=game.report('P1').me.at
@@ -260,14 +260,14 @@ test('fuel and petrol stations cross the wire, and rows from before them stay re
    // Each row ends with its mark and its level: 0 road, 1 boat, 2 helicopter.
    for(const [i,row] of first.vehicles.entries()){
      assert.equal(row.length,vehicles[i].body?10:9)
-     assert.equal(row[7],vehicles[i].float?1:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)
+     assert.equal(row[7],vehicles[i].float?1:vehicles[i].wing?4:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)
      assert.ok(Number.isInteger(row[8])&&row[8]===Math.ceil(vehicles[i].fuel))
    }
    // Whole per cent, and only an empty tank reads empty.
    assert.deepEqual(first.vehicles.slice(0,4).map(r=>r[8]),[42,0,1,100])
    restore(state,first,'P1')
    assert.deepEqual(state.vehicles.map(v=>v.fuel),vehicles.map(v=>Math.ceil(v.fuel)))
-   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.fly?'Helicopter':v.kind==='Quad'?'Quad':undefined))
+   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.wing?'Plane':v.fly?'Helicopter':v.kind==='Quad'?'Quad':undefined))
    // Stations travel once, with the loot list, to the centimetre.
    assert.equal(first.pumps.length,10);assert.equal(state.pumps.length,10)
    for(const [i,p] of pumps.entries()){

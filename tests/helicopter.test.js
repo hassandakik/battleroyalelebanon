@@ -64,9 +64,9 @@ test('road parking, moorings, loot and bot landings are the same with and withou
    const {level,grid}=terrain(area),count=area>=100?40:20,random=sequence(seed)
    const roads=parking(level.site,grid,random,level.vehicles||6),berths=moorings(level,grid,seed),turn=random()*Math.PI*2
    const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed,count})
-   // Quad bikes were added after the helicopters since; they follow them.
-   const {vehicles}=game.state,tail=vehicles.slice(roads.length+berths.length),rest=tail.filter(v=>v.fly)
-   assert.deepEqual(tail.map(v=>v.kind),[...rest.map(()=>'Helicopter'),...tail.slice(rest.length).map(()=>'Quad')])
+   // Quad bikes and planes were added after the helicopters since; they follow them.
+   const {vehicles}=game.state,tail=vehicles.slice(roads.length+berths.length),rest=tail.filter(v=>v.fly&&!v.wing)
+   assert.deepEqual(tail.map(v=>v.kind),[...rest.map(()=>'Helicopter'),...tail.slice(rest.length).map(v=>v.wing?'Plane':'Quad')])
    // The room appends them after the unchanged road vehicles and boats.
    for(const [i,p] of [...roads,...berths].entries()){
      assert.equal(vehicles[i].kind,p.kind||kinds[i%kinds.length])
@@ -372,8 +372,8 @@ test('only helicopters carry a 2 on the wire, and older rows still read',()=>{
  const wire=JSON.parse(JSON.stringify(snapshot(game.state,'P1',game.people.get('P1').report()))),state=blankState()
  restore(state,wire,'P1')
  // Since fuel follows the mark in every row, a road vehicle writes 0 there.
- assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.fly?2:v.float?1:v.kind==='Quad'?3:0))
- assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.fly?'Helicopter':v.float?'Boat':v.kind==='Quad'?'Quad':undefined))
+ assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.wing?4:v.fly?2:v.float?1:v.kind==='Quad'?3:0))
+ assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.wing?'Plane':v.fly?'Helicopter':v.float?'Boat':v.kind==='Quad'?'Quad':undefined))
  assert.ok(vehicles.some(v=>v.fly)&&vehicles.some(v=>v.float))
  // Height travels as the row's y.
  const heli=vehicles.find(v=>v.fly),n=vehicles.indexOf(heli)

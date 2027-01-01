@@ -104,8 +104,50 @@ function helicopterTemplate(){
   rear.position.set(.22,2.02,2.86);root.add(rear)
   return root
 }
+// A light two-seat plane on three wheels: a glazed cabin under a high wing,
+// a cowl with a two-blade propeller, and a tail with a swept fin. The wheels
+// stand on the origin and the propeller is the one part that turns.
+function planeTemplate(){
+  const {part,finish}=builder(),paint=0xf2efe6,trim=0xc8372d,dark=0x2b3f52
+  // Undercarriage.
+  for(const s of [-1,1]){
+    part(s*1.08,.25,-.45,.16,.5,0,rubber,0,true)
+    part(s*.66,.5,-.45,.08,.5,.12,steel)
+    part(s*.585,1.02,.1,.02,.13,3.5,trim)
+    part(s*4.28,2,-.55,.44,.13,1.47,trim)
+    part(s*1.22,1.42,2.86,.5,.09,.77,trim)
+  }
+  part(0,.3,-.45,2.2,.07,.12,steel)
+  part(0,.2,-2.2,.12,.4,0,rubber,0,true)
+  part(0,.5,-2.2,.06,.5,.08,steel)
+  // Cowl, cabin and the body narrowing to the tail.
+  part(0,1.02,-2.55,1.02,.8,1.3,paint,0,false,.55)
+  part(0,1.1,-.8,1.15,1,2.3,paint)
+  part(0,1.16,1.05,.92,.8,1.5,paint)
+  part(0,1.26,2.5,.5,.5,1.5,paint)
+  part(0,1.02,-3.24,.3,.3,.14,steel)
+  part(0,.72,-2.6,.6,.12,.9,dark)
+  // Glass all round the seats.
+  part(0,1.68,-.55,1.17,.42,1.5,glass)
+  part(0,1.6,-1.55,1.08,.08,.72,glass,-.95)
+  // The wing above the cabin, the tailplane and the fin.
+  part(0,2,-.55,8.2,.12,1.45,paint)
+  part(0,1.93,-.55,1.2,.1,1.5,paint)
+  part(0,1.42,2.86,2,.08,.75,paint)
+  part(0,1.88,2.78,.09,.9,.8,paint,.3)
+  part(0,2.27,2.98,.1,.16,.5,trim,.3)
+  part(0,1.3,3.26,.1,.1,.04,0xf93725)
+  const root=new T.Group(),blades=builder()
+  root.add(finish())
+  blades.part(0,0,0,.15,1.9,.05,rubber)
+  blades.part(0,0,.02,.26,.26,.12,steel)
+  const prop=blades.finish()
+  prop.position.set(0,1.02,-3.32);root.add(prop)
+  return root
+}
 function motorTemplate(v){
   if(v.float)return boatTemplate()
+  if(v.wing)return planeTemplate()
   if(v.fly)return helicopterTemplate()
   const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup',quad=kind==='Quad'
   // A car's body: 0 the saloon, 1 a hatchback, 2 a sport utility, 3 a van.
@@ -313,7 +355,11 @@ export function motorModel(v,ground,cache){
       lastX=v.x;lastY=v.y;lastZ=v.z
       spin+=((live?1:0)-spin)*(live?.04:.012)
       if(spin<.002)spin=0
-      if(spin){
+      if(spin&&v.wing){
+        // A propeller turns about the nose, faster with the plane's speed.
+        wheels[0].rotation.z+=spin*(.9+Math.min(.4,Math.abs(v.speed)/120))
+        wheels[0].updateMatrix()
+      }else if(spin){
         wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
         wheels[0].updateMatrix();wheels[1].updateMatrix()
       }
