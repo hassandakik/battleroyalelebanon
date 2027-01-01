@@ -20,7 +20,7 @@ export function battle(scene,camera,render,restore,touch,fail){
  const me=()=>state?.players.find(p=>p.id===id)
  const settings=()=>({size:$('format').value==='FFA'?1:+$('squad').value,mode:$('format').value,skill:$('skill').selectedIndex,cap:10})
  const {clear,command}=arenaInput(()=>!!raf&&(session||!net?.offline()),me,(p,mouse)=>view.aim(p,mouse,state),pause)
- function panel(title){
+ function panel(title,focus='headline'){
    coach.clear();audio.pause();cancelAnimationFrame(raf);cancelAnimationFrame(replayFrame);raf=replayFrame=0;clear()
    $('panel').hidden=false;$('combatHUD').hidden=true
    $('home').hidden=true;$('lobby').hidden=false
@@ -34,23 +34,34 @@ export function battle(scene,camera,render,restore,touch,fail){
    $('resumeSolo').hidden=!paused
    $('backBattle').hidden=!!net?.connected()
    $('watchReplay').hidden=state?.winner==null||!state.replay
+   $(focus).focus({preventScroll:true})
  }
  function quit(){
    $('zoneMap').hidden=$('ammo').hidden=$('shoot').hidden=false
    view.hide();session=state=null;ping=null
    $('lobby').hidden=true;$('home').hidden=false
    restore()
+   $('battle').focus()
  }
  function pause(){
    if(replayFrame)finish(false)
    else if(raf){
-     panel(session?'Paused':'Room · match continues')
-     $(session?'resumeSolo':'continue').focus()
+     panel(session?'Paused':'Room · match continues',session?'resumeSolo':'continue')
    }
  }
  const radar=mapPainter($('zoneMap')),motion=arenaMotion()
  function draw(now){
    try{frame(now)}catch(error){fail(error)}
+ }
+ function showRound(p,royale){
+   let alive=0
+   if(royale)for(const q of state.players)if(q.hp)alive++
+   const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
+   const objective=state.objective
+   const goal=objective?(objective.contested?'Contested':objective.team===p.team?'Securing':objective.team===null?'Move to the marked zone':'Enemy controls the zone')+(state.mode==='Relay'?' · Capture '+Math.floor((objective.progress||0)*100/80)+'%':'')+' · First to 30':'First to 12'
+   const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):goal+' · '+Math.ceil((2400-state.t)/20)+'s'
+   const score=objective?state.scores[p.team]+' – '+state.scores[1-p.team]:'Score '+state.scores[p.team]
+   text('roundStatus',(royale?alive+' alive':score)+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
  }
  function frame(now){
    const dt=Math.max(0,Math.min(.25,(now-previous)/1000))
@@ -65,20 +76,13 @@ export function battle(scene,camera,render,restore,touch,fail){
    const p=me()
    if(!p)return panel('Player unavailable')
    const royale=state.mode==='Royale'
-   let alive=0
-   if(royale)for(const q of state.players)if(q.hp)alive++
    if(ping&&ping.until<now)ping=null
    const scene=session?motion.sample(state,p,acc/.05):
      motion.sample(state,p,(now-frameTime)/100,prior?.players??null)
    view.draw(scene,scene.players.find(q=>q.id===id),dt,ping)
    const weather=render(dt,frameRate.sample(now))
    audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
-   const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
-   const objective=state.objective
-   const goal=objective?(objective.contested?'Contested':objective.team===p.team?'Securing':objective.team===null?'Move to the marked zone':'Enemy controls the zone')+(state.mode==='Relay'?' · Capture '+Math.floor((objective.progress||0)*100/80)+'%':'')+' · First to 30':'First to 12'
-   const action=p.y?(p.chute?'Gliding':'Free fall')+' · '+Math.ceil(p.y)+' m':royale?(p.hp&&Math.hypot(p.x,p.z)>state.radius?'Outside · move in':zone):goal+' · '+Math.ceil((2400-state.t)/20)+'s'
-   const score=objective?state.scores[p.team]+' – '+state.scores[1-p.team]:'Score '+state.scores[p.team]
-   text('roundStatus',(royale?alive+' alive':score)+' · '+p.kills+(p.kills===1?' kill':' kills')+'\n'+action)
+   showRound(p,royale)
    text('ammo',!p.hp?royale?'Spectating':'Respawning':p.hp+' HP  /  '+(p.reload?'Reloading':p.ammo+' rounds'))
    // Reassigning these reflected attributes sends mutations even when set.
    const reloadHidden=!!p.y||!p.hp||!touch(),reloadDisabled=!!p.reload||p.ammo===24
@@ -104,7 +108,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    const p=me()
    const title=state.winner<0?'Draw':p.team===state.winner?'Victory':'Defeat'
    if(award&&session){state.replay=session.replay();record.finish(state)}
-   panel(title+' · '+p.kills+(p.kills===1?' kill':' kills'))
+   panel(title+' · '+p.kills+(p.kills===1?' kill':' kills'),!award&&state.replay?'watchReplay':'headline')
  }
  $('watchReplay').onclick=()=>{
    const clip=state?.replay
@@ -116,6 +120,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    $('zoneMap').hidden=$('ammo').hidden=$('shoot').hidden=true
    text('roundStatus','Final elimination')
    text('feed',clip.by+' → '+clip.victim)
+   $('roundStatus').focus({preventScroll:true})
    function replay(now){
      try{
        start??=now;previous??=now
@@ -140,6 +145,9 @@ export function battle(scene,camera,render,restore,touch,fail){
    $('panel').hidden=true;$('combatHUD').hidden=false
    $('signal').hidden=!$('pingOpt').checked
    $('movePad').hidden=!touch()
+   const p=me()
+   if(p)showRound(p,state.mode==='Royale')
+   $('roundStatus').focus({preventScroll:true})
    raf=requestAnimationFrame(draw)
  }
  // A still of the drop behind the menu. Drawing canopies, rifles, rings and a

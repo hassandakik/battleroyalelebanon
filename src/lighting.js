@@ -93,7 +93,6 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
     const {day,noon,rain:wet,mist,direction,hour}=s
     sky(s,camera,tier,descent,stormLift);rain(camera,s,tier,roof.coverRevision)
     if(distant)distant.visible=tier!=='Low'
-    fill.color.set(0x849bd2).lerp(warm,day)
     // Cool diffuse skylight keeps foreground silhouettes readable when
     // the moon is obscured. Preserve the same midday illumination.
     fill.intensity=1.02+day*.61+.32*(1-day)*mist
@@ -102,13 +101,14 @@ export function environment(scene,roof,coordinateSystem=T.WebGLCoordinateSystem)
       roof.night.value=1-day
       roof.lamps.material.color.setScalar(.4+1.5*(1-day))
     }
-    sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
     sun.intensity=(day*(2.9+noon)+.78*(1-day))* (1-.7*wet-.84*mist)
     // The camera moves independently of the solar direction. Preserve the
     // light-space basis until the hour changes, even during weather blends.
     const {camera:view,mapSize}=sun.shadow
     if(hour!==lightHour){
       lightHour=hour
+      fill.color.set(0x849bd2).lerp(warm,day)
+      sun.color.set(0xffbc76).lerp(white,noon).lerp(moon,1-day)
       lightOffset.copy(direction).lerp(moonDirection,1-day).normalize().multiplyScalar(70)
       if(roof.district){
         right.crossVectors(view.up,lightOffset).normalize()

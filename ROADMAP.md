@@ -10,6 +10,54 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Keep keyboard focus through district deployment · 2027-01-01
+
+- Started from live `c267380` with Windows ancestor `2b98a32`. Build `16985180fa8814d8` moves focus to the game view on entry, returns it there when the aircraft jump control disappears, and brings focus to the active pause or restart action. District rooms focus the room heading or Return to battle.
+- Both standalone pages passed the original size limits. South has 7,754 gzip bytes of headroom. [Reproduction and results](evidence/district-deployment-focus.md).
+- Phase 05 remains open. Exercise the same transitions with a physical keyboard and screen reader, then check hybrid touch input and safe areas on the device matrix.
+
+### Reuse unchanged district radar frames · 2027-01-01
+
+- Started from live `02c2027` with Windows ancestor `2b98a32`. Build `09289160bdacd367` skips radar repaint when the displayed match state stays the same. Ring movement, flight routes, marks, camera changes and map origin shifts still redraw. Door prompts and the tactical planner keep updating between paints.
+- A browser fixture reduced 121 identical match draws to one. Both offline packages reproduced byte for byte within their original limits. South has 7,729 gzip bytes of headroom. [Reproduction and results](evidence/district-radar-repaint.md).
+- Phase 04 remains open. Measure physical frame times in a stationary squad match and during map travel, where the radar must continue to redraw.
+
+### Keep keyboard focus through Rooftops matches and replays · 2027-01-01
+
+- Started from live `695e632` with Windows ancestor `2b98a32`. Build `e5454a7bf8a06610` moves keyboard focus to the lobby, round status, pause action or result as the view changes. Leaving a final-elimination replay returns focus to its launcher. Back returns focus to Rooftop battle.
+- Both offline packages passed the original size limits. South has 7,891 gzip bytes of headroom. [Reproduction and results](evidence/rooftops-keyboard-focus.md).
+- Phase 05 remains open. Include a full keyboard match and replay, screen-reader announcements and hybrid input in the physical-device checks.
+
+### Batch district compass strokes · 2027-01-01
+
+- Started from live `b6a5d33` with Windows ancestor `2b98a32`. Build `6117052414756357` uses four compass strokes per district radar redraw, down from 17. Three radar comparisons show small antialiasing changes at the tick edges and identical pixels elsewhere.
+- Both offline packages meet the original size limits and reproduced byte for byte. South has 8,006 gzip bytes of headroom. [Reproduction and results](evidence/district-compass-strokes.md).
+- Phase 04 remains open. Include continuous radar updates during a district match in physical frame-time and endurance testing.
+
+### Recover when the district warm-up redraw fails · 2027-01-01
+
+- Started from live `91bc788` with Windows ancestor `2b98a32`. Build `9781999be7b43283` sends a graphics error on the district warm-up's final redraw to the existing recovery menu. Reload keeps the selected district.
+- Both offline packages meet the original size limits. South has 7,953 gzip bytes of headroom. [Reproduction and results](evidence/district-warmup-recovery.md).
+- Phase 02 remains open. Include a cold district start after suspending or rotating a physical phone, loss recovery, and the existing 20-cycle lifecycle checks.
+
+### Apply quick touchscreen Brake taps · 2027-01-01
+
+- Started from live `b05b141` with Windows ancestor `2b98a32`. Build `eb94dd8e5ab99b62` queues a Brake press that ends between simulation ticks, delivers it once and drops it on cancellation or rotation.
+- Both offline packages meet the original size limits. South has 7,994 gzip bytes of headroom. [Reproduction and results](evidence/quick-touch-brake.md).
+- Phase 05 remains open. Include short Brake taps at different refresh rates, simultaneous steering, and interrupted touch on physical phones and hybrid controls.
+
+### Reuse fixed-hour solar direction and lighting colors · 2027-01-01
+
+- Started from live `3c65e04` with Windows ancestor `2b98a32`. Build `f460b0186c334077` skips 120 solar-vector normalizations and 360 direct and diffuse light color blends over 120 fixed-hour updates after warm-up. Weather-driven intensity and the moving day cycle continue to update.
+- Both offline packages passed the original size limits. South has 8,006 gzip bytes of headroom. [Reproduction and results](evidence/fixed-solar-light.md).
+- Phases 04 and 06 remain open. Run the existing physical frame-time and shadow and AO checks with fixed-hour weather and a full day cycle.
+
+### Keep Rooftops click aim until the next command · 2027-01-01
+
+- Started from live `1723c89` with Windows ancestor `2b98a32`. Build `f6872885c119d379` preserves the aim point of a quick canvas click. A quick Fire-button activation still auto-aims, and held fire tracks the live cursor.
+- Both standalone pages meet the original limits and a second pinned installation reproduced the build byte for byte. South has 7,971 gzip bytes of headroom. [Reproduction and results](evidence/rooftops-click-aim.md).
+- Phase 05 remains open. Include quick clicks followed by cursor movement and a quick Fire tap followed by touch or mouse movement in physical input testing.
+
 ### Skip repeated reticle progress writes · 2027-01-01
 
 - Started from live `489bb47` with Windows ancestor `2b98a32`. Build `d01bff6064a61193` keeps the existing SVG stroke while reload or healing progress is steady between simulation ticks. The local regression covered 120 repeated draws and removed all 120 redundant attribute writes.

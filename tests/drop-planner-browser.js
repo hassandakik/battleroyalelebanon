@@ -15,8 +15,9 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(()=>{
    localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',mode:'Touch'}))
-   const original=CanvasRenderingContext2D.prototype.arc
-   CanvasRenderingContext2D.prototype.arc=function(...args){
+   // Waypoints can appear as either a dot or an arrow at the radar edge.
+   const original=CanvasRenderingContext2D.prototype.fill
+   CanvasRenderingContext2D.prototype.fill=function(...args){
     if(this.canvas.id==='radar'&&this.fillStyle==='#ffdf73')window.pinDrawn=true
     return original.apply(this,args)
    }

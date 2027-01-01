@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
 const browser=await chromium.launch({executablePath:process.env.CHROME})
@@ -6,6 +7,7 @@ try{
  const page=await browser.newPage({viewport:{width:280,height:328}})
  await page.route('**/*',route=>{
    const path=new URL(route.request().url()).pathname
+   if(path==='/district-radar.js')return route.fulfill({path:process.env.DISTRICT_RADAR||'src'+path,contentType:'text/javascript'})
    if(['/round.js','/radar.js'].includes(path))return route.fulfill({path:'src'+path,contentType:'text/javascript'})
    return route.fulfill({body:'<body style="margin:0;background:#071421"><canvas width="280" height="328"></canvas>',contentType:'text/html'})
  })
@@ -46,4 +48,32 @@ try{
  assert.ok(result.marked&&result.cleared)
  await page.screenshot({path:(process.env.OUT||'/tmp')+'/radar.png'})
  console.log('Radar heading, teams, hazard, ping expiry, tick cache and mode changes passed')
+ const compass=await page.evaluate(async()=>{
+   const {districtRadar}=await import('/district-radar.js')
+   const canvas=document.querySelector('canvas')
+   canvas.width=canvas.height=256
+   const g=canvas.getContext('2d')
+   const stroke=g.stroke.bind(g)
+   let paths=0
+   g.stroke=(path)=>{
+     if(path instanceof Path2D)paths++
+     if(path===undefined)stroke()
+     else stroke(path)
+   }
+   const frames=[]
+   for(const [yaw,halfView] of [[0,Math.PI/6],[1.21,.35],[-2.17,1.15]]){
+     g.clearRect(0,0,256,256)
+     g.fillStyle='#31474a';g.fillRect(0,0,256,256)
+     paths=0
+     districtRadar(g,{x:0,z:0},yaw,{x:40,z:0,r:120,to:{x:120,z:40,r:55}},
+       [{x:70,z:-80,color:'#41ffe2'},{x:-260,z:200,color:'#ffe14d'}],2,halfView,
+       {start:{x:-100,z:-80},end:{x:200,z:110}})
+     frames.push({paths,png:canvas.toDataURL().split(',')[1]})
+   }
+   return frames
+ })
+ for(const [i,{png}] of compass.entries())await writeFile((process.env.OUT||'/tmp')+'/district-compass-'+i+'.png',Buffer.from(png,'base64'))
+ const paths=compass.map(frame=>frame.paths)
+ console.log('District compass Path2D strokes per redraw',paths)
+ assert.deepEqual(paths,[4,4,4],'each redraw should stroke the rim and three tick styles')
 }finally{await browser.close()}

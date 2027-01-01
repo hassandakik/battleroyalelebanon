@@ -8,7 +8,8 @@ export function arenaInput(active,player,aim,pause){
  const keys=new Set(),queued=new Set()
  const pressed=code=>keys.has(code)||queued.has(code)
  const clearKeys=()=>{keys.clear();queued.clear()}
- let dx=0,dz=0,mouse,fire,deployed=false,tap=false,open=false,reload=false
+ // Undefined means no queued shot. Null queues the Fire button's auto-aim.
+ let dx=0,dz=0,mouse,fire,tapAim,deployed=false,open=false,reload=false
  const releaseStick=bindMovementStick(pad,active,e=>{
    const b=pad.getBoundingClientRect()
    const travel=b.width*.32
@@ -17,14 +18,14 @@ export function arenaInput(active,player,aim,pause){
  },()=>{dx=dz=0;pad.firstChild.style.transform=''})
  function clearPointers(){
    releaseStick();fire=null;mouse=null
-   tap=open=reload=false
+   tapAim=undefined;open=reload=false
  }
  onRotate(clearPointers)
  function clear(){clearKeys();clearPointers()}
  function release(e){
    if(fire==='mouse'?e.pointerType==='mouse':e.pointerId===fire){
      fire=null
-     if(e.type!=='pointerup')tap=open=false
+     if(e.type!=='pointerup'){tapAim=undefined;open=false}
    }
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,release)
@@ -36,7 +37,7 @@ export function arenaInput(active,player,aim,pause){
  function triggerAction(p){
    mouse=null
    if(p.y)open=true
-   else tap=true
+   else tapAim=null
  }
  activateButton(trigger,()=>{
    const p=player()
@@ -49,7 +50,7 @@ export function arenaInput(active,player,aim,pause){
    if(e.type!=='mousedown')e.currentTarget.setPointerCapture(e.pointerId)
    deployed=e.currentTarget===trigger&&!!p.y
    if(e.currentTarget===trigger)triggerAction(p)
-   else{target(e);tap=true}
+   else{target(e);tapAim=mouse}
  }
  for(const control of [canvas,trigger]){
    control.addEventListener('pointerdown',press)
@@ -89,10 +90,12 @@ export function arenaInput(active,player,aim,pause){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
    const autoAim=pressed('KeyJ')
+   const tapped=tapAim!==undefined
+   const pointer=tapped&&fire==null?tapAim:mouse
    const action={dx:dx+keys.has('KeyD')-keys.has('KeyA'),dz:dz+keys.has('KeyS')-keys.has('KeyW'),
-     fire:fire!=null&&!deployed||tap||autoAim,open:open||pressed('Space'),reload:reload||pressed('KeyR'),
-     yaw:aim(p,autoAim?null:mouse)}
-   queued.clear();tap=open=reload=false
+     fire:fire!=null&&!deployed||tapped||autoAim,open:open||pressed('Space'),reload:reload||pressed('KeyR'),
+     yaw:aim(p,autoAim?null:pointer)}
+   queued.clear();tapAim=undefined;open=reload=false
    return action
  }
  return {clear,command}

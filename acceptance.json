@@ -1,5 +1,45 @@
 {
   "01": {
+    "fieldKeyboardFocusPackage": {
+      "build": "16985180fa8814d8",
+      "evidence": "evidence/district-deployment-focus.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
+    "districtRadarRepaintPackage": {
+      "build": "09289160bdacd367",
+      "evidence": "evidence/district-radar-repaint.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
+    "rooftopsKeyboardFocusPackage": {
+      "build": "e5454a7bf8a06610",
+      "evidence": "evidence/rooftops-keyboard-focus.md",
+      "scope": "Original offline package size and integrity checks, with byte-for-byte repeat builds."
+    },
+    "districtCompassPackage": {
+      "build": "6117052414756357",
+      "evidence": "evidence/district-compass-strokes.md",
+      "scope": "Original standalone package size and integrity gates, and a byte-for-byte independent rebuild."
+    },
+    "districtWarmupRecoveryPackage": {
+      "build": "9781999be7b43283",
+      "evidence": "evidence/district-warmup-recovery.md",
+      "scope": "Original standalone package and integrity checks, with an independent repeat build."
+    },
+    "quickTouchBrakePackage": {
+      "build": "eb94dd8e5ab99b62",
+      "evidence": "evidence/quick-touch-brake.md",
+      "scope": "Original standalone package limits and integrity checks for the Brake input fix."
+    },
+    "fixedSolarLightPackage": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Original standalone package limits and integrity checks for the solar change."
+    },
+    "rooftopsClickAimPackage": {
+      "build": "f6872885c119d379",
+      "evidence": "evidence/rooftops-click-aim.md",
+      "scope": "Original standalone size and integrity limits, with a byte-for-byte repeat build in an independent installation."
+    },
     "reticleProgressPackage": {
       "build": "d01bff6064a61193",
       "evidence": "evidence/reticle-progress-writes.md",
@@ -332,6 +372,11 @@
     }
   },
   "02": {
+    "districtWarmupRecovery": {
+      "build": "9781999be7b43283",
+      "evidence": "evidence/district-warmup-recovery.md",
+      "scope": "Injected graphics failure after the district shader warm-up. Physical lifecycle and recovery checks remain open."
+    },
     "zeroViewportSubmission": {
       "build": "2b2c12161e384f0a",
       "evidence": "evidence/zero-viewport-submission.md",
@@ -451,6 +496,21 @@
     }
   },
   "04": {
+    "districtRadarRepaint": {
+      "build": "09289160bdacd367",
+      "evidence": "evidence/district-radar-repaint.md",
+      "scope": "Browser draw counts, map update invalidation, and district and connected-map navigation. Physical frame-time and endurance checks remain open."
+    },
+    "districtCompassStrokes": {
+      "build": "6117052414756357",
+      "evidence": "evidence/district-compass-strokes.md",
+      "scope": "Canvas stroke counts and reviewed district radar captures. Physical frame-time and endurance checks remain open."
+    },
+    "fixedSolarLightWork": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Deterministic fixed-hour CPU operation counts. Physical frame pacing and endurance remain open."
+    },
     "reticleProgressWrites": {
       "build": "d01bff6064a61193",
       "evidence": "evidence/reticle-progress-writes.md",
@@ -620,6 +680,26 @@
     }
   },
   "05": {
+    "fieldKeyboardFocus": {
+      "build": "16985180fa8814d8",
+      "evidence": "evidence/district-deployment-focus.md",
+      "scope": "Keyboard focus during training restart, district aircraft exit, pause and resume, and private room transitions in Chromium. Physical input and screen-reader review remain open."
+    },
+    "rooftopsKeyboardFocus": {
+      "build": "e5454a7bf8a06610",
+      "evidence": "evidence/rooftops-keyboard-focus.md",
+      "scope": "Keyboard focus through the packaged Rooftops lobby, match, pause, result, replay and return. Physical input and assistive technology review remain open."
+    },
+    "quickTouchBrake": {
+      "build": "eb94dd8e5ab99b62",
+      "evidence": "evidence/quick-touch-brake.md",
+      "scope": "Packaged input regression around Brake presses and releases between physics ticks. Physical input checks remain open."
+    },
+    "rooftopsClickAim": {
+      "build": "f6872885c119d379",
+      "evidence": "evidence/rooftops-click-aim.md",
+      "scope": "Deterministic released-pointer aim, Fire-button auto-aim, held tracking and input clearing. Physical input testing remains open."
+    },
     "rooftopsQueuedAim": {
       "build": "64ec37c5dddc37bc",
       "evidence": "evidence/rooftops-queued-aim.md",
@@ -809,6 +889,11 @@
     }
   },
   "06": {
+    "fixedSolarLight": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Solar direction, light color and intensity checks under fixed and cycling sunlight. Physical visual and timing checks remain open."
+    },
     "bootContactBranch": {
       "build": "a5b3d79ca9f81916",
       "evidence": "evidence/boot-contact-branch.md",
