@@ -1,5 +1,10 @@
 {
   "01": {
+    "keyboardWeaponPackage": {
+      "build": "6c99539d7fec8b03",
+      "evidence": "evidence/weapon-keyboard.md",
+      "scope": "Independent byte-for-byte standalone rebuild and package integrity within the checked-in budgets."
+    },
     "weaponSlotPackage": {
       "build": "ffd643a42c585786",
       "evidence": "evidence/weapon-slot-gestures.md",
@@ -745,6 +750,11 @@
     }
   },
   "05": {
+    "keyboardWeapons": {
+      "build": "6c99539d7fec8b03",
+      "evidence": "evidence/weapon-keyboard.md",
+      "scope": "Field Pack keyboard Drop, Reorder, focus and item accounting. Physical input and assistive-technology acceptance remain open."
+    },
     "weaponSlotGestures": {
       "build": "ffd643a42c585786",
       "evidence": "evidence/weapon-slot-gestures.md",

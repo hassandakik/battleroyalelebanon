@@ -161,10 +161,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
  }
  const slots=[]
  const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')
- function available(button,usable){
+ function available(button,usable,fallback=done){
    if(button.disabled===!usable)return
    if(!usable&&weaponDrag?.button===button)cancelWeaponDrag()
-   if(!usable&&document.activeElement===button)done.focus()
+   if(!usable&&document.activeElement===button)fallback.focus()
    button.disabled=!usable
  }
  function cancelWeaponDrag(){
@@ -177,7 +177,18 @@ export function actions(level,sim,input,camera,active,touch,quality){
  // The three weapon slots. A press takes that weapon in hand; dragging one
  // main weapon onto the other exchanges their places, and dragging one onto
  // the drop area leaves it on the ground.
- const canUseWeapons=()=>enabled()&&pack.open&&!driving()
+ const gunDrop=$('gunDrop'),gunReorder=$('gunReorder')
+ const canUseWeapons=()=>enabled()&&pack.open&&!driving()&&!fight?.boarded&&!fight?.falling
+ const canManageWeapons=()=>canUseWeapons()&&!combat.state.down&&!combat.state.heal
+ const canShed=n=>n<2&&!!combat.state['g'+n]&&canManageWeapons()&&sim.grounded()
+ const canReorder=()=>!!(combat.state.g0&&combat.state.g1)&&canManageWeapons()
+ function shed(n){if(canShed(n))combat.shed(n)}
+ function reorder(){if(canReorder())act('reorder')}
+ for(const b of [gunDrop,gunReorder]){
+   b.onkeydown=e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()}
+ }
+ gunDrop.onclick=()=>{if(!weaponDrag)shed(combat.state.slot)}
+ gunReorder.onclick=()=>{if(!weaponDrag)reorder()}
  const chips=[0,1,2].map(n=>{
    const b=document.createElement('button')
    b.className='gun';b.dataset.slot=n
@@ -186,7 +197,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    function dropTarget(e){
      if(n===2)return null
      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#gunDrop,.gun:enabled')
-     return target&&(target.id==='gunDrop'||target!==b&&+target.dataset.slot<2)?target:null
+     if(target===gunDrop)return canShed(n)?target:null
+     return target&&target!==b&&+target.dataset.slot<2&&canReorder()?target:null
    }
    function press(e){
      if(e.button||weaponDrag||!canUseWeapons()||b.disabled)return
@@ -200,8 +212,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
      cancelWeaponDrag()
      if(!canUseWeapons()||b.disabled)return
      if(!moved){select();return}
-     if(target?.id==='gunDrop')combat.shed(n)
-     else if(target)act('reorder')
+     if(target===gunDrop)shed(n)
+     else if(target)reorder()
    }
    b.onpointerdown=press
    b.onpointermove=e=>{
@@ -226,7 +238,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    b.onpointercancel=b.onlostpointercapture=e=>{if(ownsDrag(e))cancelWeaponDrag()}
    b.oncontextmenu=e=>e.preventDefault()
    activateButton(b,select)
-   $('gunDrop').before(b)
+   gunDrop.before(b)
    return b
  })
  // What a buy station sells, shown at the top of the pack while standing at one.
@@ -262,7 +274,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(pack.open&&e.key==='Tab'){
-     const buttons=[...pack.querySelectorAll('button:enabled:not([hidden])')]
+     const buttons=[...pack.querySelectorAll('button:enabled')].filter(button=>button.getClientRects().length)
      const index=buttons.indexOf(document.activeElement)
      e.preventDefault()
      buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
@@ -522,6 +534,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
          const held=String(s.slot===n)
          if(b.getAttribute('aria-pressed')!==held)b.setAttribute('aria-pressed',held)
        }
+       available(gunDrop,canShed(s.slot),chips[s.slot])
+       available(gunReorder,canReorder(),chips[s.slot])
        hide(pack.querySelector('[data-do="scores"]'),!fight)
        const buying=!!fight?.shop?.()
        hide($('shop'),!buying)

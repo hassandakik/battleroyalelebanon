@@ -418,12 +418,13 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #pack .packBar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"title done" "guns guns";align-items:center;gap:8px 10px}
 .packBar>div:first-child{grid-area:title}
 #packDone{grid-area:done}
-#guns{grid-area:guns;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:4px}
+#guns{grid-area:guns;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:4px}
 #hud #guns .gun{touch-action:none;font:700 12px monospace;white-space:normal;padding:4px;position:relative;z-index:1}
 #hud #guns .gun[aria-pressed=true]{border-color:#ffbd84;color:#ffe3bb}
-#gunDrop{display:grid;place-items:center;min-height:42px;padding:0 8px;border:1px dashed #d8d9d38a;border-radius:8px;font-size:11px;color:#bbccda}
+#hud #guns .weapon-action{padding:4px;font:700 11px system-ui,sans-serif}
+#hud #guns #gunDrop{border-style:dashed}
 #hud #guns .gun.dragging{opacity:.6}
-#hud #guns .drop-target{border-color:#ffbd84;background:#573921;color:#fff1df}
+#hud #guns .drop-target{border-color:#ffbd84;background:#573921;color:#fff1df;opacity:1}
 #scores.tap{pointer-events:auto}
 /* Short, wide screens: the weapon row sits in the bag's header. */
 @media(max-height:540px) and (min-width:510px){#pack .packBar{grid-template-columns:auto 1fr auto;grid-template-areas:"title guns done"}}

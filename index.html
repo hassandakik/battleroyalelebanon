@@ -159,7 +159,10 @@
 </div>
 <dialog id="pack" hidden aria-label="Field pack">
 <div class="packBar"><div><strong>FIELD PACK</strong><div id="packHealth"></div></div>
-<div id="guns"><div id="gunDrop" title="Drag a weapon here to leave it on the ground. Drag one weapon onto the other to change their places.">Drop</div></div>
+<div id="guns">
+<button type="button" class="weapon-action" id="gunDrop" aria-label="Drop equipped weapon" disabled>Drop</button>
+<button type="button" class="weapon-action" id="gunReorder" aria-label="Reorder main weapons" disabled>Reorder</button>
+</div>
 <button class="primary" data-do="pack" id="packDone" autofocus>Done</button></div>
 <div id="shop" hidden><div class="packLabel">Buy station</div><div id="shopList"></div></div>
 <div class="packLabel">Select an item or press its number to drop</div>
