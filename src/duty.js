@@ -1,5 +1,6 @@
 import {order,stowed} from './arsenal.js'
 import {throws} from './loadout.js'
+import {pack} from './lift.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 // Capture one synchronous publication. Shared values and rows are wire
@@ -8,7 +9,7 @@ export function snapshotBatch(state){
  const {t,alive,teams,winner,events,lootVersion}=state,z=state.zone
  const zone={x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to}
  const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew,...(v.float?[1]:[])])
- const doors=state.doors.map(d=>+!!d.open)
+ const doors=state.doors.map(pack)
  const code=b=>Math.max(0,throws.indexOf(b.kind))
  const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),...(b.kind?[code(b)]:[])]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t,...(b.kind?[code(b)]:[])])
  const clouds=(state.clouds||[]).map(c=>[cm(c.x),cm(c.y),cm(c.z),c.t,c.until])

@@ -9,6 +9,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
 import {load} from './link.js'
+import {unpack} from './lift.js'
 import {arranger} from './arrange.js'
 import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
@@ -350,7 +351,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(link?.offline)return
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
-       for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())level.doors[i].open=!!open
+       for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())unpack(level.doors[i],open,link.state.t)
      }
      if(combat.state.eliminated||fight?.result()){
        release()
@@ -385,7 +386,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
-       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
+       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,lift:sim.aboard(),falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)

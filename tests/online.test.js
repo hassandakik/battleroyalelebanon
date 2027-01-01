@@ -10,11 +10,12 @@ import {kinds} from '../src/motor.js'
 import {loadout} from '../src/loadout.js'
 import {link,load} from '../src/link.js'
 import {valid} from '../src/orders.js'
+import {unpack,pace} from '../src/lift.js'
 const district={known,count:a=>a>=100?40:20,start:districtGame}
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // A browser without drawing: the same prediction and correction as actions.js.
 function browser(area,id,first){
- const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false}))}
+ const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
  const parked=net.state.vehicles.map((v,i)=>crewed(v.kind||kinds[i%kinds.length],v.x,v.y,v.z,v.yaw))
  const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
@@ -22,15 +23,18 @@ function browser(area,id,first){
  let snaps=0
  const teleport=sim.teleport
  sim.teleport(net.start);stream(net.start)
- return {net,sim,cars,combat,fight,notes,errors:[],
+ return {net,sim,cars,combat,fight,notes,level,errors:[],
    tick(c={},keys=[],fire=null){
      const before=sim.position()
      net.reconcile({sim,cars,combat,fight,notify:t=>notes.push(t)})
      const after=sim.position();this.errors.push(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z))
      for(const [i,v] of parked.entries())if(v!==cars.current)Object.assign(v,net.state.vehicles[i])
-     cars.refresh()
+     for(const [i,v] of net.state.doors.entries())if(net.doorsSettled())unpack(level.doors[i],v,net.state.t)
+     cars.refresh();sim.doors()
      if(combat.state.eliminated)return
      for(const k of keys){
+       // The Use key is only sent when a door or lift answered it here.
+       if(k==='door'){if(sim.interact())net.act(k);continue}
        net.act(k)
        if(k==='ride')cars.current?cars.exit():cars.enter()
        else if(k==='crouch')sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)
@@ -45,7 +49,7 @@ function browser(area,id,first){
      stream(sim.position());combat.state.tick()
      if(fire&&combat.state.fire())net.fire(fire)
      const p=sim.position(),v=cars.current
-     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
+     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,lift:sim.aboard(),falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
    },close(){sim.dispose()}}
 }
 // Runs both sides with a fixed delay in each direction, in 50 ms steps.
@@ -278,6 +282,53 @@ test('both sides agree on a boat trip from the beach, out to sea and back to the
    assert.ok(level.ashore(p.x,p.z)&&level.sea(p.x,p.z)<=.6)
    const corrections=c.errors.filter(e=>e>.05).length
    console.log({far,corrections,landed:[p.x,p.z],depth:level.sea(p.x,p.z)})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
+test('both sides agree on a lift ride to the roof, a walk on it and the ride back down',()=>{
+ // Two people and no bots, so nobody is shot while standing in the shaft.
+ const game=districtGame({ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:4,count:2}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   const person=game.people.get('P1'),other=game.people.get('P2'),mine=c.level.doors[2],theirs=game.state.doors[2]
+   assert.ok(mine.lift&&theirs.lift&&mine.lift!==theirs.lift)
+   person.sim.teleport({x:11,y:1,z:-3})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.errors.length=0
+   const walk=(x,z,n=120)=>{for(let i=0;i<n;i++)step(b=>{const p=b.sim.position(),d=Math.hypot(x-p.x,z-p.z);b.tick(d>.15?{b:-Math.min(1,d),yaw:Math.atan2(p.x-x,p.z-z)}:{})})}
+   const agree=(y,slack=.05)=>{
+     const at=game.report('P1').me.at,p=c.sim.position()
+     assert.ok(Math.hypot(p.x-at[0],p.y-at[1],p.z-at[2])<slack,JSON.stringify({p,at}))
+     assert.ok(Math.abs(p.y-.885-y)<.04,'height '+p.y)
+   }
+   walk(7.1,-3,40);agree(.05)
+   assert.equal(c.sim.aboard(),true);assert.equal(person.sim.aboard(),true)
+   // The rider's own press starts the lift in the browser at once and in the room when the order arrives.
+   c.tick({},['door']);assert.equal(mine.open,true);assert.equal(theirs.open,false)
+   let worst=0,steady=0,last=c.sim.position().y
+   for(let i=0;i<70;i++)step(b=>{
+     b.tick()
+     const y=b.sim.position().y,up=y-last;last=y
+     if(mine.lift.at<6.4){assert.ok(Math.abs(up-pace/60)<.004,'smooth in the browser: '+up+' at '+mine.lift.at);steady++}
+     worst=Math.max(worst,Math.abs(mine.lift.at-theirs.lift.at))
+   })
+   assert.ok(steady>140);assert.ok(worst<.7,'the two decks stay within the delay: '+worst)
+   assert.equal(mine.lift.at,6.4);assert.equal(theirs.lift.at,6.4);assert.equal(theirs.open,true);agree(6.45)
+   assert.equal(game.report('P1').doors[2],1+2*640)
+   // Onto the roof through the parapet gap and back to the deck.
+   walk(4,-3,40);agree(6.4);walk(4,0,30);agree(6.4);walk(7.1,-3,60);agree(6.45)
+   // A second player walks under the deck. The room holds it above their head and the rider's browser follows.
+   other.sim.teleport({x:7.1,y:1,z:-3})
+   c.tick({},['door']);for(let i=0;i<80;i++)step(b=>b.tick())
+   assert.ok(theirs.lift.at-.15>=1.78&&theirs.lift.at<2.1,'held at '+theirs.lift.at)
+   assert.ok(Math.abs(mine.lift.at-theirs.lift.at)<.01,'browser deck '+mine.lift.at);agree(.05+theirs.lift.at)
+   assert.ok(other.sim.free(other.sim.position()))
+   other.sim.teleport({x:14,y:1,z:-3})
+   for(let i=0;i<50;i++)step(b=>b.tick())
+   assert.equal(mine.lift.at,0);assert.equal(theirs.lift.at,0);agree(.05)
+   walk(11,-3,40);agree(0)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({corrections,worst})
    assert.ok(corrections<=3,corrections)
  }finally{c.close();game.close()}
 })

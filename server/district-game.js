@@ -13,6 +13,7 @@ import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
 import {moorings} from '../src/mooring.js'
+import {travel} from '../src/lift.js'
 import {approach,drop} from '../src/drill.js'
 import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
@@ -41,11 +42,11 @@ export function terrain(area){
 export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false}){
  const {level:base,grid}=terrain(area)
  const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
- const level={...base,terrainCollider:terrainPool?.descriptor,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
+ const level={...base,terrainCollider:terrainPool?.descriptor,hosted:true,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  const vehicles=[...parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)),
    ...moorings(level,grid,seed).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw))]
- const people=new Map(),probe=profilePhysics?physicsProfile():null
+ const people=new Map(),probe=profilePhysics?physicsProfile():null,lifts=level.doors.filter(d=>d.lift)
  const plane=transport?flight(level,grid,seed):null
  const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
@@ -63,6 +64,8 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    state:match.state,area,people,
    step(profile){
      if(match.state.winner!==null)return
+     // Lifts move once a tick for everyone and wait for anyone in the way.
+     for(const d of lifts)if(d.lift.at!==(d.open?d.lift.rise:0))travel(d,.05,match.state.players.filter(p=>p.hp>0&&!p.ride))
      if(!profile){for(const p of people.values())p.tick();match.step();return}
      probe?.reset()
      const start=performance.now(),cpu=threadTime()

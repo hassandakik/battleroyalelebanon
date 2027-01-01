@@ -122,8 +122,9 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
    sceneryRoots.add(scene)
    for(const door of doors){
      const [x,y,z,w,h,d]=door.shape
-     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x85462d}))
-     mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh)
+     // A lift deck is painted plate. A door is wood.
+     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:door.lift?0xd9a32b:0x85462d}))
+     mesh.position.set(x,y+(door.lift?.at||0),z);mesh.castShadow=true;scene.add(mesh)
      door.mesh=mesh
    }
    const mat=shared||paintwork(dusk)

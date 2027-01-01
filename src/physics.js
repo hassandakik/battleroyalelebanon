@@ -1,5 +1,6 @@
 import * as R from '@dimforge/rapier3d-compat'
 import {roofShapes} from './roof-shape.js'
+import {travel,meets,calls} from './lift.js'
 export const step=1/60
 export const ready=R.init()
 export function advance(accumulator,seconds,update){
@@ -52,11 +53,14 @@ export function simulation(boxes,bounds=null,level={}){
   }
   const entrance=d=>{
     const [x,y,z,w,h,depth]=d.shape
-    const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y,z))
+    const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y+(d.lift?.at||0),z))
+    // A lift deck is always solid. It moves instead of opening.
+    if(d.lift)return {d,collider,at:d.lift.at}
     if(d.open){collider.setEnabled(false);if(d.mesh)d.mesh.visible=false}
     return {d,collider}
   }
   const doors=(level.doors||[]).map(entrance)
+  let lifts=doors.filter(e=>e.d.lift)
   const spawn={x:0,y:1,z:8}
   const body=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,1,8))
   const capsule=world.createCollider(R.ColliderDesc.capsule(.55,.32),body)
@@ -86,6 +90,9 @@ export function simulation(boxes,bounds=null,level={}){
     return hit?.timeOfImpact??Infinity
   }
   function teleport(p){
+    // A body put somewhere by a correction is no longer where the lifts
+    // last met it. They take their shared height afresh on the next pass.
+    for(const e of lifts){e.d.lift.led=false;e.loose=true}
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
     vertical=buffer=grace=0;ground=false;slide=null;stepWorld()
   }
@@ -103,9 +110,35 @@ export function simulation(boxes,bounds=null,level={}){
     duck=next>0;flat=next===2;slide=null;return true
   }
   let buffer=0,grace=0
+  // Where the feet are and how tall the body stands, for a lift deck.
+  function sole(){
+    const p=body.translation(),half=heights[flat?2:+duck]
+    return {x:p.x,y:p.y-half-.335,z:p.z,tall:2*half+.67}
+  }
+  // Bring a deck to its shared height. Whoever stands on it goes with it,
+  // and it waits here rather than pass through a body that is in its way.
+  function carry(e,force=false){
+    const {d}=e,to=d.lift.at,[x,y,z,,h]=d.shape,top=y+to+h/2,loose=e.loose
+    e.loose=false
+    // After a correction, feet left in the deck's surface are put back on it.
+    const q=loose?sole():null,seat=q&&q.y!==top&&Math.abs(q.y-top)<.3&&meets(d,to,{...q,y:top})?top-q.y:0
+    if(to!==e.at||seat){
+      const how=force||loose?null:meets(d,e.at,sole(),to-e.at),up=how==='ride'?to-e.at:seat
+      if(how!=='block'){
+        e.collider.setTranslation({x,y:y+to,z})
+        if(up){
+          const p=body.translation();p.y+=up
+          body.setTranslation(p,true);body.setNextKinematicTranslation(p)
+        }
+        e.at=to;stepWorld()
+      }
+    }
+    if(d.mesh)d.mesh.position.y=y+e.at
+  }
   function nearby(){
     const p=body.translation()
     return doors.find(({d})=>{
+      if(d.lift)return calls(d,sole())
       const [x,y,z]=d.shape
       return Math.abs(p.y-y)<1.35&&Math.hypot(p.x-x,p.z-z)<2.4
     })
@@ -148,12 +181,13 @@ export function simulation(boxes,bounds=null,level={}){
       world.forEachCollider(c=>{if(c!==capsule&&c.handle!==capsule.handle)c.setTranslation(moved(c.translation()))})
       const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
     },
-    addDoors(list){for(const d of list)doors.push(entrance(d))},
+    addDoors(list){for(const d of list)doors.push(entrance(d));lifts=doors.filter(e=>e.d.lift)},
     removeDoors(list){
       const retired=new Set(list)
       for(let i=doors.length-1;i>=0;i--)if(retired.has(doors[i].d)){
         world.removeCollider(doors[i].collider,true);doors.splice(i,1)
       }
+      lifts=doors.filter(e=>e.d.lift)
       stepWorld()
     },
     counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
@@ -235,11 +269,14 @@ export function simulation(boxes,bounds=null,level={}){
     },
     nearby:()=>nearby()?.d,
     // Doors can also be moved by bots and other players.
-    doors(){for(const e of doors)if(e.collider.isEnabled()!==!e.d.open)setDoor(e,!!e.d.open)},
+    doors(){for(const e of doors)if(e.d.lift)carry(e);else if(e.collider.isEnabled()!==!e.d.open)setDoor(e,!!e.d.open)},
+    // True while the player stands on a lift deck.
+    aboard(){if(!lifts.length)return false;const p=sole();return lifts.some(e=>meets(e.d,e.at,p)==='ride')},
     interact(){
       const entry=nearby()
       if(!entry)return false
       const {d}=entry,p=body.translation()
+      if(d.lift){d.open=!d.open;return true}
       const [x,,z,w,,depth]=d.shape
       if(d.open&&Math.abs(p.x-x)<w/2+.36&&Math.abs(p.z-z)<depth/2+.36)return false
       setDoor(entry,!d.open)
@@ -261,8 +298,15 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.lift){door.d.open=false;door.d.lift.at=0;carry(door,true)}else if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
+      // Offline and while predicting, the player's own steps move the lifts.
+      // The room server moves them once for everyone instead.
+      if(lifts.length&&!level.hosted)for(const e of lifts){
+        const l=e.d.lift
+        if(l.at!==(e.d.open?l.rise:0))travel(e.d,step,[sole()])
+        l.led=true;carry(e)
+      }
       if(path.length){
         const q=path.shift()
         if(free(q)){teleport(q);return}

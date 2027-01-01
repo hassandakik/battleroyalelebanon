@@ -1,4 +1,5 @@
 // metres, front elevation faces south (+z). Shop, apartment and roof share a stairwell.
+import {hoist} from './lift.js'
 export function building({box,sign,doors},palette){
  const [stone,accent]=palette
  const wood=0x794f39,iron=0x26363b,cream=0xfce3b5
@@ -47,10 +48,11 @@ export function building({box,sign,doors},palette){
    for(const s of [-1,1])box(x+s*.6,4.66,3.13,.35,1.89,.12,accent)
    box(x,3.68,3.11,1.88,.12,.42,cream)
  }
- for(const s of [-1,1]){
-   wall(5.9*s,6.97,-3,.2,1.14,12)
-   wall(0,6.97,-3+s*5.9,12,1.14,.2)
- }
+ // The east parapet opens at the goods lift.
+ wall(-5.9,6.97,-3,.2,1.14,12)
+ wall(0,6.97,-8.9,12,1.14,.2)
+ for(const s of [-1,1])wall(5.9,6.97,-3+s*3.55,.2,1.14,4.9)
+ wall(0,6.97,2.9,12,1.14,.2)
  wall(-4,7.1,-7,2,1.4,2,iron)
  for(let i=0;i<9;i++){
    const x=1.27+i*.51,c=i%2?cream:accent
@@ -78,6 +80,18 @@ export function building({box,sign,doors},palette){
    box(-5.67,1.59,z,.08,2.15,1.94,0x8cb2b4)
    box(-5.62,1.59,z,.06,2.16,.085,cream)
  }
+ // Goods lift on the east wall, from the yard to the roof. The deck is
+ // open to the yard below and to the gap in the parapet above.
+ doors.push(hoist(7.1,0,-3,2.16,2.16,6.4,[1.9,0],[-1.9,0]))
+ for(const s of [-1,1]){
+   wall(8.27,4.4,-3+s*1.17,.12,8.8,.12,iron)
+   box(6.07,4.4,-3+s*1.17,.1,8.8,.1,iron)
+   box(7.17,8.74,-3+s*1.17,2.32,.12,.12,iron)
+   for(const y of [2.9,5.8])box(7.17,y,-3+s*1.17,2.1,.07,.07,iron)
+ }
+ box(8.27,8.74,-3,.12,.12,2.46,iron)
+ box(7.1,8.62,-3,.5,.34,.6,0x33434a)
+ box(8.27,1.25,-1.76,.16,.3,.1,0xd9a32b)
  box(-2.7,1.35,-8.78,4.4,1.96,.13,wood)
  sign('أهلاً وسهلاً',-2.7,1.35,-8.69,3.9,1.51,accent)
  for(const x of [2.7,4.9])box(x,1.6,-8.73,.13,3.2,.15,wood)

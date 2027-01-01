@@ -7,7 +7,9 @@ import {simulation} from './physics.js'
 // tick may call the wrapped reset on a fall, which invalidates separately.
 const doorNeutral=new Set(['stream','shift','vehicle','cameraSweep','dismount','teleport','nudge','crouch','lie','stance','vault','tick'])
 const doorMutators=new Set(['reset','interact','addDoors','removeDoors'])
-const reads=new Set(['position','grounded','crouched','prone','sliding','vaulting','counts','nearby','clearance','support','ray','free','landing'])
+const reads=new Set(['position','grounded','crouched','prone','sliding','vaulting','counts','nearby','aboard','clearance','support','ray','free','landing'])
+// A door is watched by its open flag and a lift by its height.
+const mark=d=>d.lift?d.lift.at:!!d.open
 export function clientSimulation(...args){
  const sim=simulation(...args),read=sim.position
  let pose=null,watched=[...(args[2]?.doors||[])],lastDoors=null,knownDoors=true
@@ -21,13 +23,13 @@ export function clientSimulation(...args){
    pose=null
    if(knownDoors&&lastDoors){
      let i=0
-     while(i<watched.length&&!!watched[i].open===lastDoors[i])i++
+     while(i<watched.length&&mark(watched[i])===lastDoors[i])i++
      if(i===watched.length)return
    }
    lastDoors=null
    try{
      pollDoors.call(this)
-     if(knownDoors)lastDoors=watched.map(d=>!!d.open)
+     if(knownDoors)lastDoors=watched.map(mark)
    }finally{pose=null}
  }
  for(const [key,fn] of Object.entries(sim)){
