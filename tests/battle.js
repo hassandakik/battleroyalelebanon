@@ -35,7 +35,51 @@ async function open(url){
  return page
 }
 try{
- if(!process.argv.includes('--rooms')){
+ if(process.argv.includes('--focus')){
+   const page=await open(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
+   const focused=async id=>assert.equal(await page.locator('#'+id+':focus').count(),1,'expected focus on '+id)
+   await focused('headline')
+   await page.keyboard.press('Tab')
+   await focused('battleVolume')
+   await page.locator('#solo').press('Enter')
+   await focused('roundStatus')
+   await page.keyboard.press('Tab')
+   await focused('roundPause')
+   await page.keyboard.press('Escape')
+   await focused('resumeSolo')
+   await page.keyboard.press('Enter')
+   await focused('roundStatus')
+   // Run the real bot match at the existing catch-up limit. Replay
+   // remains on the browser clock so both its exits can be exercised.
+   await page.evaluate(()=>{
+     const request=requestAnimationFrame.bind(window)
+     let time=performance.now()
+     window.requestAnimationFrame=callback=>request(now=>{
+       if(document.getElementById('panel').hidden&&!document.getElementById('zoneMap').hidden){
+         time=Math.max(time+250,now)
+         callback(time)
+       }else callback(now)
+     })
+   })
+   await page.waitForSelector('#watchReplay:visible',{timeout:180000})
+   await focused('headline')
+   await page.screenshot({path:(process.env.OUT||'/tmp')+'/rooftops-result-'+gpu+'.jpg'})
+   await page.locator('#watchReplay').press('Enter')
+   await focused('roundStatus')
+   await page.keyboard.press('Tab')
+   await focused('roundPause')
+   await page.keyboard.press('Escape')
+   await focused('watchReplay')
+   await page.keyboard.press('Enter')
+   await focused('roundStatus')
+   await page.waitForSelector('#watchReplay:visible',{timeout:20000})
+   await focused('watchReplay')
+   await page.locator('#backBattle').press('Enter')
+   await focused('battle')
+   assert.deepEqual(errors,[])
+   console.log('Rooftops keyboard focus passed for lobby, play, pause, result, interrupted and completed replay, and Back',browser.version(),{gpu})
+   await page.close()
+ }else if(!process.argv.includes('--rooms')){
    const page=await open(pathToFileURL('dist/Lebanon-Training.html').href)
    assert.equal(await page.inputValue('#battleVolume'),'0')
    await page.evaluate(()=>{

@@ -33,7 +33,7 @@
 </section>
 <section id="lobby" hidden>
 <div class="tag arena">BEIRUT / ROOFTOPS</div>
-<h2 id="headline">Last squad standing</h2>
+<h2 id="headline" tabindex="-1">Last squad standing</h2>
 <p class="arena" id="rules">WASD / stick · J / Fire auto-aim · Click / tap to aim and fire · R reload · Space chute · Stay inside the ring.</p>
 <label class="arena">Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
 <label class="arena">Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label class="arena">Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p class="arena" id="coachStatus"></p>
@@ -125,7 +125,7 @@
 <footer id="info" role="status">Preparing rooftop…</footer>
 </main>
 <div id="combatHUD" hidden>
-<div id="roundStatus"></div><div id="feed"></div><div id="caption" dir="rtl" lang="ar-LB"></div>
+<div id="roundStatus" tabindex="-1"></div><div id="feed"></div><div id="caption" dir="rtl" lang="ar-LB"></div>
 <button id="roundPause">Pause</button><button id="micLive" hidden>Mic on · Stop</button><button id="signal" hidden>Ping</button>
 <canvas id="zoneMap" width="280" height="328" aria-label="Arena map. White arrow is you, mint diamonds are allies, orange dots are rivals. The red area is outside the ring."></canvas>
 <div id="movePad"><i></i></div><button id="arenaReload" hidden>Reload</button><button id="shoot">Fire</button>

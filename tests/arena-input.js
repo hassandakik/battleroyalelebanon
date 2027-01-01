@@ -13,10 +13,17 @@ try{
  await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
  await page.waitForSelector('#start:enabled')
  assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
- await page.click('#battle');await page.selectOption('#format','FFA')
- // Keep the player alive through the unchanged input checks on slow renderers.
- await page.selectOption('#skill','Easy');await page.click('#solo')
- await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
+ async function startRound(){
+   await page.click('#battle');await page.selectOption('#format','FFA')
+   await page.selectOption('#skill','Easy');await page.click('#solo')
+   await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
+ }
+ async function freshRound(){
+   await page.click('#roundPause')
+   await page.click('#backBattle')
+   await startRound()
+ }
+ await startRound()
  const session=await page.context().newCDPSession(page)
  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
  const wait=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))))
@@ -71,6 +78,9 @@ try{
  await page.waitForTimeout(450);await wait()
  assert.equal((await ammo()).split('/')[1],interrupted.split('/')[1],'an interrupted keyboard hold resumed')
  await page.keyboard.up('j')
+ // Use a fresh round for the next lifecycle sequence so a long software
+ // render cannot empty the magazine or let bots respawn the test player.
+ await freshRound()
  const fresh=await ammo()
  await page.keyboard.down('j')
  await page.waitForFunction(before=>parseInt(document.querySelector('#ammo').textContent.split('/')[1])<before,parseInt(fresh.split('/')[1]))
@@ -112,6 +122,7 @@ try{
  await page.waitForFunction(before=>document.querySelector('#ammo').textContent.split('/')[1]!==before,recovered.split('/')[1])
  await page.tap('#arenaReload')
  await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
+ await freshRound()
  const magazineRounds=async()=>parseInt((await ammo()).split('/')[1])
  const spent=before=>page.waitForFunction(n=>parseInt(document.querySelector('#ammo').textContent.split('/')[1])<n,before,{timeout:3000})
  await page.mouse.move(160,218)
@@ -131,9 +142,9 @@ try{
  await page.mouse.up({button:'left'})
  // Mouse chording reports the first button via pointerdown. Pressing
  // primary while an auxiliary button is already held must still fire.
- for(const [surface,position] of [['canvas',{x:160,y:218}],['Fire button',await point('#shoot',7)]]){
-   await page.tap('#arenaReload')
-   await page.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('24 rounds'))
+ for(const surface of ['canvas','Fire button']){
+   await freshRound()
+   const position=surface==='canvas'?{x:160,y:218}:await point('#shoot',7)
    await page.mouse.move(position.x,position.y)
    await page.mouse.down({button:'middle'})
    await wait()
