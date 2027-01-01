@@ -119,7 +119,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.45)stock.pack=tier()
    if(wear()<.4)stock.helmet=1
    if(wear()<.35)stock[wear()<.5?'smoke':'flash']=1
-   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true})
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true,...(h.gate?{den:h}:{})})
  }
  // Buy stations stand on open ground, well apart, inside the first circle.
  state.shops=[]
@@ -186,7 +186,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
        if(q.bot&&guns[id].ammo!=='ammo')gear[guns[id].ammo]=fill[guns[id].ammo]
      }
      for(const k of Object.keys(gear))if(!gear[k])delete gear[k]
-     if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
+     if(Object.keys(gear).length){
+       crate(q.x,q.z,gear,q.y,q.node||undefined)
+       // Gear left inside a small building is out of a bot's reach from the street.
+       if(indoors(q))loot.at(-1).house=true
+     }
    }
    if(q.bot)q.route=[]
    q.down=0;q.rescue=0
@@ -251,16 +255,31 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const inside=(p,c,margin=0)=>c.r>0&&flat(p,c)<=c.r-margin
  let budget=0
  // Join outdoor paths with the fixed route through the furnished building.
+ // The way through a small building's doorway: its open cell outside (-1),
+ // the foot of the steps (0), the sill and on to the case. A bot keeps the
+ // building in `den` and the stretch it is on in `hop` until it is out again.
+ const stride=(h,i,out)=>({...(i<0?h.gate:h.way[i]),den:h,hop:i,...(out?{out}:{})})
+ const goIn=(h,from)=>{const list=[];for(let i=from+1;i<h.way.length;i++)list.push(stride(h,i));return list}
+ const goOut=p=>{const list=[];for(let i=p.hop;i>=-1;i--)list.push(stride(p.den,i,true));return list}
+ const indoors=q=>(field.houses||[]).some(h=>h.floor&&Math.abs(q.x-h.floor.x)<h.floor.w/2+.25&&Math.abs(q.z-h.floor.z)<h.floor.d/2+.25)
  function travel(p,goal){
    if(!goal||!budget)return
    budget--;p.goal=goal;p.want=null
+   // A bot inside a small building leaves as it came before it goes anywhere.
+   const exit=p.den?goOut(p):[],here=p.den?p.den.gate:p
    if(goal.node){
-     p.route=p.node?chain(p.node,goal.node):[...field.path(p,nodes.O),...chain('O',goal.node)]
+     p.route=p.node?chain(p.node,goal.node):[...exit,...field.path(here,nodes.O),...chain('O',goal.node)]
      return
    }
-   const start=p.node?nodes.O:p,out=p.node?chain(p.node,'O'):[]
+   if(goal.den&&(goal.house||goal.hop>0)){
+     // To a case or a squad mate indoors: as far as the cell before the doorway, then in.
+     const den=goal.den
+     p.route=p.den===den?goIn(den,p.hop):[...(p.node?chain(p.node,'O'):exit),...field.path(p.node?nodes.O:here,den.gate),...goIn(den,-2)]
+     return
+   }
+   const start=p.node?nodes.O:here,out=p.node?chain(p.node,'O'):exit
    if(p.ride){p.route=field.path(p,goal,true);if(!p.route.length)hop(p);return}
-   if(!p.node&&flat(p,goal)>95){
+   if(!p.node&&!p.den&&flat(p,goal)>95){
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
@@ -309,7 +328,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(p.ride)return
    }
    // Take a free seat when the squad leader waits in a vehicle. Bots keep out of helicopters.
-   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
+   const lift=!p.target&&!p.node&&!p.den&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
    if(lift){
      const n=lift.crew.indexOf(null)
      if(n>0&&lift.hp>0){lift.crew[n]=p.id;p.ride=lift;p.route=[];p.want=null;p.heal=0;return}
@@ -361,16 +380,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
      const d=flat(p,c)
-     if(d<gap&&!c.house&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
+     if(d<gap&&(!c.house||c.den)&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
    }
    if(best)travel(p,best)
-   else if(!chief||chief===p||p.node)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
+   else if(!chief||chief===p||p.node||p.den)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
  }
  function search(p){
    for(let i=loot.length-1;i>=0;i--){
      const c=loot[i]
-     // Bots stay out of the small houses.
-     if(c.house||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
+     // A case indoors is for a bot that came in by the doorway.
+     if(c.house&&(!p.den||c.den!==p.den)||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
      const before=total(c)
      if(c.stock.plate&&p.armor<=50){c.stock.plate--;p.armor+=50}
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
@@ -456,7 +475,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    if(p.ride){steer(p);return}
    p.speed=0
-   if(!p.node)p.y=field.ground(p.x,p.z)
+   if(!p.node&&!(p.den&&p.hop>=0))p.y=field.ground(p.x,p.z)
    if(p.heal&&!--p.heal){p.med--;p.hp=Math.min(100,p.hp+45)}
    if(!p.heal){
      let left=(p.target?3.2:5.4+.4*skill)/TICK
@@ -469,9 +488,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
          p.x=q.x;p.z=q.z;left-=d;p.route.shift()
          if(q.id){p.node=q.id==='O'?null:q.id;p.y=q.y}
          else p.node=null
+         if(q.den){p.den=q.out&&q.hop<0?null:q.den;p.hop=q.out?q.hop-1:q.hop;if(q.hop>=0)p.y=q.y}
        }else{
          p.x+=(q.x-p.x)*left/d;p.z+=(q.z-p.z)*left/d
-         if(q.id)p.y+=(q.y-p.y)*left/d
+         if(q.id||q.hop>=0)p.y+=(q.y-p.y)*left/d
          left=0
        }
      }
@@ -523,7 +543,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const q=players.find(q=>q!==p&&q.team===p.team&&q.hp<=0&&q.bot)
    if(!q||p.hp<=0||p.down||p.air||state.winner!==null)return null
    const spot=field.center(field.closest(p.x+3,p.z+3)),base=field.ground(spot.x,spot.z)
-   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
+   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,den:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
    state.alive++
    return q
  }
@@ -621,7 +641,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const p=get(id)
      if(!p||p.bot)return
      leave(p)
-     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false,
+     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,den:null,want:null,duck:false,
        gun:p.guns?.find(id=>guns[id])||'carbine',helmet:!!p.bag?.helmet,frag:0})
      const spot=field.center(field.closest(p.x,p.z))
      if(p.air)Object.assign(p,{top:Math.max(p.y,field.ground(spot.x,spot.z)+3),land:spot,lean:{x:0,z:0}})

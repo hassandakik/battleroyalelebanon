@@ -362,7 +362,8 @@ test('both sides agree on a helicopter flight, its landing, and a jump from it u
  }finally{c.close();game.close()}
 })
 test('the room brings down the helicopter of a pilot who falls silent, and the browser catches up',()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
+ // A seed whose bots are nowhere near the stand, so the pilot is not shot while hovering.
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:5}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
  try{
    for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
    const index=game.state.vehicles.findIndex(v=>v.fly),v=game.state.vehicles[index],heli=c.cars.cars[index],person=game.people.get('P1')
