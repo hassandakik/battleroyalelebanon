@@ -158,6 +158,24 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const haze=new T.InstancedMesh(round,new T.MeshLambertMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}),30)
  haze.frustumCulled=false;haze.count=0;haze.renderOrder=3;root.add(haze)
  const puffs=[[0,1.6,0,3.4],[2.2,1.3,.8,2.7],[-2,1.4,1.2,2.8],[.6,1.2,-2.3,2.6],[-.9,3,-.4,2.4]],puffAt=new T.Matrix4(),toward=new T.Vector3()
+ const smokePoses=Array.from({length:haze.instanceMatrix.count/puffs.length},()=>({}))
+ function drawSmoke(){
+   let slot=0,changed=false
+   for(const {x,y,z,t,until} of state.clouds){
+     const k=Math.min(1,(flightClock-t)/24)*Math.min(1,Math.max(0,(until-flightClock)/40))
+     if(k<=0)continue
+     if(slot===smokePoses.length)break
+     const pose=smokePoses[slot++]
+     // A steady cloud can arrive as a fresh object in every room snapshot.
+     if(pose.x===x&&pose.y===y&&pose.z===z&&pose.k===k)continue
+     pose.x=x;pose.y=y;pose.z=z;pose.k=k
+     let puff=(slot-1)*puffs.length
+     for(const [u,v,w,r] of puffs)haze.setMatrixAt(puff++,puffAt.makeScale(r*k,r*k*.8,r*k).setPosition(x+u*k,y+v*k,z+w*k))
+     changed=true
+   }
+   haze.count=slot*puffs.length
+   if(changed)haze.instanceMatrix.needsUpdate=true
+ }
  let dazzle=0,lastFlash=state.t
  // Seconds left of the opening shot. It is skipped by any key or touch, when
  // the match is joined late, and for people who ask for less motion.
@@ -420,13 +438,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
-   let puff=0
-   for(const c of state.clouds||[]){
-     const k=Math.min(1,(flightClock-c.t)/24)*Math.min(1,Math.max(0,(c.until-flightClock)/40))
-     if(k>0)for(const [x,y,z,r] of puffs)haze.setMatrixAt(puff++,puffAt.makeScale(r*k,r*k*.8,r*k).setPosition(c.x+x*k,c.y+y*k,c.z+z*k))
-   }
-   if(puff||haze.count)haze.instanceMatrix.needsUpdate=true
-   haze.count=puff
+   drawSmoke()
    // A flash grenade whites out the screen of anyone near who can see it,
    // most of all when they face it.
    for(const g of state.blasts||[]){

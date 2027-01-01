@@ -1,5 +1,10 @@
 {
   "01": {
+    "districtTransformsPackage": {
+      "build": "96abf8fc4e582a36",
+      "evidence": "evidence/district-render-transforms.md",
+      "scope": "Independent byte-for-byte rebuild, package integrity and both gzip ceilings."
+    },
     "controllerResumePackage": {
       "build": "4d758de95d9e239b",
       "evidence": "evidence/controller-resume.md",
@@ -521,6 +526,11 @@
     }
   },
   "04": {
+    "districtTransformReuse": {
+      "build": "96abf8fc4e582a36",
+      "evidence": "evidence/district-render-transforms.md",
+      "scope": "Parked helicopter and steady smoke CPU counts. District smoke reviewed on software WebGL 2 and WebGPU. Physical frame-time and endurance gates remain open."
+    },
     "trainingTracerReuse": {
       "build": "24a75cae1a4b54c3",
       "evidence": "evidence/training-tracer-reuse.md",

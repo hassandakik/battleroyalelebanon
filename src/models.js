@@ -232,23 +232,8 @@ export function motorModel(v,ground,cache){
     rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
-    if(air){
-      // The rotors turn for a pilot and for as long as it is moving, and
-      // run down once it stands empty on the ground.
-      const live=!!v.crew?.[0]||lastX!==undefined&&(lastX!==v.x||lastY!==v.y||lastZ!==v.z)
-      lastX=v.x;lastY=v.y;lastZ=v.z
-      spin+=((live?1:0)-spin)*(live?.04:.012)
-      if(spin<.002)spin=0
-      root.position.set(v.x,v.y,v.z);root.rotation.set(v.slope,v.yaw,v.bank,'YXZ')
-      root.updateMatrix()
-      if(spin){
-        wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
-        wheels[0].updateMatrix();wheels[1].updateMatrix()
-      }
-      return
-    }
     // A hull lies level on the water and only turns its outboard.
-    if(ground&&!hull&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
+    if(ground&&!hull&&!air&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
     const height=v.y+lift,tilt=pitch??v.slope,lean=roll+v.bank
     const {position,rotation}=root
     if(position.x!==v.x||position.y!==height||position.z!==v.z||
@@ -256,7 +241,18 @@ export function motorModel(v,ground,cache){
       position.set(v.x,height,v.z);rotation.set(tilt,v.yaw,lean,'YXZ')
       root.updateMatrix()
     }
-    if(hull){
+    if(air){
+      // The rotors turn for a pilot and for as long as it is moving, and
+      // run down once it stands empty on the ground.
+      const live=!!v.crew?.[0]||lastX!==undefined&&(lastX!==v.x||lastY!==v.y||lastZ!==v.z)
+      lastX=v.x;lastY=v.y;lastZ=v.z
+      spin+=((live?1:0)-spin)*(live?.04:.012)
+      if(spin<.002)spin=0
+      if(spin){
+        wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
+        wheels[0].updateMatrix();wheels[1].updateMatrix()
+      }
+    }else if(hull){
       const outboard=wheels[0]
       if(outboard.rotation.y!==v.steer){outboard.rotation.y=v.steer;outboard.updateMatrix()}
     }else for(const wheel of wheels){

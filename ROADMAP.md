@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reuse steady smoke and parked helicopter transforms · 2027-01-01
+
+- Started from live `646a4b3` with Windows ancestor `2b98a32`. Build `96abf8fc4e582a36` reduced parked chassis compositions from 120 to zero across 120 fixture frames. In Sidon, steady smoke went from five puff matrix writes per cloud per frame to zero. Rotor spin, smoke growth and fade still update.
+- Both software renderers passed smoke transitions and the visual review. South is 1,274,124 bytes gzip, 15,833 above the original 1.2 MiB ceiling and within the checked-in 1.5 MiB ceiling. [Reproduction and results](evidence/district-render-transforms.md).
+- Phase 04 remains open. Measure sustained physical frame times with repeated smoke, parked and hovering aircraft, and national-map travel.
+
 ### Stop a held controller from carrying over across pause · 2027-01-01
 
 - Started from live `1fe6f29` with Windows ancestor `2b98a32`. Build `4d758de95d9e239b` requires a neutral controller after pause or device replacement in District and Rooftops. Fresh presses work after the controls are released.

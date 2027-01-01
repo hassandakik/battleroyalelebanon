@@ -7,7 +7,7 @@ import {motorModel} from '../src/models.js'
 test('parked vehicle transforms are reused and wheels update independently',()=>{
  const parent=new Group(),assets=new Map()
  const ground=(x,z)=>x*.05-z*.035
- const all=['Car','Bike','Truck'].map((kind,i)=>{
+ const all=['Car','Bike','Truck','Helicopter'].map((kind,i)=>{
    const v=vehicle(kind,5+i*4,0,0,.4*i)
    v.y=ground(v.x,v.z)
    const model=motorModel(v,ground,assets)
@@ -58,6 +58,15 @@ test('parked vehicle transforms are reused and wheels update independently',()=>
  parent.position.set(-256,0,256);render()
  assert.equal(actual(),0)
  for(const {model:{root}} of all)check(root,parent.matrixWorld)
+ const {v:air,model:{root:helicopter}}=all.at(-1)
+ const [,rotor,tail]=helicopter.children
+ air.crew=['Pilot'];reset();render()
+ assert.equal(actual(),2,'a hovering pilot spins both rotors without changing the chassis pose')
+ assert.ok(rotor.rotation.y>0&&tail.rotation.x>0)
+ air.y+=4;air.bank=.2;air.slope=-.1;reset();render()
+ assert.equal(actual(),3,'flight updates the moving chassis and both rotors')
+ assert.deepEqual([helicopter.position.y,helicopter.rotation.x,helicopter.rotation.z],[air.y,-.1,.2])
+ check(helicopter,parent.matrixWorld)
  const rig=new Group(),expected=new Vector3(0,.28,0)
  bike.model.rider(rig)
  assert.ok(rig.position.equals(expected.applyQuaternion(bike.model.root.quaternion).add(bike.model.root.position)))
