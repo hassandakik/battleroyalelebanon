@@ -6,6 +6,7 @@ import {hub} from '../server/hub.js'
 import {simulation} from '../src/physics.js'
 import {walk,glide,residency} from '../src/drill.js'
 import {fleet,crewed} from '../src/fleet.js'
+import {kinds} from '../src/motor.js'
 import {loadout} from '../src/loadout.js'
 import {link,load} from '../src/link.js'
 import {valid} from '../src/orders.js'
@@ -15,7 +16,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function browser(area,id,first){
  const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false}))}
  const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
- const parked=net.state.vehicles.map((v,i)=>crewed(['Car','Bike','Truck'][i%3],v.x,v.y,v.z,v.yaw))
+ const parked=net.state.vehicles.map((v,i)=>crewed(kinds[i%kinds.length],v.x,v.y,v.z,v.yaw))
  const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
  const fight={falling:net.falling,flags:{chute:false}},stream=residency(level,sim),notes=[]
  let snaps=0
@@ -32,7 +33,8 @@ function browser(area,id,first){
      for(const k of keys){
        net.act(k)
        if(k==='ride')cars.current?cars.exit():cars.enter()
-       else if(k==='crouch')sim.crouch(!sim.crouched())
+       else if(k==='crouch')sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)
+       else if(k==='prone')sim.lie(!sim.prone())
        else if(k==='vault')sim.vault(c.yaw||0)
        else combat.state.action(k)
      }
@@ -43,7 +45,7 @@ function browser(area,id,first){
      stream(sim.position());combat.state.tick()
      if(fire&&combat.state.fire())net.fire(fire)
      const p=sim.position(),v=cars.current
-     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
+     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
    },close(){sim.dispose()}}
 }
 // Runs both sides with a fixed delay in each direction, in 50 ms steps.
@@ -443,5 +445,38 @@ test('server owns weapon slots, their magazines and thrown grenades',async()=>{
  for(let i=0;i<4;i++)step(idle)
  assert.equal(game.state.loot.length,cases+1)
  assert.equal(game.state.loot.at(-1).stock.sniper,1);assert.equal(game.state.loot.at(-1).stock.carbine,undefined)
+ c.close();game.close()
+})
+
+test('the server follows a slide, lying down, a crawl and getting up at 200 ms',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ let landed=0
+ const seen=new Set(),own=()=>game.report('P1').me
+ const row=()=>game.report('P1').players.find(p=>p[0]==='P1')[2]
+ let last=0
+ for(let i=0;i<1400&&last<900;i++){
+   step((b,n)=>{
+     if(!b.fight.falling)landed||=n
+     if(b.fight.falling)return b.tick({b:-1,yaw:.7})
+     const k=last=n-landed
+     // Sprint, slide, walk on crouched, lie down, crawl, get up with Jump, sprint again.
+     const keys=k===150?['crouch']:k===330?['prone']:[]
+     b.tick({b:k<640||k>700?-1:0,run:k<300||k>720||k>420&&k<520,yaw:k/260,jump:k===660},keys)
+     if(k===160)seen.add(b.sim.sliding()?'client slide':'no slide')
+   })
+   const me=own()
+   if(landed){
+     if(me.prone)seen.add('server prone')
+     if(row()&4096)seen.add('row prone')
+     if(me.duck&&!me.prone)seen.add('server crouch')
+   }
+ }
+ assert.ok(landed>0,'landed')
+ for(const k of ['client slide','server crouch','server prone','row prone'])assert.ok(seen.has(k),k)
+ const me=own(),p=c.sim.position()
+ assert.equal(me.prone,false);assert.equal(me.duck,false);assert.equal(c.sim.prone(),false)
+ assert.ok(Math.hypot(p.x-me.at[0],p.y-me.at[1],p.z-me.at[2])<1.5,'client and server agree at the end')
+ const jumps=c.errors.filter(e=>e>.05).length
+ assert.ok(jumps<=3,'visible corrections '+jumps)
  c.close();game.close()
 })

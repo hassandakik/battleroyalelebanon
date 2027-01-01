@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
 import {guns,damage} from './arsenal.js'
-import {reachable} from './drill.js'
+import {reachable,posture,muzzles} from './drill.js'
 import {sentries} from './sentries.js'
 import {rifle,supply} from './models.js'
 export function nearest(origin,dir,targets,wall){
@@ -97,7 +97,7 @@ export function range(scene,sim,district,notify){
     if(!state.fire())return
     const dir=camera.getWorldDirection(new T.Vector3())
     const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
-    muzzle.y+=sim.crouched()?.27:.52
+    muzzle.y+=muzzles[posture(sim)]
     const wall=Math.min(gun.far,sim.ray(origin,dir,gun.far))
     const selected=foe?foe.cast(origin,dir,wall,gun):nearest(origin,dir,targets,wall)
     let end=selected?.point||origin.addScaledVector(dir,wall)

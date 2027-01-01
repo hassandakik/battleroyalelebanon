@@ -5,9 +5,9 @@ import * as R from '@dimforge/rapier3d-compat'
 import {simulation} from './physics.js'
 // Only these mutators are known not to change the door list or enabled flags.
 // tick may call the wrapped reset on a fall, which invalidates separately.
-const doorNeutral=new Set(['stream','shift','vehicle','cameraSweep','dismount','teleport','nudge','crouch','vault','tick'])
+const doorNeutral=new Set(['stream','shift','vehicle','cameraSweep','dismount','teleport','nudge','crouch','lie','stance','vault','tick'])
 const doorMutators=new Set(['reset','interact','addDoors','removeDoors'])
-const reads=new Set(['position','grounded','crouched','vaulting','counts','nearby','clearance','support','ray','free','landing'])
+const reads=new Set(['position','grounded','crouched','prone','sliding','vaulting','counts','nearby','clearance','support','ray','free','landing'])
 export function clientSimulation(...args){
  const sim=simulation(...args),read=sim.position
  let pose=null,watched=[...(args[2]?.doors||[])],lastDoors=null,knownDoors=true

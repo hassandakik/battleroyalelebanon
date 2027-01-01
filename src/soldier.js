@@ -1,5 +1,5 @@
 // A person in an online match, simulated by the room server from their commands.
-import {walk,crawl,glide,residency,reachable} from './drill.js'
+import {walk,crawl,glide,residency,reachable,posture,feet,muzzles,chests} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
 import {loadout} from './loadout.js'
@@ -39,7 +39,8 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(cars.current){if(key==='seat')cars.change();return}
    if(key==='take')return take()
    if(key==='door'){sim.interact();return}
-   if(key==='crouch'){sim.crouch(!sim.crouched());return}
+   if(key==='crouch'){sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true);return}
+   if(key==='prone'){sim.lie(!sim.prone());return}
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
    if(key==='frag'){
@@ -72,7 +73,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    const gun=state.gun()
    if(!state.fire()||!c.d)return
    const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
-   o.y+=sim.crouched()?.27:.52
+   o.y+=muzzles[posture(sim)]
    const limit=Math.min(gun.far,sim.ray(o,d,gun.far)),hit=strikeZone(match.rivals(me,Math.max(match.state.t-10,Math.min(match.state.t,view))),o,d,limit,gun.cone)
    const reach=hit?hit.distance:limit
    me.shot={x:o.x+d.x*reach,y:o.y+d.y*reach,z:o.z+d.z*reach,t:match.state.t+1,hit:!!hit}
@@ -86,7 +87,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
-   match.sync(id,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,duck:sim.crouched(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1]],gun:state.held(),healing:!!state.heal})
+   match.sync(id,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,duck:sim.crouched(),prone:sim.prone(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1]],gun:state.held(),healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated){
@@ -119,7 +120,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    // Sight from a rival to this person through the real collision shapes.
    seen(p){
-     const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d={x:q.x-a.x,y:q.y+(sim.crouched()?.2:.45)-a.y,z:q.z-a.z},n=Math.hypot(d.x,d.y,d.z)
+     const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d={x:q.x-a.x,y:q.y+chests[posture(sim)]-a.y,z:q.z-a.z},n=Math.hypot(d.x,d.y,d.z)
      return sim.ray(a,{x:d.x/n,y:d.y/n,z:d.z/n},n)>=n-.5
    },
    knock(){
@@ -140,7 +141,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    report(){
      const p=sim.position(),v=cars.current
-     return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
+     return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),prone:sim.prone(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
        hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,bag:state.bag,hits,notes}
    },

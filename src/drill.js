@@ -20,6 +20,10 @@ export function approach(level,angle){
  for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
  return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
 }
+// 0 standing, 1 crouched, 2 prone, and how far the body's centre, eyes, muzzle
+// and chest sit above its feet or centre in each posture.
+export const posture=sim=>sim.prone?.()?2:+!!sim.crouched()
+export const feet=[.885,.635,.365],eyes=[.68,.38,.1],muzzles=[.52,.27,.06],chests=[.45,.2,0]
 // A downed player drags along the ground.
 export const crawl=c=>({...c,a:c.a*.3,b:c.b*.3,run:false,jump:false})
 export function walk(sim,{a,b,run,yaw,jump}){

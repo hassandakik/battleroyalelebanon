@@ -76,14 +76,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const act=key=>{
    if(!enabled())return
    if(combat.state.down&&!['pack','view'].includes(key))return
+   // X recovers a vehicle from its seat and lies down on foot.
+   if(key==='recover'&&!driving())key='prone'
    if(key==='slot0'||key==='slot1'){
      if(pack.open||combat.state.slot===+key.at(-1))return
      key='swap'
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag'].includes(key))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','prone'].includes(key))return
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
-   if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate','swap'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
+   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
      if(driving())cars.exit()
@@ -110,7 +112,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
    if(key==='take')combat.pickup()
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
-   if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
+   if(key==='crouch'&&!(sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)))notify('No headroom')
+   if(key==='prone'&&!driving()&&!sim.lie(!sim.prone()))notify(sim.prone()?'No headroom':'Stand on the ground first')
    combat.state.action(key)
  }
  for(const b of document.querySelectorAll('[data-do]')){
@@ -234,7 +237,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    stream?.(sim.position())
  }
  // Controller buttons. The right trigger fires or brakes while it is held.
- const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
+ const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',9:'prone',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
  let padHeld=0
  function pad(){
    const p=enabled()?gamepad():null
@@ -286,7 +289,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
-       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
+       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)
@@ -339,10 +342,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('quickRide'),!cars||(!v&&!cars.nearby()))
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
+     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':''))
      write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
      const near=!v&&!air&&combat.nearby()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.crouched()?'Crouched':'')
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])

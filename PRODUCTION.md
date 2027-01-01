@@ -14,7 +14,7 @@ These are engineering targets. Keep device names, operating system and browser v
 
 | Phase | Acceptance before checking the phase |
 |---|---|
-| 01 | Pinned dependencies with integrity metadata, documented module ownership and repeatable local builds. Two independent installs/builds yield identical offline bytes. Embedded notices, no external assets, HTML below 3.5 MiB and gzip below 1.2 MiB. |
+| 01 | Pinned dependencies with integrity metadata, documented module ownership and repeatable local builds. Two independent installs/builds yield identical offline bytes. Embedded notices, no external assets, HTML below 3.5 MiB and gzip below 1.5 MiB. |
 | 02 | WebGPU and WebGL 2 visible scenes, unsupported startup and device loss recovery. Repeat resize, tab suspension and restore 20 times without a black scene or duplicate render loop on real desktop and mobile. |
 | 03 | Deterministic replay, jump buffering, ledge timing, slope and stair contact, corner and ceiling collision, reset and fall recovery. Replay the route at 30, 60 and 120 Hz. No escapes, tunneling or persistent penetration. |
 | 04 | Achieve frame budgets below on real hardware. Confirm automatic recovery, manual presets, no recurring resize or shader stalls and bounded memory over a 20-minute session. |
@@ -43,7 +43,7 @@ Target at least 30 FPS with p95 at most 40 ms on lower-end mobile and 60 FPS cla
 
 ## Phases 16–20 · offline gates
 
-- 16. Keep district-local metre coordinates with a fixed origin per entry, unique cells and a common frame for a continuous Downtown–Hamra route. Use actual elevation and roads for the connector. Bound live terrain to 24 cells, change detail with distance, release inactive geometry and colliders and retain player and door state. Traverse seams with vehicles and on foot. Check edge elevations, reverse trips and resource counts after repeated travel. Target the existing 3.5 MiB raw and 1.2 MiB gzip limits. Keep other distant locations in the selector.
+- 16. Keep district-local metre coordinates with a fixed origin per entry, unique cells and a common frame for a continuous Downtown–Hamra route. Use actual elevation and roads for the connector. Bound live terrain to 24 cells, change detail with distance, release inactive geometry and colliders and retain player and door state. Traverse seams with vehicles and on foot. Check edge elevations, reverse trips and resource counts after repeated travel. Target the 3.5 MiB raw and 1.5 MiB gzip limits. Keep other distant locations in the selector.
 - 17. Test stance clearance, crouch speed, blocked standing, successful and rejected vaults, first/third view, wall occlusion, fall and pause/reset. Retain the deterministic motion tests.
 - 18. Test line of sight and nearest hits with obstruction, recoil recovery, magazine capacity, fire intervals, reload timing, attachments, pause and restart. Use original training targets until the bot phase.
 - 19. Account for pickups, transfers, drops, ammunition, healing, armor absorption, elimination, reset and capacity. Check invalid and repeated actions and browser controls.

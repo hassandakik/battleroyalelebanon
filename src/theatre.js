@@ -8,7 +8,7 @@ import {canopy} from './arena.js'
 import {drawTrails,rifleBatch,supply} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
-import {approach,drop,glide,landingHeight} from './drill.js'
+import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
 import {damage,order,guns} from './arsenal.js'
@@ -53,6 +53,11 @@ export function syncSupplies(combat,state,offline){
    revision=combat.crateRevision
  }
 }
+// Lay a figure face down along its facing, with its middle over its position.
+export function laid(rig,turn){
+ rig.position.x+=Math.sin(turn)*.8;rig.position.z+=Math.cos(turn)*.8;rig.position.y+=.2
+ rig.rotation.set(-1.4,turn,0,'YXZ')
+}
 // Screen angle, clockwise from straight ahead, of the nearest of `shooters`.
 export function bearing(at,yaw,shooters){
  let best=null,near=Infinity
@@ -68,7 +73,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  let boarded=!!link?.first.boarded,falling=link?link.falling:true,previous=null,run=0,phase=-1,lastHit=null
  const doors=level.doors
  function see(p){
-   const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+(sim.crouched()?.2:.45)-a.y,q.z-a.z),n=d.length()
+   const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+chests[posture(sim)]-a.y,q.z-a.z),n=d.length()
    return sim.ray(a,d.normalize(),n)>=n-.5
  }
  function place(){
@@ -200,7 +205,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],gun:s.held(),yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,boarded,speed,duck:sim.crouched(),prone:sim.prone(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],gun:s.held(),yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
      else me().hp=s.hp
@@ -275,7 +280,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // near touchdown and guard the whole lens against neighbouring walls.
      const air=mate.air?Math.min(1,Math.max(0,(q.y-grid.ground(q.x,q.z))/9)):0
      if(mate.chute)camera.rotation.x=Math.max(-.3,camera.rotation.x)
-     camera.position.set(q.x,q.y+(mate.duck?1:1.7)+.5*air,q.z)
+     camera.position.set(q.x,q.y+(mate.prone||mate.down?.6:mate.duck?1:1.7)+.5*air,q.z)
      back.set(.5,.7-.7*air,4+3.6*air).applyQuaternion(camera.quaternion)
      const n=back.length()
      back.normalize()
@@ -329,8 +334,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        continue
      }
      // Somebody who is down lies where they fell.
-     if(p.down){body.rig.position.y+=.2;body.rig.rotation.set(-1.4,q.yaw+Math.PI,0,'YXZ')}
-     body.pose(dt,p.down?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||!!p.down,p.air||p.heal?null:0,false,p.chute)
+     const lying=p.down||p.prone&&!p.air
+     if(lying)laid(body.rig,q.yaw+Math.PI)
+     body.pose(dt,lying?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal?null:0,false,p.chute)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
    }

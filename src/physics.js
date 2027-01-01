@@ -66,8 +66,10 @@ export function simulation(boxes,bounds=null,level={}){
   controller.setMinSlopeSlideAngle(Math.PI/4)
   controller.enableSnapToGround(.14)
   controller.enableAutostep(.25,.18,false)
-  let vertical=0,ground=false,duck=false,path=[]
+  let vertical=0,ground=false,duck=false,flat=false,path=[],slide=null,heading={x:0,z:0}
   const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
+  // Standing, crouched and prone. `duck` is true for both low postures.
+  const heights=[.55,.30,.03],shapes=[standing,new R.Capsule(.30,.32),new R.Capsule(.03,.32)],slideTicks=45
   const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
   // Sweep a small near-plane guard through the live world. A centre
   // ray alone misses grazing contacts by the side of the lens.
@@ -85,16 +87,20 @@ export function simulation(boxes,bounds=null,level={}){
   }
   function teleport(p){
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
-    vertical=buffer=grace=0;ground=false;stepWorld()
+    vertical=buffer=grace=0;ground=false;slide=null;stepWorld()
   }
   function stance(next){
-    if(next===duck)return true
+    next=+next
+    const now=flat?2:+duck
+    if(next===now)return true
     const p=body.translation()
-    p.y+=next?-.25:.25
-    if(!next&&!free(p))return false
-    capsule.setHalfHeight(next?.30:.55)
+    p.y+=heights[next]-heights[now]
+    // Getting up needs room for the taller shape. Test it a little higher, so
+    // feet pressed into a slope at the map edge do not count as a ceiling.
+    if(next<now&&world.intersectionWithShape({x:p.x,y:p.y+.05,z:p.z},identity,shapes[next],undefined,undefined,capsule))return false
+    capsule.setHalfHeight(heights[next])
     body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
-    duck=next;return true
+    duck=next>0;flat=next===2;slide=null;return true
   }
   let buffer=0,grace=0
   function nearby(){
@@ -186,8 +192,20 @@ export function simulation(boxes,bounds=null,level={}){
       if(!duck&&!free(q))return false
       body.setTranslation(q,true);body.setNextKinematicTranslation(q);stepWorld();return true
     },
-    crouched:()=>duck,vaulting:()=>path.length>0,
-    crouch(next){return !path.length&&stance(next)},
+    crouched:()=>duck,vaulting:()=>path.length>0,prone:()=>flat,sliding:()=>!!slide,
+    // `run` is set for the player's own Crouch press: at a sprint it starts a slide.
+    crouch(next,run=false){
+      if(path.length)return false
+      const fast=Math.hypot(heading.x,heading.z)
+      if(next&&run&&!duck&&ground&&fast>6.5&&stance(1)){slide={x:heading.x/fast,z:heading.z/fast,t:slideTicks};return true}
+      return stance(next?1:0)
+    },
+    // Lie down, or get up as far as the headroom allows.
+    lie(next){
+      if(path.length||next&&!ground)return false
+      return next?stance(2):stance(0)||stance(1)
+    },
+    stance(level){return !path.length&&stance(level)},
     vault(yaw){
       if(!ground||duck||path.length)return false
       const p=body.translation(),dir={x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
@@ -243,14 +261,27 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       if(path.length){
         const q=path.shift()
         if(free(q)){teleport(q);return}
         path=[]
       }
-      if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
+      const asked=Math.hypot(x,z)
+      heading={x,z}
+      // Jump gets a prone player up instead of leaving the ground.
+      if(flat&&jump){stance(0)||stance(1);jump=false}
+      if(slide){
+        // A slide carries the sprint forward and fades to a crouched walk.
+        const v=3+7.5*slide.t/slideTicks
+        x=slide.x*v;z=slide.z*v;jump=false
+        if(!--slide.t||!ground&&slide.t<slideTicks-6)slide=null
+      }else if(duck){
+        // Crawling is slow; holding Run crawls a little faster.
+        jump=false
+        const scale=Math.max(1,asked/(flat?asked>6?1.7:1.1:2.3));x/=scale;z/=scale
+      }
       // Retain a tap through landing and tolerate a single short ledge step.
       buffer=jump?.14:Math.max(0,buffer-step)
       grace=ground?.08:Math.max(0,grace-step)

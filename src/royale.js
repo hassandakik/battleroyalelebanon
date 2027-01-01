@@ -194,10 +194,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(state.winner!==null)return
    }
  }
- const eye=p=>({x:p.x,y:p.y+(p.duck?1.05:1.5),z:p.z})
+ const eye=p=>({x:p.x,y:p.y+(p.prone?.4:p.duck?1.05:1.5),z:p.z})
  function visible(p,q){
    if(q.hp<=0||q.air||q.team===p.team)return false
-   const range=level.range*(q.duck?.6:q.ride?1.4:1)
+   const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)
    if(flat(p,q)>range)return false
    return q.bot?field.sight(eye(p),eye(q),doors):see(p,q)
  }
@@ -346,9 +346,9 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      return
    }
    p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*pace[p.gun])
-   const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.duck?.8:1)*(p.speed>1?.75:1)
+   const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.prone?.6:q.duck?.8:1)*(p.speed>1?.75:1)
    const hit=random()<chance,off=hit?0:1.1
-   p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
+   p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.prone?.25:q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
    if(!hit)return
    // Bots land a share of what the weapon does in a person's hands.
    const dealt=Math.max(1,Math.round((10+Math.floor(random()*7))*damage(g,d)/34))
@@ -526,7 +526,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)
-     return players.flatMap((q,i)=>q.team===p.team||q.hp<=0||q.air?[]:past?[{q,air:false,hp:q.hp,duck:q.duck,x:past.at[i][0],y:past.at[i][1],z:past.at[i][2]}]:[{q,air:false,hp:q.hp,duck:q.duck,x:q.x,y:q.y,z:q.z}])
+     return players.flatMap((q,i)=>q.team===p.team||q.hp<=0||q.air?[]:past?[{q,air:false,hp:q.hp,duck:q.duck,prone:q.prone,yaw:q.yaw,x:past.at[i][0],y:past.at[i][1],z:past.at[i][2]}]:[{q,air:false,hp:q.hp,duck:q.duck,prone:q.prone,yaw:q.yaw,x:q.x,y:q.y,z:q.z}])
    },
    sync(id,data){const p=get(id);if(p.hp>0)Object.assign(p,data)},
    down(id,by=null){const p=get(id);if(p?.hp>0&&state.winner===null)drop(p,by)},
@@ -547,12 +547,15 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
 }
 // Three spheres approximate the figure. The head takes double damage.
 const upright=[[1.66,.2,true],[1.15,.36,false],[.45,.34,false]],low=[[1.12,.2,true],[.7,.36,false],[.35,.34,false]]
+// Lying down: height, radius, head, and distance along the way the player faces.
+const lying=[[.32,.2,true,.78],[.27,.32,false,.3],[.24,.3,false,-.2],[.2,.26,false,-.65]]
 export function strikeZone(players,o,d,limit,cone=0){
  let best=null
  for(const p of players){
    if(p.hp<=0||p.air)continue
-   for(const [h,r,head] of p.duck?low:upright){
-     const x=p.x-o.x,y=p.y+h-o.y,z=p.z-o.z,t=x*d.x+y*d.y+z*d.z
+   const sx=p.prone?Math.sin(p.yaw||0):0,sz=p.prone?Math.cos(p.yaw||0):0
+   for(const [h,r,head,along=0] of p.prone?lying:p.duck?low:upright){
+     const x=p.x+sx*along-o.x,y=p.y+h-o.y,z=p.z+sz*along-o.z,t=x*d.x+y*d.y+z*d.z
      // A spreading pattern is a cone: the figure grows with distance.
      const miss=x*x+y*y+z*z-t*t,w=r+Math.max(0,t)*cone
      if(t<=0||miss>w*w)continue

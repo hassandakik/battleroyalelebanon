@@ -23,7 +23,8 @@ import {lookScale,normalFov} from './sight.js'
 import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
-import {dropView,dropMist} from './drill.js'
+import {dropView,dropMist,posture,feet,eyes} from './drill.js'
+import {laid} from './theatre.js'
 
 const $=id=>document.getElementById(id)
 const capture=samples()
@@ -128,7 +129,7 @@ function render(dt=0,speed=0){
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
-    camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
+    camera.position.set(p.x,p.y+eyes[posture(sim)],p.z)
     let chuteView=0
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else{
@@ -143,9 +144,11 @@ function render(dt=0,speed=0){
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
     position=p
-    avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
+    avatar.rig.position.set(p.x,support?.height??p.y-feet[posture(sim)],p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
-    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute)
+    const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
+    if(lying)laid(avatar.rig,camera.rotation.y)
+    avatar.pose(dt,lying?speed*.3:speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(game.driving()?.kind==='Bike'){
       const bike=game.driving()
