@@ -17,6 +17,13 @@ test('a moved button stops at the screen edges',()=>{
  assert.deepEqual(keep(r,-50,-40,800,400),[-50,-40])
  assert.deepEqual(keep(r,500,500,800,400),[20,20])
  assert.deepEqual(keep(r,-5000,-5000,800,400),[-700,-300])
- // Something wider than the screen stays where it is on that axis.
+ // An oversized box centers on that axis.
  assert.deepEqual(keep({left:-10,right:810,top:0,bottom:40,width:820,height:40},30,30,800,400),[0,30])
+})
+test('safe-area bounds clamp both axes and keep oversized or exact-fit controls centered',()=>{
+ const r={left:700,right:780,top:300,bottom:380},insets=[36,18,42,21]
+ assert.deepEqual(keep(r,500,500,800,400,insets),[-22,-1])
+ assert.deepEqual(keep(r,-5000,-5000,800,400,insets),[-664,-282])
+ assert.deepEqual(keep({left:0,right:722,top:0,bottom:361},-100,100,800,400,insets),[36,18])
+ assert.deepEqual(keep({left:0,right:820,top:0,bottom:450},-100,100,800,400,insets),[-13,-26.5])
 })

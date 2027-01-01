@@ -15,9 +15,12 @@ export function stored(store=globalThis.localStorage){
    return out
  }catch{return {}}
 }
-// Keeps a box that rests at `r` on a w × h screen after moving it by dx, dy.
-export function keep(r,dx,dy,w,h){
- return [r.width>=w?0:Math.max(-r.left,Math.min(w-r.right,dx)),r.height>=h?0:Math.max(-r.top,Math.min(h-r.bottom,dy))]
+// Center oversized controls on the usable axis, where both edges cannot fit.
+function fit(delta,min,max){
+ return min<=max?Math.max(min,Math.min(max,delta)):(min+max)/2
+}
+export function keep(r,dx,dy,w,h,[left,top,right,bottom]=[0,0,0,0]){
+ return [fit(dx,left-r.left,w-right-r.right),fit(dy,top-r.top,h-bottom-r.bottom)]
 }
 // One editor for the page; each new game only replaces where its notes go.
 let one=null
@@ -28,14 +31,30 @@ export function arranger(notify=()=>{}){
 }
 function editor(){
  const $=id=>document.getElementById(id),notify=text=>self.notify?.(text)
- let layout=stored(),layer=null,picked=null,drag=null
+ const root=document.documentElement
+ // Measure opposing inset pairs separately so a cutout can switch sides
+ // while the viewport and the total safe width stay the same.
+ const insetProbes=[...$('touchInsets').children]
+ const measure=()=>insetProbes.flatMap(el=>{
+   const {width,height}=el.getBoundingClientRect()
+   return [width,height]
+ })
+ let insets=measure(),layout=stored(),layer=null,picked=null,drag=null
  function place(id,e=layout[id]){
    const el=$(id)
    if(!el)return
-   if(!e){el.style.translate=el.style.scale='';return}
+   const w=root.clientWidth,h=root.clientHeight
+   if(!e||!w||!h){el.style.translate=el.style.scale='';return}
+   if(!el.offsetWidth){el.style.translate='';return}
    el.style.translate='0px 0px';el.style.scale=String(e[2])
-   const r=el.getBoundingClientRect(),w=innerWidth,h=innerHeight
-   const [x,y]=r.width?keep(r,e[0]*w,e[1]*h,w,h):[e[0]*w,e[1]*h]
+   let r=el.getBoundingClientRect()
+   const [left,top,right,bottom]=insets
+   const fitScale=Math.min((w-left-right)/r.width,(h-top-bottom)/r.height)
+   if(fitScale>0&&fitScale<1){
+     el.style.scale=String(e[2]*fitScale)
+     r=el.getBoundingClientRect()
+   }
+   const [x,y]=keep(r,e[0]*w,e[1]*h,w,h,insets)
    el.style.translate=x+'px '+y+'px'
    return [x/w,y/h,e[2]]
  }
@@ -60,14 +79,15 @@ function editor(){
      return pixels?`${value<0?negative:positive} ${pixels} ${pixels===1?'pixel':'pixels'}`:''
    }
    const status=$('arrangeOffset')
-   const wording=[distance(x*innerWidth,'Left','Right'),distance(y*innerHeight,'Up','Down')].filter(Boolean).join(' · ')||'Default position'
+   const wording=[distance(x*root.clientWidth,'Left','Right'),distance(y*root.clientHeight,'Up','Down')].filter(Boolean).join(' · ')||'Default position'
    if(status.textContent!==wording)status.textContent=wording
  }
  function move(dx,dy){
-   const w=innerWidth,h=innerHeight
+   const w=root.clientWidth,h=root.clientHeight
    if(!picked||!w||!h)return
    const [x,y,size]=place(picked)||[0,0,1]
    const next=place(picked,[x+dx/w,y+dy/h,size])
+   if(!next)return
    if(next[0]!==x||next[1]!==y){layout[picked]=next;save()}
    report(next)
  }
@@ -161,18 +181,27 @@ function editor(){
    layer.onpointermove=e=>{
      if(!drag||e.pointerId!==drag.pointer)return
      if((e.pointerType==='mouse'||e.pointerType==='pen')&&!(e.buttons&1)){endDrag();return}
-     if(!innerWidth||!innerHeight)return
-     drag.preview=place(drag.id,[drag.fx+(e.clientX-drag.x)/innerWidth,drag.fy+(e.clientY-drag.y)/innerHeight,drag.s])
+     const w=root.clientWidth,h=root.clientHeight
+     if(!w||!h)return
+     drag.preview=place(drag.id,[drag.fx+(e.clientX-drag.x)/w,drag.fy+(e.clientY-drag.y)/h,drag.s])
    }
    layer.onpointerup=e=>{if(drag?.pointer===e.pointerId)endDrag(e.button===0)}
    layer.onpointercancel=layer.onlostpointercapture=e=>{
      if(drag?.pointer===e.pointerId)endDrag()
    }
  }
- addEventListener('resize',()=>{
+ function reflow(next){
+   insets=next
    endDrag();apply()
    if(layer&&!$('arrangePosition').hidden)report(picked&&place(picked))
+ }
+ addEventListener('resize',()=>reflow(measure()))
+ const observer=new ResizeObserver(entries=>{
+   const next=measure()
+   if(next.some((value,i)=>value!==insets[i]))reflow(next)
+   else for(const {target} of entries)if(layout[target.id]&&drag?.id!==target.id)place(target.id)
  })
+ for(const el of [...insetProbes,...movable.map($)])observer.observe(el)
  apply()
  const self={start,stop,apply,active:()=>!!layer,notify:null}
  return self
