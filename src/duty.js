@@ -20,7 +20,8 @@ export function snapshotBatch(state){
  // Once a second: assists, damage dealt, knockdowns and times out for the
  // scoreboard, and each squad's cash for its own members.
  // A skipped tick only delays them: the match remembers when they last went out.
- const due=!(t-state.statsAt<20)
+ // Every publication of that tick carries them.
+ const due=state.statsAt===t||!(t-state.statsAt<20)
  if(due)state.statsAt=t
  const stats=due?state.players.map(p=>[p.assists||0,p.dealt||0,p.downs||0,p.deaths||0]):null,purses=new Map()
  const purse=team=>{
