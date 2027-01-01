@@ -1,5 +1,10 @@
 {
   "01": {
+    "parkedVehicleTransformsPackage": {
+      "build": "a5dd3d4c2dcf9b67",
+      "evidence": "evidence/parked-vehicle-transforms.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
     "fieldKeyboardFocusPackage": {
       "build": "16985180fa8814d8",
       "evidence": "evidence/district-deployment-focus.md",
@@ -496,6 +501,11 @@
     }
   },
   "04": {
+    "parkedVehicleTransforms": {
+      "build": "a5dd3d4c2dcf9b67",
+      "evidence": "evidence/parked-vehicle-transforms.md",
+      "scope": "Local transform work and vehicle pose correctness. Physical frame-time and endurance checks remain open."
+    },
     "districtRadarRepaint": {
       "build": "09289160bdacd367",
       "evidence": "evidence/district-radar-repaint.md",

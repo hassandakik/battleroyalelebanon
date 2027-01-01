@@ -7,7 +7,8 @@ const gpu=process.env.GPU==='1'
 const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:[{
  name:'fleet-travel-fixture',
  transform(code,id){
-   if(id.endsWith('/src/main.js'))return code.replace('game=actions(level,sim,input,camera,()=>playing&&!test,touch,()=>tier)','game=actions(level,sim,input,camera,()=>playing&&!test,touch,()=>tier);window.driver=()=>({game,level,sim,scene,camera,avatar})')
+   if(id.endsWith('/src/main.js'))return code.replace('scene=level.scene',
+     'scene=level.scene;window.driver=()=>({game,level,sim,scene,camera,avatar})')
  }
 }]})
 await server.listen()

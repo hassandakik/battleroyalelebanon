@@ -22,7 +22,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low',mode:'Touch'})))
  await page.goto(server.resolvedUrls.local[0]+'?area=0')
- await page.tap('#start:enabled')
+ await page.waitForSelector('#start:enabled',{timeout:120000})
+ assert.match(await page.textContent('#info'),gpu?/WebGPU/:/WebGL 2/)
+ await page.tap('#start')
  await page.waitForSelector('#vitals')
  for(const direction of [1,-1]){
    await page.evaluate(async sign=>{

@@ -95,6 +95,12 @@ export function motorModel(v,ground,cache){
   // suspension, steering and wheel rotation without duplicating buffers.
   if(cache&&!cache.has(v.kind))cache.set(v.kind,motorTemplate(v))
   const root=cache?cache.get(v.kind).clone():motorTemplate(v),wheels=root.children.slice(1)
+  // These local transforms belong to draw(). Three still updates the
+  // world transforms when a vehicle or its parent moves.
+  for(const part of [root,...root.children]){
+    part.matrixAutoUpdate=false
+    part.updateMatrix()
+  }
   const bike=v.kind==='Bike',track=v.w*.46,axle=v.l*(bike?.33:.324)
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
@@ -128,8 +134,20 @@ export function motorModel(v,ground,cache){
     rig.quaternion.copy(root.quaternion)
   },draw(){
     if(ground&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
-    root.position.set(v.x,v.y+lift,v.z);root.rotation.set(pitch??v.slope,v.yaw,roll+v.bank,'YXZ')
-    for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
+    const height=v.y+lift,tilt=pitch??v.slope,lean=roll+v.bank
+    const {position,rotation}=root
+    if(position.x!==v.x||position.y!==height||position.z!==v.z||
+       rotation.x!==tilt||rotation.y!==v.yaw||rotation.z!==lean){
+      position.set(v.x,height,v.z);rotation.set(tilt,v.yaw,lean,'YXZ')
+      root.updateMatrix()
+    }
+    for(const wheel of wheels){
+      const turn=wheel.position.z<0?-v.steer:0
+      if(wheel.rotation.x!==v.wheel||wheel.rotation.y!==turn){
+        wheel.rotation.set(v.wheel,turn,0,'YXZ')
+        wheel.updateMatrix()
+      }
+    }
   }}
 }
 export function rifle(overhead=false){
