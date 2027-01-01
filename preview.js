@@ -18,4 +18,6 @@ writeFileSync('dist/Lebanon-South.html',await packSouth(south))
 
 // Match the root lobby's entry links to the standalone pages. They carry
 // the engine themselves, so the lobby has nothing to download ahead.
-writeFileSync('dist/index.html',read('dist/index.html').replace('href="game.html"','href="Lebanon-Training.html"').replace(/<body data-engine[^>]*>/,'<body>'))
+// The app manifest, icons and service worker belong to the static site only.
+writeFileSync('dist/index.html',read('dist/index.html').replace('href="game.html"','href="Lebanon-Training.html"').replace(/<body data-engine[^>]*>/,'<body>')
+ .replace(/<link rel="manifest".*apple-touch-icon\.png">\n?/,''))

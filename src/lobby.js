@@ -276,6 +276,11 @@ function proceed(menu,invite=false){
  const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:$('gameMode').value==='FFA'?1:+$('team').value,skill:$('botSkill').selectedIndex,menu})
  launch(url)
 }
+// Installing as an app: hold the browser's offer, then load the rest after the
+// first screen. Only the static site has the files for it beside the page;
+// a page opened from disk or sent by the room server does not.
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('install').offer=e})
+if(engine&&location.protocol!=='file:')import(new URL('install.js',location.href).href).catch(()=>{})
 $('offline').onclick=()=>proceed('bots')
 $('matchmaking').onclick=()=>proceed('online')
 $('enterCode').onclick=()=>proceed('online',true)
