@@ -1,7 +1,7 @@
 // Stands for helicopters, shared by the browser and the room server: open,
 // level, walkable ground with room for the rotor, away from every other
 // vehicle and from each other.
-import {types,skids} from './motor.js'
+import {types,skids,overlaps} from './motor.js'
 const kind='Helicopter',clear=9
 // The ground as an aircraft meets it: the land as it is drawn, or still water.
 export function surface(level){
@@ -28,7 +28,10 @@ export function helipads(level,grid,seed,taken=[],count=level.helis??1){
    }
    if(!open||high-low>1.2)continue
    const pose={...types[kind],x,z,yaw}
-   list.push({x,z,y:Math.max(...skids(pose).map(([u,w])=>ground(u,w))),yaw,kind})
+   pose.y=Math.max(...skids(pose).map(([u,w])=>ground(u,w)))
+   // A trunk or a post can stand where four open cells meet. Not under the hull.
+   if(grid.solids?.some(b=>overlaps(pose,b)))continue
+   list.push({x,z,y:pose.y,yaw,kind})
  }
  return list
 }

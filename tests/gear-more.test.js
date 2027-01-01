@@ -124,8 +124,9 @@ function digest(area,seed){
  return [h,m]
 }
 test('later loot rolls on its own sequence: earlier cases, landings and stations keep their course',()=>{
- // These numbers were taken from the rules as they stood before the later weapons.
- for(const [area,seed,want] of [[0,961,2187963148],[5,7,965095468],[12,2024,563960616]])assert.equal(digest(area,seed)[0],want,area+' '+seed)
+ // These numbers were taken from the rules as they stood before the later
+ // weapons, on the maps with the later buildings and landmarks.
+ for(const [area,seed,want] of [[0,961,1812255616],[5,7,143490428],[12,2024,3153601760]])assert.equal(digest(area,seed)[0],want,area+' '+seed)
  // The later things do turn up, in cases, houses and on some bots.
  const seen=new Set(),carried=new Set()
  for(let seed=1;seed<=12;seed++){

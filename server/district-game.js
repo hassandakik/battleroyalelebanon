@@ -12,7 +12,7 @@ import {kinds} from '../src/motor.js'
 import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {lineup} from '../src/lineup.js'
-import {travel} from '../src/lift.js'
+import {travel,target} from '../src/lift.js'
 import {approach,drop} from '../src/drill.js'
 import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
@@ -64,7 +64,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    step(profile){
      if(match.state.winner!==null)return
      // Lifts move once a tick for everyone and wait for anyone in the way.
-     for(const d of lifts)if(d.lift.at!==(d.open?d.lift.rise:0))travel(d,.05,match.state.players.filter(p=>p.hp>0&&!p.ride))
+     for(const d of lifts)if(d.lift.at!==target(d))travel(d,.05,match.state.players.filter(p=>p.hp>0&&!p.ride))
      // A helicopter left in the air comes down here, once for everyone.
      for(const v of vehicles)if(v.aloft)for(let i=0;i<3;i++)adrift(level,vehicles,v)
      if(!profile){for(const p of people.values())p.tick();match.step();return}

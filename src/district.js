@@ -2,8 +2,9 @@ import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
-import {building,cabin} from './building.js'
+import {building,cabin,store,workshop,duplex} from './building.js'
 import {monument,scenery,collisionScenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
+import {sets,ground as footprint,mast,lighthouse} from './landmark.js'
 
 const palettes={
  stone:[0xe1bb89,0x237169],urban:[0xe0ccae,0xa44737],
@@ -70,9 +71,30 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
  // At most twelve small houses that can be entered, spread evenly over the
  // candidate lots. The rest keep their tree.
  const every=Math.max(1,Math.ceil(plots.length/12))
+ // Which kind each one is comes from a sequence of its own, so the lots,
+ // trees and plots above keep their course. A kind that needs more level
+ // ground than its plot has gives way to the one-room house.
+ let turn=(index+1)*0x9e3779b1>>>0,built=0
+ const order=[cabin,store,workshop,duplex]
+ for(let i=3;i>0;i--){
+   turn=Math.imul(1664525,turn)+1013904223>>>0
+   const j=Math.floor(turn/4294967296*(i+1));[order[i],order[j]]=[order[j],order[i]]
+ }
+ // [half width, half depth, how far the steps and the approach reach, floor above the ground]
+ const needs=new Map([[store,[3.75,3.25,7,.05]],[workshop,[3.75,3.5,9,.75]],[duplex,[3.25,4.75,8.6,.05]]])
  for(const [n,[x,y,z,top]] of plots.entries()){
-   if(n%every===Math.floor(every/2))cabin(kit,palette,x,top+.05,z,z<0?1:-1)
-   else tree(kit,x,y,z,ridge)
+   if(n%every!==Math.floor(every/2)){tree(kit,x,y,z,ridge);continue}
+   const side=z<0?1:-1,make=order[built++%4],need=needs.get(make)
+   if(need){
+     const [a,b,reach,up]=need,around=[]
+     for(const u of [-a,0,a])for(const v of [-b,0,b])around.push(ground(x+u,z+v))
+     const high=Math.max(...around),out=[]
+     for(let v=b+.5;v<=reach;v+=.5)for(const u of [-1.5,0,1.5])out.push(ground(x+u,z+side*v))
+     // Level under the walls, and an approach that neither drops away from
+     // the lowest step nor rises over the kerb.
+     if(high-Math.min(...around)<.45&&Math.min(...out)>high-.45&&Math.max(...out)<high+.15){make(kit,palette,x,high+up,z,side);continue}
+   }
+   cabin(kit,palette,x,top+.05,z,side)
  }
  // Place street furniture outside carriageways, including at curves.
  const furniture=[]
@@ -102,6 +124,40 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
    box(s*6.36,.92,10.29,2.5,.55,.12,0xa4714c)
  }
  sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
+ // Up to three landmarks of our own, the set that suits the place. They come
+ // last and their sites from a sequence of their own, so nothing above
+ // moves. Each stands on level ground clear of every road, building, tree
+ // and lamp, and well apart from the others.
+ let spin=(index+1)*0x85ebca6b>>>0
+ const roll=()=>((spin=Math.imul(1664525,spin)+1013904223>>>0)/4294967296)
+ const stood=[],standing=solids.filter(b=>!b[7])
+ for(const make of sets[place.style]){
+   const [u0,u1,v0,v1,before,fall]=footprint.get(make)
+   let best=null
+   for(let tries=0;tries<400;tries++){
+     const x=Math.round((roll()*2-1)*172),z=Math.round((roll()*2-1)*172),side=z<0?1:-1
+     const [z0,z1]=side>0?[z+v0,z+v1+before]:[z-v1-before,z-v0],x0=x+u0,x1=x+u1
+     const cx=(x0+x1)/2,cz=(z0+z1)/2,hw=(x1-x0)/2,hd=(z1-z0)/2,reach=Math.hypot(hw,hd)
+     if(Math.hypot(cx,cz)<46+reach||Math.max(Math.abs(cx)+hw,Math.abs(cz)+hd)>196)continue
+     if(lane(cx,cz)||stood.some(([u,v])=>Math.hypot(x-u,z-v)<70))continue
+     let high=-Infinity,low=Infinity,foot=Infinity
+     for(let i=0;i<=4;i++)for(let j=0;j<=6;j++){
+       const at=z0+(z1-z0)*j/6,y=ground(x0+(x1-x0)*i/4,at)
+       high=Math.max(high,y);low=Math.min(low,y)
+       // The ground at the foot of a stair, and for a stride before it.
+       if(before&&(side>0?at>z+v1-1.3:at<z-v1+1.3))foot=Math.min(foot,y)
+     }
+     if(high-low>=fall||before&&high-foot>=.45||low+site.base<.5||!clear(cx+origin.x,cz+origin.z,reach+1.5))continue
+     if(standing.some(b=>Math.abs(b[0]-cx)<b[3]/2+hw+(b.house?9:2.5)&&Math.abs(b[2]-cz)<b[5]/2+hd+(b.house?9:2.5)))continue
+     // A mast takes the highest site it is offered and a lighthouse the lowest.
+     const rank=make===mast?high:make===lighthouse?-high:0
+     if(!best||rank>best.rank)best={x,z,side,y:high+.05,rank}
+     if(!rank)break
+   }
+   if(!best)continue
+   make(kit,palette,best.x,best.y,best.z,best.side)
+   stood.push([best.x,best.z])
+ }
  kit.finish?.()
  if(mat)mat.aoMap=districtExposure(solids,ground)
  return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,

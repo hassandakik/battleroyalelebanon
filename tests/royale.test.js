@@ -214,29 +214,43 @@ test('human-led squad picks a nearby safe ring entry instead of scattering',()=>
  assert.deepEqual(mates[0].goal,mates[1].goal)
 })
 test('a small house is entered on foot through its doorway and not through its walls',()=>{
+ const seen=new Set()
  for(const i of (process.env.HOUSES==='all'?places.map((_,n)=>n):[1,3,13])){
    const level=district(i),sim=simulation(level.solids,level.bounds,level),g=field(level.site.ground,level.solids,level.site.base)
    if(process.env.HOUSES!=='all')assert.ok(g.houses.length>0,places[i].name)
    for(const h of g.houses){
-     const side=h.z<0?1:-1
-     const walk=(from,to,steps=600)=>{
+     seen.add(h.kind)
+     // Every kind records its way in: from level ground outside, over the sill, to the case.
+     const [foot,sill]=h.way,side=Math.sign(foot.z-sill.z),{floor}=h,name=places[i].name+' '+h.kind+' '+JSON.stringify([h.x,h.z])
+     assert.equal(side,h.z<0?1:-1,'the doorway faces the middle of the map')
+     const walk=(from,stops,steps=600)=>{
        sim.teleport(from)
        for(let n=0;n<40;n++)sim.tick(0,0,false)
-       for(let n=0;n<steps;n++){
+       for(const to of stops)for(let n=0;n<steps;n++){
          const p=sim.position(),d=flat(p,to)
          if(d<.25)break
          sim.tick((to.x-p.x)/d*3,(to.z-p.z)/d*3,false)
        }
        return sim.position()
      }
-     const out=level.site.ground(h.x,h.z+side*6.5)
-     const inside=walk({x:h.x,y:out+1.2,z:h.z+side*6.5},h)
-     assert.ok(flat(inside,h)<.4,places[i].name+' door '+JSON.stringify(h)+' reached '+flat(inside,h).toFixed(2))
-     assert.ok(Math.abs(inside.y-.88-h.y)<.15,'standing on the floor: '+(inside.y-.88-h.y).toFixed(2))
-     // From behind, the wall stops the walk outside.
-     const back=level.site.ground(h.x,h.z-side*6.5),held=walk({x:h.x,y:back+1.2,z:h.z-side*6.5},h,400)
-     assert.ok(Math.abs(held.z-h.z)>3,'the back wall holds: '+Math.abs(held.z-h.z).toFixed(2))
+     const start={x:foot.x,z:foot.z+side*.9},out=level.site.ground(start.x,start.z)
+     const inside=walk({...start,y:out+1.2},h.way.slice(1))
+     assert.ok(flat(inside,h)<.4,name+' door reached '+flat(inside,h).toFixed(2))
+     assert.ok(Math.abs(inside.y-.88-h.y)<.15,name+' standing on the floor: '+(inside.y-.88-h.y).toFixed(2))
+     // The same way leads out again, down the steps to the ground.
+     const back=[...h.way].reverse().slice(1),left=walk(inside,[...back,start])
+     assert.ok(flat(left,start)<.4,name+' left by the door '+flat(left,start).toFixed(2))
+     assert.ok(Math.abs(left.y-.88-out)<.2,name+' back on the ground: '+(left.y-.88-out).toFixed(2))
+     // From behind and from either side, the walls stop the walk outside.
+     const far=level.site.ground(floor.x,floor.z-side*(floor.d/2+3.75)),held=walk({x:floor.x,y:far+1.2,z:floor.z-side*(floor.d/2+3.75)},[{x:floor.x,z:floor.z}],400)
+     assert.ok(Math.abs(held.z-floor.z)>floor.d/2+.25,name+' the back wall holds: '+Math.abs(held.z-floor.z).toFixed(2))
+     for(const s of [-1,1]){
+       const x=floor.x+s*(floor.w/2+3.75),z=floor.z-side,stopped=walk({x,y:level.site.ground(x,z)+1.2,z},[{x:floor.x,z}],400)
+       assert.ok(Math.abs(stopped.x-floor.x)>floor.w/2+.25,name+' a side wall holds: '+Math.abs(stopped.x-floor.x).toFixed(2))
+     }
    }
    sim.dispose?.()
  }
+ // The three default districts hold every kind between them.
+ assert.deepEqual([...seen].sort(),['cabin','duplex','shop','workshop'])
 })

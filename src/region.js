@@ -342,7 +342,7 @@ export function country(data,start,draw=true){
  level.viewer=(sim,moved=()=>{})=>{
    const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
    const savedDoors=new Map()
-   level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors)d.open=false}
+   level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors){d.open=false;if(d.lift?.mid)d.lift.half=false}}
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
    level.roof.grounds=mats

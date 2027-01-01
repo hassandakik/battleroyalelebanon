@@ -327,7 +327,7 @@ test('buy stations are seeded, spread out and travel with the loot list',()=>{
  // Once the loot list is known the stations are not sent again.
  assert.equal(snapshot(one.state,'A',{ack:0,hp:1,at:[0,0,0],notes:[]},one.state.lootVersion).shops,undefined)
 })
-test('small houses stand on the map with a richer case inside that bots leave alone',()=>{
+test('small houses stand on the map with a richer case inside that no bot takes from through a wall',()=>{
  assert.ok(grid.houses.length>=2,'houses: '+grid.houses.length)
  const m=royale({field:grid,seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
  const indoor=m.state.loot.filter(c=>c.house)
@@ -337,7 +337,9 @@ test('small houses stand on the map with a richer case inside that bots leave al
    assert.equal(c.x,h.x);assert.equal(c.z,h.z);assert.equal(c.y,h.y)
    assert.ok(Object.keys(c.stock).some(k=>guns[k])&&c.stock.cash>=100)
    // The floor sits at the ground, and the walls keep the nav grid out.
-   assert.ok(Math.abs(h.y-level.site.ground(h.x,h.z))<.6)
+   // A workshop stands on a loading slab that no vehicle can mount.
+   assert.ok(Math.abs(h.y-level.site.ground(h.x,h.z))<(h.kind==='workshop'?1.3:.6))
+   assert.ok(!grid.walkable(h.x,h.z))
  }
  // The walls are solid to sight: nobody outside sees the case through them.
  const h=grid.houses[0],eye={x:h.x,y:h.y+1.2,z:h.z}
@@ -347,10 +349,12 @@ test('small houses stand on the map with a richer case inside that bots leave al
  assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z+side*4.4}),true);assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z-side*4.4}),false)
  assert.equal(grid.sight({x:h.x,y:h.y+6,z:h.z},eye),false,'the roof hides the inside from above')
  // Earlier loot keeps its place: the outdoor cases match a map without houses.
- const bare=royale({field:{...grid,houses:[]},seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
- assert.deepEqual(m.state.loot.filter(c=>!c.house).map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]),bare.state.loot.map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]))
+ // (The cases at the top of landmarks come later still; landmark.test.js holds them to the same rule.)
+ const bare=royale({field:{...grid,houses:[],perches:[]},seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
+ assert.deepEqual(m.state.loot.filter(c=>!c.house&&!c.perch).map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]),bare.state.loot.map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]))
  assert.deepEqual(m.state.players.map(p=>[p.id,p.x,p.z,p.gun]),bare.state.players.map(p=>[p.id,p.x,p.z,p.gun]))
- // A bot standing at the door takes nothing from the case.
+ // A bot takes from the case only after walking in by the doorway (see
+ // places.test.js). Put down beside it from nowhere, it takes nothing.
  const bot=m.state.players.find(p=>p.bot),before=JSON.stringify(indoor[0].stock)
  for(const p of m.state.players){p.air=false;p.boarded=false}
  for(let i=0;i<40;i++){Object.assign(bot,{x:h.x,y:h.y,z:h.z,armor:0,med:0,route:[]});m.step()}

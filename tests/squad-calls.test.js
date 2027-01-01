@@ -27,17 +27,18 @@ function play(seed,size,ticks,each=()=>{}){
  return {m,me,digest:hash.digest('hex')}
 }
 // Recorded from the rules as they were before quick calls existed (with the
-// later weapons and bot buying, which came in beside them). A match in which
-// nobody calls must still play out move for move like this.
+// later weapons and bot buying, which came in beside them), and again on the
+// maps with the later buildings and landmarks. A match in which nobody calls
+// must still play out move for move like this.
 const golden={
- '961/2':'3407b835ec95c577fd1f5144a4be2cf29844a77bc1b57e5d00b3f172ce7e5c80',
- '7/4':'8e91bd17e8f14f1484de98a4332c28d4e75504b6683d29fa616f9d137c1bb916',
- '5/1':'b3149bfbaf057e9e4c844a577f1d7ef7afe7e9d920b55216fc6753949cef8346',
- '2024/3':'0d58c4632189176d9ba97b8496b8e4bba09ffdef390ec9f1e6d81534a8fc3c2a',
- '31/2':'63f5fc6a35b391cfe1dec4fba2556059e8876d24417a69fb60218d4f2d2b97e1',
- '88/4':'cc8b88c0830ca5bfa7fb89375fbc0a1eccd1f711586c8c30b648aece4ac834a1',
- '1234/2':'16be8de9867f9990ce6203779460e21bba04b275107b35b38de2b541059b95df',
- '409/3':'6427e9a4b0daa93f07ebb45efd02330d81c5f8a8bef3023bf25cf98c340bf4d8',
+ '961/2':'0888bd70d44a49defeea8a8f767a7f76bb7d27eca72561d10feb76af65fedae1',
+ '7/4':'104eb2538bd4cce35f7f848445d591636fd05e9e267199470717518c898b1f6f',
+ '5/1':'ed884d9c48b744413c8cef5e98d72f2e0abb4afc01ba7298add0753885d17812',
+ '2024/3':'713b346f5092ec51df7a4c20a8998361385ed026b7d70c44d734aef464b0dbb5',
+ '31/2':'292c1961b86a7c0287c1239f5ee873c49632ec062c6d9a5938c130d1791a06b1',
+ '88/4':'124750fb6719a704b488749a78e59bc11d0ec897ff5f1b63422da09b6265d51a',
+ '1234/2':'6b7f492f41b66ddff19afdaedfbb7dc5c19156bd619eb8aa50d3413f1edc2258',
+ '409/3':'05e150048ddc32e7fffc554ba521732b4803600f841333be9d14490cfe4c8460',
 }
 test('a match in which nobody makes a call plays out exactly as before',()=>{
  for(const [seed,size] of [[961,2],[7,4],[5,1],[2024,3],[31,2],[88,4],[1234,2],[409,3]]){
@@ -58,6 +59,8 @@ function squad(size=3){
  for(const [i,p] of rivals.entries()){put(p,home.x+230+i*4,home.z+230);p.wait=1e9}
  // The first ring stays open for the whole test.
  m.state.zone.until=1e9
+ // Nothing lies about to be fetched either.
+ m.state.loot.length=0
  const run=n=>{for(let i=0;i<n;i++)m.step()}
  return {m,me,mates,rivals,run,put,spot:(dx,dz)=>grid.center(grid.closest(home.x+dx,home.z+dz))}
 }
