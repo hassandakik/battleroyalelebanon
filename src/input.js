@@ -148,6 +148,8 @@ export function controls(canvas,active,sensitivity){
       keys.clear();keyJump=false;clearPointers()
       if(reset){yaw=pitch=0;guide=false}
     },
+    // A small correction to where the player looks, for aim help.
+    nudge(turn,lift){yaw+=turn;pitch=Math.max(-1.45,Math.min(1.45,pitch+lift))},
     orient(camera,descent){
       if(guide&&descent!==undefined)pitch=-.19-.64*descent
       camera.rotation.set(pitch,yaw,0,'YXZ')

@@ -99,7 +99,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #hud #slots button{text-align:left;white-space:pre;font:700 14px monospace}
 #hud #slots button:enabled:after{content:"−";float:right;color:#ffbd84}
 #hud #pack button:disabled{cursor:default;opacity:.65}
-@media(max-height:470px) and (min-width:510px){
+@media(max-height:540px) and (min-width:510px){
  #pack{width:min(540px,96%);padding:10px}
  #slots{grid-template-columns:repeat(2,1fr)}
  .packUse{grid-template-columns:repeat(9,1fr);margin-top:6px}
@@ -409,3 +409,21 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}
 #shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
 #hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
+#opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
+#opening.on{opacity:1}
+#opening::first-line{font-size:1.6em;color:#ffbd84}
+#scores{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:94vw;max-height:84vh;overflow:auto;padding:14px 18px;background:#0a1929f2;border:1px solid #d8d9d35e;border-radius:12px;color:#fff;font:700 13px/1.5 monospace;white-space:pre;z-index:4;pointer-events:none}
+#pack .packBar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"title done" "guns guns";align-items:center;gap:8px 10px}
+.packBar>div:first-child{grid-area:title}
+#packDone{grid-area:done}
+#guns{grid-area:guns;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:4px}
+#hud #guns .gun{touch-action:none;font:700 12px monospace;white-space:normal;padding:4px;position:relative;z-index:1}
+#hud #guns .gun[aria-pressed=true]{border-color:#ffbd84;color:#ffe3bb}
+#gunDrop{display:grid;place-items:center;min-height:42px;padding:0 8px;border:1px dashed #d8d9d38a;border-radius:8px;font-size:11px;color:#bbccda}
+#scores.tap{pointer-events:auto}
+/* Short, wide screens: the weapon row sits in the bag's header. */
+@media(max-height:540px) and (min-width:510px){#pack .packBar{grid-template-columns:auto 1fr auto;grid-template-areas:"title guns done"}}
+#say{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(4%,env(safe-area-inset-bottom)) + 92px);max-width:min(74vw,520px);font:700 13px/1.35 Arial,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+#say.foe{color:#ffd2c2}
+#say:empty,#hud:not(.fight) #say{display:none}
+@media(max-height:430px){#say{bottom:auto;top:calc(max(4%,env(safe-area-inset-top)) + 84px);font-size:12px}}

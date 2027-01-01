@@ -76,6 +76,12 @@ export function loadout(){
   }
   // Draw the pistol, or put it away for the weapon that was in hand.
   function draw(){
+    if(state.slot===2&&!state['g'+state.main]){
+      // The slot the pistol came from is empty: go to the other weapon, or
+      // keep the pistol when there is none.
+      if(!state['g'+(state.main^1)])return
+      state.main^=1;state.side=state.spare;state.spare=0
+    }
     const rounds=state.mag
     state.mag=state.side;state.side=rounds
     if(state.slot===2)state.slot=state.main
@@ -100,7 +106,11 @@ export function loadout(){
       const old=held()
       if(old){unload(old,state.mag);crate[old]=(crate[old]||0)+1}
       state['g'+state.slot]=n;state.mag=0;state.cool=18
-    }else{state['g'+free]=n;state.spare=0}
+    }else{
+      state['g'+free]=n;state.spare=0
+      // With only the pistol before, the new weapon comes to hand.
+      if(state.slot===2)draw()
+    }
     crate[id]--
     return 1
   }
@@ -146,9 +156,17 @@ export function loadout(){
       // A chosen slot: 0 and 1 are the main weapons, 2 the pistol.
       if(key==='slot:0'||key==='slot:1'||key==='slot:2'){
         const n=+key[5]
-        if(state.heal||n===state.slot)return
+        if(state.heal||n===state.slot||n<2&&!state['g'+n])return
         if(n===2||state.slot===2)draw()
-        if(n<2&&state.slot!==n&&state['g'+n])flip()
+        if(n<2&&state.slot!==n&&state.slot<2)flip()
+        return
+      }
+      // Exchange the two main slots. The weapon in hand stays in hand.
+      if(key==='reorder'){
+        if(state.heal||!state.g0||!state.g1)return
+        const first=state.g0
+        state.g0=state.g1;state.g1=first
+        if(state.slot<2)state.slot^=1;else state.main^=1
         return
       }
       if(state.heal||state.reload)return
@@ -165,6 +183,23 @@ export function loadout(){
       if(state.eliminated||state.down||state.heal||state.cool||!throws.includes(kind)||!bag[kind])return false
       bag[kind]--;state.cool=30;state.reload=0
       return true
+    },
+    // Leave the weapon in main slot `n` on the ground. Its rounds go back to
+    // the pack, and the hand takes the other weapon or the pistol.
+    shed(crate,n){
+      if(state.eliminated||state.down||state.heal||n!==0&&n!==1||!state['g'+n])return 0
+      const id=order[state['g'+n]],held=state.slot===n,behind=state.slot===2&&state.main===n
+      unload(id,held?state.mag:behind?state.side:state.spare)
+      crate[id]=(crate[id]||0)+1;state['g'+n]=0
+      if(held){
+        if(state['g'+(n^1)]){state.mag=state.spare;state.spare=0;state.slot=n^1}
+        else{state.mag=state.side;state.side=0;state.main=n;state.slot=2}
+        settle()
+      }else if(behind){
+        state.side=0
+        if(state['g'+(n^1)]){state.main=n^1;state.side=state.spare;state.spare=0}
+      }else state.spare=0
+      return 1
     },
     // Pay for one thing at a buy station. Whatever is exchanged or does not
     // fit goes into `spill`, to be left at the buyer's feet.

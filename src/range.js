@@ -92,6 +92,14 @@ export function range(scene,sim,district,notify){
     const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
     if(state.drop(c.stock,item,item==='ammo'?12:item==='cash'?100:1))notify('Dropped '+names[item])
   }
+  // Leave a main weapon on the ground.
+  function shed(n){
+    if(!state['g'+n]||state.eliminated||!sim.grounded())return
+    if(foe?.remote)return foe.remote('shed:'+n)
+    if(crates.length>=(foe?160:24)&&!nearby())return notify('Use an existing supply case')
+    const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
+    if(state.shed(c.stock,n)){crateRevision++;notify('Dropped the weapon')}
+  }
   // One purchase at a buy station. Exchanged gear is left at the feet.
   function buy(what){
     if(!foe?.shop?.()||!sim.grounded())return notify('Move to a buy station')
@@ -235,5 +243,5 @@ export function range(scene,sim,district,notify){
   function shift(dx,dz){
     for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
   }
-  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,buy,tick,render,reset}
+  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,shed,buy,tick,render,reset}
 }

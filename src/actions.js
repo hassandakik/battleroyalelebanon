@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
-import {guns} from './arsenal.js'
+import {guns,order} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
@@ -91,10 +91,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
      key='slot:'+next
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2'].includes(key))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key))return
+   // On a touch screen the scoreboard stays up until it is tapped.
+   if(key==='scores'){
+     if(!fight)return
+     setPack(false);$('scores').classList.add('tap');$('scores').hidden=false
+     return
+   }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
-   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
+   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
      if(driving())cars.exit()
@@ -155,6 +161,44 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(!usable&&document.activeElement===button)done.focus()
    button.disabled=!usable
  }
+ // The three weapon slots. A press takes that weapon in hand; dragging one
+ // main weapon onto the other exchanges their places, and dragging one onto
+ // the drop area leaves it on the ground.
+ let drag=null,dragged=false
+ const chips=[0,1,2].map(n=>{
+   const b=document.createElement('button')
+   b.className='gun';b.dataset.slot=n
+   b.onpointerdown=e=>{
+     if(!enabled()||!pack.open||driving())return
+     drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}
+     b.setPointerCapture?.(e.pointerId)
+   }
+   b.onpointermove=e=>{
+     if(drag?.id!==e.pointerId)return
+     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+     if(Math.hypot(dx,dy)>8)drag.moved=true
+     if(drag.moved)b.style.translate=dx+'px '+dy+'px'
+   }
+   b.onpointerup=e=>{
+     if(drag?.id!==e.pointerId)return
+     const moved=drag.moved
+     drag=null;b.style.translate=''
+     if(!moved)return
+     dragged=true
+     const to=document.elementsFromPoint(e.clientX,e.clientY).find(el=>el!==b&&(el.classList.contains('gun')||el.id==='gunDrop'))
+     if(!to||n===2)return
+     if(to.id==='gunDrop')combat.shed(n)
+     else if(+to.dataset.slot<2)act('reorder')
+   }
+   b.onpointercancel=()=>{drag=null;b.style.translate=''}
+   b.onclick=()=>{
+     // The click that ends a drag is not a selection.
+     if(dragged){dragged=false;return}
+     if(enabled()&&pack.open&&!driving())act('slot:'+n)
+   }
+   $('gunDrop').before(b)
+   return b
+ })
  // What a buy station sells, shown at the top of the pack while standing at one.
  const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
  for(const ware of wares){
@@ -178,6 +222,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(pack.open&&e.code==='Escape')e.preventDefault()
    if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
+   // Hold Tab for the scoreboard.
+   if(e.code==='Tab'&&!pack.open&&fight&&active()){e.preventDefault();$('scores').classList.remove('tap');$('scores').hidden=false;return}
    if(pack.open&&plainEscape(e)){
      if(!e.repeat)closeInventory()
      return
@@ -204,7 +250,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');brakes.delete(e.code)})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Tab'&&!$('scores').classList.contains('tap'))$('scores').hidden=true;brakes.delete(e.code)})
+ $('scores').onclick=()=>{$('scores').hidden=true}
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
@@ -314,7 +361,20 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }else walk(sim,combat.state.down?crawl(c):c)
      stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
-     const firing=(tap||keyTap?lastStep:fire.size>0)&&$('pack').hidden
+     // On a touch screen the aim can ease toward a rival near the crosshair,
+     // and the weapon can fire by itself once the aim is on one.
+     let auto=false
+     if(fight?.mark&&!v&&!fight.falling&&touch()&&$('pack').hidden&&!combat.state.down&&($('aimHelp').checked||$('autoFire').checked)){
+       const t=fight.mark(combat.state.gun().far)
+       if(t){
+         if($('aimHelp').checked&&t.off>.004){
+           const turn=Math.atan2(-t.x,-t.z)-camera.rotation.y
+           input.nudge(Math.atan2(Math.sin(turn),Math.cos(turn))*.05,(Math.asin(t.y/t.d)-camera.rotation.x)*.05)
+         }
+         auto=$('autoFire').checked&&t.off<Math.max(.01,.32/t.d)
+       }
+     }
+     const firing=((tap||keyTap?lastStep:fire.size>0)||auto)&&$('pack').hidden
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
@@ -387,6 +447,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
        available(heal,!s.heal&&!s.reload&&s.remedy())
        available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
+       for(const [n,b] of chips.entries()){
+         const id=n===2?'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
+         available(b,!!id)
+         write(b,(n===2?'4':n+1)+'  '+(id?guns[id].name+'  '+rounds:'Empty'))
+         const held=String(s.slot===n)
+         if(b.getAttribute('aria-pressed')!==held)b.setAttribute('aria-pressed',held)
+       }
+       hide(pack.querySelector('[data-do="scores"]'),!fight)
        const buying=!!fight?.shop?.()
        hide($('shop'),!buying)
        if(buying)for(const {b,price} of wares)available(b,s.bag.cash>=price)

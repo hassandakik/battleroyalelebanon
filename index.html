@@ -114,6 +114,9 @@
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
 <label>Crosshair colour<select id="crossColour"><option>White</option><option>Green</option><option>Yellow</option><option>Cyan</option><option>Pink</option></select></label>
 <label>Crosshair size<select id="crossSize"><option>Standard</option><option>Small</option><option>Large</option></select></label>
+<label>Bot voices<select id="chatter"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
+<label>Touch aim help<input id="aimHelp" type="checkbox" checked></label>
+<label>Touch auto fire<input id="autoFire" type="checkbox"></label>
 <label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
@@ -137,7 +140,7 @@
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up. Orange is you. The fan shows camera direction. Red is unsafe. Follow blue to safety and white toward the next ring. Mint arrows mark distant allies."></canvas>
 <output id="address" hidden></output>
 <div id="matchStatus" hidden role="status"></div>
-<div id="kills" aria-hidden="true"></div><div id="hurtFrom" aria-hidden="true"></div><div id="dazzle" aria-hidden="true" style="opacity:0"></div>
+<div id="kills" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="hurtFrom" aria-hidden="true"></div><div id="dazzle" aria-hidden="true" style="opacity:0"></div><div id="opening" aria-hidden="true"></div><pre id="scores" hidden aria-label="Scoreboard"></pre>
 <button id="use" hidden>Open</button>
 <div id="playUI" hidden>
 <div id="vitals"><strong id="rounds"></strong><small id="health"></small></div>
@@ -155,12 +158,13 @@
 </div>
 <dialog id="pack" hidden aria-label="Field pack">
 <div class="packBar"><div><strong>FIELD PACK</strong><div id="packHealth"></div></div>
+<div id="guns"><div id="gunDrop" title="Drag a weapon here to leave it on the ground. Drag one weapon onto the other to change their places.">Drop</div></div>
 <button class="primary" data-do="pack" id="packDone" autofocus>Done</button></div>
 <div id="shop" hidden><div class="packLabel">Buy station</div><div id="shopList"></div></div>
 <div class="packLabel">Select an item or press its number to drop</div>
 <div id="slots"></div><div class="packUse">
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
-<button data-do="cycle">Swap</button><button data-do="knife">Knife</button><button data-do="frag">Frag</button><button data-do="smoke">Smoke</button><button data-do="flash">Flash</button><button data-do="prone">Prone</button>
+<button data-do="cycle">Swap</button><button data-do="knife">Knife</button><button data-do="frag">Frag</button><button data-do="smoke">Smoke</button><button data-do="flash">Flash</button><button data-do="prone">Prone</button><button data-do="scores">Scores</button>
 <button data-do="view">View</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button></div></dialog>
 </div>
 <button id="bail" hidden>Jump from aircraft · Space</button>

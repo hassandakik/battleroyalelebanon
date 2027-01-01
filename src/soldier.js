@@ -32,6 +32,16 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    }
    if(state.drop(c.stock,item,item==='ammo'?12:item==='cash'?100:1))match.state.lootVersion++
  }
+ function shed(n){
+   if(!state['g'+n]||!sim.grounded())return
+   const loot=match.state.loot,p=sim.position()
+   let c=reachable(sim,loot)
+   if(!c){
+     if(loot.length>=160)return
+     c={id:1e6+(match.state.lootVersion+1)*50+match.get(id).n,x:p.x,y:sim.support()?.height??p.y-.88,z:p.z,stock:{}};loot.push(c)
+   }
+   if(state.shed(c.stock,n))match.state.lootVersion++
+ }
  // One purchase at a buy station. Exchanged gear is left at the feet.
  function purchase(what){
    const p=sim.position(),me=match.get(id)
@@ -67,6 +77,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
    if(key.startsWith('buy:'))return purchase(key.slice(4))
+   if(key==='shed:0'||key==='shed:1')return shed(+key[5])
    if(key==='knife'){
      if(state.slash())match.slash(match.get(id),c.d?{x:c.d[0],y:0,z:c.d[2]}:{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)})
      return

@@ -370,3 +370,38 @@ test('a bought-back bot returns under a canopy and lands beside the buyer',()=>{
  for(let i=0;i<200&&mate.air;i++){Object.assign(a,{x:spot.x,z:spot.z,hp:100});m.step()}
  assert.equal(mate.air,false);assert.ok(Math.hypot(mate.x-a.x,mate.z-a.z)<12)
 })
+test('main weapons can change places or be left behind, and the hand is never empty',()=>{
+ const s=loadout()
+ s.take({dmr:1,heavy:15},'dmr',1)
+ for(let i=0;i<4;i++){s.cool=0;s.fire()}
+ assert.equal(s.mag,20);assert.equal(s.held(),'carbine')
+ // Changing places keeps the weapon in hand and each weapon's rounds.
+ s.action('reorder')
+ assert.deepEqual([order[s.g0],order[s.g1]],['dmr','carbine']);assert.equal(s.held(),'carbine');assert.equal(s.slot,1);assert.equal(s.mag,20)
+ s.action('slot:0');assert.equal(s.held(),'dmr');s.action('slot:1');assert.equal(s.mag,20)
+ // With the pistol drawn the order still changes and the way back follows it.
+ s.action('slot:2');s.action('reorder')
+ assert.deepEqual([order[s.g0],order[s.g1]],['carbine','dmr']);assert.equal(s.held(),'pistol')
+ s.action('sidearm');assert.equal(s.held(),'carbine');assert.equal(s.mag,20)
+ // Leaving the weapon in hand returns its rounds and takes the other one.
+ const crate={},ammo=s.bag.ammo
+ assert.equal(s.shed(crate,0),1)
+ assert.equal(crate.carbine,1);assert.equal(s.bag.ammo,ammo+20);assert.equal(s.g0,0);assert.equal(s.held(),'dmr')
+ assert.equal(s.shed(crate,0),0,'an empty slot has nothing to leave')
+ // Leaving the last one draws the pistol; Swap and the empty slots then do nothing.
+ assert.equal(s.shed(crate,1),1);assert.equal(crate.dmr,1)
+ assert.equal(s.held(),'pistol');assert.equal(s.mag,12)
+ for(const key of ['swap','sidearm','slot:0','slot:1','reorder']){s.action(key);assert.equal(s.held(),'pistol',key)}
+ s.cool=0;assert.ok(s.fire())
+ // A weapon picked up with only the pistol goes to a main slot and can be drawn.
+ assert.equal(s.take({smg:1},'smg',1),1)
+ assert.equal(s.held(),'smg','a weapon picked up with only the pistol comes to hand');assert.equal(s.mag,0);assert.equal(s.reload,guns.smg.reload)
+ s.action('slot:2');assert.equal(s.held(),'pistol');assert.equal(s.mag,11)
+ // Behind the pistol: leaving the stowed weapon keeps the pistol and its rounds.
+ s.take({shotgun:1},'shotgun',1)
+ s.action('slot:2')
+ const main=s.main
+ assert.equal(s.shed(crate,main),1);assert.equal(s.held(),'pistol');assert.equal(s.mag,11)
+ s.action('swap');assert.ok(['smg','shotgun'].includes(s.held()))
+ assert.ok(valid({n:1,a:0,b:0,y:0,f:0,k:['reorder','shed:0','shed:1']}));assert.equal(valid({n:1,a:0,b:0,y:0,f:0,k:['shed:2']}),false)
+})
