@@ -41,6 +41,16 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    else for(const [u,v,t,a,b,c,,facade] of roof)
      if(facade)obstacle(x+u,y+v,z+t,a,b,c,true)
  }
+ // No route touches a small building. Its thin walls would let two open
+ // cells face each other across them, so every cell that reaches its floor
+ // or walls is closed. Bots go in by the way its floor records.
+ for(const b of boxes){
+   if(!b.house)continue
+   const [x,,z,w,,d]=b,rx=w/2+.25+size/2,rz=d/2+.25+size/2
+   for(let j=Math.max(0,axis(z-rz));j<=Math.min(span-1,axis(z+rz));j++)
+   for(let i=Math.max(0,axis(x-rx));i<=Math.min(span-1,axis(x+rx));i++)
+     if(Math.abs(mid(i)-x)<rx&&Math.abs(mid(j)-z)<rz)blocked[i+j*span]=1
+ }
  // Index the overhead groups separately. They can hide a rooftop
  // player, but their empty space must not affect ground pathfinding.
  const roofBins=new Map(),bin=v=>Math.floor(v/96),key=(i,j)=>i+','+j
@@ -292,7 +302,16 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    if(route.length&&index(a.x,a.z)===start&&(a.x!==cells[0].x||a.z!==cells[0].z)&&!direct(a,route[0],drive))route.unshift(cells[0])
    return route
  }
- // The floor of each small house, where its loot rests.
- const houses=boxes.filter(b=>b.house).map(b=>({x:b[0],y:b[1]+b[4]/2,z:b[2]}))
- return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground,houses}
+ // The floor of each small building, where its loot rests, and the way in:
+ // from an open cell in front of the doorway, over the sill, to the case.
+ const houses=boxes.filter(b=>b.house).map(b=>{
+   const y=b[1]+b[4]/2,{kind,at:[u,v]=[0,0],way}=b.house
+   if(!way)return {x:b[0]+u,y,z:b[2]+v}
+   const steps=way.map(([u,v],i)=>({x:b[0]+u,z:b[2]+v,y:i?y:ground(b[0]+u,b[2]+v)})),[foot,sill]=steps
+   const side=Math.sign(foot.z-sill.z),k=closest(foot.x,foot.z+side*1.5),c=k===undefined?null:center(k)
+   // Bots use it only when that cell lies squarely in front of the doorway.
+   const gate=c&&Math.hypot(c.x-foot.x,c.z-foot.z)<5.5&&(c.z-foot.z)*side>-1&&Math.abs(c.x-foot.x)<4.3?c:null
+   return {x:b[0]+u,y,z:b[2]+v,kind,way:steps,gate,floor:{x:b[0],z:b[2],w:b[3],d:b[5]}}
+ })
+ return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground,houses,solids:boxes}
 }

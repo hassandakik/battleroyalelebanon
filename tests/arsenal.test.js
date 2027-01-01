@@ -337,7 +337,9 @@ test('small houses stand on the map with a richer case inside that bots leave al
    assert.equal(c.x,h.x);assert.equal(c.z,h.z);assert.equal(c.y,h.y)
    assert.ok(Object.keys(c.stock).some(k=>guns[k])&&c.stock.cash>=100)
    // The floor sits at the ground, and the walls keep the nav grid out.
-   assert.ok(Math.abs(h.y-level.site.ground(h.x,h.z))<.6)
+   // A workshop stands on a loading slab that no vehicle can mount.
+   assert.ok(Math.abs(h.y-level.site.ground(h.x,h.z))<(h.kind==='workshop'?1.3:.6))
+   assert.ok(!grid.walkable(h.x,h.z))
  }
  // The walls are solid to sight: nobody outside sees the case through them.
  const h=grid.houses[0],eye={x:h.x,y:h.y+1.2,z:h.z}

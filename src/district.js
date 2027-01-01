@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
-import {building,cabin} from './building.js'
+import {building,cabin,store,workshop,duplex} from './building.js'
 import {monument,scenery,collisionScenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 
 const palettes={
@@ -70,9 +70,30 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
  // At most twelve small houses that can be entered, spread evenly over the
  // candidate lots. The rest keep their tree.
  const every=Math.max(1,Math.ceil(plots.length/12))
+ // Which kind each one is comes from a sequence of its own, so the lots,
+ // trees and plots above keep their course. A kind that needs more level
+ // ground than its plot has gives way to the one-room house.
+ let turn=(index+1)*0x9e3779b1>>>0,built=0
+ const order=[cabin,store,workshop,duplex]
+ for(let i=3;i>0;i--){
+   turn=Math.imul(1664525,turn)+1013904223>>>0
+   const j=Math.floor(turn/4294967296*(i+1));[order[i],order[j]]=[order[j],order[i]]
+ }
+ // [half width, half depth, how far the steps and the approach reach, floor above the ground]
+ const needs=new Map([[store,[3.75,3.25,7,.05]],[workshop,[3.75,3.5,9,.75]],[duplex,[3.25,4.75,8.6,.05]]])
  for(const [n,[x,y,z,top]] of plots.entries()){
-   if(n%every===Math.floor(every/2))cabin(kit,palette,x,top+.05,z,z<0?1:-1)
-   else tree(kit,x,y,z,ridge)
+   if(n%every!==Math.floor(every/2)){tree(kit,x,y,z,ridge);continue}
+   const side=z<0?1:-1,make=order[built++%4],need=needs.get(make)
+   if(need){
+     const [a,b,reach,up]=need,around=[]
+     for(const u of [-a,0,a])for(const v of [-b,0,b])around.push(ground(x+u,z+v))
+     const high=Math.max(...around),out=[]
+     for(let v=b+.5;v<=reach;v+=.5)for(const u of [-1.5,0,1.5])out.push(ground(x+u,z+side*v))
+     // Level under the walls, and an approach that neither drops away from
+     // the lowest step nor rises over the kerb.
+     if(high-Math.min(...around)<.45&&Math.min(...out)>high-.45&&Math.max(...out)<high+.15){make(kit,palette,x,high+up,z,side);continue}
+   }
+   cabin(kit,palette,x,top+.05,z,side)
  }
  // Place street furniture outside carriageways, including at curves.
  const furniture=[]

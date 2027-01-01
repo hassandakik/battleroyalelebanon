@@ -1,5 +1,6 @@
 // metres, front elevation faces south (+z). Shop, apartment and roof share a stairwell.
 import {hoist} from './lift.js'
+import {solidPart} from './scenery.js'
 export function building({box,sign,doors},palette){
  const [stone,accent]=palette
  const wood=0x794f39,iron=0x26363b,cream=0xfce3b5
@@ -120,7 +121,8 @@ export function cabin({box,solids},[stone,accent],x,y,z,side){
  // Thin walls are marked too: the grid's sight test treats them as opaque.
  const wall=(u,v,w,d,h=4.8,at=y+.4)=>{box(x+u,at,z+v,w,h,d,stone,true,-1);solids.at(-1).wall=true}
  box(x,y-1,z,5.5,2,5.5,0x8f8474,true)
- solids.at(-1).house=true
+ // The way in from the ground outside, over the sill, to the case.
+ solids.at(-1).house={kind:'cabin',way:[[0,side*5.6],[0,side*2.9],[0,0]]}
  for(const s of [-1,1]){
    wall(s*2.875,0,.25,6)
    wall(s*1.925,side*2.875,2.15,.25)
@@ -136,4 +138,89 @@ export function cabin({box,solids},[stone,accent],x,y,z,side){
  for(const s of [-1,1])box(x+s*3.01,y+1.55,z,.06,1,1.5,0x122c36,false,.24,0x89afbb)
  box(x-2.45,y+.9,z-side*1.2,.5,.08,2.2,0x794f39)
  box(x,y+.012,z,2.6,.02,1.8,accent)
+}
+
+// The newer small buildings. Each adds one solid, its floor: walls, steps and
+// furniture join the mesh collider that nearby roofs share, which also stops
+// sight and shots. `way` runs from the ground outside to the supply case.
+const wood=0x794f39,iron=0x26363b,cream=0xfce3b5,footing=0x8f8474
+// Four walls w by d around (x,z) with a doorway `gap` wide on the side `side`
+// of z, a flat roof, a sill and steps. Returns the floor and a piece maker.
+function shell(kit,[stone,accent],x,y,z,side,w,d,gap,tall,steps,rise,paving=footing){
+ const {box,solids}=kit,t=.25,D=d/2
+ box(x,y-1,z,w-2*t,2,d-2*t,paving,true)
+ const floor=solids.at(-1)
+ // u runs along x and v toward the doorway. `at` is the height of the centre.
+ const piece=(u,v,a,h,c,at,color=stone,glow=0,solid=true)=>{
+   box(x+u,at,z+side*v,a,h,c,color,false,glow)
+   if(solid)solidPart(kit,x+u,at,z+side*v,a,h,c)
+ }
+ const h=tall+2,mid=y+tall-h/2
+ for(const s of [-1,1]){
+   piece(s*(w-t)/2,0,t,h,d,mid,stone,-1)
+   piece(s*(w+gap)/4,D-t/2,(w-gap)/2,h,t,mid,stone,-1)
+ }
+ piece(0,t/2-D,w,h,t,mid,stone,-1)
+ piece(0,D-t/2,gap,.6,t,y+tall-.3,stone,-1)
+ box(x,y+tall+.15,z,w+.5,.3,d+.5,accent)
+ solidPart(kit,x,y+tall+.15,z,w+.5,.3,d+.5,false)
+ piece(0,D-.05,gap,2,.4,y-1,footing)
+ for(let k=1;k<=steps;k++)piece(0,D-.05+.4*k,gap+.2,2,.4,y-1-rise*k,footing)
+ // Where a walker leaves level ground for the steps, and the sill.
+ const way=[[0,side*(D+.15+.4*steps+1.3)],[0,side*(D-.05)]]
+ return {floor,piece,way,D}
+}
+// A corner shop: a wide front under an awning, a counter and shelves.
+export function store(kit,palette,x,y,z,side){
+ const [,accent]=palette,{box}=kit,{floor,piece,way,D}=shell(kit,palette,x,y,z,side,7.5,6.5,3.6,3,3,.16)
+ piece(1.9,-.2,.7,1,2.6,y+.5,wood)
+ box(x+1.9,y+1.13,z+side*.5,.4,.26,.36,iron)
+ piece(-.4,.5-D,4.4,2,.45,y+1,wood)
+ piece(-3.25,.3,.45,1.6,2.6,y+.8,wood)
+ for(let i=0;i<3;i++)for(let j=0;j<6;j++)box(x-2.25+j*.74,y+.62+.6*i,z+side*(.8-D),.4,.3,.24,[accent,cream,iron][(i+j)%3])
+ for(let j=0;j<4;j++)box(x-3,y+.5+.42*(j%2),z+side*(-.6+j*.6),.26,.28,.4,[cream,accent][j%2])
+ box(x,y+2.92,z,1.2,.06,.3,0xfff2b8,false,1.1)
+ box(x,y+2.72,z+side*(D+.03),7.5,.5,.06,accent)
+ for(let i=0;i<7;i++)box(x-1.8+i*.6,y+2.42,z+side*(D+.8),.6,.1,1.6,i%2?cream:accent)
+ box(x,y+.012,z,3,.02,2.2,accent)
+ floor.house={kind:'shop',way:[...way,[0,0]]}
+}
+// A workshop on a loading slab. The slab stands higher than any vehicle can
+// mount in one step and each stair is more than a wheel climbs, so nothing
+// drives through the roll-up opening; a person walks in under the shutter.
+export function workshop(kit,palette,x,y,z,side){
+ const {box,cone}=kit,rubber=0x22282b,{floor,piece,way,D}=shell(kit,palette,x,y,z,side,7.5,7,3,3,5,.22,0x77797a)
+ piece(-.6,.65-D,3.4,.95,.75,y+.475,wood)
+ box(x-.6,y+1.75,z+side*(.3-D),2.6,1,.06,iron)
+ for(let i=0;i<4;i++)box(x-1.5+i*.6,y+1.75,z+side*(.35-D),.12,.5+.1*(i%2),.05,[0xb95030,0xdd9c35,cream,0x657743][i])
+ box(x+.6,y+1.06,z+side*(.7-D),.5,.22,.4,0xb95030)
+ piece(2.6,-2.2,.9,.9,.9,y+.45,rubber)
+ piece(3.05,.8,.5,1.9,2.2,y+.95,iron)
+ for(let i=0;i<3;i++)box(x+3,y+.45+.6*i,z+side*.8,.42,.3,1.8,[0xdd9c35,0x657743,0xb95030][i])
+ cone(x-2.8,y+.5,z+side*1.6,.38,.38,1,0x315978)
+ solidPart(kit,x-2.8,y+.5,z+side*1.6,.7,1,.7)
+ // The shutter is rolled up under its housing, between two guide rails.
+ box(x,y+2.62,z+side*(D+.12),3.4,.42,.36,iron)
+ for(let i=0;i<3;i++)box(x,y+2.32-.11*i,z+side*(D-.12),3,.09,.05,0x8c9aa0)
+ for(const s of [-1,1])box(x+s*1.56,y+1.2,z+side*(D+.02),.1,2.4,.1,iron)
+ box(x,y+.006,z+side*(D-.55),3,.012,.3,0xd9a32b)
+ box(x,y+2.92,z,1.6,.06,.3,0xfff2b8,false,1.1)
+ floor.house={kind:'workshop',way:[...way,[0,0]]}
+}
+// Two rooms, one behind the other. The inner doorway is off to one side, so
+// nobody outside sees or shoots the length of the house. The case is at the back.
+export function duplex(kit,palette,x,y,z,side){
+ const [,accent]=palette,{box}=kit,tall=2.8,{floor,piece,way}=shell(kit,palette,x,y,z,side,6.5,9.5,1.7,tall,3,.16)
+ piece(-1.2,0,3.6,tall,.2,y+tall/2,undefined,-1)
+ piece(2.45,0,1.1,tall,.2,y+tall/2,undefined,-1)
+ piece(1.25,0,1.3,.6,.2,y+tall-.3,undefined,-1)
+ piece(-2,2.3,1.2,.75,.8,y+.375,wood)
+ box(x-2,y+.22,z+side*3.2,1.1,.44,.4,wood)
+ piece(-1.95,-3.95,2,.5,1,y+.25,accent)
+ box(x-2.7,y+.58,z+side*-3.95,.45,.16,.8,0xfff3e2)
+ piece(2.45,-4,1,1.9,.9,y+.95,wood)
+ for(const s of [-1,1])for(const v of [2.3,-2.3])box(x+s*3.26,y+1.55,z+side*v,.06,1,1.5,0x122c36,false,.24,0x89afbb)
+ box(x,y+.012,z+side*2.4,2.4,.02,1.8,accent)
+ box(x,y+.012,z+side*-2.3,2,.02,1.6,cream)
+ floor.house={kind:'duplex',at:[0,side*-2.3],way:[...way,[1.25,side*1.2],[1.25,side*-1],[0,side*-2.3]]}
 }
