@@ -435,3 +435,22 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #say.foe{color:#ffd2c2}
 #say:empty,#hud:not(.fight) #say{display:none}
 @media(max-height:430px){#say{bottom:auto;top:calc(max(4%,env(safe-area-inset-top)) + 84px);font-size:12px}}
+/* Comfort settings. Touch controls fade with the opacity slider and move in
+   from a screen edge the player wants kept free. The free space is measured
+   from the glass, so a display cutout already counts toward it. A button moved
+   in the layout editor keeps its own place (an inline translate) and is only
+   held clear. */
+:root{--touch-alpha:1;--free-left:0px;--free-right:0px;--free-cap:7vw;--pad-left:max(0px,min(var(--free-left),var(--free-cap)) - env(safe-area-inset-left));--pad-right:max(0px,min(var(--free-right),var(--free-cap)) - env(safe-area-inset-right))}
+@media(max-width:480px){:root{--free-cap:4vw}}
+/* A short screen has the notices between the thumbs: only its spare width is given up. */
+@media(max-height:540px){:root{--free-cap:clamp(0px,(100vw - 536px)/4,7vw)}}
+@media(min-width:560px) and (min-height:311px) and (max-height:540px){#hud #message{max-width:clamp(112px,100% - 364px - 2*max(var(--pad-left),var(--pad-right)),280px)}}
+:is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#hud #use,#actions,#combatHUD #movePad,#combatHUD #shoot,#combatHUD #arenaReload,#combatHUD #arenaUse){opacity:var(--touch-alpha)}
+#stick,#combatHUD #movePad{translate:var(--pad-left) 0}
+#hud :is(#jump,#trigger,#zoom,#quickRide,#use),#combatHUD :is(#shoot,#arenaReload,#arenaUse){translate:calc(-1*var(--pad-right)) 0}
+@media(max-width:559px) and (max-height:540px),(max-height:310px){#hud #zoom{translate:var(--pad-left) 0}}
+@media(max-width:460px) and (max-height:540px){#hud #use{translate:var(--pad-left) 0}}
+@media(max-width:460px) and (max-height:290px){#hud #zoom{translate:none}}
+@media(min-width:360px) and (max-height:290px){#hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) :is(#use,#quickRide){translate:none}}
+/* The winning moment, shown only while the slow-motion finish plays. */
+#hud.finale::after{content:'VICTORY';position:absolute;inset:0;display:grid;place-items:start center;padding-top:19vh;font:900 clamp(34px,9vmin,84px)/1 system-ui,sans-serif;letter-spacing:.14em;color:#ffd080;text-shadow:0 3px 18px #000c;background:radial-gradient(transparent 42%,#000a);pointer-events:none;z-index:2}

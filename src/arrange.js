@@ -14,9 +14,15 @@ export function stored(store=globalThis.localStorage){
  }catch{return {}}
 }
 // Keeps a box that rests at `r` on a w × h screen after moving it by dx, dy.
-export function keep(r,dx,dy,w,h){
- return [r.width>=w?0:Math.max(-r.left,Math.min(w-r.right,dx)),r.height>=h?0:Math.max(-r.top,Math.min(h-r.bottom,dy))]
+// `left` and `right` are strips at the screen edges the player wants kept free.
+export function keep(r,dx,dy,w,h,left=0,right=0){
+ return [r.width>=w-left-right?0:Math.max(left-r.left,Math.min(w-right-r.right,dx)),r.height>=h?0:Math.max(-r.top,Math.min(h-r.bottom,dy))]
 }
+// The free space asked for at one edge, in pixels: never more than 7% of the
+// screen's width, 4% on a narrow one, and only the spare width of a short
+// one, so both thumbs and the notices between them keep their room. The
+// style sheet holds the same limits.
+export const edge=(px,w,h=Infinity)=>Math.max(0,Math.min(+px||0,h<=540?Math.min((w-536)/4,w*.07):w*(w>480?.07:.04)))
 // One editor for the page; each new game only replaces where its notes go.
 let one=null
 export function arranger(notify=()=>{}){
@@ -26,14 +32,26 @@ export function arranger(notify=()=>{}){
 }
 function editor(){
  const $=id=>document.getElementById(id),notify=text=>self.notify?.(text)
- let layout=stored(),layer=null,picked=null,drag=null
+ let layout=stored(),layer=null,picked=null,drag=null,probe=null
+ // Free edge space from the settings. A display cutout counts toward it.
+ function free(w){
+   const l=edge($('edgeLeft')?.value,w,innerHeight),r=edge($('edgeRight')?.value,w,innerHeight)
+   if(!l&&!r)return [0,0]
+   if(!probe){
+     probe=document.createElement('div')
+     probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)'
+     document.body.append(probe)
+   }
+   const s=getComputedStyle(probe)
+   return [l&&Math.max(l,parseFloat(s.paddingLeft)||0),r&&Math.max(r,parseFloat(s.paddingRight)||0)]
+ }
  function place(id,e=layout[id]){
    const el=$(id)
    if(!el)return
    if(!e){el.style.translate=el.style.scale='';return}
    el.style.translate='0px 0px';el.style.scale=String(e[2])
    const r=el.getBoundingClientRect(),w=innerWidth,h=innerHeight
-   const [x,y]=r.width?keep(r,e[0]*w,e[1]*h,w,h):[e[0]*w,e[1]*h]
+   const [x,y]=r.width?keep(r,e[0]*w,e[1]*h,w,h,...free(w)):[e[0]*w,e[1]*h]
    el.style.translate=x+'px '+y+'px'
    return [x/w,y/h,e[2]]
  }

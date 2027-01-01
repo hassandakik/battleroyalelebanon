@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
+import {drawSight,normalFov,lenses} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
 import {guns,order} from './arsenal.js'
@@ -42,7 +42,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('playUI').append(arrow)
    return arrow
  })
- let cars=null,drawn
+ let cars=null,drawn,wide=null,lens=lenses()
  const viewer=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
  const stream=viewer&&(p=>viewer(p,drawn=quality()))
  stream?.(sim.position())
@@ -474,7 +474,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?scopeFov:opticFov:normalFov
+     // The chosen field of view applies on foot, in a seat and while watching.
+     if(wide!==$('fov').value)lens=lenses(wide=$('fov').value)
+     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?lens.scope:lens.optic:show?lens.normal:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
@@ -499,7 +501,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
-     if(!v)drawSight($('reticle'),combat,fov!==normalFov)
+     if(!v)drawSight($('reticle'),combat,fov!==lens.normal)
      const mobile=touch()
      hide($('bagLayout'),!mobile)
      // Hidden buttons were skipped when the saved layout was applied.

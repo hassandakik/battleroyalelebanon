@@ -16,6 +16,7 @@ import {helipads} from './helipad.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker} from './chatter.js'
+import {bodyHits} from './spatter.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -194,6 +195,24 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    addEventListener('keydown',skip,true);addEventListener('pointerdown',skip,true)
  }
  const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
+ // Hit puffs: a dark red wisp where a shot meets a body, when Blood is on.
+ const wisps=Array.from({length:6},()=>{const m=new T.Mesh(round,new T.MeshBasicMaterial({color:0x7d1014,transparent:true,depthWrite:false}));m.visible=false;m.renderOrder=4;root.add(m);return {m,age:1}})
+ const shotAt=new Map()
+ let wisp=0
+ function spurt(g){
+   if($('blood').value!=='On')return
+   const w=wisps[wisp++%wisps.length]
+   // A shot is reported at the middle of the figure: show the puff on the near side.
+   w.age=0;w.m.position.set(g.x,g.y,g.z).addScaledVector(back.copy(camera.position).sub(w.m.position).normalize(),.4)
+ }
+ function drawBlood(dt,self){
+   for(const w of wisps){
+     w.m.visible=w.age<.34
+     if(!w.m.visible)continue
+     w.age+=dt;w.m.position.y-=dt*.5
+     w.m.scale.set(.07+w.age*.9,.05+w.age*.6,.07+w.age*.9);w.m.material.opacity=.78*Math.max(0,1-w.age/.34)
+   }
+ }
  const supplies=syncSupplies(combat,state,!!match)
  // The rival nearest the crosshair, within `far` metres and in plain view:
  // where it is from the camera and how far off the aim is, in radians.
@@ -224,6 +243,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        const {q}=hit.p
        if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me()))return false
        notify(q.hp<=0?'Eliminated '+q.id+' · '+me().kills:hit.head?'Headshot':'Hit')
+       spurt(this.point)
        return true
      }}
    }
@@ -379,6 +399,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
    let n=0,b=0
    const spare=[]
+   // Offline, whoever fell last stays in view for the slow-motion finish.
+   const last=match&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
    for(const p of state.players){
      const q=p.view
      if(p===self||p.boarded||p.hidden||!q||p===mate&&close){p.shown=false;continue}
@@ -386,7 +408,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
-     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
+     p.shown=(p.hp>0||p===last)&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
      if(p.team===self.team&&p.hp>0&&p!==mate){
        const m=badges[b]??=(()=>{const c=badge.clone();root.add(c);return c})()
        b++;m.visible=true
@@ -417,10 +439,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        continue
      }
      // Somebody who is down lies where they fell.
-     const lying=p.down||p.prone&&!p.air
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down?2:lying?1:0)
+     const lying=p.down||p.prone&&!p.air||p===last
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down||p===last?2:lying?1:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down&&p!==last)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
      const other=stowed(p)
      if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
    }
@@ -444,7 +466,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
-   drawSmoke()
+   drawSmoke();drawBlood(dt,self)
    // A flash grenade whites out the screen of anyone near who can see it,
    // most of all when they face it.
    for(const g of state.blasts||[]){
@@ -563,6 +585,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
+     for(const w of wisps)w.m.material.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
      for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
