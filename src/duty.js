@@ -1,4 +1,4 @@
-import {order} from './arsenal.js'
+import {order,stowed} from './arsenal.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 // Capture one synchronous publication. Shared values and rows are wire
@@ -14,7 +14,7 @@ export function snapshotBatch(state){
  const rows=state.players.map(p=>{
    let hidden,rival,mate
    const pack=hp=>{
-     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)+Math.max(0,order.indexOf(p.gun))*512+(p.prone?4096:0)
+     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)+Math.max(0,order.indexOf(p.gun))*512+(p.prone?4096:0)+Math.max(0,order.indexOf(stowed(p)))*8192
      const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
      return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot,...(p.rescue?[p.rescue]:[])]
    }
@@ -48,7 +48,7 @@ export function restore(state,s,id){
    Object.assign(p,{id:who,team,kills})
    if(bits<0){Object.assign(p,{hidden:true,hp:1,shot:null});continue}
    if(p.hidden){p.hidden=false;delete p.view}
-   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),prone:!!(bits&4096),rescue:rescue||0,gun:order[bits>>9&7]||'carbine',
+   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),prone:!!(bits&4096),back:order[bits>>13&7]||null,rescue:rescue||0,gun:order[bits>>9&7]||'carbine',
      x:x/100,y:y/100,z:z/100,yaw:yaw/100,speed:speed/100})
    if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3]}
    else if(!shot)p.shot=null

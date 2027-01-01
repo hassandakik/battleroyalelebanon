@@ -18,3 +18,6 @@ export function damage(gun,distance,head=false,helmet=false){
  const base=gun.pellets?gun.dmg*Math.max(1,Math.round(gun.pellets*fade)):gun.dmg*fade
  return Math.max(1,Math.round(base*(head?helmet?1+(gun.head-1)*.45:gun.head:1)))
 }
+
+// The gun a player carries but does not hold, or null.
+export const stowed=p=>p.back!==undefined?p.back:p.guns?(p.guns[0]===p.gun?p.guns[1]:p.guns[0])||null:null

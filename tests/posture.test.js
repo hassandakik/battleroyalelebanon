@@ -99,13 +99,13 @@ test('a prone figure is hit low along its length, and missed above it',()=>{
  assert.equal(strikeZone([side],{x:0,y:.32,z:10},{x:0,y:0,z:-1},50)?.head,false)
 })
 
-test('Prone is an accepted order and travels in the snapshot',()=>{
+test('Prone is an accepted order and travels in the snapshot with the gun on the back',()=>{
  assert.ok(valid({n:1,a:0,b:0,y:0,f:0,k:['prone']}))
- const me={id:'A',team:0,hp:100,kills:0,x:0,y:0,z:0,yaw:0,speed:0,gun:'sniper',prone:true,duck:true}
- const mate={...me,id:'B',prone:false,gun:'lmg'}
+ const me={id:'A',team:0,hp:100,kills:0,x:0,y:0,z:0,yaw:0,speed:0,gun:'sniper',guns:['smg','sniper'],prone:true,duck:true}
+ const mate={...me,id:'B',prone:false,gun:'lmg',guns:['lmg',null]}
  const state={...blankState(),players:[me,mate],alive:2,teams:1}
  const view=blankState();restore(view,JSON.parse(JSON.stringify(snapshot(state,'A',{ack:0,hp:100,at:[0,0,0],notes:[]}))),'A')
- assert.deepEqual(view.players.map(p=>[p.prone,p.duck,p.gun]),[[true,true,'sniper'],[false,true,'lmg']])
+ assert.deepEqual(view.players.map(p=>[p.prone,p.duck,p.gun,p.back]),[[true,true,'sniper','smg'],[false,true,'lmg',null]])
 })
 
 test('holding Run dives, Jump opens the canopy and a later press cuts it until the forced opening height',t=>{

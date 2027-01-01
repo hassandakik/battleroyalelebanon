@@ -23,6 +23,12 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
 #reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 #reticle path{transform-origin:center}
+body:has(#crossColour option:nth-child(2):checked) #reticle{color:#6dff8e}
+body:has(#crossColour option:nth-child(3):checked) #reticle{color:#ffe45c}
+body:has(#crossColour option:nth-child(4):checked) #reticle{color:#5fe9ff}
+body:has(#crossColour option:nth-child(5):checked) #reticle{color:#ff8fd2}
+body:has(#crossSize option:nth-child(2):checked) #reticle>svg>path{scale:.68}
+body:has(#crossSize option:nth-child(3):checked) #reticle>svg>path{scale:1.4;stroke-width:2.4}
 #reticle.scoped:not(.hit) path,#reticle[data-task=""] .timer{display:none}
 #reticle .timer{color:#ffc26d}
 #reticle[data-task=heal] .timer{color:#63f4c1}

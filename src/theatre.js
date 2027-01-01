@@ -11,7 +11,7 @@ import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone} from './royale.js'
-import {damage,order,guns} from './arsenal.js'
+import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 const $=id=>document.getElementById(id)
@@ -117,11 +117,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const edge=new T.Mesh(new T.CylinderGeometry(1,1,1400,96,1,true),new T.MeshBasicMaterial({color:0x25bfee,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}))
  const sail=canopy(),own=sail.clone()
  root.add(edge,own)
- const most=Math.max(20,state.players.length),weapons=rifleBatch(most)
+ const most=Math.max(20,state.players.length),weapons=rifleBatch(most*2)
  root.add(weapons.mesh)
  // One batch per weapon type, built the first time somebody carries it.
  const arms={carbine:weapons}
- const armed=id=>arms[id]??=(b=>(root.add(b.mesh),b))(rifleBatch(most,id))
+ const armed=id=>arms[id]??=(b=>(root.add(b.mesh),b))(rifleBatch(most*2,id))
  const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.StreamDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
  trails.frustumCulled=false;root.add(trails)
@@ -218,7 +218,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function make(){
    const body=skins.make(),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1')}
+   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1'),sling:body.model.skeleton.getBoneByName('spine')}
    pool.push(slot);return slot
  }
  const back=new T.Vector3(),arm=cameraDistance()
@@ -325,7 +325,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        slot.p=p;shown.set(p,slot);slot.body.reset()
        slot.body.outfit(p.team===self.team?'Coast':'Dune')
      }
-     const {body,chute,hand}=slot,q=p.view
+     const {body,chute,hand,sling}=slot,q=p.view
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
        ride.model.rider(body.rig)
@@ -339,6 +339,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      body.pose(dt,lying?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal?null:0,false,p.chute)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
+     const other=stowed(p)
+     if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
    }
    for(const id in arms)arms[id].end()
    for(const [i,m] of thrown.entries()){

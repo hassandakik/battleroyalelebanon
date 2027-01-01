@@ -203,10 +203,17 @@ export function rifleBatch(capacity,kind='carbine'){
   mesh.name='Match rifles';mesh.castShadow=mesh.receiveShadow=true
   mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const hand=new T.Vector3(),matrix=new T.Matrix4()
+  const hand=new T.Vector3(),matrix=new T.Matrix4(),slung=new T.Matrix4().makeRotationZ(.5).multiply(new T.Matrix4().makeRotationX(1.25))
   return {mesh,begin(){mesh.count=0},add(bone,yaw){
+    if(mesh.count>=capacity)return
     bone.getWorldPosition(hand);hand.y+=.05
     mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).setPosition(hand))
+  },stow(bone,yaw){
+    // The gun that is not in the hands hangs across the back.
+    if(mesh.count>=capacity)return
+    bone.getWorldPosition(hand)
+    hand.x+=Math.sin(yaw)*.21;hand.z+=Math.cos(yaw)*.21;hand.y+=.16
+    mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).multiply(slung).setPosition(hand))
   },end(){
     mesh.visible=mesh.count>0
     if(mesh.count)mesh.instanceMatrix.needsUpdate=true
