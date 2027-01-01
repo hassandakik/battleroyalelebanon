@@ -42,12 +42,14 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    current=null;mine=-1
    if(spots){
      // A spot may name its kind, as a mooring does. The others take the
-     // wheeled vehicles in their standing order.
+     // wheeled kinds in parking order, exactly as the room server does, so
+     // both sides agree on every vehicle's size and seats.
      const free=[...parked,...spare]
+     let wheeled=0
      cars=spots.map(s=>{
-       const i=free.findIndex(v=>s.kind?v.kind===s.kind:!v.float)
+       const kind=s.kind||kinds[wheeled++%kinds.length],i=free.findIndex(v=>v.kind===kind)
        if(i>=0)return free.splice(i,1)[0]
-       const v=adopt(crewed(s.kind||kinds[spare.filter(v=>!v.float).length%kinds.length],0,0,0))
+       const v=adopt(crewed(kind,0,0,0))
        spare.push(v);return v
      })
    }else cars=parked

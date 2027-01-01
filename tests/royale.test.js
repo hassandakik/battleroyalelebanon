@@ -177,6 +177,8 @@ test('a match swaps in its own loot and vehicles, then restores the district',t=
  const spots=parking(level.site,grids[10],Math.random,6)
  cars.scatter(spots);assert.equal(cars.cars.length,6)
  assert.deepEqual(cars.cars.map(v=>[v.x,v.z]),spots.map(v=>[v.x,v.z]))
+ // The kinds follow parking order, as on the room server.
+ assert.deepEqual(cars.cars.map(v=>v.kind),['Car','Bike','Truck','Pickup','Car','Bike'])
  cars.scatter(null);combat.reset()
  assert.deepEqual(cars.cars.map(v=>[v.x,v.z]),home);assert.equal(combat.crates.length,2)
  cars.scatter(spots);cars.scatter(null)
