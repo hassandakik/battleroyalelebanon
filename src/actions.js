@@ -22,12 +22,13 @@ const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
- const fire=new Set(),brakes=new Set()
+ // `sinks` holds what is pressed to bring a helicopter down.
+ const fire=new Set(),brakes=new Set(),sinks=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
-   fire.clear();brakes.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
+   fire.clear();brakes.clear();sinks.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -104,7 +105,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
-     if(driving())cars.exit()
+     // Out of a helicopter in the air the rider falls and may open the canopy.
+     if(driving()){if(cars.exit(!!fight)==='jump'){fight.falling=true;fight.flags.chute=false;fight.flags.wait=0}}
      else {cars.enter();if(driving())input.face(driving().yaw)}
      return
    }
@@ -221,7 +223,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // Chromium can cancel a dialog on a modified Escape too. Handle the
    // modal's Escape here so it closes only for a fresh, plain press.
    if(pack.open&&e.code==='Escape')e.preventDefault()
-   if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
+   if(shortcut(e)){fire.delete('key');releaseBrakeKeys();sinks.clear();keyTap=false;return}
+   if(sinkKeys.includes(e.code)&&enabled()&&driving()?.fly&&pack.hidden)sinks.add(e.code)
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    // Hold Tab for the scoreboard.
    if(e.code==='Tab'&&!pack.open&&fight&&active()){e.preventDefault();$('scores').classList.remove('tap');$('scores').hidden=false;return}
@@ -251,7 +254,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Tab'&&!$('scores').classList.contains('tap'))$('scores').hidden=true;brakes.delete(e.code)})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Tab'&&!$('scores').classList.contains('tap'))$('scores').hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
+ // In a helicopter the Jump button reads Down and works while it is held.
+ const lower=$('jump')
+ lower.addEventListener('pointerdown',e=>{if(!e.button&&enabled()&&driving()?.fly&&pack.hidden)sinks.add('p'+e.pointerId)})
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>sinks.delete('p'+e.pointerId))
  $('scores').onclick=()=>{$('scores').hidden=true}
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
@@ -333,6 +340,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    padHeld=bits
    const pull=!!p?.buttons[7]?.pressed&&pack.hidden
    if(pull&&driving())brakes.add('pad');else brakes.delete('pad')
+   // The left trigger brings a helicopter down.
+   if(p?.buttons[6]?.pressed&&pack.hidden&&driving()?.fly)sinks.add('pad');else sinks.delete('pad')
    if(pull&&!driving())fire.add('pad');else fire.delete('pad')
  }
  // Call after sim.reset(). A later reset() returns to free exploration.
@@ -364,7 +373,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const v=driving(),c=input.sample()
      if(fight?.falling)fight.fall(c)
      else if(v){
-       cars.tick(-c.b,c.a,brake,combat.state)
+       // Run has no meaning in a seat. In a helicopter its place in the
+       // command carries Down, so the room server needs nothing new.
+       if(v.fly)c.run=sinks.size>0
+       cars.tick(-c.b,c.a,brake,combat.state,c.run)
        input.follow(v.yaw)
      }else walk(sim,combat.state.down?crawl(c):c)
      stream?.(sim.position())
@@ -436,17 +448,19 @@ export function actions(level,sim,input,camera,active,touch,quality){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
      }
-     hide($('jump'),!!v)
+     hide($('jump'),!!v&&!v.fly)
+     write($('jump'),v?.fly?'Down':'Jump')
      hide($('footActions'),!!v)
      hide($('wheelActions'),!v)
      hide($('ride'),!cars)
-     hide($('quickRide'),!cars||(!v&&!cars.nearby()))
-     write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
-     write(trigger,v?'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
+     const beside=!v&&cars?.nearby()
+     hide($('quickRide'),!cars||(!v&&!beside))
+     write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
+     write(trigger,v?v.fly?'Up':'Brake':'Fire')
+     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
+     write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])

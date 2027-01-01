@@ -88,7 +88,7 @@ export function link(id,first){
        history=[];resync=false
        fight.falling=m.falling;fight.flags.chute=m.chute
        cars.force(m.ride?m.ride[0]:-1,m.ride?.[1])
-       if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car;v.hp=state.vehicles[m.ride[0]].hp}
+       if(m.car){const v=cars.current;[v.x,v.y,v.z,v.yaw,v.speed,v.steer]=m.car;if(v.fly)v.lift=m.car[6]??0;v.hp=state.vehicles[m.ride[0]].hp}
        sim.teleport({x:m.at[0],y:m.at[1],z:m.at[2]})
        const low=m.prone?2:+!!m.duck
        if((sim.prone()?2:+sim.crouched())!==low)sim.stance(low)

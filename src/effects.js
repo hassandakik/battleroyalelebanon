@@ -177,11 +177,13 @@ export function effects(slider,notice){
      volley=fight.t
      if(camera)for(const step of footsteps(strides,fight.players,self,camera,dt))play(step,rain)
    }
-   driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,
+   // A helicopter is heard by its rotor, while it has a pilot or is in the air.
+   const rotor=vehicle?.fly&&(vehicle.crew?.[0]||vehicle.aloft)
+   driving=loop('engine',driving,vehicle&&!vehicle.fly?(vehicle.kind==='Bike'?.22:.28):0,
      (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
    // Use only the locally viewed subject's insertion state, never a hidden rival.
    const next=flight?.boarded?'board':flight?.falling?(flight.chute?'chute':'fall'):null
-   propeller=loop('prop',propeller,next==='board'?.52:0)
+   propeller=loop('prop',propeller,next==='board'?.52:rotor?.4:0,rotor?1.35+Math.abs(vehicle.speed)/70+(vehicle.lift||0)/40:1)
    if(next==='chute'&&stage==='fall')play({kind:'chute',pan:0,level:.7})
    stage=next
    // Camera-relative warning as the ring starts contracting. Do not

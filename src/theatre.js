@@ -11,6 +11,7 @@ import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
 import {moorings} from './mooring.js'
+import {helipads} from './helipad.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker} from './chatter.js'
@@ -90,9 +91,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    flags.chute=link.first.chute;sim.teleport(link.start);input.face(Math.atan2(link.start.x,link.start.z))
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
-   cars.scatter([...parking(site,grid,random,level.vehicles||6),...moorings(level,grid,cfg.seed)])
+   const spots=[...parking(site,grid,random,level.vehicles||6),...moorings(level,grid,cfg.seed)]
+   // Helicopters come last, on a sequence of their own.
+   cars.scatter([...spots,...helipads(level,grid,cfg.seed,spots)])
    match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
-     knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float)cars.release();notify('You are down · stay near a squad mate')},
+     knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
      const s=combat.state,hp=s.hp
@@ -237,17 +240,23 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        if(here&&!cars.mine)continue
        const k=Math.hypot(t.x-v.x,t.z-v.z)>8?1:.22
        v.x+=(t.x-v.x)*k;v.y+=(t.y-v.y)*k;v.z+=(t.z-v.z)*k;v.speed=t.speed
-       v.yaw+=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k;v.wheel+=t.speed/60/.35
+       const turn=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k
+       v.yaw+=turn;v.wheel+=t.speed/60/.35
+       // Somebody else's helicopter leans the way it is seen to move.
+       if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
      }
      cars.refresh();sim.doors();supplies();announce();return
    }
+   // A helicopter left in the air comes down whether or not anybody watches.
+   cars.drift()
    if(++run%3)return
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
      match.sync(mine,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,boarded,speed,duck:sim.crouched(),prone:sim.prone(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],gun:s.held(),yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
-     if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
+     // Knocked down in a helicopter, the pilot stays in the seat.
+     if(s.eliminated){const v=cars.current;match.down(mine);if(v&&cars.current===v&&(s.eliminated||!v.fly))cars.release()}
      else me().hp=s.hp
    }
    match.step()

@@ -20,6 +20,8 @@ export const names=['Rami','Nour','Karim','Yara','Ziad','Maya','Fadi','Rana','Ta
 const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,aim:.32,wait:16,react:15},{think:7,range:78,aim:.44,wait:12,react:9}]
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Somebody in a helicopter is as far away as they are high.
+const span=(a,b)=>b.ride?.fly?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):flat(a,b)
 // What the cases and the bots carry besides the carbine everybody starts with.
 const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
 const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
@@ -171,9 +173,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    // An elimination pays the person who made it.
    if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
    state.alive--;event(by?.id||'Zone',q.id)
-   // Gear lost from a boat sinks where no bot could fetch it.
-   const sunk=!!q.ride?.float
+   // Gear lost from a boat sinks where no bot could fetch it. From a
+   // helicopter it falls to the nearest open ground.
+   const sunk=!!q.ride?.float,aloft=!!q.ride?.fly
    leave(q)
+   if(aloft){const spot=field.center(field.closest(q.x,q.z));Object.assign(q,spot,{y:field.ground(spot.x,spot.z)})}
    if(!q.air&&!sunk){
      const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0,helmet:+!!q.helmet,frag:q.frag}
      // Weapons other than the common carbine stay where their owner fell.
@@ -199,7 +203,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function drop(q,by){
    if(q.down)return fall(q,by&&by!==q?by:get(q.downBy)||by)
    if(size<2||!players.some(m=>m!==q&&m.team===q.team&&m.hp>0&&!m.down))return fall(q,by)
-   leave(q)
+   // Someone knocked down in a helicopter stays in their seat while it comes down.
+   if(!q.ride?.fly)leave(q)
    Object.assign(q,{down:1,downBy:by&&by!==q?by.id:null,rescue:0,hp:100,shot:null,heal:0,route:[],target:null,want:null,speed:0})
    if(!q.bot)knock(q,by)
  }
@@ -240,7 +245,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(state.clouds.length&&veiled(p,q))return false
    // A person who runs is noticed from farther away than one who treads softly.
    const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)*(q.bot?1:q.speed>5.5?1.25:q.speed>2.8?1.1:1)
-   if(flat(p,q)>range)return false
+   if(span(p,q)>range)return false
    return q.bot?field.sight(eye(p),eye(q),doors):see(p,q)
  }
  const inside=(p,c,margin=0)=>c.r>0&&flat(p,c)<=c.r-margin
@@ -259,7 +264,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&!v.float&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       if(v.hp>0&&!v.float&&!v.fly&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }
@@ -303,8 +308,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(p.target&&!outside&&flat(p,p.target)<level.range*.8||!p.route.length)hop(p)
      if(p.ride)return
    }
-   // Take a free seat when the squad leader waits in a vehicle.
-   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
+   // Take a free seat when the squad leader waits in a vehicle. Bots keep out of helicopters.
+   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
    if(lift){
      const n=lift.crew.indexOf(null)
      if(n>0&&lift.hp>0){lift.crew[n]=p.id;p.ride=lift;p.route=[];p.want=null;p.heal=0;return}
@@ -381,7 +386,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function shoot(p){
    const q=p.target
    if(!q||p.heal||p.wait||p.ride||state.t-p.since<level.react||!visible(p,q))return
-   const g=guns[p.gun],d=flat(p,q)
+   const g=guns[p.gun],d=span(p,q)
    if(d>g.far)return
    // Lob a grenade at somebody who holds still behind something.
    if(p.frag&&d>9&&d<27&&!p.node&&extra()<.05){
@@ -408,7 +413,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(q){
      const d=flat(v,q),yaw=Math.atan2(v.x-q.x,v.z-q.z),turn=Math.atan2(Math.sin(yaw-v.yaw),Math.cos(yaw-v.yaw))
      // Stop short of another vehicle rather than driving through it.
-     if(vehicles.some(w=>w!==v&&flat(v,w)<5.5&&(w.x-v.x)*-Math.sin(yaw)+(w.z-v.z)*-Math.cos(yaw)>0)){hop(p);return}
+     // A helicopter overhead is not in the way.
+     if(vehicles.some(w=>w!==v&&flat(v,w)<5.5&&(!w.fly||Math.abs(w.y-v.y)<4)&&(w.x-v.x)*-Math.sin(yaw)+(w.z-v.z)*-Math.cos(yaw)>0)){hop(p);return}
      v.yaw+=Math.max(-.16,Math.min(.16,turn))
      const wish=Math.abs(turn)>.5?4:p.route.length===1&&d<14?5:13
      v.speed+=Math.max(-.9,Math.min(.45,wish-v.speed))

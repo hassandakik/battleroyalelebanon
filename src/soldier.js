@@ -7,7 +7,7 @@ import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
- let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0
+ let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false
  const note=text=>{notes.push([++noted,text]);if(notes.length>4)notes.shift()}
  const mate=other=>{const p=match.get(other);return p&&p.team===match.get(id).team}
  const cars=fleet(level,sim,note,{shared:vehicles,me:id,ally:mate}),stream=residency(level,sim),{ground}=level.site
@@ -67,7 +67,12 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  }
  function act(key,c){
    if(falling||state.down)return
-   if(key==='ride'){if(cars.current)cars.exit();else cars.enter();return}
+   if(key==='ride'){
+     // Out of a helicopter in the air the rider falls and may open the canopy.
+     if(!cars.current)cars.enter()
+     else if(cars.exit(true)==='jump'){falling=true;flags.chute=false;flags.wait=0}
+     return
+   }
    if(key==='recover')return cars.recover()
    if(cars.current){if(key==='seat')cars.change();return}
    if(key==='take')return take()
@@ -104,7 +109,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    for(const k of c.k||[])act(k,c)
    const move={a:c.a,b:c.b,run:!!(c.f&1),jump:!!(c.f&2),yaw}
    if(falling)falling=!glide(sim,ground,level.half-4,level.inside,move,flags)
-   else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8),state)
+   else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8)&&!silent,state,!!(c.f&1)||silent)
    else walk(sim,state.down?crawl(move):move)
    stream(sim.position())
    state.tick()
@@ -131,7 +136,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated){
      match.down(id)
-     if(cars.current)cars.release()
+     if(cars.current&&(state.eliminated||!cars.current.fly))cars.release()
    }else person.hp=state.hp
  }
  let last=null
@@ -148,10 +153,15 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const budget=credit
      while(credit>0&&queue.length){const c=queue.shift();ack=c.n;apply(c);credit--}
      // A silent client cannot hover above the match or freeze a vehicle.
+     // Its helicopter is brought down instead of braked.
      if(boarded){
        if(match.state.t+1>=plane.until)eject()
        else sim.teleport(flightAt(plane,match.state.t+1))
-     }else if(idle>20)for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
+     }else if(idle>20){
+       silent=!!cars.current?.fly
+       for(let i=0;i<3;i++)apply({a:0,b:0,f:8,y:yaw})
+       silent=false
+     }
      const p=sim.position()
      if(last)match.sync(id,{speed:Math.min(40,20*Math.hypot(p.x-last.x,p.z-last.z))})
      last={x:p.x,z:p.z};publish()
@@ -164,7 +174,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    knock(){
      state.knock();sim.crouch(true)
-     if(cars.current&&!cars.current.float)cars.release()
+     if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release()
      note('You are down · stay near a squad mate')
    },
    rise(){state.rise(30);note('Back on your feet')},
@@ -181,7 +191,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    report(){
      const p=sim.position(),v=cars.current
      return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),prone:sim.prone(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
-       car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
+       car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer,...(v.fly?[v.lift]:[])]:undefined,
        hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,side:state.side,main:state.main,bag:state.bag,hits,notes}
    },
    close(){if(cars.current)cars.release();sim.dispose()}

@@ -62,8 +62,51 @@ function boatTemplate(){
   engine.position.set(0,0,2.84);root.add(engine)
   return root
 }
+// A small four-seat helicopter on skids: a glazed cabin, an engine cowl
+// behind it, a slim tail boom, a two-blade rotor with a short balance bar
+// and a tail rotor. The skids stand on the origin.
+function helicopterTemplate(){
+  const {part,finish}=builder(),paint=0x2f5d7c,belly=0xe9e2cf,tip=0xf08a2c
+  for(const s of [-1,1]){
+    part(s*.92,.05,-.55,.1,.1,3.5,steel)
+    part(s*.92,.14,-2.36,.1,.1,.34,steel,.5)
+    for(const z of [-1.55,.35])part(s*.8,.34,z,.07,.52,.07,steel)
+    part(s*.86,1.02,-.9,.03,.12,3,belly)
+    part(s*.79,1.66,-.2,.06,.58,.1,paint)
+  }
+  for(const z of [-1.55,.35])part(0,.58,z,1.66,.07,.09,steel)
+  part(0,.98,-.8,1.7,.76,3.2,paint)
+  part(0,.92,-2.78,1.64,.64,.8,paint,0,false,.42)
+  part(0,1.66,-1.1,1.56,.6,1.9,glass)
+  part(0,1.5,-2.32,1.5,.1,.86,glass,-.96)
+  part(0,1.99,-.75,1.62,.09,2.6,paint)
+  part(0,1.56,.72,1.42,.78,1.16,paint)
+  part(0,2.06,.5,.5,.1,.7,steel)
+  part(0,2.26,-.5,.15,.42,.15,steel)
+  part(0,1.52,2.12,.3,.3,1.76,paint)
+  part(0,1.52,3.06,.24,.24,.16,tip)
+  part(0,2.04,2.84,.07,.9,.44,paint,.32)
+  part(0,2.44,2.98,.08,.12,.3,tip,.32)
+  part(0,1.58,2.5,1.1,.05,.34,paint)
+  part(0,1.16,2.96,.05,.42,.07,steel,-.5)
+  part(0,.92,-3.18,.24,.14,.04,ivory)
+  part(0,1.68,2.99,.1,.1,.04,0xf93725)
+  const root=new T.Group(),blades=builder(),tail=builder()
+  root.add(finish())
+  blades.part(0,0,0,6.6,.04,.24,rubber)
+  blades.part(0,.06,0,.12,.03,1.3,steel)
+  blades.part(0,.02,0,.34,.14,.34,steel)
+  const main=blades.finish()
+  main.position.set(0,2.5,-.5);root.add(main)
+  tail.part(0,0,0,.04,1,.12,rubber)
+  tail.part(-.03,0,0,.1,.14,.14,steel)
+  const rear=tail.finish()
+  rear.position.set(.22,2.02,2.86);root.add(rear)
+  return root
+}
 function motorTemplate(v){
   if(v.float)return boatTemplate()
+  if(v.fly)return helicopterTemplate()
   const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
   const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
   const {part,finish}=builder()
@@ -155,7 +198,9 @@ export function motorModel(v,ground,cache){
     part.matrixAutoUpdate=false
     part.updateMatrix()
   }
-  const bike=v.kind==='Bike',hull=!!v.float,track=v.w*.46,axle=v.l*(bike?.33:.324)
+  const bike=v.kind==='Bike',hull=!!v.float,air=!!v.fly,track=v.w*.46,axle=v.l*(bike?.33:.324)
+  // How fast the rotors turn, from rest to full, and where it last stood.
+  let spin=0,lastX,lastY,lastZ
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
   let x,y,z,yaw,pitch,roll=0,dx=0,dz=0,lift=0
@@ -187,6 +232,21 @@ export function motorModel(v,ground,cache){
     rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
+    if(air){
+      // The rotors turn for a pilot and for as long as it is moving, and
+      // run down once it stands empty on the ground.
+      const live=!!v.crew?.[0]||lastX!==undefined&&(lastX!==v.x||lastY!==v.y||lastZ!==v.z)
+      lastX=v.x;lastY=v.y;lastZ=v.z
+      spin+=((live?1:0)-spin)*(live?.04:.012)
+      if(spin<.002)spin=0
+      root.position.set(v.x,v.y,v.z);root.rotation.set(v.slope,v.yaw,v.bank,'YXZ')
+      root.updateMatrix()
+      if(spin){
+        wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
+        wheels[0].updateMatrix();wheels[1].updateMatrix()
+      }
+      return
+    }
     // A hull lies level on the water and only turns its outboard.
     if(ground&&!hull&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
     const height=v.y+lift,tilt=pitch??v.slope,lean=roll+v.bank

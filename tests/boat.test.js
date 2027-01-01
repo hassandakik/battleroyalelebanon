@@ -54,7 +54,9 @@ test('a match appends its boats after the unchanged road parking',()=>{
    const {level,grid}=terrain(area)
    let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    const roads=parking(level.site,grid,random,level.vehicles),game=districtGame({ids:['P1'],teams:[0],size:1,area,seed,count:40})
-   const {vehicles}=game.state,boats=vehicles.slice(roads.length)
+   // Road vehicles first, then the boats, then the helicopters.
+   const {vehicles}=game.state,rest=vehicles.slice(roads.length),boats=rest.filter(v=>v.float)
+   assert.deepEqual(rest.map(v=>v.kind),[...boats.map(()=>'Boat'),...rest.slice(boats.length).map(()=>'Helicopter')])
    for(const [i,p] of roads.entries()){
      assert.equal(vehicles[i].kind,kinds[i%kinds.length])
      assert.deepEqual([vehicles[i].x,vehicles[i].y,vehicles[i].z,vehicles[i].yaw],[p.x,p.y,p.z,p.yaw])
@@ -64,8 +66,8 @@ test('a match appends its boats after the unchanged road parking',()=>{
    // Only boats carry the extra flag on the wire, and the browser rebuilds them by it.
    const wire=JSON.parse(JSON.stringify(snapshot(game.state,'P1',game.people.get('P1').report()))),state=blankState()
    restore(state,wire,'P1')
-   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':undefined))
-   assert.ok(wire.vehicles.every((row,i)=>row.length===(vehicles[i].float?8:7)))
+   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.fly?'Helicopter':undefined))
+   assert.ok(wire.vehicles.every((row,i)=>row.length===(vehicles[i].float||vehicles[i].fly?8:7)))
    game.close()
  }
 })

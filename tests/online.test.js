@@ -36,20 +36,25 @@ function browser(area,id,first){
        // The Use key is only sent when a door or lift answered it here.
        if(k==='door'){if(sim.interact())net.act(k);continue}
        net.act(k)
-       if(k==='ride')cars.current?cars.exit():cars.enter()
+       if(k==='ride'){
+         // As actions.js: out of a helicopter in the air the rider falls.
+         if(!cars.current)cars.enter()
+         else if(cars.exit(true)==='jump'){fight.falling=true;fight.flags.chute=false;fight.flags.wait=0}
+       }
        else if(k==='crouch')sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)
        else if(k==='prone')sim.lie(!sim.prone())
        else if(k==='vault')sim.vault(c.yaw||0)
        else combat.state.action(k)
      }
-     const m={a:0,b:0,run:false,jump:false,yaw:0,...c}
+     // `brake` is Space or the Brake button. In a seat, `run` carries a helicopter's Down.
+     const m={a:0,b:0,run:false,jump:false,yaw:0,brake:false,...c}
      if(fight.falling)fight.falling=!glide(sim,level.site.ground,level.half-4,level.inside,m,fight.flags)
-     else if(cars.current)cars.tick(-m.b,m.a,false,combat.state)
+     else if(cars.current)cars.tick(-m.b,m.a,m.brake,combat.state,m.run)
      else walk(sim,m)
      stream(sim.position());combat.state.tick()
      if(fire&&combat.state.fire())net.fire(fire)
      const p=sim.position(),v=cars.current
-     net.record(m,!!fire,false,{x:p.x,y:p.y,z:p.z,lift:sim.aboard(),falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
+     net.record(m,!!fire,m.brake,{x:p.x,y:p.y,z:p.z,lift:sim.aboard(),falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:v?[parked.indexOf(v),cars.mine]:null,car:v&&{x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed},load:load(combat.state)})
    },close(){sim.dispose()}}
 }
 // Runs both sides with a fixed delay in each direction, in 50 ms steps.
@@ -226,7 +231,7 @@ for(const area of [102,208,212])test('prediction matches on connected terrain '+
    landed||=n;b.tick({b:-1,run:true,yaw:(n-landed)/300,jump:n%120===0})
  })
  assert.ok(landed>0);assert.ok(c.errors.filter(e=>e>.05).length<=3,c.errors.filter(e=>e>.05).length)
- assert.equal(game.state.players.length,40);assert.equal(game.state.vehicles.length,24)
+ assert.equal(game.state.players.length,40);assert.equal(game.state.vehicles.filter(v=>!v.fly).length,24)
  c.close();game.close()
 })
 test('both sides agree at the edge of the map',()=>{
@@ -283,6 +288,109 @@ test('both sides agree on a boat trip from the beach, out to sea and back to the
    const corrections=c.errors.filter(e=>e>.05).length
    console.log({far,corrections,landed:[p.x,p.z],depth:level.sea(p.x,p.z)})
    assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
+test('both sides agree on a helicopter flight, its landing, and a jump from it under the canopy',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   const index=game.state.vehicles.findIndex(v=>v.fly),v=game.state.vehicles[index],heli=c.cars.cars[index],person=game.people.get('P1')
+   assert.equal(index,game.state.vehicles.length-1);assert.equal(heli.kind,'Helicopter');assert.equal(v.crew.length,4)
+   const pad={...v.spawn},side={x:pad.x+2.6*Math.cos(pad.yaw),z:pad.z-2.6*Math.sin(pad.yaw)}
+   person.sim.teleport({...side,y:grid.ground(side.x,side.z)+1})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.errors.length=0
+   const board=()=>{
+     assert.equal(c.cars.nearby(),heli)
+     c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+     assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(c.cars.current,heli)
+   }
+   const agree=()=>{
+     for(let i=0;i<10;i++)step(b=>b.tick())
+     assert.ok(Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z)<.05&&Math.abs(heli.yaw-v.yaw)<.01,'machines agree')
+   }
+   board()
+   // Up, round to face the middle of the map, away in a climbing right turn,
+   // back level to the left, and to a hover.
+   let high=0,far=0
+   const flown=(b,input)=>{b.tick(input);high=Math.max(high,c.cars.height(heli));far=Math.max(far,flat(heli,pad))}
+   const toward=to=>{const want=Math.atan2(heli.x-to.x,heli.z-to.z),turn=Math.atan2(Math.sin(want-heli.yaw),Math.cos(want-heli.yaw));return Math.max(-1,Math.min(1,-turn*2))}
+   for(let i=0;i<90;i++)step(b=>flown(b,{brake:true,a:i>20?toward({x:0,z:0}):0}))
+   for(let i=0;i<60;i++)step(b=>flown(b,{brake:true,b:-1,a:.3}))
+   for(let i=0;i<50;i++)step(b=>flown(b,{b:-1,a:-.4}))
+   for(let i=0;i<140&&heli.speed;i++)step(b=>flown(b,{}))
+   agree()
+   assert.ok(high>30&&far>120&&heli.speed===0&&heli.hp===100&&v.hp===100,JSON.stringify({high,far,hp:heli.hp,pad,at:[heli.x,heli.y,heli.z]}))
+   // Home: turn for the stand, fly there and come down beside it.
+   const beside={x:pad.x+9*Math.cos(pad.yaw),z:pad.z-9*Math.sin(pad.yaw)}
+   for(let i=0;i<600&&flat(heli,beside)>1.5;i++)step(b=>{
+     const d=flat(heli,beside)
+     flown(b,{a:toward(beside),b:heli.speed<Math.min(28,d*.4)?-1:heli.speed>d*.6?1:0})
+   })
+   for(let i=0;i<140&&heli.speed;i++)step(b=>flown(b,{}))
+   let down=0
+   for(;down<600&&(heli.aloft||v.aloft);down++)step(b=>flown(b,{run:true}))
+   agree()
+   assert.ok(!heli.aloft&&!v.aloft&&c.cars.height(heli)===0&&grid.walkable(heli.x,heli.z)&&heli.hp===100,'landed on open ground '+JSON.stringify({down,aloft:[heli.aloft,v.aloft],height:c.cars.height(heli),walk:grid.walkable(heli.x,heli.z),hp:heli.hp,at:[heli.x,heli.y,heli.z],pad}))
+   c.tick({},['ride']);for(let i=0;i<12;i++)step(b=>b.tick())
+   let at=game.report('P1').me,p=c.sim.position()
+   assert.equal(at.ride,null);assert.equal(c.cars.current,null);assert.deepEqual(v.crew,[null,null,null,null])
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05&&flat(p,heli)<4)
+   const flight=c.errors.filter(e=>e>.05).length
+   // Aboard again, up and forward, then out at height: both sides fall and open the canopy.
+   board()
+   const ground=heli.y
+   for(let i=0;i<120;i++)step(b=>flown(b,{brake:true,b:i>60?-1:0}))
+   const height=heli.y-ground
+   assert.ok(height>30&&c.cars.height(heli)>3&&heli.speed>15,JSON.stringify({height,over:c.cars.height(heli),speed:heli.speed}))
+   c.tick({},['ride'])
+   assert.ok(c.fight.falling&&!c.cars.current)
+   let drop=0
+   for(;drop<400&&c.fight.falling;drop++)step(b=>b.tick({b:-1,yaw:heli.yaw}))
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   at=game.report('P1').me;p=c.sim.position()
+   assert.ok(!at.falling&&at.ride===null&&c.fight.flags.chute&&c.sim.grounded())
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05)
+   // The room brings the empty machine down, and the browser follows it there.
+   let sinking=0
+   for(;sinking<400&&v.aloft;sinking++)step(b=>b.tick())
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.ok(!v.aloft&&v.hp===100&&v.y<pad.y+height+10&&Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z)<.02)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({high,far,down,flight,height,drop,sinking,corrections,landed:[heli.x,heli.z]})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
+test('the room brings down the helicopter of a pilot who falls silent, and the browser catches up',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   const index=game.state.vehicles.findIndex(v=>v.fly),v=game.state.vehicles[index],heli=c.cars.cars[index],person=game.people.get('P1')
+   const pad={...v.spawn},side={x:pad.x+2.6*Math.cos(pad.yaw),z:pad.z-2.6*Math.sin(pad.yaw)}
+   person.sim.teleport({...side,y:grid.ground(side.x,side.z)+1})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   for(let i=0;i<100;i++)step(b=>b.tick({brake:true}))
+   for(let i=0;i<24;i++)step(b=>b.tick())
+   const high=v.y-pad.y
+   assert.ok(high>25&&v.aloft&&v.lift===0&&v.crew[0]==='P1',JSON.stringify({high,aloft:v.aloft,lift:v.lift,crew:v.crew,ride:game.report('P1').me.ride,near:c.cars.nearby()===heli,cur:!!c.cars.current}))
+   // Nothing arrives for a second: the room holds the hover it was last told.
+   for(let i=0;i<20;i++)game.step()
+   assert.ok(Math.abs(v.y-pad.y-high)<.01)
+   // After that the room holds Down for them: pilot aboard, set down unharmed.
+   let fastest=0,ticks=0
+   for(;ticks<600&&v.aloft;ticks++){const y=v.y;game.step();fastest=Math.max(fastest,(y-v.y)*20)}
+   assert.ok(!v.aloft&&v.y===pad.y&&v.hp===100&&v.crew[0]==='P1'&&Math.abs(fastest-6)<.01,JSON.stringify({ticks,fastest,y:v.y-pad.y}))
+   assert.ok(ticks>high/6*20&&ticks<high/6*20+60)
+   assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(game.report('P1').me.hp,100)
+   // The browser comes back, is put where the room has it, and can fly on.
+   for(let i=0;i<20;i++)step(b=>b.tick())
+   assert.ok(c.cars.current===heli&&Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z)<.05)
+   c.errors.length=0
+   for(let i=0;i<60;i++)step(b=>b.tick({brake:true}))
+   for(let i=0;i<24;i++)step(b=>b.tick())
+   assert.ok(v.y-pad.y>15&&Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z)<.05&&c.errors.filter(e=>e>.05).length<=1,JSON.stringify({rose:v.y-pad.y,apart:Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z),errors:c.errors.filter(e=>e>.05)}))
+   console.log({high,ticks,fastest})
  }finally{c.close();game.close()}
 })
 test('both sides agree on a lift ride to the roof, a walk on it and the ride back down',()=>{
