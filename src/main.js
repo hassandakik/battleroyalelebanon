@@ -267,6 +267,7 @@ function enter(){
   if(!test)fieldAudio.start(-1)
   playing=true;paused=false
   $('panel').hidden=true;$('hud').hidden=false
+  renderer.domElement.focus({preventScroll:true})
   if(test)scripted=route(0)
   if(!test&&!touch()){input.prepareLock();lockMouse(renderer.domElement)}
   last=performance.now();acc=0;frameRate.reset(last)
@@ -317,11 +318,11 @@ function menu(pause=true,complete=false){
     $('summary').hidden=$('export').hidden=false
     $('summary').textContent=complete?session.results.map(r=>r.weather+' '+r.fps+' FPS · p95 '+r.p95Ms+' ms').join(' / '):'Test interrupted. Results are partial.'
   }
-  $('start').focus()
   if(pause&&game.fight()?.link){online.paused();pausedUpdate();return}
   const dead=game.combat.state.eliminated&&!game.fighting()
   $('start').disabled=dead
   $('start').textContent=dead?'Eliminated · Restart below':pause?'Resume':label
+  $(dead?'reset':'start').focus()
   try{render()}catch(error){fail(error)}
 }
 function fail(error,deviceLost=false){
@@ -416,6 +417,8 @@ async function boot(){
   }
   fit=display(renderer,camera)
   compression=area>=0?"Atlas":level.roof.bump.isCompressedTexture?'BC4':'R8'
+  renderer.domElement.tabIndex=-1
+  renderer.domElement.setAttribute('aria-label','Game view')
   $('view').appendChild(renderer.domElement)
   input=controls(renderer.domElement,()=>canControl()&&$('pack').hidden,()=>+$('speed').value*lookScale(camera.fov))
   game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)

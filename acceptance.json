@@ -1,5 +1,10 @@
 {
   "01": {
+    "fieldKeyboardFocusPackage": {
+      "build": "16985180fa8814d8",
+      "evidence": "evidence/district-deployment-focus.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
     "districtRadarRepaintPackage": {
       "build": "09289160bdacd367",
       "evidence": "evidence/district-radar-repaint.md",
@@ -675,6 +680,11 @@
     }
   },
   "05": {
+    "fieldKeyboardFocus": {
+      "build": "16985180fa8814d8",
+      "evidence": "evidence/district-deployment-focus.md",
+      "scope": "Keyboard focus during training restart, district aircraft exit, pause and resume, and private room transitions in Chromium. Physical input and screen-reader review remain open."
+    },
     "rooftopsKeyboardFocus": {
       "build": "e5454a7bf8a06610",
       "evidence": "evidence/rooftops-keyboard-focus.md",

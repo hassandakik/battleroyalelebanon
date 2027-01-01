@@ -38,12 +38,13 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  const featuredTimer=setInterval(updateFeatured,1000)
  document.body.classList.add('district')
  $('servers').hidden=false;$('localInfo').hidden=true
- function panel(title){
+ function panel(title,focus='headline'){
    $('panel').hidden=false;$('home').hidden=true;$('lobby').hidden=false
    $('headline').textContent=title;$('panel').scrollTop=0
    const on=net.connected()
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()
+   $(focus==='continue'&&$('continue').hidden?'headline':focus).focus({preventScroll:true})
    if(!on)retry=0
    updateFeatured()
  }
@@ -81,6 +82,6 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
    ping:()=>ping&&ping.until>performance.now()?ping:null,
    draw(){$('mark').hidden=!(live&&$('pingOpt').checked)},
    finished(text){panel(text);$('continue').hidden=true},
-   paused(){panel('Match continues')}
+   paused(){panel('Match continues','continue')}
  }
 }

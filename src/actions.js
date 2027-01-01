@@ -121,7 +121,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('slots').append(b);slots.push({b,name,item})
  }
  const bail=$('bail')
- bindJumpButton(bail,()=>{bail.blur();if(enabled()&&fight?.boarded)input.requestJump()})
+ bindJumpButton(bail,()=>{if(enabled()&&fight?.boarded)input.requestJump()})
  const next=$('watchNext')
  next.onclick=()=>{next.blur();if(active())fight?.nextMate()}
  addEventListener('keydown',e=>{
@@ -275,6 +275,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
+     if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
      hide(bail,!aboard)
      $('hud').classList.toggle('boarding',!!aboard)
      $('hud').classList.toggle('descending',air&&!aboard)
