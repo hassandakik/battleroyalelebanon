@@ -15,7 +15,7 @@ import {moorings} from './mooring.js'
 import {helipads} from './helipad.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
-import {chatter,speaker} from './chatter.js'
+import {chatter,speaker,wording} from './chatter.js'
 import {bodyHits} from './spatter.js'
 import {herald} from './announcer.js'
 import {damage,order,guns,stowed} from './arsenal.js'
@@ -559,11 +559,24 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function talk(at,self){
    const el=$('say'),mode=$('chatter').value
    if(mode==='off'){if(el.textContent)el.textContent='';return}
-   const line=voices.hear(state.players,self,at,state.t)
+   const line=voices.hear(state.players,self,at,state.t,{swear:$('botSwear').value==='On',zone:state.zone,bombs:state.bombs,won:state.places[self.team]===1})
    if(line){
-     el.textContent=line.id+': '+line.text;el.classList.toggle('foe',!line.mate);saidAt=state.t
-     // Spoken only with the game's sound on, and never louder than it.
-     if(mode==='voice')mouth.say(line,+$('fieldVolume').value/100)
+     // "Name: line" in English, in Arabic (right to left), or "Arabic — English".
+     const lang=$('chatterLang').value,name=document.createElement('bdi'),parts=[]
+     name.textContent=line.id
+     for(const {text,ar} of wording(line,lang)){
+       const part=document.createElement('span')
+       part.textContent=text;part.lang=ar?'ar-LB':'en';part.dir=ar?'rtl':'ltr'
+       parts.push(...(parts.length?[' — ']:[]),part)
+     }
+     el.lang=lang==='ar'?'ar-LB':'en';el.dir=lang==='ar'?'rtl':'ltr'
+     el.replaceChildren(name,': ',...parts);el.classList.toggle('foe',!line.mate);saidAt=state.t
+     // Spoken only with the game's sound on, and never louder than it. Arabic
+     // needs an Arabic voice on the device; without one it stays a caption.
+     if(mode==='voice'){
+       const ar=lang!=='en'&&mouth.ready('ar')
+       if(ar||lang!=='ar')mouth.say(ar?{...line,text:line.ar,lang:'ar'}:line,+$('fieldVolume').value/100)
+     }
    }else if(el.textContent&&state.t-saidAt>56)el.textContent=''
  }
  function hud(at,mate,self){
