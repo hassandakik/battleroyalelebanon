@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {simulation,ready} from '../src/physics.js'
-import {walk,posture,feet,eyes,muzzles,chests} from '../src/drill.js'
+import {walk,glide,drop,posture,feet,eyes,muzzles,chests} from '../src/drill.js'
 import {strikeZone} from '../src/royale.js'
 import {valid} from '../src/orders.js'
 import {snapshot,blankState,restore} from '../src/duty.js'
@@ -106,4 +106,22 @@ test('Prone is an accepted order and travels in the snapshot',()=>{
  const state={...blankState(),players:[me,mate],alive:2,teams:1}
  const view=blankState();restore(view,JSON.parse(JSON.stringify(snapshot(state,'A',{ack:0,hp:100,at:[0,0,0],notes:[]}))),'A')
  assert.deepEqual(view.players.map(p=>[p.prone,p.duck,p.gun]),[[true,true,'sniper'],[false,true,'lmg']])
+})
+
+test('holding Run dives, Jump opens the canopy and a later press cuts it until the forced opening height',t=>{
+ const s=build(t),flags={chute:false},fall=(n,c={})=>{let down=false;for(let i=0;i<n&&!down;i++)down=glide(s,()=>0,90,null,{a:0,b:-1,yaw:0,jump:false,run:false,...c},flags);return down}
+ s.teleport({x:0,y:400,z:0})
+ let a=s.position();fall(60);let b=s.position()
+ assert.ok(Math.abs(a.y-b.y-25)<.01&&Math.abs(a.z-b.z-15)<.01,'free fall')
+ a=b;fall(60,{run:true});b=s.position()
+ assert.ok(Math.abs(a.y-b.y-40)<.01&&Math.abs(a.z-b.z-8)<.01,'dive')
+ fall(1,{jump:true});assert.equal(flags.chute,true)
+ fall(10,{jump:true});assert.equal(flags.chute,true,'a held key does not cut at once')
+ a=s.position();fall(60);b=s.position();assert.ok(Math.abs(a.y-b.y-7)<.01&&Math.abs(a.z-b.z-9)<.01,'canopy')
+ a=b;fall(60,{run:true});b=s.position();assert.ok(Math.abs(a.y-b.y-12)<.01&&Math.abs(a.z-b.z-6)<.01,'steep canopy')
+ fall(1,{jump:true});assert.equal(flags.chute,false,'cut away')
+ // Low down the canopy opens by itself and cannot be cut.
+ s.teleport({x:0,y:drop.open-5,z:0});flags.wait=0
+ fall(1);assert.equal(flags.chute,true);fall(1,{jump:true});assert.equal(flags.chute,true)
+ assert.equal(fall(2000),true,'lands');assert.ok(s.position().y<1.2)
 })
