@@ -66,6 +66,12 @@ test('walls and roofs of every kind stop sight and shots, and the doorway does n
      const from={x:foot.x,y,z:foot.z+side*2},reach=Math.abs(from.z-sill.z)+1
      assert.ok(sim.ray(from,{x:0,y:0,z:-side},reach)>=reach,name+' shot through the doorway')
      assert.ok(sim.ray({x:h.x,y:h.y+9,z:h.z},{x:0,y:-1,z:0},9)<7,name+' shot through the roof')
+     // The stride a bot takes between the open cell before the doorway and the foot of the steps is clear for a walker.
+     for(const [a,b] of [[h.gate,foot],[foot,h.gate]]){
+       sim.teleport({x:a.x,y:g.ground(a.x,a.z)+1.2,z:a.z});for(let n=0;n<40;n++)sim.tick(0,0,false)
+       for(let n=0;n<300;n++){const q=sim.position(),d=flat(q,b);if(d<.2)break;sim.tick((b.x-q.x)/d*3,(b.z-q.z)/d*3,false)}
+       assert.ok(flat(sim.position(),b)<.3,name+' the stride before the doorway is blocked '+flat(sim.position(),b).toFixed(2)+' short')
+     }
    }
    sim.dispose()
  }
@@ -210,10 +216,12 @@ function digest(m,each=()=>{}){
 }
 const matches=[[0,5,1],[9,961,2],[13,77,1]]
 test('matches on a map without small buildings run exactly as they did before bots went indoors',()=>{
- // Recorded before the bots learned the way in, on grids that list no buildings.
- const pinned=[[2933830717,4619,13],[3214444366,3551,7],[4077351348,3784,18]]
+ // Recorded with the bot rules from before they learned the way in, on grids
+ // that list no buildings. Recorded again the same way when landmarks changed
+ // the open ground of every map.
+ const pinned=[[2161590423,3591,9],[1109599060,5037,1],[1895891144,3913,18]]
  for(const [n,[area,seed,size]] of matches.entries())
-   assert.deepEqual(digest(royale({field:{...grids[area],houses:[]},seed,size,count:20,doors:shut(area),humans:[]})),pinned[n],places[area].name)
+   assert.deepEqual(digest(royale({field:{...grids[area],houses:[],perches:[]},seed,size,count:20,doors:shut(area),humans:[]})),pinned[n],places[area].name)
 })
 
 test('seeded matches run to the end with bots going in and out of small buildings and nobody stuck in a wall',()=>{
@@ -237,7 +245,11 @@ test('seeded matches run to the end with bots going in and out of small building
          assert.ok(stay.get(p)<20*30,name+' '+p.id+' idle indoors at '+[p.x,p.z])
        }else{
          if(stay.delete(p))left++
-         assert.ok(g.walkable(p.x,p.z),name+' '+p.id+' off the open ground at '+[p.x,p.z])
+         // Between the open cell before a doorway and the foot of its steps a bot walks straight, as a walker can.
+         if(p.den){
+           const a=p.den.gate,b=p.den.way[0],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)))
+           assert.ok(Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)<1e-6,name+' '+p.id+' off the stride before a doorway at '+[p.x,p.z])
+         }else assert.ok(g.walkable(p.x,p.z),name+' '+p.id+' off the open ground at '+[p.x,p.z])
          for(const h of g.houses)assert.ok(!within(h,p),name+' '+p.id+' in the walls of a '+h.kind)
        }
      }

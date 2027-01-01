@@ -349,8 +349,9 @@ test('small houses stand on the map with a richer case inside that no bot takes 
  assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z+side*4.4}),true);assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z-side*4.4}),false)
  assert.equal(grid.sight({x:h.x,y:h.y+6,z:h.z},eye),false,'the roof hides the inside from above')
  // Earlier loot keeps its place: the outdoor cases match a map without houses.
- const bare=royale({field:{...grid,houses:[]},seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
- assert.deepEqual(m.state.loot.filter(c=>!c.house).map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]),bare.state.loot.map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]))
+ // (The cases at the top of landmarks come later still; landmark.test.js holds them to the same rule.)
+ const bare=royale({field:{...grid,houses:[],perches:[]},seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
+ assert.deepEqual(m.state.loot.filter(c=>!c.house&&!c.perch).map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]),bare.state.loot.map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]))
  assert.deepEqual(m.state.players.map(p=>[p.id,p.x,p.z,p.gun]),bare.state.players.map(p=>[p.id,p.x,p.z,p.gun]))
  // A bot takes from the case only after walking in by the doorway (see
  // places.test.js). Put down beside it from nowhere, it takes nothing.

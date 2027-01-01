@@ -51,6 +51,14 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    for(let i=Math.max(0,axis(x-rx));i<=Math.min(span-1,axis(x+rx));i++)
      if(Math.abs(mid(i)-x)<rx&&Math.abs(mid(j)-z)<rz)blocked[i+j*span]=1
  }
+ // Nor does one touch a landmark: bots walk round its stairs, legs and arch.
+ for(const b of boxes){
+   if(!b.mark)continue
+   const [u0,u1,v0,v1]=b.mark.rect,x0=b[0]+u0-size/2,x1=b[0]+u1+size/2,z0=b[2]+v0-size/2,z1=b[2]+v1+size/2
+   for(let j=Math.max(0,axis(z0));j<=Math.min(span-1,axis(z1));j++)
+   for(let i=Math.max(0,axis(x0));i<=Math.min(span-1,axis(x1));i++)
+     if(mid(i)>x0&&mid(i)<x1&&mid(j)>z0&&mid(j)<z1)blocked[i+j*span]=1
+ }
  // Index the overhead groups separately. They can hide a rooftop
  // player, but their empty space must not affect ground pathfinding.
  const roofBins=new Map(),bin=v=>Math.floor(v/96),key=(i,j)=>i+','+j
@@ -313,5 +321,12 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    const gate=c&&Math.hypot(c.x-foot.x,c.z-foot.z)<5.5&&(c.z-foot.z)*side>-1&&Math.abs(c.x-foot.x)<4.3?c:null
    return {x:b[0]+u,y,z:b[2]+v,kind,way:steps,gate,floor:{x:b[0],z:b[2],w:b[3],d:b[5]}}
  })
- return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground,houses,solids:boxes}
+ // The ground each landmark covers and, where it can be climbed, the supply
+ // case at its top and the way a walker takes up to it.
+ const marks=boxes.filter(b=>b.mark).map(b=>{
+   const {kind,rect:[u0,u1,v0,v1],perch,way}=b.mark
+   return {kind,x0:b[0]+u0,x1:b[0]+u1,z0:b[2]+v0,z1:b[2]+v1,
+     ...(perch?{perch:{x:b[0]+perch[0],y:b[1]+perch[1],z:b[2]+perch[2],kind},way:way.map(([u,v])=>({x:b[0]+u,z:b[2]+v}))}:{})}
+ })
+ return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground,houses,marks,perches:marks.filter(m=>m.perch).map(m=>m.perch),solids:boxes}
 }

@@ -127,6 +127,19 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
    if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
  }
+ // A case waits at the top of each landmark that can be climbed. These come
+ // after everything else and roll on a sequence of their own, so all of the
+ // above keeps its course. Bots do not climb, and leave them alone.
+ let sixth=(seed^0x1b873593)>>>0
+ const crown=()=>((sixth=Math.imul(sixth,1664525)+1013904223>>>0)/4294967296)
+ for(const h of (field.perches||[]).slice(0,8)){
+   const id=finds[Math.floor(crown()*finds.length)],stock={ammo:60,[id]:1,cash:150+50*Math.floor(crown()*5),plate:1+Math.floor(crown()*2)}
+   if(guns[id].ammo!=='ammo')stock[guns[id].ammo]=fill[guns[id].ammo]
+   if(crown()<.7)stock.med=1
+   if(crown()<.5)stock.scope=1
+   if(crown()<.5)stock[crown()<.5?'smoke':'frag']=1
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,perch:true})
+ }
  function plan(){
    const r=stages[zone.phase].r
    let to=null
@@ -380,7 +393,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
      const d=flat(p,c)
-     if(d<gap&&(!c.house||c.den)&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
+     if(d<gap&&(!c.house||c.den)&&!c.perch&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
    }
    if(best)travel(p,best)
    else if(!chief||chief===p||p.node||p.den)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))

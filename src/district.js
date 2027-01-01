@@ -4,6 +4,7 @@ import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
 import {building,cabin,store,workshop,duplex} from './building.js'
 import {monument,scenery,collisionScenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
+import {sets,ground as footprint,mast,lighthouse} from './landmark.js'
 
 const palettes={
  stone:[0xe1bb89,0x237169],urban:[0xe0ccae,0xa44737],
@@ -123,6 +124,40 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
    box(s*6.36,.92,10.29,2.5,.55,.12,0xa4714c)
  }
  sign(place.ar,-5.64,2.91,7.09,3.05,.74,0x19565e)
+ // Up to three landmarks of our own, the set that suits the place. They come
+ // last and their sites from a sequence of their own, so nothing above
+ // moves. Each stands on level ground clear of every road, building, tree
+ // and lamp, and well apart from the others.
+ let spin=(index+1)*0x85ebca6b>>>0
+ const roll=()=>((spin=Math.imul(1664525,spin)+1013904223>>>0)/4294967296)
+ const stood=[],standing=solids.filter(b=>!b[7])
+ for(const make of sets[place.style]){
+   const [u0,u1,v0,v1,before,fall]=footprint.get(make)
+   let best=null
+   for(let tries=0;tries<400;tries++){
+     const x=Math.round((roll()*2-1)*172),z=Math.round((roll()*2-1)*172),side=z<0?1:-1
+     const [z0,z1]=side>0?[z+v0,z+v1+before]:[z-v1-before,z-v0],x0=x+u0,x1=x+u1
+     const cx=(x0+x1)/2,cz=(z0+z1)/2,hw=(x1-x0)/2,hd=(z1-z0)/2,reach=Math.hypot(hw,hd)
+     if(Math.hypot(cx,cz)<46+reach||Math.max(Math.abs(cx)+hw,Math.abs(cz)+hd)>196)continue
+     if(lane(cx,cz)||stood.some(([u,v])=>Math.hypot(x-u,z-v)<70))continue
+     let high=-Infinity,low=Infinity,foot=Infinity
+     for(let i=0;i<=4;i++)for(let j=0;j<=6;j++){
+       const at=z0+(z1-z0)*j/6,y=ground(x0+(x1-x0)*i/4,at)
+       high=Math.max(high,y);low=Math.min(low,y)
+       // The ground at the foot of a stair, and for a stride before it.
+       if(before&&(side>0?at>z+v1-1.3:at<z-v1+1.3))foot=Math.min(foot,y)
+     }
+     if(high-low>=fall||before&&high-foot>=.45||low+site.base<.5||!clear(cx+origin.x,cz+origin.z,reach+1.5))continue
+     if(standing.some(b=>Math.abs(b[0]-cx)<b[3]/2+hw+(b.house?9:2.5)&&Math.abs(b[2]-cz)<b[5]/2+hd+(b.house?9:2.5)))continue
+     // A mast takes the highest site it is offered and a lighthouse the lowest.
+     const rank=make===mast?high:make===lighthouse?-high:0
+     if(!best||rank>best.rank)best={x,z,side,y:high+.05,rank}
+     if(!rank)break
+   }
+   if(!best)continue
+   make(kit,palette,best.x,best.y,best.z,best.side)
+   stood.push([best.x,best.z])
+ }
  kit.finish?.()
  if(mat)mat.aoMap=districtExposure(solids,ground)
  return {scene,site,solids,doors,lots,tiles:tileset,bounds:{x:222,z:222},fall:-450,
