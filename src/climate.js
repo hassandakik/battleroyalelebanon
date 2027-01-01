@@ -5,6 +5,7 @@ export function climate(){
   const direction=new T.Vector3()
   let lastWeather
   let hour=hours.Sunset,rain=0,mist=0,seconds=0
+  let solarHour=NaN,day,noon
   return (dt,period,weather)=>{
     seconds+=dt
     if(period==='Cycle')hour=(hour+dt/10)%24
@@ -13,15 +14,19 @@ export function climate(){
     const k=dt===0&&weather!==lastWeather?1:1-Math.exp(-dt*.65)
     lastWeather=weather
     rain+=(target[0]-rain)*k;mist+=(target[1]-mist)*k
-    const angle=(hour-6)*Math.PI/12
-    const altitude=Math.sin(angle)
-    const east=Math.cos(angle),side=Math.abs(east)
-    // Match the coastal arc outside noon while easing the change in
-    // north-south motion where the sun crosses its highest point.
-    const turn=Math.min(1,side/.2)
-    direction.set(-.38*east,altitude,-.93*side*turn*(2-turn)-.09).normalize()
-    return {seconds,hour,rain,mist,direction,day:T.MathUtils.smoothstep(altitude,-.18,.15),
-      noon:T.MathUtils.smoothstep(altitude,.1,.75)}
+    if(hour!==solarHour){
+      solarHour=hour
+      const angle=(hour-6)*Math.PI/12
+      const altitude=Math.sin(angle)
+      const east=Math.cos(angle),side=Math.abs(east)
+      // Match the coastal arc outside noon while easing the change in
+      // north-south motion where the sun crosses its highest point.
+      const turn=Math.min(1,side/.2)
+      direction.set(-.38*east,altitude,-.93*side*turn*(2-turn)-.09).normalize()
+      day=T.MathUtils.smoothstep(altitude,-.18,.15)
+      noon=T.MathUtils.smoothstep(altitude,.1,.75)
+    }
+    return {seconds,hour,rain,mist,direction,day,noon}
   }
 }
 // Heights in the rain volume are cached locally at 25 cm resolution.

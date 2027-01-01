@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Reuse fixed-hour solar direction and lighting colors · 2027-01-01
+
+- Started from live `3c65e04` with Windows ancestor `2b98a32`. Build `f460b0186c334077` skips 120 solar-vector normalizations and 360 direct and diffuse light color blends over 120 fixed-hour updates after warm-up. Weather-driven intensity and the moving day cycle continue to update.
+- Both offline packages passed the original size limits. South has 8,006 gzip bytes of headroom. [Reproduction and results](evidence/fixed-solar-light.md).
+- Phases 04 and 06 remain open. Run the existing physical frame-time and shadow and AO checks with fixed-hour weather and a full day cycle.
+
 ### Keep Rooftops click aim until the next command · 2027-01-01
 
 - Started from live `1723c89` with Windows ancestor `2b98a32`. Build `f6872885c119d379` preserves the aim point of a quick canvas click. A quick Fire-button activation still auto-aims, and held fire tracks the live cursor.

@@ -67,6 +67,28 @@ test('changing weather automatically transitions through rain and fog',()=>{
  assert.ok(tick(30,'Cycle','Changing').mist>.9)
  assert.ok(tick(30,'Cycle','Changing').mist<.01)
 })
+test('a fixed solar hour reuses the sun direction while precipitation keeps changing',t=>{
+ const tick=climate(),start=tick(0,'Dawn','Clear')
+ const direction=start.direction.clone(),normalize=T.Vector3.prototype.normalize
+ let normalizations=0
+ T.Vector3.prototype.normalize=function(){normalizations++;return normalize.call(this)}
+ t.after(()=>{T.Vector3.prototype.normalize=normalize})
+ for(let i=0;i<120;i++){
+   const next=tick(1/60,'Dawn','Rain')
+   assert.deepEqual(next.direction.toArray(),direction.toArray())
+   assert.equal(next.day,start.day)
+   assert.equal(next.noon,start.noon)
+   assert.ok(next.rain>0)
+ }
+ assert.equal(normalizations,0,'fixed hour should not recalculate the solar vector')
+ const cycle=tick(10,'Cycle','Fog')
+ assert.ok(cycle.direction.distanceTo(direction)>.1)
+ assert.equal(normalizations,1)
+ tick(0,'Cycle','Fog')
+ assert.equal(normalizations,1)
+ assert.deepEqual(tick(0,'Dawn','Clear').direction.toArray(),direction.toArray())
+ assert.equal(normalizations,2)
+})
 test('the cycling sun crosses noon without a sharp north-south turn',()=>{
  const tick=climate()
  tick(0,'Dawn','Clear')
@@ -243,30 +265,45 @@ test('fixed hours reuse the district shadow basis while the camera and sun can s
  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
  const tick=environment(scene,{district:true,solids:[],mat:{},wet:{}})
  const sun=scene.children.find(o=>o.isDirectionalLight)
+ const fill=scene.children.find(o=>o.isHemisphereLight)
  // Count basis work alone. The shadow renderer and culling are tested separately.
  sun.shadow.needsUpdate=false
  const locate=(dt,period,weather)=>tick(dt,camera,'Low',period,weather,true,false)
  locate(0,'Dawn','Clear')
  const first=sun.target.position.clone(),offset=sun.position.clone().sub(first)
+ const daylight=sun.color.clone(),skylight=fill.color.clone(),brightness=sun.intensity
  const cross=T.Vector3.prototype.crossVectors
- let pairs=0
+ const lerp=T.Color.prototype.lerp
+ let pairs=0,blends=0
  T.Vector3.prototype.crossVectors=function(a,b){pairs++;return cross.call(this,a,b)}
- t.after(()=>{T.Vector3.prototype.crossVectors=cross})
+ T.Color.prototype.lerp=function(color,weight){
+   if(this===sun.color||this===fill.color)blends++
+   return lerp.call(this,color,weight)
+ }
+ t.after(()=>{T.Vector3.prototype.crossVectors=cross;T.Color.prototype.lerp=lerp})
  for(let i=1;i<=120;i++){
    camera.position.set(i*.1,2,i*-.05)
    locate(1/60,'Dawn','Fog')
  }
  assert.equal(pairs,0,'the same light angle should reuse the basis')
+ assert.equal(blends,0,'fixed daylight should reuse direct and diffuse light colors')
+ assert.ok(sun.color.equals(daylight)&&fill.color.equals(skylight))
+ assert.ok(sun.intensity<brightness,'fog should still dim the direct light')
  assert.ok(sun.target.position.distanceTo(first)>10)
  assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)<1e-10)
  assert.ok(camera.position.distanceTo(sun.target.position)<.06)
  locate(3,'Cycle','Clear')
  assert.equal(pairs,2)
+ assert.equal(blends,3)
+ assert.ok(!sun.color.equals(daylight))
  assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)>.1)
  locate(0,'Cycle','Clear')
  assert.equal(pairs,2)
+ assert.equal(blends,3)
  locate(0,'Dawn','Clear')
  assert.equal(pairs,4)
+ assert.equal(blends,6)
+ assert.ok(sun.color.equals(daylight)&&fill.color.equals(skylight))
  assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(offset)<1e-10)
 })
 

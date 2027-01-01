@@ -1,5 +1,10 @@
 {
   "01": {
+    "fixedSolarLightPackage": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Original standalone package limits and integrity checks for the solar change."
+    },
     "rooftopsClickAimPackage": {
       "build": "f6872885c119d379",
       "evidence": "evidence/rooftops-click-aim.md",
@@ -456,6 +461,11 @@
     }
   },
   "04": {
+    "fixedSolarLightWork": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Deterministic fixed-hour CPU operation counts. Physical frame pacing and endurance remain open."
+    },
     "reticleProgressWrites": {
       "build": "d01bff6064a61193",
       "evidence": "evidence/reticle-progress-writes.md",
@@ -819,6 +829,11 @@
     }
   },
   "06": {
+    "fixedSolarLight": {
+      "build": "f460b0186c334077",
+      "evidence": "evidence/fixed-solar-light.md",
+      "scope": "Solar direction, light color and intensity checks under fixed and cycling sunlight. Physical visual and timing checks remain open."
+    },
     "bootContactBranch": {
       "build": "a5b3d79ca9f81916",
       "evidence": "evidence/boot-contact-branch.md",
