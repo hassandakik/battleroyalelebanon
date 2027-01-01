@@ -5,6 +5,7 @@ import {original as fullPhysics,browserPhysics} from '../tools/physics-build.js'
 import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
 import {encodeMap,decodeMap} from '../src/map-codec.js'
+import {decodeCast} from '../src/cast.js'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -26,8 +27,8 @@ assert.ok(read('dist/index.html').includes(build))
 assert.ok(html.includes('<title>LAST 961 | Battle Royale Lebanon</title>')&&html.includes('id="brandIntro"'))
 assert.ok(!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(html))
 assert.ok(html.includes('Apache License')&&html.includes('The MIT License'))
-assert.ok(Buffer.byteLength(html)<3.5*1024**2)
-assert.ok(gzipSync(html).length<1.5*1024**2)
+assert.ok(Buffer.byteLength(html)<4*1024**2)
+assert.ok(gzipSync(html).length<2.75*1024**2)
 const wasm=await browserPhysics()
 assert.ok(gzipSync(wasm,{level:9}).length<450000)
 assert.ok(read('node_modules/@dimforge/rapier3d-compat/rapier.mjs').includes(fullPhysics.toString('base64')))
@@ -42,8 +43,17 @@ function checkPhysics(page){
   assert.ok(!page.includes(wasm.toString('base64'))&&page.includes('Arjun Barrett'))
 }
 checkPhysics(html)
+// The realistic characters: one file beside the hosted page, fetched after
+// the first screen, and the same bytes at the very end of each offline page.
+const cast=readFileSync('public/cast.bin')
+const castIn=page=>Buffer.from(page.match(/<script type="text\/plain" id="cast">([^<]+)<\/script><\/body>/)?.[1].replace(/\s+/g,'')||'','base64')
+assert.ok(cast.equals(readFileSync('dist/cast.bin')),'Stale character pack')
+assert.ok(castIn(html).equals(cast),'Training page carries another character pack')
+assert.ok(html.indexOf('id="cast"')>html.indexOf('</pre>')&&!read('dist/game.html').includes('id="cast"'))
+assert.equal((await decodeCast(cast)).avatars.length,6)
+assert.ok(html.includes('Microsoft Rocketbox Avatar Library')&&html.includes('Copyright (c) 2020 Microsoft'))
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/cast.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
@@ -63,11 +73,12 @@ assert.ok(south.includes(moduleTag+loader()+'</script>'))
 const uncompressed=html.replace('<title>LAST 961 | Battle Royale Lebanon</title>','<title>LAST 961 | South Lebanon</title>')
  .replace(moduleTag,()=>'<script type="text/plain" id="region">'+data+'</script>'+moduleTag)
 assert.ok(south===await packSouth(uncompressed),'Standalone page differs from clean repack')
+assert.ok(castIn(south).equals(cast),'South page carries another character pack')
 checkPhysics(uncompressed)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
 const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')
 assert.ok(packed.equals(encodeMap(original)))
 assert.ok(original.equals(await decodeMap(packed)))
-assert.ok(Buffer.byteLength(south)<3.5*1024**2)
-assert.ok(gzipSync(south).length<1.5*1024**2)
+assert.ok(Buffer.byteLength(south)<4*1024**2)
+assert.ok(gzipSync(south).length<2.75*1024**2)
 console.log({south:Buffer.byteLength(south),gzip:gzipSync(south).length})

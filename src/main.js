@@ -14,6 +14,7 @@ import {preferences} from './preferences.js'
 import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
 import {actor,chase} from './actor.js'
+import {summon,figures,ownFigure} from './figure.js'
 import {environment} from './lighting.js'
 import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
@@ -64,6 +65,7 @@ function runTest(long){
   sim.reset();avatar.reset();input.clear(true);runTick=0
   light.reset()
   test=deviceTest(performance.now(),long)
+  dress();avatar.reset()
   $('mobile').hidden=true
   $('testStatus').hidden=false
   enter()
@@ -80,6 +82,8 @@ $('export').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 let avatar,follow,light,renderer,sim,input,scene,playing=false,paused=false,tier,backend,scale=1,submitted=false
+// The built-in soldier, and a realistic figure once the character pack is in.
+let soldier,figure=null,worn=-1,solids
 const camera=new PerspectiveCamera(normalFov,1,.05,650)
 const coarsePointer=matchMedia('(pointer:coarse)')
 function touch(){return $('mode').value==='Touch'||$('mode').value==='Auto'&&coarsePointer.matches}
@@ -131,10 +135,25 @@ function configure(){
   adapt=budget(tier)
   frameRate.reset()
   scale=1
-  avatar.outfit($('outfit').value)
+  dress()
   showControls()
   $('metrics').hidden=!$('stats').checked
   resize()
+}
+// The player's own body in the third-person view: in the districts a
+// realistic figure above Low quality, the built-in soldier otherwise, in
+// scripted tests and on the Rooftop, where everyone else is built-in too.
+// The Outfit setting picks the figure and its colours.
+function dress(){
+  const cast=figures(),want=cast&&!test&&tier!=='Low'&&area>=0?ownFigure($('outfit').value,cast.count):-1
+  if(want!==worn){
+    if(figure){scene.remove(figure.rig);figure.model.skeleton.dispose();figure=null}
+    if(want>=0){figure=cast.make(want,solids);figure.rig.visible=false;scene.add(figure.rig)}
+    worn=want
+  }
+  const next=figure||soldier
+  if(next!==avatar){avatar.rig.visible=false;avatar=next;avatar.reset()}
+  avatar.outfit($('outfit').value)
 }
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
@@ -167,6 +186,7 @@ function render(dt=0,speed=0){
     avatar.rig.position.set(p.x,support?.height??p.y-feet[posture(sim)],p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
     const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
+    avatar.hold?.(game.combat.state.held())
     avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(astride(game.driving())){
@@ -260,7 +280,7 @@ function draw(now){
     if($('quality').value==='Auto'){
       const next=adapt(fps,rate)
       if(next.scale!==scale||next.tier!==tier){
-        tier=next.tier;scale=next.scale
+        tier=next.tier;scale=next.scale;dress()
         if(!resize())return
       }
     }
@@ -323,7 +343,7 @@ function pausedUpdate(){
 function menu(pause=true,complete=false){
   const session=test
   if(session){
-    test=null;pause=false;light.reset()
+    test=null;pause=false;light.reset();dress()
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
@@ -421,7 +441,8 @@ async function boot(){
     $('royaleCrowd').onchange=()=>{$('royale').textContent='Big battle · '+$('royaleCrowd').value+' players →'}
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
-  avatar=actor(level.solids);scene.add(avatar.rig)
+  solids=level.solids
+  avatar=soldier=actor(solids);scene.add(avatar.rig)
   sim=clientSimulation(level.solids,level.bounds,level)
   follow=chase([],sim.cameraSweep)
   const canControl=()=>playing&&!game?.fight()?.link?.offline
@@ -499,6 +520,9 @@ async function boot(){
   })
   $('device').disabled=false;$('explore').disabled=false
   $('start').disabled=false;$('start').textContent=label
+  // The first screen is up: now fetch the realistic characters. The
+  // Rooftop never draws them, so it never asks.
+  if(area>=0)summon().then(()=>{if(started&&!failed)dress()})
   $('start').onclick=enter
   $('royale').hidden=$('royaleOptions').hidden=area<0
   $('royale').disabled=false;$('royale').onclick=royale
