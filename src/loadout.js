@@ -1,20 +1,32 @@
 // The offline range runs at the same 60 Hz as the controller.
-import {guns,order} from './arsenal.js'
+import {guns,order,knife} from './arsenal.js'
 export const actionTicks={reload:102,heal:90}
-export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3,clip:1}
+export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3,clip:1,smoke:2,flash:2,vest:3,pack:3}
 // What Heal can use: first aid restores 45, a bandage 15 up to 75, and a drink
 // returns 40 over half a minute. Index 0 is nothing.
 export const cures=[null,{item:'med',ticks:90,name:'First aid'},{item:'bandage',ticks:42,name:'Bandage'},{item:'drink',ticks:60,name:'Energy drink'}]
 export const boostTicks=1800
-export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink',clip:'Extended mag'}
+export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink',clip:'Extended mag',smoke:'Smoke grenade',flash:'Flash grenade',vest:'Vest',pack:'Backpack'}
+// A vest and a backpack are worn one at a time; the number is the level.
+export const levelled=['vest','pack']
+// Armor each vest level can hold. Plates fill it.
+export const plating=[100,125,150,200]
+const bulk=new Set(['ammo','shell','heavy']),spares=new Set(['med','plate','frag','bandage','drink','smoke','flash'])
+// How many of an item fit with a backpack of this level: half as much
+// ammunition again per level, and one more of each small item.
+export const room=(item,pack=0)=>bulk.has(item)?Math.round(limits[item]*(1+.5*pack)):spares.has(item)?limits[item]+pack:limits[item]
+// What can be thrown, in wire order.
+export const throws=['frag','smoke','flash']
 // An extended magazine holds half as many rounds again.
 export const capacity=(g,bag)=>bag.clip?Math.ceil(g.mag*1.5):g.mag
 export function loadout(){
-  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0,clip:0}
+  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0,clip:0,smoke:0,flash:0,vest:0,pack:0}
   // Two weapon slots as indexes into `order`. `mag` belongs to the weapon
   // in hand and `spare` to the slung one, so every field stays a number.
-  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,cure:0,boost:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,bag}
-  const held=()=>order[state.slot?state.g1:state.g0],gun=()=>guns[held()]
+  // Slot 2 is the pistol: while it is holstered `side` holds its rounds, and
+  // while it is drawn `side` keeps those of the weapon in slot `main`.
+  const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,cure:0,boost:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,side:guns.pistol.mag,main:0,bag}
+  const held=()=>state.slot===2?'pistol':order[state.slot?state.g1:state.g0],gun=()=>guns[held()]
   // The item Heal would use now, as an index into `cures`, or 0.
   const remedy=()=>{
     const {hp}=state
@@ -27,6 +39,15 @@ export function loadout(){
   const zoom=()=>bag.scope||gun()?.zoom===4?4:bag.optic||gun()?.zoom===2?2:1
   function transfer(src,dst,item,n,cap){
     if(state.eliminated||state.down||!Object.hasOwn(limits,item)||!Number.isSafeInteger(n)||n<1)return 0
+    if(levelled.includes(item)){
+      // Worn gear changes hands whole. Taking leaves the old one behind, and
+      // only a better one is taken.
+      const mine=src===bag,have=src[item]||0,there=dst[item]||0
+      if(!have||have>limits[item]||(!mine&&have<=there))return 0
+      dst[item]=mine?Math.max(have,there):have;src[item]=mine?0:there
+      if(item==='vest')state.armor=Math.min(state.armor,plating[bag.vest])
+      return 1
+    }
     const amount=Math.min(n,src[item]||0,cap-(dst[item]||0))
     if(amount<=0||!Number.isSafeInteger(amount))return 0
     dst[item]=(dst[item]||0)+amount;src[item]-=amount
@@ -35,14 +56,34 @@ export function loadout(){
   // Rounds left in a weapon go back to the pack, never beyond its limit.
   function unload(id,rounds){
     const kind=guns[id].ammo
-    bag[kind]=Math.min(limits[kind],bag[kind]+rounds)
+    bag[kind]=Math.min(Math.max(bag[kind],room(kind,bag.pack)),bag[kind]+rounds)
+  }
+  const settle=()=>{
+    state.reload=0;state.cool=18;state.kick=0
+    if(zoom()<2)state.aim=false
+    if(!state.mag)state.action('reload')
+  }
+  // Draw the pistol, or put it away for the weapon that was in hand.
+  function draw(){
+    const rounds=state.mag
+    state.mag=state.side;state.side=rounds
+    if(state.slot===2)state.slot=state.main
+    else{state.main=state.slot;state.slot=2}
+    settle()
+  }
+  // Change between the two main weapons.
+  function flip(){
+    const rounds=state.mag
+    state.mag=state.spare;state.spare=rounds;state.slot^=1
+    settle()
   }
   // Take a weapon into a free slot, or exchange it for the one in hand.
   function equip(crate,id,swap){
     const n=order.indexOf(id)
-    if(state.eliminated||state.down||n<1||!crate[id]||state.g0===n||state.g1===n)return 0
+    if(state.eliminated||state.down||n<1||guns[id].side||!crate[id]||state.g0===n||state.g1===n)return 0
     const free=!state.g0?0:!state.g1?1:-1
     if(free<0&&!swap)return 0
+    if(state.slot===2)draw()
     state.reload=0;state.aim=false
     if(free<0||free===state.slot){
       const old=held()
@@ -54,11 +95,14 @@ export function loadout(){
   }
   return Object.assign(state,{
     gun,held,zoom,remedy,
-    take(crate,item,n){return guns[item]?equip(crate,item,true):transfer(crate,bag,item,n,limits[item])},
+    // The most armor the vest in use can hold.
+    plated:()=>plating[bag.vest],
+    take(crate,item,n){return guns[item]?equip(crate,item,true):transfer(crate,bag,item,n,room(item,bag.pack))},
     // Everything within reach. A second press exchanges the weapon in hand.
     collect(crate){
       let count=0
-      for(const item of Object.keys(crate))count+=guns[item]?equip(crate,item,false):transfer(crate,bag,item,crate[item],limits[item])
+      // A backpack goes on first, so the rest is counted against its room.
+      for(const item of Object.keys(crate).sort((a,b)=>(b==='pack')-(a==='pack')))count+=guns[item]?equip(crate,item,false):transfer(crate,bag,item,crate[item],room(item,bag.pack))
       if(!count)for(const item of Object.keys(crate))if(guns[item]&&(count=equip(crate,item,true)))break
       if(count&&!state.mag&&gun())state.action('reload')
       return count
@@ -82,12 +126,18 @@ export function loadout(){
     action(key){
       if(state.eliminated||state.down)return
       if(key==='aim'&&zoom()>1)state.aim=!state.aim
-      if(key==='swap'&&!state.heal&&(state.slot?state.g0:state.g1)){
-        const mag=state.mag
-        state.mag=state.spare;state.spare=mag;state.slot^=1
-        state.reload=0;state.cool=18;state.kick=0
-        if(zoom()<2)state.aim=false
-        if(!state.mag)state.action('reload')
+      if(key==='sidearm'&&!state.heal)return draw()
+      if(key==='swap'&&!state.heal){
+        if(state.slot===2)draw()
+        else if(state.slot?state.g0:state.g1)flip()
+        return
+      }
+      // A chosen slot: 0 and 1 are the main weapons, 2 the pistol.
+      if(key==='slot:0'||key==='slot:1'||key==='slot:2'){
+        const n=+key[5]
+        if(state.heal||n===state.slot)return
+        if(n===2||state.slot===2)draw()
+        if(n<2&&state.slot!==n&&state['g'+n])flip()
         return
       }
       if(state.heal||state.reload)return
@@ -97,12 +147,18 @@ export function loadout(){
         const cure=remedy()
         if(cure){state.cure=cure;state.heal=cures[cure].ticks}
       }
-      if(key==='plate'&&bag.plate&&state.armor<=50){bag.plate--;state.armor+=50}
+      if(key==='plate'&&bag.plate&&state.armor<=plating[bag.vest]-50){bag.plate--;state.armor+=50}
     },
     // A grenade leaves the hand. The match owns its flight.
-    toss(){
-      if(state.eliminated||state.down||state.heal||state.cool||!bag.frag)return false
-      bag.frag--;state.cool=30;state.reload=0
+    toss(kind='frag'){
+      if(state.eliminated||state.down||state.heal||state.cool||!throws.includes(kind)||!bag[kind])return false
+      bag[kind]--;state.cool=30;state.reload=0
+      return true
+    },
+    // A knife stroke. The match decides whom it reaches.
+    slash(){
+      if(state.eliminated||state.down||state.heal||state.cool)return false
+      state.cool=knife.cool;state.reload=0
       return true
     },
     fire(){

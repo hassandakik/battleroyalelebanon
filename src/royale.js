@@ -3,7 +3,7 @@
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
-import {guns,damage,fill} from './arsenal.js'
+import {guns,damage,fill,knife} from './arsenal.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -14,6 +14,7 @@ export const longRings=[
  {wait:60,shrink:45,r:215,damage:1},{wait:45,shrink:38,r:150,damage:1},{wait:38,shrink:32,r:100,damage:2},{wait:32,shrink:28,r:62,damage:3},
  {wait:26,shrink:24,r:36,damage:5},{wait:20,shrink:20,r:18,damage:8},{wait:15,shrink:18,r:7,damage:11},{wait:12,shrink:20,r:0,damage:14}
 ]
+export const smokeRadius=5.5,smokeTicks=20*15,flashRadius=14
 export const names=['Rami','Nour','Karim','Yara','Ziad','Maya','Fadi','Rana','Tarek','Lama','Jad','Hala','Samir','Dana','Walid','Rita','Omar','Joelle','Hadi','Carla','Bilal','Mira','Elie','Sara','Nabil','Tala','Marwan','Zeina','Ghassan']
 const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,aim:.32,wait:16,react:15},{think:7,range:78,aim:.44,wait:12,react:9}]
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
@@ -32,6 +33,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const more=()=>((third=Math.imul(third,1664525)+1013904223>>>0)/4294967296)
  let fourth=(seed^0x2f6b1c35)>>>0
  const later=()=>((fourth=Math.imul(fourth,1664525)+1013904223>>>0)/4294967296)
+ let fifth=(seed^0x7a1c9e55)>>>0
+ const wear=()=>((fifth=Math.imul(fifth,1664525)+1013904223>>>0)/4294967296),tier=()=>{const r=wear();return r<.55?1:r<.88?2:3}
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
@@ -56,6 +59,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(more()<.5)stock.bandage=1+Math.floor(more()*3)
    if(more()<.22)stock.drink=1
    if(later()<.16)stock.clip=1
+   if(wear()<.15)stock.vest=tier()
+   if(wear()<.15)stock.pack=tier()
+   if(wear()<.16)stock.smoke=1
+   if(wear()<.13)stock.flash=1
    return stock
  }
  function within(c,r){
@@ -66,7 +73,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    return field.center(field.closest(c.x,c.z))
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
- const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],clouds:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -198,8 +205,14 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
  }
  const eye=p=>({x:p.x,y:p.y+(p.prone?.4:p.duck?1.05:1.5),z:p.z})
+ // Smoke hides whoever is behind or inside it from a bot.
+ const veiled=(p,q)=>state.clouds.some(c=>{
+   const ax=q.x-p.x,az=q.z-p.z,n=ax*ax+az*az,k=n?Math.max(0,Math.min(1,((c.x-p.x)*ax+(c.z-p.z)*az)/n)):0
+   return Math.hypot(p.x+ax*k-c.x,p.z+az*k-c.z)<smokeRadius
+ })
  function visible(p,q){
    if(q.hp<=0||q.air||q.team===p.team)return false
+   if(state.clouds.length&&veiled(p,q))return false
    // A person who runs is noticed from farther away than one who treads softly.
    const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)*(q.bot?1:q.speed>5.5?1.25:q.speed>2.8?1.1:1)
    if(flat(p,q)>range)return false
@@ -465,17 +478,41 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(d.y>d.land)continue
      d.done=state.t
      const prize=extra()<.5?'sniper':'lmg'
-     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1}})
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
      state.lootVersion++
    }
  }
  // Grenades fly at the match rate: gravity, a dull bounce, then the blast.
- function toss(p,o,d){
-   state.bombs.push({id:++bombId,x:o.x,y:o.y,z:o.z,vx:d.x*17,vy:d.y*17+3,vz:d.z*17,fuse:TICK*3,by:p.id})
+ // The nearest rival within a knife's reach, in front of `p` along `d`.
+ function slash(p,d){
+   const n=Math.hypot(d.x,d.z)||1
+   let best=null,near=knife.reach
+   for(const q of players){
+     if(q===p||q.team===p.team||q.hp<=0||q.air||Math.abs(q.y-p.y)>1.6)continue
+     const x=q.x-p.x,z=q.z-p.z,h=Math.hypot(x,z)
+     if(h<near&&(h<.5||(x*d.x+z*d.z)/(h*n)>.6)){best=q;near=h}
+   }
+   if(best)wound(best,knife.dmg,p,'knife')
+   return best
+ }
+ function toss(p,o,d,kind='frag'){
+   state.bombs.push({id:++bombId,x:o.x,y:o.y,z:o.z,vx:d.x*17,vy:d.y*17+3,vz:d.z*17,fuse:kind==='frag'?TICK*3:TICK*1.6,by:p.id,...(kind==='frag'?{}:{kind})})
  }
  function burst(b){
    const by=get(b.by),at={x:b.x,y:b.y+.4,z:b.z}
-   state.blasts.unshift({x:b.x,y:b.y,z:b.z,t:state.t});state.blasts.length=Math.min(4,state.blasts.length)
+   if(b.kind==='smoke'){
+     // A cloud stands for a quarter of a minute. At most six at once.
+     state.clouds.push({x:b.x,y:b.y,z:b.z,t:state.t,until:state.t+smokeTicks})
+     if(state.clouds.length>6)state.clouds.shift()
+     return
+   }
+   state.blasts.unshift({x:b.x,y:b.y,z:b.z,t:state.t,...(b.kind?{kind:b.kind}:{})});state.blasts.length=Math.min(4,state.blasts.length)
+   if(b.kind==='flash'){
+     // Bots that can see the flash hold their fire for three seconds. People
+     // are dazzled on their own screens.
+     for(const q of players)if(q.bot&&q.hp>0&&!q.air&&Math.hypot(q.x-b.x,q.z-b.z)<flashRadius&&field.sight(at,eye(q),doors))q.wait=Math.max(q.wait||0,TICK*3)
+     return
+   }
    for(const q of players){
      if(q.hp<=0||q.air)continue
      const d=Math.hypot(q.x-b.x,q.y+1-b.y,q.z-b.z)
@@ -515,6 +552,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    impacts()
    if(size>1&&state.winner===null)tend()
    if(state.bombs.length&&state.winner===null)bombs()
+   if(state.clouds.length&&state.clouds[0].until<=state.t)state.clouds.shift()
    if(state.drops.length)deliver()
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
@@ -526,7 +564,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(trail.length>40)trail.shift()
  }
  const get=id=>players.find(p=>p.id===id)
- return {state,step,random,get,leave,toss,
+ return {state,step,random,get,leave,toss,slash,
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)

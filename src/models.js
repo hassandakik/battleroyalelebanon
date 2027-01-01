@@ -145,6 +145,18 @@ export function motorModel(v,ground,cache){
 const frames={carbine:0x375760,smg:0x2b3138,shotgun:0x5b4630,dmr:0x4a4334,sniper:0x3d4a35,lmg:0x2e3a2c}
 export function rifle(overhead=false,kind='carbine'){
   const {part,finish}=builder()
+  if(kind==='pistol'){
+    // A short slide over a raked grip, held where the rifle's receiver sits.
+    part(0,.03,-.16,.038,.05,.21,steel)
+    part(0,.004,-.13,.036,.03,.13,rubber)
+    part(0,-.06,-.06,.036,.12,.055,rubber,-.22)
+    part(0,.06,-.255,.012,.014,.012,ivory)
+    const root=finish()
+    if(overhead)return {root}
+    const optic=new T.Object3D(),grip=new T.Object3D()
+    root.add(optic,grip)
+    return {root,optic,grip}
+  }
   part(0,0,0,.089,.115,.39,frames[kind])
   part(0,.056,-.07,.095,.026,.53,rubber)
   if(kind==='lmg')part(0,-.115,-.1,.14,.13,.16,0x39452f)

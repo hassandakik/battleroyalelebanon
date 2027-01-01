@@ -155,3 +155,127 @@ test('an extended magazine loads half as many rounds again and only while carrie
  reload();assert.equal(s.mag,24)
  assert.ok(limits.clip===1&&names.clip&&valid({n:1,a:0,b:0,y:0,f:0,k:['drop:clip']}))
 })
+
+test('the pistol has its own slot and keeps each weapon\'s rounds apart',async()=>{
+ const {loadout}=await import('../src/loadout.js'),{guns,order}=await import('../src/arsenal.js')
+ const s=loadout()
+ assert.equal(order[7],'pistol');assert.equal(s.held(),'carbine');assert.equal(s.side,guns.pistol.mag)
+ for(let i=0;i<5;i++){s.cool=0;s.fire()}
+ assert.equal(s.mag,19)
+ s.action('slot:2')
+ assert.equal(s.held(),'pistol');assert.equal(s.slot,2);assert.equal(s.mag,12);assert.equal(s.side,19);assert.equal(s.cool,18)
+ s.cool=0;assert.ok(s.fire());assert.equal(s.mag,11)
+ // The same slot again changes nothing; Swap puts the pistol away.
+ s.action('slot:2');assert.equal(s.slot,2)
+ s.action('swap');assert.equal(s.held(),'carbine');assert.equal(s.mag,19);assert.equal(s.side,11)
+ // With a second weapon, every slot is reached directly from any other.
+ assert.equal(s.take({smg:1},'smg',1),1);assert.equal(order[s.g1],'smg')
+ s.action('slot:1');assert.equal(s.held(),'smg')
+ s.action('slot:2');assert.equal(s.held(),'pistol');assert.equal(s.mag,11);assert.equal(s.main,1)
+ s.action('slot:0');assert.equal(s.held(),'carbine');assert.equal(s.mag,19)
+ s.action('slot:2');s.action('slot:1');assert.equal(s.held(),'smg');assert.equal(s.mag,0+s.mag)
+ s.action('sidearm');assert.equal(s.held(),'pistol');s.action('sidearm');assert.equal(s.held(),'smg')
+ // It is never found or handed over, and a pickup with it drawn goes to the main slots.
+ assert.equal(s.take({pistol:1},'pistol',1),0)
+ s.action('slot:2')
+ const crate={dmr:1}
+ assert.equal(s.take(crate,'dmr',1),1)
+ assert.equal(s.held(),'dmr');assert.equal(crate.smg,1);assert.equal(s.side,11)
+ // The pistol reloads from the common rounds.
+ s.action('slot:2');s.reload=0;s.cool=0
+ const before=s.bag.ammo
+ s.action('reload');assert.equal(s.reload,guns.pistol.reload)
+ for(let i=0;i<guns.pistol.reload;i++)s.tick()
+ assert.equal(s.mag,12);assert.equal(s.bag.ammo,before-1)
+})
+test('a knife stroke has a pause, and the match gives it to the nearest rival in front',async()=>{
+ const {knife}=await import('../src/arsenal.js')
+ const s=loadout()
+ assert.ok(s.slash());assert.equal(s.cool,knife.cool);assert.equal(s.slash(),false)
+ s.cool=0;s.knock();assert.equal(s.slash(),false)
+ const match=royale({field:grid,seed:5,count:6,crates:4,size:1,doors:doors()})
+ const [a,b,c]=match.state.players
+ for(const p of match.state.players){p.air=false;p.chute=false}
+ Object.assign(a,{x:0,z:0,y:0});Object.assign(b,{x:0,z:1.5,y:0});Object.assign(c,{x:0,z:-1.2,y:0})
+ const hp=b.hp
+ // Facing +z: the one in front is cut, the nearer one behind is not.
+ assert.equal(match.slash(a,{x:0,y:0,z:1}),b);assert.equal(b.hp,hp-knife.dmg);assert.equal(c.hp,100)
+ b.z=3;assert.equal(match.slash(a,{x:0,y:0,z:1}),null)
+ b.z=1.5;b.team=a.team;assert.equal(match.slash(a,{x:0,y:0,z:1}),null)
+})
+test('smoke hides people from bots, a flash stops their fire, and both travel in the snapshot',async()=>{
+ const {throws}=await import('../src/loadout.js'),{smokeRadius,smokeTicks}=await import('../src/royale.js')
+ const s=loadout()
+ assert.deepEqual(throws,['frag','smoke','flash'])
+ assert.equal(s.toss('smoke'),false);s.bag.smoke=1
+ assert.ok(s.toss('smoke'));assert.equal(s.bag.smoke,0);assert.equal(s.toss('nothing'),false)
+ const match=royale({field:grid,seed:9,count:6,crates:4,size:1,doors:doors()})
+ const st=match.state,[a,b]=st.players
+ for(const p of st.players){p.air=false;p.chute=false;p.hp=p===a||p===b?100:0}
+ const o=grid.center(grid.open[0])
+ Object.assign(a,{x:o.x,z:o.z,y:grid.ground(o.x,o.z)})
+ match.toss(a,{x:a.x,y:a.y+.5,z:a.z},{x:0,y:0,z:0},'smoke')
+ assert.equal(st.bombs[0].kind,'smoke')
+ for(let i=0;i<40&&!st.clouds.length;i++)match.step()
+ assert.equal(st.clouds.length,1);assert.equal(st.blasts.length,0);assert.equal(a.hp,100)
+ const cloud=st.clouds[0]
+ assert.ok(Math.hypot(cloud.x-a.x,cloud.z-a.z)<smokeRadius)
+ assert.equal(cloud.until-cloud.t,smokeTicks)
+ const wire=JSON.parse(JSON.stringify(snapshot(st,a.id))),copy=blankState()
+ restore(copy,wire,a.id)
+ assert.equal(copy.clouds.length,1);assert.ok(Math.abs(copy.clouds[0].x-cloud.x)<.01);assert.equal(copy.clouds[0].until,cloud.until)
+ match.toss(a,{x:a.x,y:a.y+.5,z:a.z},{x:0,y:0,z:0},'flash')
+ const flying=JSON.parse(JSON.stringify(snapshot(st,a.id))),mid=blankState()
+ restore(mid,flying,a.id);assert.equal(mid.bombs[0].kind,'flash')
+ Object.assign(b,{x:a.x+1,z:a.z,y:a.y,bot:true,wait:0})
+ for(let i=0;i<40&&!st.blasts.length;i++){b.x=a.x+1;b.z=a.z;match.step()}
+ assert.equal(st.blasts[0].kind,'flash');assert.ok(b.wait>=50);assert.equal(a.hp,100);assert.equal(b.hp,100)
+ const after=blankState();restore(after,JSON.parse(JSON.stringify(snapshot(st,a.id))),a.id)
+ assert.equal(after.blasts[0].kind,'flash')
+ // The cloud clears when its time is up.
+ for(let i=0;i<smokeTicks+5;i++)match.step()
+ assert.equal(st.clouds.length,0)
+})
+test('a vest raises the armor a player can hold and a backpack what they can carry',async()=>{
+ const {loadout,room,plating,limits}=await import('../src/loadout.js')
+ assert.deepEqual(plating,[100,125,150,200])
+ assert.equal(room('ammo',0),limits.ammo);assert.equal(room('ammo',2),limits.ammo*2);assert.equal(room('med',3),limits.med+3);assert.equal(room('optic',3),1)
+ const s=loadout()
+ s.bag.plate=3;s.action('plate');s.action('plate');s.action('plate')
+ assert.equal(s.armor,100);assert.equal(s.bag.plate,1)
+ const crate={vest:2}
+ assert.equal(s.take(crate,'vest',1),1);assert.equal(s.bag.vest,2);assert.equal(crate.vest,0);assert.equal(s.plated(),150)
+ s.action('plate');assert.equal(s.armor,150);assert.equal(s.bag.plate,0)
+ // Only a better one is taken, and the old one is left behind.
+ assert.equal(s.take({vest:1},'vest',1),0)
+ const better={vest:3};assert.equal(s.take(better,'vest',1),1);assert.equal(s.bag.vest,3);assert.equal(better.vest,2)
+ // Dropping it leaves only what an unprotected body holds.
+ const ground={};assert.equal(s.drop(ground,'vest',1),1);assert.equal(ground.vest,3);assert.equal(s.bag.vest,0);assert.equal(s.armor,100)
+ // A backpack is put on before the rest of a crate is counted.
+ const t=loadout(),haul={ammo:400,pack:2,med:9}
+ t.collect(haul)
+ assert.equal(t.bag.pack,2);assert.equal(t.bag.ammo,limits.ammo*2);assert.equal(t.bag.med,limits.med+2)
+ assert.equal(t.collect({pack:1}),0)
+})
+test('a bot does not fire at someone standing in smoke, and does once it clears',()=>{
+ const run=smoke=>{
+   const m=royale({field:grid,seed:21,count:4,crates:2,size:1,doors:doors(),humans:[{id:'A'}],see:()=>true})
+   const st=m.state,a=m.get('A'),b=st.players.find(p=>p.bot),spot=grid.center(grid.open[100])
+   for(const p of st.players){p.air=false;p.chute=false;p.boarded=false;if(p!==a&&p!==b)p.hp=0}
+   st.plane=null
+   const y=grid.ground(spot.x,spot.z)
+   if(smoke)st.clouds.push({x:spot.x,y,z:spot.z,t:st.t,until:st.t+100})
+   let shots=0,first=-1
+   for(let i=0;i<260;i++){
+     Object.assign(a,{x:spot.x,y,z:spot.z,hp:100});Object.assign(b,{x:spot.x+6,y:grid.ground(spot.x+6,spot.z),z:spot.z,route:[]})
+     const before=b.shot?.t
+     m.step()
+     if(b.shot&&b.shot.t!==before){shots++;if(first<0)first=i}
+   }
+   return {shots,first}
+ }
+ const clear=run(false),veiled=run(true)
+ assert.ok(clear.shots>0&&clear.first<100,'an unhidden target is fired at early: '+JSON.stringify(clear))
+ assert.ok(veiled.first>=100,'no shot while the cloud stands: '+JSON.stringify(veiled))
+ assert.ok(veiled.shots>0,'fire resumes after it clears')
+})

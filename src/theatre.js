@@ -10,7 +10,7 @@ import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
-import {royale,strikeZone} from './royale.js'
+import {royale,strikeZone,flashRadius} from './royale.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -139,6 +139,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    return {box,silk,beam}
  })
  let announced=0
+ // Smoke: one instanced draw of soft grey puffs, five to a cloud.
+ const haze=new T.InstancedMesh(round,new T.MeshLambertMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}),30)
+ haze.frustumCulled=false;haze.count=0;haze.renderOrder=3;root.add(haze)
+ const puffs=[[0,1.6,0,3.4],[2.2,1.3,.8,2.7],[-2,1.4,1.2,2.8],[.6,1.2,-2.3,2.6],[-.9,3,-.4,2.4]],puffAt=new T.Matrix4(),toward=new T.Vector3()
+ let dazzle=0,lastFlash=state.t
  const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
  const supplies=syncSupplies(combat,state,!!match)
  combat.engage({
@@ -352,7 +357,30 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      const g=state.blasts?.[i],age=g?(flightClock-g.t)/20:1
      m.visible=!!g&&age>=0&&age<.55
      if(!m.visible)continue
-     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
+     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(g.kind?.6+age*5:1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
+     m.material.color.setHex(g.kind?0xffffff:0xffb45e)
+   }
+   let puff=0
+   for(const c of state.clouds||[]){
+     const k=Math.min(1,(flightClock-c.t)/24)*Math.min(1,Math.max(0,(c.until-flightClock)/40))
+     if(k>0)for(const [x,y,z,r] of puffs)haze.setMatrixAt(puff++,puffAt.makeScale(r*k,r*k*.8,r*k).setPosition(c.x+x*k,c.y+y*k,c.z+z*k))
+   }
+   if(puff||haze.count)haze.instanceMatrix.needsUpdate=true
+   haze.count=puff
+   // A flash grenade whites out the screen of anyone near who can see it,
+   // most of all when they face it.
+   for(const g of state.blasts||[]){
+     if(g.kind!=='flash'||g.t<=lastFlash)continue
+     const d=toward.set(g.x,g.y+.6,g.z).sub(camera.position).length()
+     if(d<flashRadius&&(!grid||d<2||grid.sight({x:g.x,y:g.y+.4,z:g.z},camera.position,state.doors))){
+       const facing=toward.normalize().dot(camera.getWorldDirection(back))
+       dazzle=Math.max(dazzle,(1-d/flashRadius*.6)*(facing>.2?1:.4))
+     }
+   }
+   lastFlash=Math.max(lastFlash,...(state.blasts||[]).map(g=>g.t))
+   if(dazzle>0||$('dazzle').style.opacity!=='0'){
+     dazzle=Math.max(0,dazzle-dt/3)
+     $('dazzle').style.opacity=String(Math.min(1,dazzle*1.6).toFixed(2)).replace(/^0\.00$/,'0')
    }
    hud(at,mate,self)
    return mate
@@ -406,7 +434,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
-   toss(d){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d)},
+   toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
+   slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
      if(!place)return null
@@ -416,12 +445,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        {won:false,place,kills:self.kills,title:'Eliminated',text:'#'+place+' of '+field+(squads?' squads':'')+' in '+site.place.name+' · '+kills+(lastHit&&state.events.find(e=>e.id===mine)?.by===lastHit.id?' · by '+lastHit.id:'')}
    },
    close(){
-     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on')
+     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on');$('dazzle').style.opacity='0'
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
-     for(const o of [edge,trails,badge,...thrown.slice(0,1),...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

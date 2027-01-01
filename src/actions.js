@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
-import {names,cures} from './loadout.js'
+import {names,cures,throws,levelled} from './loadout.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
@@ -13,7 +13,7 @@ import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordC
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -81,14 +81,19 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(combat.state.down&&!['pack','view'].includes(key))return
    // X recovers a vehicle from its seat and lies down on foot.
    if(key==='recover'&&!driving())key='prone'
-   if(key==='slot0'||key==='slot1'){
+   if(key==='slot0'||key==='slot1'||key==='slot2'){
      if(pack.open||combat.state.slot===+key.at(-1))return
-     key='swap'
+     key='slot:'+key.at(-1)
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','prone'].includes(key))return
+   // The wheel and the ammunition readout go round both weapons and the pistol.
+   if(key==='cycle'){
+     const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
+     key='slot:'+next
+   }
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2'].includes(key))return
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
-   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
+   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
      if(driving())cars.exit()
@@ -103,14 +108,22 @@ export function actions(level,sim,input,camera,active,touch,quality){
      view.dispatchEvent(new Event('change'))
    }
    if(key==='pack')return setPack(!pack.open)
-   if(key==='frag'){
+   if(key==='knife'){
+     if(!fight)return notify('The knife is for battle')
+     if(!combat.state.slash())return
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(fight.link){fight.link.fire(d);fight.link.act('knife')}
+     else fight.slash(d)
+     return
+   }
+   if(throws.includes(key)){
      if(!fight)return notify('Grenades are issued in battle')
-     if(!combat.state.bag.frag)return notify('No grenades')
+     if(!combat.state.bag[key])return notify('No '+names[key].toLowerCase()+'s')
      setPack(false)
      const d=camera.getWorldDirection(new T.Vector3())
-     if(!combat.state.toss())return
-     if(fight.link){fight.link.fire(d);fight.link.act('frag')}
-     else fight.toss(d)
+     if(!combat.state.toss(key))return
+     if(fight.link){fight.link.fire(d);fight.link.act(key)}
+     else fight.toss(d,key)
      return
    }
    if(key==='take')combat.pickup()
@@ -131,7 +144,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
  }
  const slots=[]
- const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]'),swap=pack.querySelector('[data-do="swap"]'),frag=pack.querySelector('[data-do="frag"]')
+ const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')
  function available(button,usable){
    if(button.disabled===!usable)return
    if(!usable&&document.activeElement===button)done.focus()
@@ -182,8 +195,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
- canvas.addEventListener('wheel',e=>{if(enabled()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('swap')},{passive:true})
- $('rounds').onclick=()=>act('swap')
+ canvas.addEventListener('wheel',e=>{if(enabled()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('cycle')},{passive:true})
+ $('rounds').onclick=()=>act('cycle')
  canvas.addEventListener('mousedown',e=>{
    if(!enabled()||e.sourceCapabilities?.firesTouchEvents)return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
@@ -356,13 +369,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
          hide(b,i>4&&!s.bag[item])
-         write(b,(i+1)%10+'   '+name+' × '+s.bag[item])
+         write(b,(i<10?(i+1)%10+'   ':'')+name+(levelled.includes(item)?' · level ':' × ')+s.bag[item])
        })
        available(heal,!s.heal&&!s.reload&&s.remedy())
-       available(plate,!s.heal&&!s.reload&&s.armor<=50&&s.bag.plate)
+       available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
-       available(swap,s.slot?s.g0:s.g1)
-       available(frag,!!fight&&s.bag.frag)
+       for(const kind of throws){
+         const b=pack.querySelector('[data-do="'+kind+'"]')
+         available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
+       }
+       hide(pack.querySelector('[data-do="knife"]'),!fight)
        write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor)
      }
    }

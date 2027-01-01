@@ -406,3 +406,4 @@ body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHU
 body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions){outline:2px dashed #ffd080;outline-offset:2px}
 body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions).picked{outline:3px solid #63f4c1}
 body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
+#dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}

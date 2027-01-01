@@ -2,7 +2,7 @@
 import {walk,crawl,glide,residency,reachable,posture,feet,muzzles,chests} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
-import {loadout} from './loadout.js'
+import {loadout,throws} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
@@ -43,10 +43,14 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(key==='prone'){sim.lie(!sim.prone());return}
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
-   if(key==='frag'){
+   if(key==='knife'){
+     if(state.slash())match.slash(match.get(id),c.d?{x:c.d[0],y:0,z:c.d[2]}:{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)})
+     return
+   }
+   if(throws.includes(key)){
      // Without an aim the grenade leaves along the facing, a little upward.
      const o=sim.position(),d=c.d?{x:c.d[0],y:c.d[1],z:c.d[2]}:{x:-Math.sin(yaw)*.94,y:.34,z:-Math.cos(yaw)*.94}
-     if(state.toss())match.toss(match.get(id),{x:o.x,y:o.y+.5,z:o.z},d)
+     if(state.toss(key))match.toss(match.get(id),{x:o.x,y:o.y+.5,z:o.z},d,key)
      return
    }
    state.action(key)
@@ -143,7 +147,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const p=sim.position(),v=cars.current
      return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),prone:sim.prone(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer]:undefined,
-       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,bag:state.bag,hits,notes}
+       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,side:state.side,main:state.main,bag:state.bag,hits,notes}
    },
    close(){if(cars.current)cars.release();sim.dispose()}
  }

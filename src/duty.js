@@ -1,4 +1,5 @@
 import {order,stowed} from './arsenal.js'
+import {throws} from './loadout.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 // Capture one synchronous publication. Shared values and rows are wire
@@ -8,7 +9,9 @@ export function snapshotBatch(state){
  const zone={x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to}
  const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew])
  const doors=state.doors.map(d=>+!!d.open)
- const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z)]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t])
+ const code=b=>Math.max(0,throws.indexOf(b.kind))
+ const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),...(b.kind?[code(b)]:[])]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t,...(b.kind?[code(b)]:[])])
+ const clouds=(state.clouds||[]).map(c=>[cm(c.x),cm(c.y),cm(c.z),c.t,c.until])
  const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done])
  let loot
  const rows=state.players.map(p=>{
@@ -27,7 +30,7 @@ export function snapshotBatch(state){
  })
  return (viewer,extra,seenLoot)=>{
    const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
-   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(drops.length?{drops}:{}),lootVersion,
+   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
  }
 }
@@ -35,7 +38,7 @@ export function snapshot(state,viewer,extra,lootVersion){
  return snapshotBatch(state)(viewer,extra,lootVersion)
 }
 export function blankState(){
- return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],drops:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
+ return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],clouds:[],drops:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
 }
 // Merge into one long-lived state so view objects survive between snapshots.
 export function restore(state,s,id){
@@ -54,8 +57,9 @@ export function restore(state,s,id){
    else if(!shot)p.shot=null
  }
  state.doors=s.doors
- state.bombs=(s.bombs||[]).map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
- state.blasts=(s.blasts||[]).map(([x,y,z,t])=>({x:x/100,y:y/100,z:z/100,t}))
+ state.bombs=(s.bombs||[]).map(([x,y,z,k])=>({x:x/100,y:y/100,z:z/100,...(k?{kind:throws[k]}:{})}))
+ state.blasts=(s.blasts||[]).map(([x,y,z,t,k])=>({x:x/100,y:y/100,z:z/100,t,...(k?{kind:throws[k]}:{})}))
+ state.clouds=(s.clouds||[]).map(([x,y,z,t,until])=>({x:x/100,y:y/100,z:z/100,t,until}))
  state.drops=(s.drops||[]).map(([x,y,z,done])=>({x:x/100,y:y/100,z:z/100,done}))
  state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew}))
  const me=state.players.find(p=>p.id===id)

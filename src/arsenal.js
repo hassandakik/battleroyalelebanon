@@ -7,10 +7,14 @@ export const guns={
  shotgun:{name:'Shotgun',ammo:'shell',mag:6,cool:46,reload:150,dmg:11,pellets:9,head:1.5,near:7,far:38,least:.12,cone:.035,kick:.09,tone:0.62},
  dmr:{name:'Marksman rifle',ammo:'heavy',mag:12,cool:17,reload:120,dmg:48,head:2.1,near:90,far:230,least:.8,kick:.05,zoom:2,tone:0.8},
  sniper:{name:'Sniper rifle',ammo:'heavy',mag:5,cool:80,reload:170,dmg:92,head:2.6,near:150,far:330,least:.85,kick:.12,zoom:4,tone:0.52},
- lmg:{name:'Machine gun',ammo:'ammo',mag:75,cool:5,reload:230,dmg:29,head:1.8,near:45,far:140,least:.65,kick:.022,tone:0.9}
+ lmg:{name:'Machine gun',ammo:'ammo',mag:75,cool:5,reload:230,dmg:29,head:1.8,near:45,far:140,least:.65,kick:.022,tone:0.9},
+ // Everyone carries the pistol in its own holster. It is never found or dropped.
+ pistol:{name:'Pistol',ammo:'ammo',mag:12,cool:11,reload:66,dmg:26,head:2,near:18,far:60,least:.5,kick:.034,tone:1.25,side:true}
 }
 // Wire and save order. Zero means an empty slot; append only.
-export const order=[null,'carbine','smg','shotgun','dmr','sniper','lmg']
+export const order=[null,'carbine','smg','shotgun','dmr','sniper','lmg','pistol']
+// A knife reaches this far in front and does this much.
+export const knife={reach:2.3,dmg:55,cool:34}
 export const fill={ammo:48,shell:12,heavy:15}
 // A helmet takes a little over half of the extra a head shot would add.
 export function damage(gun,distance,head=false,helmet=false){
