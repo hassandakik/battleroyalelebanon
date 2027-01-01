@@ -1,5 +1,10 @@
 {
   "01": {
+    "weaponSlotPackage": {
+      "build": "ffd643a42c585786",
+      "evidence": "evidence/weapon-slot-gestures.md",
+      "scope": "Byte-for-byte standalone rebuild and package integrity within the checked-in budgets."
+    },
     "sabotageHoldPackage": {
       "build": "e1dd10432e450339",
       "evidence": "evidence/sabotage-objective-hold.md",
@@ -740,6 +745,11 @@
     }
   },
   "05": {
+    "weaponSlotGestures": {
+      "build": "ffd643a42c585786",
+      "evidence": "evidence/weapon-slot-gestures.md",
+      "scope": "Packaged software WebGL 2 and WebGPU input checks and visual review of Field Pack pointer ownership, cancellation and drag target feedback. Keyboard-only drop and reorder and physical input acceptance remain open."
+    },
     "sabotageObjectiveHold": {
       "build": "e1dd10432e450339",
       "evidence": "evidence/sabotage-objective-hold.md",

@@ -22,12 +22,14 @@ const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
+ let weaponDrag=null
  // `sinks` holds what is pressed to bring a helicopter down.
  const fire=new Set(),brakes=new Set(),sinks=new Set(),lowerPointers=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
+   cancelWeaponDrag()
    fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
@@ -161,44 +163,69 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const heal=pack.querySelector('[data-do="heal"]'),plate=pack.querySelector('[data-do="plate"]')
  function available(button,usable){
    if(button.disabled===!usable)return
+   if(!usable&&weaponDrag?.button===button)cancelWeaponDrag()
    if(!usable&&document.activeElement===button)done.focus()
    button.disabled=!usable
+ }
+ function cancelWeaponDrag(){
+   if(!weaponDrag)return
+   const {button,id,target}=weaponDrag
+   weaponDrag=null;button.classList.remove('dragging')
+   target?.classList.remove('drop-target')
+   if(button.hasPointerCapture(id))button.releasePointerCapture(id)
  }
  // The three weapon slots. A press takes that weapon in hand; dragging one
  // main weapon onto the other exchanges their places, and dragging one onto
  // the drop area leaves it on the ground.
- let drag=null,dragged=false
+ const canUseWeapons=()=>enabled()&&pack.open&&!driving()
  const chips=[0,1,2].map(n=>{
    const b=document.createElement('button')
    b.className='gun';b.dataset.slot=n
-   b.onpointerdown=e=>{
-     if(!enabled()||!pack.open||driving())return
-     drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}
-     b.setPointerCapture?.(e.pointerId)
+   const ownsDrag=e=>weaponDrag?.button===b&&weaponDrag.id===e.pointerId
+   const select=()=>{if(canUseWeapons()&&!b.disabled)act('slot:'+n)}
+   function dropTarget(e){
+     if(n===2)return null
+     const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#gunDrop,.gun:enabled')
+     return target&&(target.id==='gunDrop'||target!==b&&+target.dataset.slot<2)?target:null
    }
+   function press(e){
+     if(e.button||weaponDrag||!canUseWeapons()||b.disabled)return
+     weaponDrag={button:b,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,target:null}
+     b.setPointerCapture(e.pointerId)
+   }
+   function finish(e){
+     if(!ownsDrag(e))return
+     const {moved}=weaponDrag
+     const target=moved?dropTarget(e):null
+     cancelWeaponDrag()
+     if(!canUseWeapons()||b.disabled)return
+     if(!moved){select();return}
+     if(target?.id==='gunDrop')combat.shed(n)
+     else if(target)act('reorder')
+   }
+   b.onpointerdown=press
    b.onpointermove=e=>{
-     if(drag?.id!==e.pointerId)return
-     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-     if(Math.hypot(dx,dy)>8)drag.moved=true
-     if(drag.moved)b.style.translate=dx+'px '+dy+'px'
+     const chord=e.pointerType==='mouse'||e.pointerType==='pen'
+     // A primary release during a chord is a pointermove.
+     if(chord&&!(e.buttons&1)){finish(e);return}
+     if(!ownsDrag(e)){
+       if(chord&&e.button===0)press(e)
+       return
+     }
+     if(!weaponDrag.moved){
+       if(Math.hypot(e.clientX-weaponDrag.x,e.clientY-weaponDrag.y)<=8)return
+       weaponDrag.moved=true;b.classList.add('dragging')
+     }
+     const target=dropTarget(e)
+     if(target===weaponDrag.target)return
+     weaponDrag.target?.classList.remove('drop-target')
+     weaponDrag.target=target
+     target?.classList.add('drop-target')
    }
-   b.onpointerup=e=>{
-     if(drag?.id!==e.pointerId)return
-     const moved=drag.moved
-     drag=null;b.style.translate=''
-     if(!moved)return
-     dragged=true
-     const to=document.elementsFromPoint(e.clientX,e.clientY).find(el=>el!==b&&(el.classList.contains('gun')||el.id==='gunDrop'))
-     if(!to||n===2)return
-     if(to.id==='gunDrop')combat.shed(n)
-     else if(+to.dataset.slot<2)act('reorder')
-   }
-   b.onpointercancel=()=>{drag=null;b.style.translate=''}
-   b.onclick=()=>{
-     // The click that ends a drag is not a selection.
-     if(dragged){dragged=false;return}
-     if(enabled()&&pack.open&&!driving())act('slot:'+n)
-   }
+   b.onpointerup=e=>{if(!e.button)finish(e)}
+   b.onpointercancel=b.onlostpointercapture=e=>{if(ownsDrag(e))cancelWeaponDrag()}
+   b.oncontextmenu=e=>e.preventDefault()
+   activateButton(b,select)
    $('gunDrop').before(b)
    return b
  })
@@ -336,7 +363,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{
-   endTrigger(true);tap=false;lowerPointers.clear()
+   endTrigger(true);tap=false;lowerPointers.clear();cancelWeaponDrag()
  })
  function clear(){release();scores.hidden=true;setPack(false,false)}
  function reset(){
