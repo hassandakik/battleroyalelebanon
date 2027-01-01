@@ -45,9 +45,9 @@ All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
 
-## Combat expansion · Linux container, software WebGL 2 · build d0d7a0b691b7f591
+## Combat expansion · Linux container, software WebGL 2 · build e724d2a618257a4c
 
-Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 384 of 384 unit tests, release and package checks, two 72,000-tick soaks. It now includes prone, crawl, slide, drop dive and parachute cut, the gun on the back, an extended magazine and crosshair settings; several browser suites ran one or two builds earlier, as the evidence file lists. Chromium suites passed: escape-input, play, bag, touch-layout, field-layout (1,296), field-input, district-battle (also SQUAD=4 FULL=1 and AREA=100 with 100 players), district-online, paused-squad, spectator, national-browser, south-browser. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
+Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 385 of 385 unit tests, release and package checks, two 72,000-tick soaks. It now includes prone, crawl, slide, drop dive and parachute cut, the gun on the back, an extended magazine and crosshair settings; several browser suites ran one or two builds earlier, as the evidence file lists. Chromium suites passed: escape-input, play, bag, touch-layout, field-layout (1,296), field-input, district-battle (also SQUAD=4 FULL=1 and AREA=100 with 100 players), district-online, paused-squad, spectator, national-browser, south-browser. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
 
 ## Cannot pass here
 

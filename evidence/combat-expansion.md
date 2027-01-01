@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `d0d7a0b691b7f591` starts from `b431b678787601ad447b1efc513c65aac63feb2f`. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `e724d2a618257a4c` starts from `489bb47`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -29,10 +29,10 @@ The match's original random sequence is untouched. Weapon, gear and grenade roll
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,926,453 | 875,277 | `1d62eb4b55756f9f9dd5525e4e5fb9a5a1e28a1e3268edc17682c73649b9af93` |
-| South | 1,713,390 | 1,258,578 | `8683f643492e72e1ee93e8e65efab304e6d8d6c3c834d554be536e1817a85d05` |
+| Training | 1,926,445 | 875,278 | `b77245ed1ff629b5457e1f90d625a14e0fc6be936031e063b1ae4d8ddef6f99e` |
+| South | 1,713,373 | 1,258,555 | `0218146a0c2744aa2bf9beb3d80246d33ba346fb103b5f94013eafd3a6b2d27f` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 287 bytes over the old limit and 314,286 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 264 bytes over the old limit and 314,309 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -40,16 +40,16 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=3 tests/*.test.js` | 384 of 384 |
+| `node --test --test-concurrency=3 tests/*.test.js` | 385 of 385 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
-| `play.js`, `bag.js`, `district-battle.js`, `district-online.js`, `field-input.js` on this build | passed |
+| `arena-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js` on this build | passed |
 | `npm run soak` | two passes of 72,000 physics ticks |
-| `arena-input.js`, `escape-input.js`, `touch-layout.js`, `paused-squad.js`, `spectator.js` | passed |
+| `escape-input.js`, `touch-layout.js`, `field-input.js`, `paused-squad.js`, `spectator.js` | passed |
 | `field-layout.js` | 1,296 layouts, 0 failed |
 | `SQUAD=4 FULL=1 district-battle.js` to result and rematch; `AREA=100` with 100 players | passed |
 | `national-browser.js`, `south-browser.js` | passed |
 
-The last four rows ran on build `5f07fa21e8894658`, and the soak on `6d756939dc65071f`. Those builds have the same movement code and differ from this one only by the extended magazine. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
+The soak and the last four rows ran before `489bb47` was merged, on builds `6d756939dc65071f`, `5f07fa21e8894658` and (for `field-input.js`) `d0d7a0b691b7f591`. Those builds have the same movement code as this one; they differ by the extended magazine and by the Rooftops key-tap change that `489bb47` brought in. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
 
 New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gamepad`, `posture`, plus online cases for server-owned weapon slots and grenades and for the server following a slide, lying down, a crawl and getting up at 200 ms.
 
