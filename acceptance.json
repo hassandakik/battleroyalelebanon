@@ -1,5 +1,10 @@
 {
   "01": {
+    "touchGesturePackage": {
+      "build": "0fdf1bb6530eee1d",
+      "evidence": "evidence/touch-layout-gestures.md",
+      "scope": "Independent matching standalone rebuild and integrity within the checked-in package budgets."
+    },
     "keyboardWeaponPackage": {
       "build": "6c99539d7fec8b03",
       "evidence": "evidence/weapon-keyboard.md",
@@ -750,6 +755,11 @@
     }
   },
   "05": {
+    "touchLayoutGestures": {
+      "build": "0fdf1bb6530eee1d",
+      "evidence": "evidence/touch-layout-gestures.md",
+      "scope": "Packaged software renderer checks of touch layout drag ownership, rotation, pause recovery and compact toolbar fit. Physical input and assistive-technology acceptance remain open."
+    },
     "keyboardWeapons": {
       "build": "6c99539d7fec8b03",
       "evidence": "evidence/weapon-keyboard.md",

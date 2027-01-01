@@ -27,16 +27,17 @@ export function arranger(notify=()=>{}){
 function editor(){
  const $=id=>document.getElementById(id),notify=text=>self.notify?.(text)
  let layout=stored(),layer=null,picked=null,drag=null
- function place(id){
-   const el=$(id),e=layout[id]
+ function place(id,e=layout[id]){
+   const el=$(id)
    if(!el)return
    if(!e){el.style.translate=el.style.scale='';return}
    el.style.translate='0px 0px';el.style.scale=String(e[2])
    const r=el.getBoundingClientRect(),w=innerWidth,h=innerHeight
    const [x,y]=r.width?keep(r,e[0]*w,e[1]*h,w,h):[e[0]*w,e[1]*h]
    el.style.translate=x+'px '+y+'px'
+   return [x/w,y/h,e[2]]
  }
- const apply=()=>movable.forEach(place)
+ const apply=()=>movable.forEach(id=>place(id))
  function save(){
    try{Object.keys(layout).length?localStorage.setItem(KEY,JSON.stringify(layout)):localStorage.removeItem(KEY)}catch{}
  }
@@ -59,45 +60,53 @@ function editor(){
    e[2]=Math.round(Math.max(sizes[0],Math.min(sizes[1],e[2]+step))*10)/10
    place(picked);save()
  }
+ function endDrag(commit=false){
+   if(!drag)return
+   const {id,pointer,preview}=drag
+   drag=null
+   if(commit&&preview){layout[id]=preview;save()}
+   else if(preview)place(id)
+   if(layer.hasPointerCapture(pointer))layer.releasePointerCapture(pointer)
+ }
  function stop(){
    if(!layer)return
-   pick(null);layer.remove();layer=null;drag=null
+   endDrag();pick(null);layer.remove();layer=null
    document.body.classList.remove('arranging')
  }
  function start(){
    if(layer)return
    layer=document.createElement('div');layer.id='arrange'
    layer.innerHTML='<div id="arrangeBar"><span>Drag a button</span><button data-a="smaller" aria-label="Smaller">−</button><button data-a="larger" aria-label="Larger">+</button><button data-a="reset">Reset</button><button data-a="done" class="primary">Done</button></div>'
-   document.body.append(layer);document.body.classList.add('arranging')
+   document.body.append(layer);document.body.classList.add('arranging');apply()
    layer.querySelector('#arrangeBar').onclick=e=>{
      const a=e.target.dataset?.a
      if(a==='done')stop()
+     else if(drag)return
      else if(a==='reset'){layout={};save();apply();pick(null)}
      else if(a)resize(a==='larger'?.1:-.1)
    }
    layer.onpointerdown=e=>{
-     if(e.target.closest('#arrangeBar'))return
+     if(e.button||drag||e.target.closest('#arrangeBar'))return
      const id=at(e.clientX,e.clientY)
      pick(id)
      if(!id)return
-     const from=layout[id]||[0,0,1]
-     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,fx:from[0],fy:from[1],s:from[2]}
-     layer.setPointerCapture?.(e.pointerId);e.preventDefault()
+     // Start from the position visible after clamping to this orientation.
+     const [fx,fy,s]=layout[id]?place(id):[0,0,1]
+     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,fx,fy,s,preview:null}
+     layer.setPointerCapture(e.pointerId);e.preventDefault()
    }
    layer.onpointermove=e=>{
      if(!drag||e.pointerId!==drag.pointer)return
-     layout[drag.id]=[drag.fx+(e.clientX-drag.x)/innerWidth,drag.fy+(e.clientY-drag.y)/innerHeight,drag.s]
-     place(drag.id)
+     if((e.pointerType==='mouse'||e.pointerType==='pen')&&!(e.buttons&1)){endDrag();return}
+     if(!innerWidth||!innerHeight)return
+     drag.preview=place(drag.id,[drag.fx+(e.clientX-drag.x)/innerWidth,drag.fy+(e.clientY-drag.y)/innerHeight,drag.s])
    }
-   layer.onpointerup=layer.onpointercancel=e=>{
-     if(!drag||e.pointerId!==drag.pointer)return
-     // Keep what was actually reached after the screen edges stopped it.
-     const el=$(drag.id),[x,y]=(el.style.translate||'0px 0px').split(' ').map(parseFloat)
-     layout[drag.id]=[x/innerWidth,(y||0)/innerHeight,drag.s]
-     drag=null;save()
+   layer.onpointerup=e=>{if(drag?.pointer===e.pointerId)endDrag(e.button===0)}
+   layer.onpointercancel=layer.onlostpointercapture=e=>{
+     if(drag?.pointer===e.pointerId)endDrag()
    }
  }
- addEventListener('resize',apply)
+ addEventListener('resize',()=>{endDrag();apply()})
  apply()
  const self={start,stop,apply,active:()=>!!layer,notify:null}
  return self

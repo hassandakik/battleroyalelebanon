@@ -1,9 +1,11 @@
 // Drag, resize and reset the on-screen buttons on the offline district page
-// with real touch events, and check the saved layout after a reload.
+// with emulated touch input, and check the saved layout after a reload.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
-const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader','--disable-webgpu']})
+const gpu=process.env.GPU==='1'
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader',
+ ...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 try{
  const context=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,offline:true})
  const page=await context.newPage(),errors=[]
@@ -16,22 +18,43 @@ try{
  const box=id=>page.locator(id).boundingBox()
  const open=async()=>{
    await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+'?area=9')
-   await page.waitForSelector('#start:enabled');await page.tap('#start')
+   await page.waitForSelector('#start:enabled',{timeout:90000});await page.tap('#start')
    await page.locator('#trigger').waitFor({state:'visible'})
+   assert.match(await page.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
+ }
+ const point=(rect,id=1)=>({x:rect.x+rect.width/2,y:rect.y+rect.height/2,id})
+ const shifted=(p,dx,dy)=>({...p,x:p.x+dx,y:p.y+dy})
+ const savedLayout=()=>page.evaluate(()=>localStorage.getItem('brl.touch-layout.1'))
+ const editor=async()=>{
+   await page.tap('#footActions [data-do="pack"]');await page.locator('#pack').waitFor()
+   await page.tap('#bagLayout')
+   await page.locator('#arrangeBar').waitFor();await page.locator('#pack').waitFor({state:'hidden'})
  }
  const drag=async(from,dx,dy)=>{
-   const p={x:from.x+from.width/2,y:from.y+from.height/2,id:1}
+   const p=point(from)
    await touch('touchStart',p)
-   for(let i=1;i<=6;i++)await touch('touchMove',{...p,x:p.x+dx*i/6,y:p.y+dy*i/6})
+   await touch('touchMove',shifted(p,dx,dy))
    await touch('touchEnd')
  }
  const near=(a,b,slack=2)=>Math.abs(a-b)<=slack
+ const same=(a,b)=>near(a.x,b.x)&&near(a.y,b.y)&&near(a.width,b.width)&&near(a.height,b.height)
  await open()
  const rounds=await page.textContent('#rounds'),fire=await box('#trigger'),jump=await box('#jump')
  // Move is offered in the bag on touch.
- await page.tap('#footActions [data-do="pack"]');await page.locator('#pack').waitFor()
- await page.tap('#bagLayout')
- await page.locator('#arrangeBar').waitFor();await page.locator('#pack').waitFor({state:'hidden'})
+ await editor()
+ // Only the first finger owns the drag. Cancelling restores the committed layout.
+ const first=point(fire),other=point(jump,2),part=shifted(first,-40,-20)
+ await touch('touchStart',first)
+ await touch('touchMove',part)
+ const preview=await box('#trigger')
+ assert.ok(near(preview.x,fire.x-40))
+ await touch('touchStart',part,other)
+ await touch('touchMove',shifted(first,-78,-32),other)
+ assert.ok(near((await box('#trigger')).x,fire.x-78),'a second finger must leave the first in control')
+ assert.ok(same(await box('#jump'),jump))
+ await touch('touchCancel')
+ assert.ok(same(await box('#trigger'),fire),'touch cancellation restores the original control')
+ assert.equal(await savedLayout(),null)
  // Dragging Fire moves it and does not fire.
  await drag(fire,-120,-60)
  let moved=await box('#trigger')
@@ -42,6 +65,57 @@ try{
  await page.tap('#arrangeBar [data-a="larger"]');await page.tap('#arrangeBar [data-a="larger"]')
  const grown=await box('#trigger')
  assert.ok(near(grown.width,fire.width*1.2)&&near(grown.x+grown.width/2,moved.x+moved.width/2),JSON.stringify(grown))
+ const committed=await savedLayout()
+
+ // A layout change ends the old gesture. Returning to landscape restores the saved positions.
+ const jumpTouch=point(jump)
+ await touch('touchStart',jumpTouch)
+ await touch('touchMove',shifted(jumpTouch,-65,-40))
+ assert.ok(!same(await box('#jump'),jump))
+ await page.setViewportSize({width:320,height:568})
+ await page.waitForFunction(()=>document.querySelector('#jump').style.translate==='')
+ const bar=await box('#arrangeBar')
+ assert.ok(bar.x>=8&&bar.x+bar.width<=312,JSON.stringify(bar))
+ const targets=await page.locator('#arrangeBar button').evaluateAll(buttons=>buttons.map(button=>{
+   const {left,right,width,height}=button.getBoundingClientRect()
+   return {left,right,width,height}
+ }))
+ assert.ok(targets.every(({left,right,width,height})=>left>=8&&right<=312&&width>=44&&height>=44),JSON.stringify(targets))
+ if(process.env.REVIEW_DIR)await page.screenshot({path:`${process.env.REVIEW_DIR}/${gpu?'gpu':'gl'}-portrait.png`})
+ await touch('touchEnd')
+ await page.setViewportSize({width:844,height:390})
+ await page.waitForFunction(({x,y})=>{
+   const r=document.querySelector('#trigger').getBoundingClientRect()
+   return Math.abs(r.x-x)<=2&&Math.abs(r.y-y)<=2
+ },grown)
+ assert.ok(same(await box('#jump'),jump))
+ assert.ok(same(await box('#trigger'),grown))
+ assert.equal(await savedLayout(),committed)
+
+ // A lost pointer capture cancels a live preview and lets a fresh drag start.
+ await page.locator('#arrange').evaluate(el=>el.addEventListener('pointerdown',e=>{
+   el.dataset.testPointer=e.pointerId
+ },{once:true}))
+ await touch('touchStart',jumpTouch)
+ await touch('touchMove',shifted(jumpTouch,-45,-30))
+ await page.locator('#arrange').evaluate(el=>el.releasePointerCapture(+el.dataset.testPointer))
+ await touch('touchMove',shifted(jumpTouch,-50,-31))
+ await page.waitForFunction(()=>document.querySelector('#jump').style.translate==='')
+ await touch('touchEnd')
+ assert.equal(await savedLayout(),committed)
+
+ // Leaving the page must close the editor and discard the active preview.
+ await touch('touchStart',jumpTouch)
+ await touch('touchMove',shifted(jumpTouch,-40,-30))
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ await page.locator('#arrange').waitFor({state:'detached'})
+ await touch('touchEnd')
+ await page.getByRole('button',{name:'Resume',exact:true}).tap()
+ await page.locator('#trigger').waitFor({state:'visible'})
+ assert.ok(same(await box('#jump'),jump))
+ assert.equal(await savedLayout(),committed)
+ await editor()
+ if(process.env.REVIEW_DIR)await page.screenshot({path:`${process.env.REVIEW_DIR}/${gpu?'gpu':'gl'}-landscape.png`})
  // A drag past the corner stops at the screen edge.
  await drag(await box('#jump'),2000,2000)
  const edge=await box('#jump')
@@ -68,5 +142,5 @@ try{
  assert.ok(near(back.x,fire.x)&&near(back.y,fire.y)&&near(back.width,fire.width)&&near(home.x,jump.x)&&near(home.y,jump.y))
  assert.equal(await page.evaluate(()=>localStorage.getItem('brl.touch-layout.1')),null)
  assert.deepEqual(errors,[])
- console.log('Touch layout editor passed',{fire,moved,grown,edge})
+ console.log(gpu?'WebGPU':'WebGL 2','touch layout editor passed',{fire,moved,grown,edge,bar,targets})
 }finally{await browser.close()}

@@ -30,6 +30,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  }
  function release(){
    cancelWeaponDrag()
+   layout.stop()
    fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
