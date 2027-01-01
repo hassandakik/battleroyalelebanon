@@ -53,7 +53,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
  const plane=transport?flight(level,grid,seed):null
  const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
-   knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise()})
+   knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise(),out:q=>people.get(q.id)?.out()})
  const turn=random()*Math.PI*2
  for(const p of match.state.players)if(!p.bot){
    // Squads start side by side. Rival squads are spread around the first circle.

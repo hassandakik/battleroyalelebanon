@@ -680,3 +680,26 @@ test('the server follows a slide, lying down, a crawl and getting up at 200 ms',
  assert.ok(jumps<=3,'visible corrections '+jumps)
  c.close();game.close()
 })
+test('a pilot knocked down in a squad keeps the helicopter seat until the match ends them',()=>{
+ const game=districtGame({ids:['P1','P2'],teams:[0,0],size:2,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
+ try{
+   const [me,mate]=game.state.players
+   for(let i=0;i<900&&(c.fight.falling||mate.air);i++)step(b=>b.tick())
+   assert.ok(!mate.air&&mate.hp>0,'the squad mate stands')
+   const index=game.state.vehicles.findIndex(v=>v.fly),v=game.state.vehicles[index],person=game.people.get('P1')
+   const pad={...v.spawn},side={x:pad.x+2.6*Math.cos(pad.yaw),z:pad.z-2.6*Math.sin(pad.yaw)}
+   person.sim.teleport({...side,y:grid.ground(side.x,side.z)+1})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   for(let i=0;i<60;i++)step(b=>b.tick({brake:true}))
+   assert.ok(v.aloft&&v.crew[0]==='P1'&&v.y-pad.y>10)
+   // The ring takes the last of their health while they fly.
+   person.state.hp=1;Object.assign(game.state.zone,{x:mate.x,z:mate.z,r:3})
+   for(let i=0;i<40&&!me.down;i++)step(b=>b.tick({brake:true}))
+   assert.equal(me.down,1);assert.equal(person.state.down,1);assert.equal(person.state.eliminated,false)
+   assert.equal(v.crew[0],'P1','still in the seat');assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(me.ride,v)
+   // Nobody reaches them: they bleed out, and only then is the seat cleared.
+   for(let i=0;i<900&&me.hp>0;i++)step(b=>b.tick())
+   assert.equal(me.hp,0);assert.equal(v.crew[0],null);assert.equal(game.report('P1').me.ride,null)
+ }finally{c.close();game.close()}
+})

@@ -35,7 +35,9 @@ export function gunfire(players,since,camera){
  const heard=[],c=camera.position,yaw=camera.rotation.y
  for(const q of players)if(q.shot&&q.shot.t>since){
    const dx=q.x-c.x,dz=q.z-c.z,h=Math.hypot(dx,dz),d=Math.hypot(h,(q.y??0)-(c.y??0))
-   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1/(1+d*.045),rate:guns[q.gun]?.tone||1})
+   // A suppressed shot carries a short way and sounds thin.
+   const soft=q.shot.m===1
+   if(d<(soft?35:200))heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:(soft?.3:1)/(1+d*.045),rate:(guns[q.gun]?.tone||1)*(soft?1.5:1)})
  }
  return heard.sort((a,b)=>b.level-a.level).slice(0,4)
 }
@@ -67,7 +69,8 @@ export function cues(last=-1){
    const elapsed=Math.min(5,Math.max(0,s.t-last))/20
    for(const q of s.players){
      if(q.shot&&q.shot.t>last&&s.t-q.shot.t<=3){
-       events.push({kind:'fire',...direction(me,q),rate:guns[q.gun]?.tone||1})
+       const near=direction(me,q),soft=q.shot.m===1
+       events.push({kind:'fire',...near,level:near.level*(soft?.3:1),rate:(guns[q.gun]?.tone||1)*(soft?1.5:1)})
        if(me===q&&q.shot.hit)events.push({kind:'hit',pan:0,level:.75})
      }
      const previous=steps.get(q.id)
@@ -205,7 +208,7 @@ export function effects(slider,notice){
    const t=(field?.t??0)+dt*20
    const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,gun:state.held?.(),
      y:!grounded&&!vehicle?1:0,speed:vehicle||next?0:speed}
-   if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0}
+   if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0,m:state.muzzle?.()||0}
    field={t,shots:state.shots}
    update({t,players:[player]},player,rain,next==='board'?.06:next==='chute'?.36:next==='fall'?.85:undefined)
  }

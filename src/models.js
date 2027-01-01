@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {guns as arsenal} from './arsenal.js'
 function builder(){
   const parts=[]
   // prow narrows the front face of a box to that share of its width.
@@ -266,21 +267,34 @@ export function motorModel(v,ground,cache){
 }
 // Receiver colour and what each weapon adds to the shared carbine frame.
 const frames={carbine:0x375760,smg:0x2b3138,shotgun:0x5b4630,dmr:0x4a4334,sniper:0x3d4a35,lmg:0x2e3a2c}
-export function rifle(overhead=false,kind='carbine'){
-  const {part,finish}=builder()
+// A suppressor or a flash hider at the muzzle of the first-person weapon.
+function muzzleParts(root,reach){
+  const can=new T.Mesh(new T.BoxGeometry(.05,.05,.19),new T.MeshStandardMaterial({color:0x14181b,roughness:.6}))
+  const hider=new T.Mesh(new T.BoxGeometry(.04,.04,.07),new T.MeshStandardMaterial({color:0x2a2f33,roughness:.5,metalness:.6}))
+  can.position.set(0,.024,-reach-.095);hider.position.set(0,.024,-reach-.035)
+  can.visible=hider.visible=false;root.add(can,hider)
+  return {can,hider}
+}
+export function rifle(overhead=false,id='carbine'){
+  const {part,finish}=builder(),spec=arsenal[id],kind=spec?.look||id,frame=spec?.tint??frames[kind]
   if(kind==='pistol'){
     // A short slide over a raked grip, held where the rifle's receiver sits.
-    part(0,.03,-.16,.038,.05,.21,steel)
+    const long=id==='revolver'?.05:id==='burst'?.03:0
+    part(0,.03,-.16-long/2,.038,.05,.21+long,frame??steel)
     part(0,.004,-.13,.036,.03,.13,rubber)
     part(0,-.06,-.06,.036,.12,.055,rubber,-.22)
-    part(0,.06,-.255,.012,.014,.012,ivory)
+    part(0,.06,-.255-long,.012,.014,.012,ivory)
+    // A cylinder, a long magazine or a built-in suppressor tells the sidearms apart.
+    if(id==='revolver')part(0,.012,-.1,.056,.056,.07,steel)
+    if(id==='burst')part(0,-.15,-.05,.03,.12,.045,steel,-.22)
+    if(id==='hush')part(0,.03,-.34,.046,.046,.16,0x14181b)
     const root=finish()
     if(overhead)return {root}
     const optic=new T.Object3D(),grip=new T.Object3D()
     root.add(optic,grip)
-    return {root,optic,grip}
+    return {root,optic,grip,...muzzleParts(root,.265+long)}
   }
-  part(0,0,0,.089,.115,.39,frames[kind])
+  part(0,0,0,.089,.115,.39,frame)
   part(0,.056,-.07,.095,.026,.53,rubber)
   if(kind==='lmg')part(0,-.115,-.1,.14,.13,.16,0x39452f)
   else if(kind==='smg')part(0,-.12,-.12,.05,.23,.06,rubber,-.08)
@@ -289,13 +303,15 @@ export function rifle(overhead=false,kind='carbine'){
   if(kind==='smg')part(0,.024,-.47,.05,.05,.1,rubber)
   else{
     part(0,.024,-.52,.04,.04,.28,rubber)
-    part(0,.015,-.67,.062,.06,.08,kind==='carbine'?0xdc7333:steel)
+    part(0,.015,-.67,.062,.06,.08,id==='carbine'?0xdc7333:steel)
   }
   part(0,0,.27,.08,.1,.18,kind==='shotgun'||kind==='sniper'?frames.shotgun:rubber)
   // Longer barrels, a pump, glass and legs tell the weapons apart at a glance.
-  const reach={shotgun:.12,dmr:.16,sniper:.34,lmg:.14}[kind]
+  const reach={shotgun:.12,dmr:.16,sniper:.34,lmg:.14}[kind]+(id==='bolt'?.08:0)
   if(reach)part(0,.024,-.7-reach/2,kind==='shotgun'?.05:.034,kind==='shotgun'?.05:.034,reach,steel)
   if(kind==='shotgun')part(0,-.03,-.5,.07,.055,.17,frames.shotgun)
+  if(id==='auto12')part(0,-.13,-.12,.07,.09,.13,rubber)
+  if(id==='battle')part(0,-.13,-.1,.06,.2,.09,rubber,-.12)
   if(kind==='dmr'||kind==='sniper'){
     const long=kind==='sniper'?.36:.26
     part(0,.125,-.03,.046,.046,long,rubber)
@@ -329,7 +345,7 @@ export function rifle(overhead=false,kind='carbine'){
   optic.position.set(0,.13,.024);root.add(optic)
   const grip=new T.Mesh(new T.BoxGeometry(.05,.135,.068),new T.MeshStandardMaterial({color:0x111c26}))
   grip.position.set(0,-.1,-.29);root.add(grip)
-  return {root,optic,grip}
+  return {root,optic,grip,...muzzleParts(root,kind==='smg'?.52:.71+(reach||0))}
 }
 // One opaque instance draw for the overhead match rifles. The operator
 // pool already selects visible grounded bodies; keep the same hand pose.

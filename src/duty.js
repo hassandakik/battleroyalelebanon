@@ -1,4 +1,4 @@
-import {order,stowed} from './arsenal.js'
+import {order,stowed,guns} from './arsenal.js'
 import {throws} from './loadout.js'
 import {pack} from './lift.js'
 // Snapshot format shared by the room server and the browser.
@@ -17,17 +17,28 @@ export function snapshotBatch(state){
  const clouds=(state.clouds||[]).map(c=>[cm(c.x),cm(c.y),cm(c.z),c.t,c.until])
  const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done])
  let loot
+ // Once a second: assists, damage dealt, knockdowns and times out for the
+ // scoreboard, and each squad's cash for its own members.
+ const stats=t%20?null:state.players.map(p=>[p.assists||0,p.dealt||0,p.downs||0,p.deaths||0]),purses=new Map()
+ const purse=team=>{
+   if(!purses.has(team))purses.set(team,state.players.flatMap(p=>p.team===team?[[p.n,p.bag?.cash??p.cash??0]]:[]))
+   return purses.get(team)
+ }
  const rows=state.players.map(p=>{
    let hidden,rival,mate
    const pack=hp=>{
-     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)+Math.max(0,order.indexOf(p.gun))*512+(p.prone?4096:0)+Math.max(0,order.indexOf(stowed(p)))*8192
-     const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
+     // Weapons past the seventh put their upper bits above the old fields.
+     const held=Math.max(0,order.indexOf(p.gun)),slung=Math.max(0,order.indexOf(stowed(p)))
+     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)+(held&7)*512+(p.prone?4096:0)+(slung&7)*8192+(held>>3)*65536+(slung>>3)*262144
+     // A fifth element names a muzzle device.
+     const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t,...(p.shot.m?[p.shot.m]:[])]:0
      return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot,...(p.rescue?[p.rescue]:[])]
    }
    return (me,eyes)=>{
      if(p.team===me.team)return mate??=pack(p.hp)
      // Do not reuse a team row for a rival, or a known row for a hidden rival.
-     if(!(p.hp<=0||Math.hypot(p.x-eyes.x,p.z-eyes.z)<far))return hidden??=[p.id,p.team,-1,p.kills]
+     // A long rifle sees as far as it reaches.
+     if(!(p.hp<=0||Math.hypot(p.x-eyes.x,p.z-eyes.z)<Math.max(far,(guns[me.gun]?.far||0)+20)))return hidden??=[p.id,p.team,-1,p.kills]
      return rival??=pack(0)
    }
  })
@@ -36,7 +47,8 @@ export function snapshotBatch(state){
    return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),
      // Buy stations never move; they go out with the loot list.
-     ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),me:extra}
+     ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),
+     ...(stats?{stats,purse:purse(me.team)}:{}),me:extra}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
@@ -56,9 +68,9 @@ export function restore(state,s,id){
    Object.assign(p,{id:who,team,kills})
    if(bits<0){Object.assign(p,{hidden:true,hp:1,shot:null});continue}
    if(p.hidden){p.hidden=false;delete p.view}
-   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),prone:!!(bits&4096),back:order[bits>>13&7]||null,rescue:rescue||0,gun:order[bits>>9&7]||'carbine',
+   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),prone:!!(bits&4096),back:order[bits>>13&7|(bits>>18&3)<<3]||null,rescue:rescue||0,gun:order[bits>>9&7|(bits>>16&3)<<3]||'carbine',
      x:x/100,y:y/100,z:z/100,yaw:yaw/100,speed:speed/100})
-   if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3]}
+   if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3],...(shot[4]?{m:shot[4]}:{})}
    else if(!shot)p.shot=null
  }
  state.doors=s.doors
@@ -70,6 +82,8 @@ export function restore(state,s,id){
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
+ if(s.stats)for(const [n,[assists,dealt,downs,deaths]] of s.stats.entries())if(state.players[n])Object.assign(state.players[n],{assists,dealt,downs,deaths})
+ if(s.purse)for(const [n,cash] of s.purse)if(state.players[n])state.players[n].cash=cash
  if(s.loot){
    const old=new Map(state.loot.map(c=>[c.id,c]))
    state.loot=s.loot.map(([key,x,y,z])=>old.get(key)||{id:key,x:x/100,y:y/100,z:z/100,stock:{ammo:1}})

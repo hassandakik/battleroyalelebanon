@@ -3,7 +3,7 @@
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
-import {guns,damage,fill,knife} from './arsenal.js'
+import {guns,damage,fill,knife,unheard} from './arsenal.js'
 import {limits,bounty} from './loadout.js'
 const TICK=20
 export const rings=[
@@ -23,11 +23,15 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Somebody in a helicopter is as far away as they are high.
 const span=(a,b)=>b.ride?.fly?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):flat(a,b)
 // What the cases and the bots carry besides the carbine everybody starts with.
-const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
-const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
+const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3,pdw:1,assault:2,auto12:2,battle:2,scout:2,bolt:3}
+const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85,pdw:.7,assault:.85,auto12:1.2,battle:1.1,scout:2.1,bolt:2.9}
+// Later weapons: what cases hold, what some bots start with, and what a bot buys.
+const recent=['assault','assault','pdw','pdw','auto12','battle','scout','burst','burst','hush','revolver','bolt'],issue=['assault','assault','pdw','auto12','battle','scout'],upgrades=['assault','battle','dmr','lmg']
+// A team mate who hurt the fallen within this long shares in the elimination.
+const assistTicks=TICK*15
 // humans: [{id,team}] in squad order. Bots fill every other place.
 export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
- see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
+ see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{},out=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
  const extra=()=>((other=Math.imul(other,1664525)+1013904223>>>0)/4294967296)
@@ -38,6 +42,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const later=()=>((fourth=Math.imul(fourth,1664525)+1013904223>>>0)/4294967296)
  let fifth=(seed^0x7a1c9e55)>>>0
  const wear=()=>((fifth=Math.imul(fifth,1664525)+1013904223>>>0)/4294967296),tier=()=>{const r=wear();return r<.55?1:r<.88?2:3}
+ let sixth=(seed^0x3c6ef372)>>>0
+ const fresh=()=>((sixth=Math.imul(sixth,1664525)+1013904223>>>0)/4294967296)
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
@@ -67,6 +73,19 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.16)stock.smoke=1
    if(wear()<.13)stock.flash=1
    if(wear()<.4)stock.cash=50*(1+Math.floor(wear()*4))
+   if(fresh()<.26){
+     const id=recent[Math.floor(fresh()*recent.length)],kind=guns[id].ammo
+     stock[id]=1
+     if(kind!=='ammo')stock[kind]=(stock[kind]||0)+fill[kind]
+   }
+   if(fresh()<.1)stock.light=(stock.light||0)+40
+   if(fresh()<.05)stock.magnum=(stock.magnum||0)+8
+   if(fresh()<.12)stock.pills=1
+   if(fresh()<.05)stock.kit=1
+   if(fresh()<.12)stock.dot=1
+   if(fresh()<.08)stock.hider=1
+   if(fresh()<.05)stock.silencer=1
+   if(fresh()<.03)stock.scope6=1
    return stock
  }
  function within(c,r){
@@ -108,6 +127,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null,
      gun:extra()<.5?'carbine':finds[Math.floor(extra()*finds.length)],helmet:extra()<.3,frag:extra()<.3?1:0})
  }
+ // Some bots carry a later weapon. Rolled after everything above.
+ for(const p of players)if(p.bot&&fresh()<.3)p.gun=issue[Math.floor(fresh()*issue.length)]
  // Each small house holds a richer case. They are added last and rolled on
  // the newest sequence, so earlier loot and every landing keep their course.
  for(const h of (field.houses||[]).slice(0,40)){
@@ -119,6 +140,15 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.45)stock.pack=tier()
    if(wear()<.4)stock.helmet=1
    if(wear()<.35)stock[wear()<.5?'smoke':'flash']=1
+   if(fresh()<.45){
+     const extra=recent[Math.floor(fresh()*recent.length)]
+     stock[extra]=1
+     if(guns[extra].ammo!=='ammo')stock[guns[extra].ammo]=(stock[guns[extra].ammo]||0)+fill[guns[extra].ammo]
+   }
+   if(fresh()<.3)stock.kit=1
+   if(fresh()<.35)stock.pills=1+Math.floor(fresh()*2)
+   if(fresh()<.3)stock[fresh()<.5?'dot':'hider']=1
+   if(fresh()<.12)stock.silencer=1
    loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true})
  }
  // Buy stations stand on open ground, well apart, inside the first circle.
@@ -170,8 +200,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function fall(q,by){
    q.hp=0;q.shot=null
    if(by)by.kills++
-   // An elimination pays the person who made it.
+   // An elimination pays whoever made it, and counts for the mates who helped.
    if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
+   else if(by?.bot&&by!==q)by.cash=(by.cash||0)+bounty
+   if(by&&by!==q&&q.marks)for(const m of players)if(m!==by&&m.team===by.team&&state.t-(q.marks[m.n]??-1e9)<=assistTicks)m.assists=(m.assists||0)+1
+   q.marks=null;q.deaths=(q.deaths||0)+1
    state.alive--;event(by?.id||'Zone',q.id)
    // Gear lost from a boat sinks where no bot could fetch it. From a
    // helicopter it falls to the nearest open ground.
@@ -189,6 +222,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
    }
    if(q.bot)q.route=[]
+   else out(q)
    q.down=0;q.rescue=0
    // Nobody is left standing to help: the squad's downed members are out too.
    if(!players.some(p=>p.team===q.team&&p.hp>0&&!p.down))for(const m of players)if(m.team===q.team&&m.hp>0)return fall(m,get(m.downBy)||by)
@@ -206,18 +240,25 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    // Someone knocked down in a helicopter stays in their seat while it comes down.
    if(!q.ride?.fly)leave(q)
    Object.assign(q,{down:1,downBy:by&&by!==q?by.id:null,rescue:0,hp:100,shot:null,heal:0,route:[],target:null,want:null,speed:0})
+   if(by&&by!==q)by.downs=(by.downs||0)+1
    if(!q.bot)knock(q,by)
  }
  function wound(q,n,by,cause){
    if(q.hp<=0||q.air||state.winner!==null||by&&by!==q&&by.team===q.team)return false
+   const before=q.hp
+   // What was taken counts for the one who took it.
+   const tally=()=>{if(by&&by!==q){by.dealt=(by.dealt||0)+Math.max(0,before-q.hp);(q.marks??={})[by.n]=state.t}}
    if(!q.bot){
      q.hp=hurt(q,n,by,cause)
+     tally()
      if(q.hp<=0)drop(q,by)
      return true
    }
    const shield=by&&!q.down?Math.min(q.armor,Math.ceil(n*.65)):0
    q.armor-=shield;q.hp=Math.max(0,q.hp-n+shield)
-   if(by){q.heal=0;if(by!==q.target){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
+   tally()
+   // A muzzle device keeps a distant shooter's place from whoever is hit.
+   if(by){q.heal=0;if(by!==q.target&&!(by.muzzle&&span(q,by)>unheard[by.muzzle])){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
    if(!q.hp)drop(q,by)
    return true
  }
@@ -357,6 +398,24 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(!p.route.length||p.goal&&flat(p.goal,chief)>14)travel(p,{x:chief.x+(random()-.5)*9,z:chief.z+(random()-.5)*9})
      return
    }
+   // Spend at a buy station that is close by: armor first, then first aid,
+   // a better weapon and a helmet.
+   if(p.cash>=300&&!p.stocked&&!p.node){
+     const s=state.shops.find(s=>s!==p.avoid&&flat(p,s)<70&&inside(s,zone,2))
+     if(s){
+       if(flat(p,s)>3){
+         if(!p.route.length||p.goal!==s){travel(p,s);if(p.goal===s&&!p.route.length)p.avoid=s}
+         return
+       }
+       p.route=[]
+       if(p.armor<=50){p.armor+=100;p.cash-=300}
+       else if(p.med<2){p.med+=2;p.cash-=300}
+       else if((rank[p.gun]||1)<2&&p.cash>=450){p.gun=upgrades[Math.floor(fresh()*upgrades.length)];p.cash-=450}
+       else if(!p.helmet){p.helmet=true;p.cash-=250}
+       else p.stocked=true
+       return
+     }
+   }
    if(p.route.length)return
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
@@ -376,7 +435,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
      if(c.stock.helmet&&!p.helmet){c.stock.helmet--;p.helmet=true}
      if(c.stock.frag&&p.frag<2){c.stock.frag--;p.frag++}
-     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>rank[p.gun])
+     if(c.stock.cash){p.cash=(p.cash||0)+c.stock.cash;c.stock.cash=0}
+     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>(rank[p.gun]||1))
      if(better){c.stock[better]--;c.stock[p.gun]=(c.stock[p.gun]||0)+1;p.gun=better}
      for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
      if(!total(c))loot.splice(i,1)
@@ -395,7 +455,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      toss(p,{x:p.x,y:p.y+1.5,z:p.z},{x:(q.x-p.x)/n*k,y:.62,z:(q.z-p.z)/n*k})
      return
    }
-   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*pace[p.gun])
+   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*(pace[p.gun]||1))
    const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.prone?.6:q.duck?.8:1)*(p.speed>1?.75:1)
    const hit=random()<chance,off=hit?0:1.1
    p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.prone?.25:q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
@@ -512,7 +572,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(d.y>d.land)continue
      d.done=state.t
      const prize=extra()<.5?'sniper':'lmg'
-     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
+     const second=fresh()<.5?'bolt':'battle'
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1,[second]:1,magnum:16,kit:1,pills:2,silencer:1,scope6:1}})
      state.lootVersion++
    }
  }
@@ -622,7 +683,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(!p||p.bot)return
      leave(p)
      Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false,
-       gun:p.guns?.find(id=>guns[id])||'carbine',helmet:!!p.bag?.helmet,frag:0})
+       gun:p.guns?.find(id=>guns[id]&&!guns[id].side)||'carbine',helmet:!!p.bag?.helmet,frag:0})
      const spot=field.center(field.closest(p.x,p.z))
      if(p.air)Object.assign(p,{top:Math.max(p.y,field.ground(spot.x,spot.z)+3),land:spot,lean:{x:0,z:0}})
      else if(p.hp>0)Object.assign(p,spot,{y:field.ground(spot.x,spot.z)})

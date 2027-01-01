@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
+import {drawSight,normalFov,zoomFov} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
 import {guns,order} from './arsenal.js'
@@ -244,11 +244,23 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  // What a buy station sells, shown at the top of the pack while standing at one.
  const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
- for(const ware of wares){
-   const b=document.createElement('button')
-   b.textContent=ware.name+'  $'+ware.price
-   b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
-   $('shopList').append(b);ware.b=b
+ // Shelves, in the order they are shown. Anything unlisted goes on the last one.
+ const shelves=[['Weapons',['smg','pdw','shotgun','auto12','assault','battle','lmg','dmr','scout','sniper','bolt']],['Sidearms',['burst','hush','revolver']],
+   ['Ammunition',['ammo','light','shell','heavy','magnum']],['Healing',['bandage','drink','pills','med','kit']],['Protection',['plate','helmet','vest','pack']],
+   ['Grenades',['frag','smoke','flash']],['Sights and fittings',['dot','optic','scope','scope6','grip','clip','hider','silencer']],['Squad',['mate']]]
+ const shelved=new Set(shelves.flatMap(s=>s[1]))
+ shelves.push(['More',wares.map(w=>w.id).filter(id=>!shelved.has(id))])
+ for(const [title,ids] of shelves){
+   const list=ids.map(id=>wares.find(w=>w.id===id)).filter(Boolean)
+   if(!list.length)continue
+   const h=document.createElement('div')
+   h.className='shelf';h.textContent=title;$('shopList').append(h)
+   for(const ware of list){
+     const b=document.createElement('button')
+     b.textContent=ware.name+'  $'+ware.price
+     b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
+     $('shopList').append(b);ware.b=b
+   }
  }
  for(const [item,name] of Object.entries(names)){
    const b=document.createElement('button')
@@ -474,7 +486,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?scopeFov:opticFov:normalFov
+     const fov=show&&!mate&&s.aim&&!v?zoomFov(s.zoom()):normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
@@ -500,13 +512,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
      if(!v)drawSight($('reticle'),combat,fov!==normalFov)
+     // Telescopic glass fills the view in first person; the weapon is not drawn behind it.
+     hide($('scope'),!!v||air||third||fov===normalFov||!combat.glass())
      const mobile=touch()
      hide($('bagLayout'),!mobile)
      // Hidden buttons were skipped when the saved layout was applied.
      if(mobile&&!placed){placed=true;layout.apply()}
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
-     hide($('zoom'),!mobile||air||!!v||s.zoom()<2||!$('pack').hidden)
+     hide($('zoom'),!mobile||air||!!v||s.zoom()<=1||!$('pack').hidden)
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
@@ -534,7 +548,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
        available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
        for(const [n,b] of chips.entries()){
-         const id=n===2?'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
+         const id=n===2?order[s.sg]||'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
          available(b,!!id)
          write(b,(n===2?'4':n+1)+'  '+(id?guns[id].name+'  '+rounds:'Empty'))
          const held=String(s.slot===n)

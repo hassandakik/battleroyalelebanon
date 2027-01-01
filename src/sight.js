@@ -1,6 +1,8 @@
 import {cures} from './loadout.js'
 // Preserve small on-screen corrections at the centre of the perspective view.
-export const normalFov=70,opticFov=35,scopeFov=17.5
+export const normalFov=70,opticFov=35,scopeFov=17.5,dotFov=50,longFov=11.7
+// The view a sight of this power gives.
+export const zoomFov=z=>z>4?longFov:z>2?scopeFov:z>=2?opticFov:z>1?dotFov:normalFov
 const half=fov=>Math.tan(fov*Math.PI/360)
 export const lookScale=fov=>fov===normalFov?1:half(fov)/half(normalFov)
 

@@ -3,7 +3,7 @@
 import {blankState,restore} from './duty.js'
 import {limits} from './loadout.js'
 // Timers and the weapon slots take the server's value as it is.
-const own=['hp','armor','mag','reload','heal','cure','boost','cool','down','slot','g0','g1','spare','side','main'],timers=['reload','heal','cure','boost','cool','down','slot','g0','g1','main'],stock=Object.keys(limits)
+const own=['hp','armor','mag','reload','heal','cure','boost','cool','down','slot','g0','g1','spare','side','main','sg'],timers=['reload','heal','cure','boost','cool','down','slot','g0','g1','main','sg'],stock=Object.keys(limits)
 const pick=m=>Object.fromEntries(own.map(k=>[k,m[k]??0]))
 const r4=v=>Math.round(v*1e4)/1e4
 export const load=s=>({...pick(s),...s.bag})
@@ -76,7 +76,7 @@ export function link(id,first){
        bag[k]=timer?server[k]:Math.max(0,bag[k]+d)
        for(const q of later)if(timer)q.load[k]=server[k];else q.load[k]+=d
      }
-     if(s.zoom()<2)s.aim=false
+     if(s.zoom()<=1)s.aim=false
      s.eliminated=false
      if(s.down&&!sim.crouched())sim.crouch(true)
      const same=String(h.ride)===String(m.ride)&&h.falling===m.falling&&h.duck===m.duck&&!!h.prone===!!m.prone

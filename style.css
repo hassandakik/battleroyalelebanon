@@ -23,6 +23,11 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
 #reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 #reticle path{transform-origin:center}
+/* The view through a telescopic sight: a dark surround and fine cross lines. */
+#scope{--r:min(44vmin,330px);position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0,#0000 calc(var(--r) - 3px),#04070a calc(var(--r)))}
+#scope::before,#scope::after{content:"";position:absolute;background:#04070ad9}
+#scope::before{left:calc(50% - var(--r));width:calc(var(--r)*2);top:calc(50% - .5px);height:1px}
+#scope::after{top:calc(50% - var(--r));height:calc(var(--r)*2);left:calc(50% - .5px);width:1px}
 body:has(#crossColour option:nth-child(2):checked) #reticle{color:#6dff8e}
 body:has(#crossColour option:nth-child(3):checked) #reticle{color:#ffe45c}
 body:has(#crossColour option:nth-child(4):checked) #reticle{color:#5fe9ff}
@@ -413,6 +418,7 @@ body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#a
 body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}
 #shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
+#shopList .shelf{grid-column:1/-1;margin-top:4px;color:#ffbd84;font:700 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 #hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
 #opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
 #opening.on{opacity:1}
