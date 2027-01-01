@@ -19,9 +19,9 @@ try{
      const point=(x,z,r)=>({x:p.x+x*s,z:p.z+z*s,r:r*s})
      const zone=unsafe?{...point(-200,0,20),to:point(-200,0,12)}:{...point(0,0,120),to:point(0,-85,20)}
      const marks=[{...point(230,0,1),color:'#41ffe2'},{...point(0,50,1),r:7,color:'#ffda32'}]
-     function draw(yaw){
+     function draw(yaw,turned){
        g.fillStyle='#183944';g.fillRect(0,0,256,256)
-       districtRadar(g,p,yaw,zone,marks,s)
+       districtRadar(g,p,yaw,zone,marks,s,undefined,undefined,turned)
        return canvas.toDataURL()
      }
      const snapshot=draw(0),rotated=draw(Math.PI/2)
@@ -30,6 +30,11 @@ try{
      rows.push({unsafe,restored,rotates:snapshot!==rotated,identity:g.getTransform().isIdentity,
        player:pixel(128,128),arrow:unsafe?pixel(78,128):pixel(128,78),hint:pixel(238,128),
        ping:pixel(128,178),floor:pixel(160,160)})
+     // Turned with the player and facing west: south is on the left, east is
+     // behind, and the ring that was to the left or above is now ahead or right.
+     const flat=draw(Math.PI/2,false),turned=draw(Math.PI/2,true)
+     rows.at(-1).turned={differs:flat!==turned,identity:g.getTransform().isIdentity,player:pixel(128,128),
+       arrow:unsafe?pixel(128,78):pixel(178,128),hint:pixel(128,238),ping:pixel(78,128),same:draw(0,true)===draw(0,false)}
    }
    return rows
  })
@@ -40,7 +45,14 @@ try{
    assert.deepEqual(row.hint,[65,255,226])
    assert.deepEqual(row.ping,[255,218,50])
    assert.equal(row.floor[0]>24,row.unsafe)
+   const t=row.turned
+   assert.ok(t.differs&&t.identity)
+   assert.ok(t.same,'facing north both modes draw the same map')
+   assert.deepEqual(t.player,[255,120,53])
+   assert.deepEqual(t.arrow,row.unsafe?[53,211,255]:[255,255,255])
+   assert.deepEqual(t.hint,[65,255,226])
+   assert.deepEqual(t.ping,[255,218,50])
  }
  await page.screenshot({path:(process.env.OUT||'/tmp')+'/district-radar.png'})
- console.log('Both district scales passed edge, ring priority, heading and squad checks')
+ console.log('Both district scales passed edge, ring priority, heading and squad checks, north up and turned with the player')
 }finally{await browser.close()}

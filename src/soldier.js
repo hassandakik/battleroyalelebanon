@@ -5,6 +5,7 @@ import {fleet} from './fleet.js'
 import {loadout,throws,goods,buyBack,shopReach} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
+import {called} from './calls.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
  let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false
@@ -65,7 +66,20 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    for(const k of Object.keys(spill))c.stock[k]=(c.stock[k]||0)+spill[k]
    match.state.lootVersion++
  }
+ // A quick call to the squad. "Attack" points where the person looks.
+ function call(kind,c){
+   let point=null
+   if(kind==='attack'&&!falling){
+     const o=sim.position(),d=c.d?{x:c.d[0],y:c.d[1],z:c.d[2]}:{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
+     o.y+=.5
+     const reach=Math.min(120,sim.ray(o,d,120))
+     point={x:o.x+d.x*reach,z:o.z+d.z*reach}
+   }
+   match.call(match.get(id),kind,point)
+ }
  function act(key,c){
+   // Somebody who is down may still call for help.
+   if(called(key))return call(called(key),c)
    if(falling||state.down)return
    if(key==='ride'){
      // Out of a helicopter in the air the rider falls and may open the canopy.

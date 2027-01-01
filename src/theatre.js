@@ -15,7 +15,10 @@ import {moorings} from './mooring.js'
 import {helipads} from './helipad.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
-import {chatter,speaker} from './chatter.js'
+import {chatter,speaker,wording} from './chatter.js'
+import {bodyHits} from './spatter.js'
+import {herald} from './announcer.js'
+import {callNames} from './calls.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -194,6 +197,24 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    addEventListener('keydown',skip,true);addEventListener('pointerdown',skip,true)
  }
  const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
+ // Hit puffs: a dark red wisp where a shot meets a body, when Blood is on.
+ const wisps=Array.from({length:6},()=>{const m=new T.Mesh(round,new T.MeshBasicMaterial({color:0x7d1014,transparent:true,depthWrite:false}));m.visible=false;m.renderOrder=4;root.add(m);return {m,age:1}})
+ const shotAt=new Map()
+ let wisp=0
+ function spurt(g){
+   if($('blood').value!=='On')return
+   const w=wisps[wisp++%wisps.length]
+   // A shot is reported at the middle of the figure: show the puff on the near side.
+   w.age=0;w.m.position.set(g.x,g.y,g.z).addScaledVector(back.copy(camera.position).sub(w.m.position).normalize(),.4)
+ }
+ function drawBlood(dt,self){
+   for(const w of wisps){
+     w.m.visible=w.age<.34
+     if(!w.m.visible)continue
+     w.age+=dt;w.m.position.y-=dt*.5
+     w.m.scale.set(.07+w.age*.9,.05+w.age*.6,.07+w.age*.9);w.m.material.opacity=.78*Math.max(0,1-w.age/.34)
+   }
+ }
  const supplies=syncSupplies(combat,state,!!match)
  // The rival nearest the crosshair, within `far` metres and in plain view:
  // where it is from the camera and how far off the aim is, in radians.
@@ -224,6 +245,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        const {q}=hit.p
        if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me()))return false
        notify(q.hp<=0?'Eliminated '+q.id+' · '+me().kills:hit.head?'Headshot':'Hit')
+       spurt(this.point)
        return true
      }}
    }
@@ -380,6 +402,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    let n=0,b=0
    // Through glass, people show as far as the weapon in hand reaches.
    const spare=[],glass=combat.state,sightRange=glass.aim&&glass.zoom()>=4?Math.max(220,(glass.gun()?.far||0)+20):220
+   // Offline, whoever fell last stays in view for the slow-motion finish.
+   const last=match&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
    for(const p of state.players){
      const q=p.view
      if(p===self||p.boarded||p.hidden||!q||p===mate&&close){p.shown=false;continue}
@@ -388,7 +412,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
-     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<sightRange&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
+     p.shown=(p.hp>0||p===last)&&Math.hypot(q.x-at.x,q.z-at.z)<sightRange&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
      if(p.team===self.team&&p.hp>0&&p!==mate){
        const m=badges[b]??=(()=>{const c=badge.clone();root.add(c);return c})()
        b++;m.visible=true
@@ -419,10 +443,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        continue
      }
      // Somebody who is down lies where they fell.
-     const lying=p.down||p.prone&&!p.air
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down?2:lying?1:0)
+     const lying=p.down||p.prone&&!p.air||p===last
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down||p===last?2:lying?1:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down&&p!==last)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
      const other=stowed(p)
      if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
    }
@@ -446,7 +470,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
-   drawSmoke()
+   drawSmoke();drawBlood(dt,self)
    // A flash grenade whites out the screen of anyone near who can see it,
    // most of all when they face it.
    for(const g of state.blasts||[]){
@@ -532,18 +556,58 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  // Bot voice lines: a caption, and the device's own voice when asked.
  const voices=chatter(),mouth=speaker()
  let saidAt=-1e9
+ // The announcer speaks with the game's sound, like the bots, and never louder.
+ // A caption takes the notice line of the HUD; the line that ends the match
+ // is shown over the result instead, and clears itself.
+ let arabic='',toast=null
+ const crier=herald((text,ar,final)=>{
+   const el=$(final?'announce':'message')
+   if(final){clearTimeout(toast);toast=setTimeout(()=>{$('announce').textContent=''},4200);el.textContent=text}
+   else{notify(text,216);arabic=ar?text:''}
+   el.lang=ar?'ar-LB':'en';el.dir=ar?'rtl':'ltr'
+ },mouth)
+ // The notice line goes back to English with the next notice.
+ function plain(){
+   const el=$('message')
+   if(el.textContent!==arabic){arabic='';el.lang='en';el.dir='ltr'}
+ }
+ // The unseen rehearsal behind the menu is not a match to announce.
+ const proclaim=self=>cfg.rehearsal?null:crier.update(state,self,$('announcer').value,$('announcerLang').value,+$('fieldVolume').value/100)
+ // A new quick call is shown to everybody in the squad.
+ let heardCall=''
+ function bidden(self){
+   const c=state.calls?.[self.team],key=c?c.by+c.kind+c.t:''
+   if(key===heardCall)return
+   heardCall=key
+   if(c)notify((c.by===self.id?'You':c.by)+' · '+callNames[c.kind][0],108)
+ }
  function talk(at,self){
    const el=$('say'),mode=$('chatter').value
    if(mode==='off'){if(el.textContent)el.textContent='';return}
-   const line=voices.hear(state.players,self,at,state.t)
+   const line=voices.hear(state.players,self,at,state.t,{swear:$('botSwear').value==='On',zone:state.zone,bombs:state.bombs,won:state.places[self.team]===1,call:state.calls?.[self.team]})
    if(line){
-     el.textContent=line.id+': '+line.text;el.classList.toggle('foe',!line.mate);saidAt=state.t
-     // Spoken only with the game's sound on, and never louder than it.
-     if(mode==='voice')mouth.say(line,+$('fieldVolume').value/100)
+     // "Name: line" in English, in Arabic (right to left), or "Arabic — English".
+     const lang=$('chatterLang').value,name=document.createElement('bdi'),parts=[]
+     name.textContent=line.id
+     for(const {text,ar} of wording(line,lang)){
+       const part=document.createElement('span')
+       part.textContent=text;part.lang=ar?'ar-LB':'en';part.dir=ar?'rtl':'ltr'
+       parts.push(...(parts.length?[' — ']:[]),part)
+     }
+     el.lang=lang==='ar'?'ar-LB':'en';el.dir=lang==='ar'?'rtl':'ltr'
+     el.replaceChildren(name,': ',...parts);el.classList.toggle('foe',!line.mate);saidAt=state.t
+     // Spoken only with the game's sound on, and never louder than it. Arabic
+     // needs an Arabic voice on the device; without one it stays a caption.
+     if(mode==='voice'){
+       const ar=lang!=='en'&&mouth.ready('ar')
+       if(ar||lang!=='ar')mouth.say(ar?{...line,text:line.ar,lang:'ar'}:line,+$('fieldVolume').value/100)
+     }
    }else if(el.textContent&&state.t-saidAt>56)el.textContent=''
  }
  function hud(at,mate,self){
-   news(self);struck(at,self,!!mate);scores(self);talk(at,self)
+   news(self);struck(at,self,!!mate);scores(self);bidden(self);talk(at,self)
+   if(arabic)plain()
+   proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
@@ -564,10 +628,19 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    mark,shop,
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
+   // A quick call to the squad; "attack" points where the camera looks.
+   call(kind,d){
+     const self=me(),p=sim.position(),o={x:p.x,y:p.y+.5,z:p.z}
+     if(!match||!self)return false
+     const reach=kind==='attack'&&!falling?Math.min(120,sim.ray(o,d,120)):0
+     return match.call(self,kind,{x:o.x+d.x*reach,z:o.z+d.z*reach})
+   },
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
      if(!place)return null
+     // The last frame is never drawn: announce the end of the match from here.
+     proclaim(self)
      const kills=self.kills+(self.kills===1?' kill':' kills'),squads=state.players.length!==new Set(state.players.map(p=>p.team)).size
      const field=new Set(state.players.map(p=>p.team)).size
      return place===1?{won:true,place,kills:self.kills,title:'Victory',text:(squads?'Last squad':'Winner')+' in '+site.place.name+' · '+kills}:
@@ -575,10 +648,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    close(){
      $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on');$('dazzle').style.opacity='0';$('opening').classList.remove('on');$('scores').hidden=true
-     $('say').textContent='';mouth.stop()
+     $('say').textContent=''
+     // The line that ended the match is left to finish over the result.
+     if(!crier.recent())mouth.stop()
+     if(arabic){arabic=' ';plain()}
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
+     for(const w of wisps)w.m.material.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
      for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }

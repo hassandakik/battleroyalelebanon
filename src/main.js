@@ -19,7 +19,9 @@ import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
 import {ready,step,advance} from './physics.js'
 import {clientSimulation} from './client-physics.js'
-import {lookScale,normalFov} from './sight.js'
+import {lookScale,normalFov,lenses} from './sight.js'
+import {finale} from './finale.js'
+import {music} from './music.js'
 import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
@@ -42,6 +44,8 @@ function record(data){
 book?.read().then(record)
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
+// Menu and match music, silent until its slider is raised.
+const tunes=music($('musicVolume'),$('musicReadout'),()=>failed||test?null:playing||battles?.active()?'match':'menu')
 preferences(configure)
 function showSettings(visible){
   $('home').hidden=visible;$('settings').hidden=!visible
@@ -108,8 +112,19 @@ function resize(){
     return true
   }catch(error){fail(error);return false}
 }
+// Settings that only restyle the page, applied before the engine is ready too.
+function comfort(){
+  const root=document.documentElement.style
+  root.setProperty('--touch-alpha',String(+$('touchOpacity').value/100))
+  root.setProperty('--free-left',+$('edgeLeft').value+'px');root.setProperty('--free-right',+$('edgeRight').value+'px')
+  $('fovReadout').textContent=$('fov').value+'°'
+  tunes.refresh()
+  $('radar').setAttribute('aria-label',$('radar').getAttribute('aria-label').replace(/^District map, [^.]+\./,'District map, '+($('radarTurn').checked?'your heading up':'north up')+'.'))
+  touchLayout.apply()
+}
 function configure(){
   $('fieldReadout').textContent=+$('fieldVolume').value?$('fieldVolume').value+'%':'Off'
+  comfort()
   if(!started||failed)return
   tier=$('quality').value==='Auto'?preset(navigator):$('quality').value
   adapt=budget(tier)
@@ -213,8 +228,19 @@ function draw(now){
   }
   const result=!test&&game.result()
   if(result){
-    const linked=!!game.fight().link
-    if(!linked)book.finish({mode:'District',winner:result.won?0:1,place:result.place,players:[{id:'You',team:0,kills:result.kills}]}).then(record)
+    const fight=game.fight(),linked=!!fight.link
+    if(recorded!==fight){
+      recorded=fight
+      if(!linked)book.finish({mode:'District',winner:result.won?0:1,place:result.place,players:[{id:'You',team:0,kills:result.kills}]}).then(record)
+    }
+    // Offline, the winning elimination plays out slowly before the result. The
+    // match is already over: only the picture is held back.
+    if(ending.hold(fight,result,now,$('slowFinish').value==='On',calm.matches)){
+      $('hud').classList.add('finale')
+      render(dt*ending.rate(now),previousSpeed)
+      loop=requestAnimationFrame(frame)
+      return
+    }
     menu(false)
     if(linked){online.finished(result.title+' · '+result.text);return}
     $('summary').textContent=result.title+' · '+result.text;$('summary').hidden=false
@@ -239,7 +265,8 @@ function draw(now){
   }
   loop=requestAnimationFrame(frame)
 }
-let loop,seed=Date.now()>>>0
+let loop,seed=Date.now()>>>0,recorded=null
+const ending=finale(),calm=matchMedia('(prefers-reduced-motion: reduce)')
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
   game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
@@ -250,7 +277,7 @@ function royale(){
 function rehearse(){
   if(playing||paused||failed||game.fighting())return
   try{
-    game.begin({skill:0,size:1,seed})
+    game.begin({skill:0,size:1,seed,rehearsal:true})
     paused=true;render()
     const fight=game.fight(),p=sim.position()
     for(const [i,q] of fight.state.players.entries())if(i<9)Object.assign(q,{boarded:false,air:i%2>0,chute:i%2>0,x:p.x+6*Math.sin(i),y:p.y-1,z:p.z+6*Math.cos(i),shot:{x:p.x,y:p.y,z:p.z,t:0}})
@@ -309,7 +336,7 @@ function menu(pause=true,complete=false){
   if(document.pointerLockElement)document.exitPointerLock()
   game.clear();input.clear(!pause)
   if(!pause){sim.reset();previousSpeed=0;avatar.reset();game.reset()}
-  $('panel').hidden=false;$('hud').hidden=true
+  $('panel').hidden=false;$('hud').hidden=true;$('hud').classList.remove('finale')
   $('reset').hidden=$('exit').hidden=!pause
   const stats=capture.report()
   $('export').hidden=$('summary').hidden=!pause||!stats
@@ -430,7 +457,7 @@ async function boot(){
   renderer.domElement.tabIndex=-1
   renderer.domElement.setAttribute('aria-label','Game view')
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,fieldInput,()=>+$('speed').value*lookScale(camera.fov))
+  input=controls(renderer.domElement,fieldInput,()=>+$('speed').value*lookScale(camera.fov,lenses($('fov').value).normal),()=>$('invertLook').checked)
   game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){
@@ -524,4 +551,6 @@ async function boot(){
     if(!document.pointerLockElement&&!inventory&&playing&&!test)menu()
   })
 }
+// The saved comfort settings and music apply while the engine is still loading.
+comfort()
 boot().catch(fail)

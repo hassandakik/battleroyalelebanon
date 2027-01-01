@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {drawSight,normalFov,zoomFov} from './sight.js'
+import {drawSight,normalFov,lenses} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
 import {guns,order} from './arsenal.js'
@@ -15,7 +15,7 @@ import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,s
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife',Digit7:'call:follow',Digit8:'call:hold',Digit9:'call:attack',Digit0:'call:regroup'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -33,7 +33,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    layout.stop()
    fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
- const notify=message=>{notice=54;write($('message'),message)}
+ const notify=(message,hold=54)=>{notice=hold;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
  const bearings=combat.targets.map(()=>{
    const arrow=document.createElement('div')
@@ -42,7 +42,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('playUI').append(arrow)
    return arrow
  })
- let cars=null,drawn
+ let cars=null,drawn,wide=null,lens=lenses()
  const viewer=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
  const stream=viewer&&(p=>viewer(p,drawn=quality()))
  stream?.(sim.position())
@@ -96,7 +96,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
      key='slot:'+next
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key)&&!key.startsWith('call:'))return
    // On a touch screen the scoreboard stays up until it is tapped.
    if(key==='scores'){
      if(!fight)return
@@ -104,6 +104,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
+   // A quick call to the squad. The room server hears it as an action.
+   if(key.startsWith('call:')){
+     if(!fight?.mates().length)return notify('Quick calls need a squad')
+     setPack(false)
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(fight.link){fight.link.fire(d);fight.link.act(key)}
+     else fight.call(key.slice(5),d)
+     return
+   }
    // The room server performs the same action on its own copy.
    if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
@@ -309,7 +318,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(e.repeat)return
-   if(keys[e.code])act(keys[e.code])
+   if(keys[e.code]&&!(pack.open&&keys[e.code].startsWith('call:')))act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
@@ -486,7 +495,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?zoomFov(s.zoom()):normalFov
+     // The chosen field of view applies on foot, in a seat and while watching.
+     if(wide!==$('fov').value)lens=lenses(wide=$('fov').value)
+     const fov=show&&!mate&&s.aim&&!v?lens.at(s.zoom()):show?lens.normal:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
@@ -511,9 +522,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
-     if(!v)drawSight($('reticle'),combat,fov!==normalFov)
+     if(!v)drawSight($('reticle'),combat,fov!==lens.normal)
      // Telescopic glass fills the view in first person; the weapon is not drawn behind it.
-     hide($('scope'),!!v||air||third||fov===normalFov||!combat.glass())
+     hide($('scope'),!!v||air||third||fov===lens.normal||!s.aim||!combat.glass())
      const mobile=touch()
      hide($('bagLayout'),!mobile)
      // Hidden buttons were skipped when the saved layout was applied.
@@ -566,6 +577,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
          available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
        }
        hide(pack.querySelector('[data-do="knife"]'),!fight)
+       const lone=!fight?.mates().length||fight.me()?.hp<=0
+       for(const b of pack.querySelectorAll('.call'))hide(b,lone)
        write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor+(fight?'   /   $'+s.bag.cash:''))
      }
    }

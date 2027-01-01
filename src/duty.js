@@ -1,6 +1,7 @@
 import {order,stowed,guns} from './arsenal.js'
 import {throws} from './loadout.js'
 import {pack} from './lift.js'
+import {calls} from './calls.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 // The eighth element of a vehicle's row names what is not a road vehicle.
@@ -48,11 +49,13 @@ export function snapshotBatch(state){
  })
  return (viewer,extra,seenLoot)=>{
    const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
+   // The squad's standing quick call goes to its own members only.
+   const bid=state.calls?.[me.team],call=bid&&t<bid.until?{call:[bid.by,calls.indexOf(bid.kind),bid.t,cm(bid.x),cm(bid.z)]}:{}
    return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),
      // Buy stations never move; they go out with the loot list.
      ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),
-     ...(stats?{stats,purse:purse(me.team)}:{}),me:extra}
+     ...(stats?{stats,purse:purse(me.team)}:{}),me:extra,...call}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
@@ -85,6 +88,8 @@ export function restore(state,s,id){
  state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{})}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place
+ if(s.call&&calls[s.call[1]])(state.calls??={})[me.team]={by:s.call[0],kind:calls[s.call[1]],t:s.call[2],x:s.call[3]/100,z:s.call[4]/100,until:Infinity}
+ else if(state.calls)delete state.calls[me.team]
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  if(s.stats)for(const [n,[assists,dealt,downs,deaths]] of s.stats.entries())if(state.players[n])Object.assign(state.players[n],{assists,dealt,downs,deaths})
  if(s.purse)for(const [n,cash] of s.purse)if(state.players[n])state.players[n].cash=cash
