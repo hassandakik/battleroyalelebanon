@@ -405,7 +405,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  // Call after sim.reset(). A later reset() returns to free exploration.
  function begin(cfg){
    reset();level.fixed=true
-   fight=theatre(level,sim,combat,cars,input,camera,notify,cfg)
+   fight=theatre(level,sim,combat,cars,input,camera,notify,cfg,quality)
    stream?.(sim.position())
  }
  return {

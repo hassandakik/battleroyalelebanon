@@ -27,7 +27,7 @@ test('paired recovery rejects partial, mixed, reversed or over-budget archives w
  assert.throws(()=>stagePair(src,dest,...first),/exists/)
  put(b,b+region)
  assert.throws(()=>stagePair(src,dest,sha(b),first[1]),/checksum/)
- for(const [left,right,reason] of [[b,a+region,/build/],[b+region,b,/role/],[b,b,/role/],[b,b+region+' '.repeat(3670016),/Invalid/]]){
+ for(const [left,right,reason] of [[b,a+region,/build/],[b+region,b,/role/],[b,b,/role/],[b,b+region+' '.repeat(4194304),/Invalid/]]){
    assert.throws(()=>stagePair(src,dest,...put(left,right)),reason)
  }
  assert.deepEqual(readdirSync(dest),['abcdef0123456789'])

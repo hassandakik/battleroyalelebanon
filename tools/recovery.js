@@ -10,7 +10,7 @@ const digest=file=>createHash('sha256').update(file).digest('hex')
 export function inspect(file){
  const html=readFileSync(file)
  const build=html.toString().match(/name="build" content="([a-f0-9]{16})"/)?.[1]
- if(!build||html.length>=3.5*1024**2||gzipSync(html).length>=1.5*1024**2||
+ if(!build||html.length>=4*1024**2||gzipSync(html).length>=2.75*1024**2||
    !html.includes('Apache License')||!html.includes('The MIT License'))throw Error('Invalid standalone game')
  return {build,sha256:digest(html)}
 }

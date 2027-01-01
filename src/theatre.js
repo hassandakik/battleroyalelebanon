@@ -5,6 +5,7 @@ import * as T from 'three/webgpu'
 import {abs,dot,materialOpacity,normalView,positionViewDirection,smoothstep} from 'three/tsl'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
+import {figures,allowance,faceOf,pacing} from './figure.js'
 import {canopy} from './arena.js'
 import {drawTrails,rifleBatch,supply,kiosk} from './models.js'
 import {cover,paved} from './cover.js'
@@ -66,7 +67,7 @@ export function bearing(at,yaw,shooters){
  const dx=best.x-at.x,dz=best.z-at.z
  return Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw))
 }
-export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
+export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()=>'Low'){
  const {site,scene}=level,link=cfg.link||null
  terrainGrid(level)
  const flags={chute:false},limit=grid.half-4,mine=link?link.id:'You'
@@ -288,12 +289,16 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    cars.refresh();sim.doors();supplies();announce()
  }
  const skins=operatorSkins()
- function make(){
-   const body=skins.make(),chute=sail.clone()
+ // face: which realistic figure the slot holds, or -1 for the built-in
+ // soldier. The nearest few players get a realistic one, where the quality
+ // tier allows and once the character pack has arrived.
+ function make(face=-1){
+   const body=face<0?skins.make():figures().make(face),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1'),sling:body.model.skeleton.getBoneByName('spine')}
+   const slot={body,chute,face,hand:body.model.skeleton.getBoneByName('glove1'),sling:body.model.skeleton.getBoneByName('spine')}
    pool.push(slot);return slot
  }
+ const nearest=[],faces=new Map(),ranges=new Map(),nearer=(a,b)=>ranges.get(a)-ranges.get(b),afford=pacing()
  const back=new T.Vector3(),arm=cameraDistance()
  let rider=null
  let watched=null,clock=0,flightClock=state.t,boardingHeading
@@ -396,7 +401,18 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    }
    for(;b<badges.length;b++)badges[b].visible=false
    drawTrails(trails,n)
-   for(const slot of pool)if(!slot.p?.shown){
+   // A player already drawn as a realistic figure keeps it a little
+   // farther out, so nobody flickers between the two at the edge.
+   const cast=figures(),allowed=cast?allowance[quality()]||allowance.Low:allowance.Low
+   const near=allowed.near,most=afford(allowed.most,dt)
+   nearest.length=0;faces.clear();ranges.clear()
+   if(most)for(const p of state.players)if(p.shown){
+     const range=Math.hypot(p.view.x-at.x,p.view.z-at.z)-(shown.get(p)?.face>=0?4:0)
+     if(range<near){nearest.push(p);ranges.set(p,range)}
+   }
+   if(nearest.length>most){nearest.sort(nearer);nearest.length=most}
+   for(const p of nearest)faces.set(p,faceOf(p.id,cast.count))
+   for(const slot of pool)if(!slot.p?.shown||slot.face!==(faces.get(slot.p)??-1)){
      slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)
    }
@@ -404,11 +420,13 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    for(const p of state.players)if(p.shown){
      let slot=shown.get(p)
      if(!slot){
-       slot=spare.pop()||make()
+       const face=faces.get(p)??-1,free=spare.findIndex(s=>s.face===face)
+       slot=free<0?make(face):spare.splice(free,1)[0]
        slot.p=p;shown.set(p,slot);slot.body.reset()
        slot.body.outfit(p.team===self.team?'Coast':'Dune')
      }
      const {body,chute,hand,sling}=slot,q=p.view
+     body.hold?.(p.gun)
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
        ride.model.rider(body.rig)
