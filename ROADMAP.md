@@ -1094,9 +1094,9 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 
 ### Movement and gear follow-up · 2027-01-01
 
-- Started from live `489bb47`. Build `e724d2a618257a4c` adds prone, crawling and sprint slides owned by the shared character controller and followed by the room server; free-fall dives and cutting the parachute; the second gun drawn on the back; an extended magazine; and crosshair colour and size settings.
-- The owner raised the offline gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31. South is 1,258,555 gzip bytes, 264 over the old limit.
-- 385 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Interiors, a touch layout editor, pistol and knife slots, smoke grenades, armor levels and buy stations are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
+- Started from live `489bb47`. Build `ecf6dd9c195b3cd1` adds prone, crawling and sprint slides owned by the shared character controller and followed by the room server; free-fall dives and cutting the parachute; the second gun drawn on the back; an extended magazine; crosshair colour and size settings; and a touch layout editor that moves and resizes the on-screen buttons.
+- The owner raised the offline gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31. South is 1,259,788 gzip bytes, 1,497 over the old limit.
+- 387 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Interiors, pistol and knife slots, smoke grenades, armor levels and buy stations are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
 
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 

@@ -25,6 +25,9 @@ import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist,posture,feet,eyes} from './drill.js'
 import {laid} from './theatre.js'
+import {arranger} from './arrange.js'
+// Put moved touch buttons in their saved places before anything is shown.
+arranger()
 
 const $=id=>document.getElementById(id)
 const capture=samples()

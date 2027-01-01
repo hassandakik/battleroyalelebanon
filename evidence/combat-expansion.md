@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `e724d2a618257a4c` starts from `489bb47`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `ecf6dd9c195b3cd1` starts from `489bb47`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -20,6 +20,7 @@ This is an implementation candidate checked in a Linux container with software r
 - The gun a player does not hold is drawn across their back and carried in the snapshot.
 - An extended magazine (about one case in six, and every supply drop) fills the held weapon to 1.5 times its magazine. It rolls on a fourth seeded sequence.
 - Settings gain a crosshair colour and size.
+- Touch layout editor. **Move** in the bag (touch only) lets a player drag the stick, Jump, Fire, the optic button, Ride and the action row, and make the selected one smaller or larger (70% to 150%). Positions are kept on the device as fractions of the screen, clamped to the screen edges when applied, and removed by Reset. Game input is off while the editor is open; the match itself does not pause.
 
 ## Determinism
 
@@ -29,10 +30,10 @@ The match's original random sequence is untouched. Weapon, gear and grenade roll
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,926,445 | 875,278 | `b77245ed1ff629b5457e1f90d625a14e0fc6be936031e063b1ae4d8ddef6f99e` |
-| South | 1,713,373 | 1,258,555 | `0218146a0c2744aa2bf9beb3d80246d33ba346fb103b5f94013eafd3a6b2d27f` |
+| Training | 1,930,479 | 876,221 | `bebccd6fe8a9e36a5e0b38bd50ab2f60a2947d0157dcc946d0c46ecaf5a99ce0` |
+| South | 1,715,623 | 1,259,788 | `63d62a8a992f3678af3d1a2c832be57615dac552161b1e686fa246f601a34af2` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 264 bytes over the old limit and 314,309 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 1,497 bytes over the old limit and 313,076 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -40,18 +41,21 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=3 tests/*.test.js` | 385 of 385 |
+| `node --test --test-concurrency=3 tests/*.test.js` | 387 of 387 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
-| `arena-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js` on this build | passed |
+| `arena-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js`, `touch-layout.js`, `field-input.js` on this build | passed |
+| `touch-arrange.js` (new) on this build | passed, 12 runs of 12 on the preceding build and once on this one |
+| `field-layout.js` on this build | 1,296 layouts, 0 failed |
 | `npm run soak` | two passes of 72,000 physics ticks |
-| `escape-input.js`, `touch-layout.js`, `field-input.js`, `paused-squad.js`, `spectator.js` | passed |
-| `field-layout.js` | 1,296 layouts, 0 failed |
+| `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
 | `SQUAD=4 FULL=1 district-battle.js` to result and rematch; `AREA=100` with 100 players | passed |
 | `national-browser.js`, `south-browser.js` | passed |
 
-The soak and the last four rows ran before `489bb47` was merged, on builds `6d756939dc65071f`, `5f07fa21e8894658` and (for `field-input.js`) `d0d7a0b691b7f591`. Those builds have the same movement code as this one; they differ by the extended magazine and by the Rooftops key-tap change that `489bb47` brought in. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
+The soak and the last three rows ran before `489bb47` was merged, on builds `6d756939dc65071f` and `5f07fa21e8894658`. Those builds have the same movement code as this one; they differ by the extended magazine, the touch layout editor and the Rooftops key-tap change that `489bb47` brought in.
 
-New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gamepad`, `posture`, plus online cases for server-owned weapon slots and grenades and for the server following a slide, lying down, a crawl and getting up at 200 ms.
+`touch-arrange.js` drags, resizes, clamps and resets buttons with real touch events and checks the saved record. Its reload step writes that record again at document start, because in about three runs in ten this headless Chromium dropped every stored key of the file page across a reload, the existing settings record included. Whether a real browser keeps the layout across visits was therefore not measured here. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
+
+New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gamepad`, `posture`, `arrange`, plus online cases for server-owned weapon slots and grenades and for the server following a slide, lying down, a crawl and getting up at 200 ms.
 
 ## Not done or not checked
 
@@ -59,7 +63,7 @@ New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gam
 - Online rooms at 100 players. The room server still fields 40 on large maps and no load tier was rerun.
 - Building interiors, new landmark art and recorded audio.
 - A lying or downed figure is one rotated standing pose, not a crawl animation. The slung gun is not drawn on the player's own third-person figure.
-- Quiet walking, a touch layout editor, pistol and knife slots, smoke grenades, armor levels and buy stations.
+- Quiet walking, pistol and knife slots, smoke grenades, armor levels and buy stations.
 - Frame rate on real hardware with 100 players and ground cover. Software rendering here reached 6 to 10 FPS, the same as before the change.
 
 ## Reproduce
@@ -72,7 +76,7 @@ node tests/release.js
 node --test --test-concurrency=3 tests/*.test.js
 npm run soak
 export CHROME=/path/to/chromium
-for t in escape-input play bag touch-layout field-layout field-input district-battle district-online paused-squad spectator national-browser south-browser; do node tests/$t.js; done
+for t in escape-input play bag touch-layout touch-arrange field-layout field-input district-battle district-online paused-squad spectator national-browser south-browser; do node tests/$t.js; done
 SQUAD=4 FULL=1 node tests/district-battle.js
 AREA=100 node tests/district-battle.js
 ```

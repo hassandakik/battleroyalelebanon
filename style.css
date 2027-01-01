@@ -102,8 +102,9 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 @media(max-height:470px) and (min-width:510px){
  #pack{width:min(540px,96%);padding:10px}
  #slots{grid-template-columns:repeat(2,1fr)}
- .packUse{grid-template-columns:repeat(8,1fr);margin-top:6px}
- .packUse:has(#ride[hidden]){grid-template-columns:repeat(7,1fr)}
+ .packUse{grid-template-columns:repeat(9,1fr);margin-top:6px}
+ .packUse:has(:is(#ride,#bagLayout)[hidden]){grid-template-columns:repeat(8,1fr)}
+ .packUse:has(#ride[hidden]):has(#bagLayout[hidden]){grid-template-columns:repeat(7,1fr)}
  .packLabel{margin:6px 0}
 }
 #lobby{padding:20px;background:#081521ef;border-radius:12px;width:min(450px,100%)}
@@ -397,3 +398,11 @@ body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHU
 #hud.descending #footActions button:not([data-do="pack"]){display:none}
 
 #hud.descending #vitals{display:none}
+
+/* Touch layout editor */
+#arrange{position:fixed;inset:0;z-index:60;touch-action:none;background:#0a141f59}
+#arrangeBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;white-space:nowrap;background:#14202aee;border:1px solid #fff3;border-radius:10px;padding:6px 8px;color:#fff;font-size:13px}
+#arrangeBar button{min-width:40px;min-height:36px;padding:4px 10px}
+body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions){outline:2px dashed #ffd080;outline-offset:2px}
+body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions).picked{outline:3px solid #63f4c1}
+body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}

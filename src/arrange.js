@@ -1,0 +1,104 @@
+// Lets a touch player drag and resize the on-screen buttons. The result is
+// kept on this device as fractions of the screen, so it survives a rotation.
+const KEY='brl.touch-layout.1'
+export const movable=['stick','jump','trigger','zoom','quickRide','actions']
+export const sizes=[.7,1.5]
+export function stored(store=globalThis.localStorage){
+ try{
+   const v=JSON.parse(store.getItem(KEY)),out={}
+   if(v&&typeof v==='object')for(const id of movable){
+     const e=v[id]
+     if(Array.isArray(e)&&e.length===3&&e.every(Number.isFinite))out[id]=[Math.max(-1,Math.min(1,e[0])),Math.max(-1,Math.min(1,e[1])),Math.max(sizes[0],Math.min(sizes[1],e[2]))]
+   }
+   return out
+ }catch{return {}}
+}
+// Keeps a box that rests at `r` on a w × h screen after moving it by dx, dy.
+export function keep(r,dx,dy,w,h){
+ return [r.width>=w?0:Math.max(-r.left,Math.min(w-r.right,dx)),r.height>=h?0:Math.max(-r.top,Math.min(h-r.bottom,dy))]
+}
+// One editor for the page; each new game only replaces where its notes go.
+let one=null
+export function arranger(notify=()=>{}){
+ one??=editor()
+ one.notify=notify
+ return one
+}
+function editor(){
+ const $=id=>document.getElementById(id),notify=text=>self.notify?.(text)
+ let layout=stored(),layer=null,picked=null,drag=null
+ function place(id){
+   const el=$(id),e=layout[id]
+   if(!el)return
+   if(!e){el.style.translate=el.style.scale='';return}
+   el.style.translate='0px 0px';el.style.scale=String(e[2])
+   const r=el.getBoundingClientRect(),w=innerWidth,h=innerHeight
+   const [x,y]=r.width?keep(r,e[0]*w,e[1]*h,w,h):[e[0]*w,e[1]*h]
+   el.style.translate=x+'px '+y+'px'
+ }
+ const apply=()=>movable.forEach(place)
+ function save(){
+   try{Object.keys(layout).length?localStorage.setItem(KEY,JSON.stringify(layout)):localStorage.removeItem(KEY)}catch{}
+ }
+ function pick(id){
+   if(picked)$(picked)?.classList.remove('picked')
+   picked=id
+   if(id)$(id).classList.add('picked')
+ }
+ function at(x,y){
+   let best=null,area=Infinity
+   for(const id of movable){
+     const r=$(id)?.getBoundingClientRect()
+     if(r&&r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&r.width*r.height<area){best=id;area=r.width*r.height}
+   }
+   return best
+ }
+ function resize(step){
+   if(!picked)return notify('Tap a button first')
+   const e=layout[picked]??=[0,0,1]
+   e[2]=Math.round(Math.max(sizes[0],Math.min(sizes[1],e[2]+step))*10)/10
+   place(picked);save()
+ }
+ function stop(){
+   if(!layer)return
+   pick(null);layer.remove();layer=null;drag=null
+   document.body.classList.remove('arranging')
+ }
+ function start(){
+   if(layer)return
+   layer=document.createElement('div');layer.id='arrange'
+   layer.innerHTML='<div id="arrangeBar"><span>Drag a button</span><button data-a="smaller" aria-label="Smaller">−</button><button data-a="larger" aria-label="Larger">+</button><button data-a="reset">Reset</button><button data-a="done" class="primary">Done</button></div>'
+   document.body.append(layer);document.body.classList.add('arranging')
+   layer.querySelector('#arrangeBar').onclick=e=>{
+     const a=e.target.dataset?.a
+     if(a==='done')stop()
+     else if(a==='reset'){layout={};save();apply();pick(null)}
+     else if(a)resize(a==='larger'?.1:-.1)
+   }
+   layer.onpointerdown=e=>{
+     if(e.target.closest('#arrangeBar'))return
+     const id=at(e.clientX,e.clientY)
+     pick(id)
+     if(!id)return
+     const from=layout[id]||[0,0,1]
+     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,fx:from[0],fy:from[1],s:from[2]}
+     layer.setPointerCapture?.(e.pointerId);e.preventDefault()
+   }
+   layer.onpointermove=e=>{
+     if(!drag||e.pointerId!==drag.pointer)return
+     layout[drag.id]=[drag.fx+(e.clientX-drag.x)/innerWidth,drag.fy+(e.clientY-drag.y)/innerHeight,drag.s]
+     place(drag.id)
+   }
+   layer.onpointerup=layer.onpointercancel=e=>{
+     if(!drag||e.pointerId!==drag.pointer)return
+     // Keep what was actually reached after the screen edges stopped it.
+     const el=$(drag.id),[x,y]=(el.style.translate||'0px 0px').split(' ').map(parseFloat)
+     layout[drag.id]=[x/innerWidth,(y||0)/innerHeight,drag.s]
+     drag=null;save()
+   }
+ }
+ addEventListener('resize',apply)
+ apply()
+ const self={start,stop,apply,active:()=>!!layer,notify:null}
+ return self
+}

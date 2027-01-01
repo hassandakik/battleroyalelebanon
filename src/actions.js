@@ -8,6 +8,7 @@ import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
 import {load} from './link.js'
+import {arranger} from './arrange.js'
 import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
@@ -41,8 +42,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
  stream?.(sim.position())
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
- let fight=null
- const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated
+ let fight=null,placed=false
+ const layout=arranger(notify)
+ const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
  const pack=$('pack'),done=$('packDone'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
@@ -75,6 +77,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  pack.oncancel=e=>{e.preventDefault();closeInventory()}
  const act=key=>{
    if(!enabled())return
+   if(key==='layout'){if(pack.open)setPack(false,false);layout.start();notify('Drag a button to move it');return}
    if(combat.state.down&&!['pack','view'].includes(key))return
    // X recovers a vehicle from its seat and lies down on foot.
    if(key==='recover'&&!driving())key='prone'
@@ -328,6 +331,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('reticle'),!!v||air)
      if(!v)drawSight($('reticle'),combat,fov!==normalFov)
      const mobile=touch()
+     hide($('bagLayout'),!mobile)
+     // Hidden buttons were skipped when the saved layout was applied.
+     if(mobile&&!placed){placed=true;layout.apply()}
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
      hide($('zoom'),!mobile||air||!!v||s.zoom()<2||!$('pack').hidden)
