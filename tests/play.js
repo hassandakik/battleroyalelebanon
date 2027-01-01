@@ -13,6 +13,15 @@ try{
  await page.addInitScript(()=>localStorage.setItem('brl.preferences.1',JSON.stringify({period:'Noon',quality:'Low'})))
  await page.addInitScript(()=>{
    window.sounds=[];window.loops=0
+   window.sameStrokeWrites=0
+   const attribute=Element.prototype.setAttribute
+   Element.prototype.setAttribute=function(name,value){
+     if(name==='stroke-dashoffset'&&this.classList.contains('elapsed')&&this.getAttribute(name)===value)
+       window.sameStrokeWrites++
+     return attribute.call(this,name,value)
+   }
+   const frame=window.requestAnimationFrame.bind(window)
+   window.requestAnimationFrame=fn=>frame(now=>fn(window.holdFrameTime??now))
    const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
    source.start=function(...args){
      window.sounds.push(Math.round(this.buffer.duration*1000))
@@ -24,7 +33,7 @@ try{
      return stop.apply(this,args)
    }
  })
- const base=pathToFileURL('dist/Lebanon-Training.html').href
+ const base=pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href
  async function open(url){
    await page.goto(url)
    await page.waitForSelector('#start:enabled')
@@ -89,6 +98,21 @@ try{
    const left=Number(ring?.getAttribute('stroke-dashoffset'))
    return left>0&&left<.8&&ring.getBoundingClientRect().width>0
  })
+ const repeated=await page.evaluate(async()=>{
+   const ring=document.querySelector('#reticle .elapsed'),attribute='stroke-dashoffset'
+   await new Promise(requestAnimationFrame)
+   window.holdFrameTime=performance.now()
+   try{
+     await new Promise(requestAnimationFrame)
+     const offset=ring.getAttribute(attribute)
+     window.sameStrokeWrites=0
+     for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)
+     return {offset,after:ring.getAttribute(attribute),writes:window.sameStrokeWrites}
+   }finally{delete window.holdFrameTime}
+ })
+ assert.equal(repeated.offset,repeated.after,'the reticle must remain steady between simulation ticks')
+ assert.ok(Number(repeated.offset)>0,'reload must still be in progress')
+ assert.equal(repeated.writes,0,'the renderer rewrote the same reload stroke')
  await shot('reload')
  await page.waitForFunction(()=>document.querySelector('#rounds').textContent.startsWith('24'))
  assert.equal(await page.isVisible('#reticle .elapsed'),false)

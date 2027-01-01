@@ -351,20 +351,27 @@ test('close cover catches a shot below the camera, never awards a hit and clears
  assert.equal(combat.blocked,0)
 })
 
-test('reticle progress tracks simulation ticks, including damage interrupting healing',async()=>{
+test('reticle progress writes only on visible changes, including damage interrupting healing',async()=>{
  const {drawSight}=await import('../src/sight.js')
  const state=loadout()
- let offset
- const el={classList:{toggle(){}},dataset:{},querySelector:()=>({setAttribute(k,v){offset=Number(v)}})}
+ let offset=null,writes=0
+ const elapsed={getAttribute:()=>offset,setAttribute(k,v){offset=v;writes++}}
+ const el={classList:{toggle(){}},dataset:{},querySelector:()=>elapsed}
  const draw=()=>drawSight(el,{state},false)
  state.hurt(16);state.action('heal')
  for(let i=0;i<45;i++)state.tick()
- draw();assert.equal(el.dataset.task,'heal');assert.equal(offset,.5)
+ draw();assert.equal(el.dataset.task,'heal');assert.equal(offset,'0.5')
+ for(let i=0;i<120;i++)draw()
+ assert.equal(writes,1,'identical rendered frames must reuse the previous SVG stroke')
  state.hurt(10);draw();assert.equal(el.dataset.task,'')
  state.fire();state.action('reload')
  for(let i=0;i<51;i++)state.tick()
- draw();assert.equal(el.dataset.task,'reload');assert.equal(offset,.5)
- for(let i=0;i<51;i++)state.tick()
+ draw();assert.equal(el.dataset.task,'reload');assert.equal(offset,'0.5')
+ assert.equal(writes,1,'the same fraction is valid after changing the action')
+ state.tick();draw()
+ assert.equal(Number(offset),50/102)
+ assert.equal(writes,2)
+ for(let i=0;i<50;i++)state.tick()
  draw();assert.equal(el.dataset.task,'')
 })
 
