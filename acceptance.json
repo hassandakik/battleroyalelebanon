@@ -1,5 +1,10 @@
 {
   "01": {
+    "trainingTracerReusePackage": {
+      "build": "24a75cae1a4b54c3",
+      "evidence": "evidence/training-tracer-reuse.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
     "parkedVehicleTransformsPackage": {
       "build": "a5dd3d4c2dcf9b67",
       "evidence": "evidence/parked-vehicle-transforms.md",
@@ -501,6 +506,11 @@
     }
   },
   "04": {
+    "trainingTracerReuse": {
+      "build": "24a75cae1a4b54c3",
+      "evidence": "evidence/training-tracer-reuse.md",
+      "scope": "Training tracer geometry revisions, upload bytes on software renderers, rebase and expiry. Physical frame-time and endurance remain open."
+    },
     "parkedVehicleTransforms": {
       "build": "a5dd3d4c2dcf9b67",
       "evidence": "evidence/parked-vehicle-transforms.md",

@@ -24,7 +24,7 @@ try{
  await page.goto(pathToFileURL('dist/Lebanon-Training.html').href)
  await page.click('#start')
  const text=async(id,pattern)=>page.waitForFunction(([id,pattern])=>new RegExp(pattern).test(document.getElementById(id).textContent),[id,pattern])
- await text('message','Collect')
+ await text('message','Loot nearby')
  await page.keyboard.press('j')
  await text('rounds','^23 /')
  await page.waitForFunction(()=>window.samples.includes(380))
@@ -36,8 +36,10 @@ try{
    assert.ok(marks.some(([hit,turn])=>hit===impact&&Math.abs(parseFloat(turn.split('rotate(')[1]))<.04))
  }
  const sounds=await page.evaluate(()=>window.samples)
- assert.equal(sounds.filter(n=>n===380).length,1)
- assert.ok(sounds.includes(240))
+ const firstHit=sounds.indexOf(240)
+ assert.ok(firstHit>=0)
+ // Screen captures can span the beginning of the next charge.
+ assert.equal(sounds.slice(0,firstHit).filter(n=>n===380).length,1)
  await page.keyboard.down('j')
  await text('rounds','^2[012] /')
  // A separate pointer releasing must not cancel the held keyboard key.
