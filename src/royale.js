@@ -268,7 +268,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&!v.float&&!v.fly&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       // Bots take cars, bikes, trucks and pickups, and leave the rest alone.
+       if(v.hp>0&&!v.float&&!v.fly&&v.kind!=='Quad'&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }

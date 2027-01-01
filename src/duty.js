@@ -4,13 +4,13 @@ import {pack} from './lift.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 function tail(v){
- const mark=v.float?1:v.fly?2:0
+ const mark=Math.max(0,craft.indexOf(v.kind))||(v.float?1:v.fly?2:0)
  return v.fuel===undefined?mark?[mark]:[]:[mark,Math.ceil(v.fuel)]
 }
 // The eighth element of a vehicle's row names what is not a road vehicle.
 // The ninth is what is left in its tank, in whole per cent, rounded up so
 // that only an empty tank reads empty.
-const craft=[,'Boat','Helicopter']
+const craft=[,'Boat','Helicopter','Quad']
 // Capture one synchronous publication. Shared values and rows are wire
 // data, never live player records. Do not cache across match ticks.
 export function snapshotBatch(state){

@@ -1,16 +1,21 @@
 export const types={
   Car:{w:1.85,l:4,h:1.46,seats:4,top:29,power:8,turn:.56},
-  Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52,thirst:.6},
+  Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52,thirst:.6,saddle:true},
   Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44,thirst:1.4},
   Pickup:{w:1.95,l:4.9,h:1.78,seats:4,top:26,power:7,turn:.5},
   Boat:{w:2.1,l:5.6,h:1.25,seats:4,top:15,power:4.5,turn:.5,float:true,thirst:.6},
-  Helicopter:{w:2.2,l:6.4,h:2.6,seats:4,top:28,power:7,turn:1.5,fly:true,thirst:1.3}
+  Helicopter:{w:2.2,l:6.4,h:2.6,seats:4,top:28,power:7,turn:1.5,fly:true,thirst:1.3},
+  // A quad bike: two astride, quick off the mark, and with the clearance to
+  // ride over kerbs, ledges and broken ground that stop a car.
+  Quad:{w:1.25,l:2.05,h:1.2,seats:2,top:27,power:13,turn:.6,clear:.4,thirst:.7,saddle:true}
 }
 // Parking order of the wheeled kinds, shared by the browser and the room
-// server. Append only. Boats and helicopters are placed by name, never taken
-// from this order.
+// server. Append only. Boats, helicopters and quad bikes are placed by name,
+// never taken from this order.
 export const kinds=['Car','Bike','Truck','Pickup']
 export const wheeled=v=>!v.float&&!v.fly
+// Riders of these are seen on them: in a saddle or in an open boat.
+export const astride=v=>!!v&&(!!v.saddle||!!v.float)
 // A hull needs this much water and rides with its keel this far under.
 export const draft=.3,keel=.25
 export function vehicle(kind,x,y,z,yaw=Math.PI){
@@ -91,7 +96,8 @@ export function drive(v,throttle,turn,brake,ground,blocked){
   const y=ground(x,z)
   const next={...v,x,z,y,yaw}
   const aground=!Number.isFinite(y)
-  if(aground||Math.abs(y-v.y)>.18+Math.abs(length)*.64||blocked(next)){
+  // What it can mount in one step: a quad has more clearance than a car.
+  if(aground||Math.abs(y-v.y)>(v.clear||.18)+Math.abs(length)*.64||blocked(next)){
     // A hull runs softly onto the beach. Only a solid obstacle hurts it.
     const impact=hull&&aground?0:Math.max(0,Math.round((Math.abs(v.speed)-4)*3))
     v.speed=0;v.hp=Math.max(0,v.hp-impact);v.bank=0

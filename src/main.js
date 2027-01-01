@@ -24,6 +24,7 @@ import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist,posture,feet,eyes} from './drill.js'
+import {astride} from './motor.js'
 import {arranger} from './arrange.js'
 // Put moved touch buttons in their saved places before anything is shown.
 const touchLayout=arranger()
@@ -153,7 +154,7 @@ function render(dt=0,speed=0){
     const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
     avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
-    if(game.driving()?.kind==='Bike'||game.driving()?.float){
+    if(astride(game.driving())){
       const bike=game.driving()
       avatar.rig.visible=true
       bike.model.rider(avatar.rig)

@@ -1,6 +1,7 @@
 // Fuel for a match, shared by the browser and the room server: what every
 // tank holds at the start, where the petrol stations stand, and how a vehicle
 // that stops at one is filled.
+import {roadGap} from './parking.js'
 const sequence=s=>()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
 // How near a pump a vehicle must stand, what a tick of the match pours, and
 // the level below which the driver is warned.
@@ -10,10 +11,6 @@ export const pumpReach=7.5,pour=.7,low=15
 export function fuelling(vehicles,seed){
  const random=sequence((seed^0x3c6ef372)>>>0)
  for(const v of vehicles)v.fuel=35+Math.floor(random()*66)
-}
-function gap(x,z,{a,b}){
- const ux=b.x-a.x,uz=b.z-a.z,n=ux*ux+uz*uz,t=n?Math.max(0,Math.min(1,((x-a.x)*ux+(z-a.z)*uz)/n)):0
- return Math.hypot(x-a.x-ux*t,z-a.z-uz*t)
 }
 // Forecourts beside roads wide enough to drive on: level, open ground clear
 // of every vehicle that stands ready and well apart from each other. `yaw`
@@ -28,7 +25,7 @@ export function stations(level,grid,seed,taken=[],count=level.pumps??Math.max(3,
    const x=a.x+(b.x-a.x)*t-site.origin.x+c*off,z=a.z+(b.z-a.z)*t-site.origin.z-s*off
    if(Math.max(Math.abs(x),Math.abs(z))>grid.half-30||list.some(p=>Math.hypot(p.x-x,p.z-z)<(i<800?apart:40))||taken.some(p=>Math.hypot(p.x-x,p.z-z)<16))continue
    // No other road runs through the forecourt.
-   if(all.some(r=>gap(x+site.origin.x,z+site.origin.z,r)<r.width/2+4))continue
+   if(all.some(r=>roadGap(x+site.origin.x,z+site.origin.z,r)<r.width/2+4))continue
    // The whole forecourt is walkable and nearly level.
    let open=true,bottom=Infinity,top=-Infinity
    for(let u=-3;u<=3&&open;u+=3)for(let w=-6;w<=6&&open;w+=3){

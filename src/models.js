@@ -107,10 +107,32 @@ function helicopterTemplate(){
 function motorTemplate(v){
   if(v.float)return boatTemplate()
   if(v.fly)return helicopterTemplate()
-  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
-  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
+  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup',quad=kind==='Quad'
+  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:quad?0x4f8a3c:0xc5482d
   const {part,finish}=builder()
-  if(bike){
+  if(quad){
+    // A quad bike: a short frame between four fat tyres, a nose fairing
+    // with one lamp, wide handlebars, a long saddle and a rack at each end.
+    part(0,.46,0,.5,.2,1.5,steel)
+    part(0,.62,.06,.46,.3,.62,rubber)
+    part(0,.86,-.36,.6,.3,.7,paint,.14)
+    part(0,.94,.36,.44,.14,.84,rubber,-.05)
+    part(0,.8,.8,.82,.12,.4,paint)
+    part(0,.74,.98,.5,.1,.05,rubber)
+    part(0,1.0,-.84,.28,.17,.1,ivory)
+    part(0,.96,-.86,.62,.04,.3,steel)
+    part(0,.92,.85,.74,.04,.34,steel)
+    part(0,1.2,-.46,.82,.06,.07,steel)
+    part(0,.52,-.98,.7,.09,.07,steel)
+    for(const s of [-1,1]){
+      part(s*.45,.78,-.66,.34,.06,.66,paint,.1)
+      part(s*.45,.78,.64,.34,.06,.7,paint,-.1)
+      part(s*.16,1.0,-.58,.05,.46,.05,steel,.38)
+      part(s*.4,1.2,-.46,.12,.09,.09,rubber)
+      part(s*.3,.55,.1,.12,.05,.5,steel)
+      part(s*.45,.75,1.01,.2,.1,.04,0xf93725)
+    }
+  }else if(bike){
     part(0,.61,0,.37,.36,1.2,steel)
     part(0,.82,-.24,.53,.37,.57,paint,.18)
     part(0,.91,.32,.46,.16,.82,rubber,-.12)
@@ -173,16 +195,16 @@ function motorTemplate(v){
     }
     for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
   }
-  const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324)
+  const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324),tyre=quad?.62:.71
   root.add(finish())
   const tire=builder()
-  tire.part(0,0,0,bike?.18:.29,.71,.71,rubber,0,true)
-  tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
-  tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
+  tire.part(0,0,0,bike?.18:.29,tyre,tyre,rubber,0,true)
+  tire.part(0,0,0,bike?.19:.31,quad?.3:.42,quad?.3:.42,steel,0,true)
+  tire.part(0,0,0,bike?.21:.33,.09,quad?.27:.37,ivory)
   const sample=tire.finish()
   for(const side of bike?[0]:[-1,1])for(const end of [-1,1]){
     const wheel=sample.clone()
-    wheel.position.set(side*track,.355,end*axle)
+    wheel.position.set(side*track,tyre/2,end*axle)
     root.add(wheel)
   }
   return root
@@ -229,7 +251,7 @@ export function motorModel(v,ground,cache){
     dx=side*c-forward*s;dz=-side*s-forward*c
   }
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
-    rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
+    rig.position.set(0,hull?.14:v.kind==='Quad'?.34:.28,hull?1.12:v.kind==='Quad'?.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
     // A hull lies level on the water and only turns its outboard.
