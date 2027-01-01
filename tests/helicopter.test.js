@@ -401,7 +401,7 @@ test('the helicopter model is one small shared body with two rotors that turn fo
  assert.ok(main.position.y+main.geometry.boundingBox.max.y<=a.h+.1&&main.geometry.boundingBox.max.x>a.w)
  // Empty on the ground the rotors stand still.
  for(let i=0;i<30;i++){one.draw();two.draw()}
- assert.deepEqual([main.rotation.y,tail.rotation.x],[0,0])
+ assert.ok(main.rotation.y===0&&tail.rotation.x===0)
  // With a pilot they run up, and the body takes the lean of the flight model.
  a.crew[0]='P';a.slope=-.2;a.bank=.1
  let last=0,step=0
