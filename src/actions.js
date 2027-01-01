@@ -142,6 +142,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // At a buy station with nothing to collect, the same key opens the shop.
    if(key==='take'){
      if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     // With nothing to collect at a door or a lift it is Use, which a controller has no other button for.
+     if(!combat.nearby()&&!$('use').hidden)return $('use').click()
      combat.pickup()
    }
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
