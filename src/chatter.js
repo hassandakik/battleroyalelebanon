@@ -27,6 +27,11 @@ export const lines={
  ring:[['Ring\'s closing, move!','الدايرة عم تسكّر، مشّوا!'],['Time to go, the ring is moving.','صار لازم نفلّ، الدايرة عم تتحرّك.']],
  drive:[['Hold on tight!','كمّشوا منيح!'],['Out of the way!','وسّعوا الطريق!'],['Fast enough for you?','مبسوطين بهالسرعة؟']],
  back:[['I\'m back! Thanks.','رجعت! يسلمو.'],['Miss me?','اشتقتولي؟'],['Second chance. I won\'t waste it.','فرصة تانية، ما رح ضيّعها.']],
+ // Answers to a quick call from a person in the squad.
+ follow:[['On you.','وراك.'],['Right behind you.','أنا وراك دغري.'],['Lead the way.','امشي ونحنا وراك.']],
+ hold:[['Holding here.','ثابت هون.'],['Staying put.','مش متحرّك من هون.'],['This spot is mine.','هالنقطة عليّي.']],
+ attack:[['Moving in!','فايتين!'],['On it, pushing!','ماشي، هاجمين!'],['Going for it.','رايحين عليها.']],
+ regroup:[['Coming to you!','جايي لعندك!'],['On my way.','أنا عالطريق.'],['Hang on, almost there.','طوّل بالك، قرّبت.']],
  win:[['We won! Yalla!','ربحنا! يلا!'],['That is how it is done.','هيك بيكون الشغل.'],['Last ones standing!','آخر ناس واقفين!']],
 }
 // Rough talk, mixed in only when the player leaves "Bots swear" on: plain
@@ -44,15 +49,15 @@ const points=[['north','الشمال'],['north-east','الشمال الشرقي'
 // North is −z and east is +x, as on the radar.
 export const compass=(dx,dz)=>(Math.round(Math.atan2(dx,-dz)/(Math.PI/4))+8)%8
 // Most urgent first.
-const rank=['win','down','lost','up','back','foeDown','kill','hit','foeFire','spot','foeHit','foeKill','frag','flash','smoke','ring','heal','foeHeal','ride','drive','landed']
+const rank=['win','follow','hold','attack','regroup','down','lost','up','back','foeDown','kill','hit','foeFire','spot','foeHit','foeKill','frag','flash','smoke','ring','heal','foeHeal','ride','drive','landed']
 export function chatter(){
- let before=new Map(),quiet=0,thrown=0,closing=false,won=false
+ let before=new Map(),quiet=0,thrown=0,closing=false,won=false,bid=''
  // Each kind of line takes its wordings in turn.
  const spoke=new Map(),slow=new Map(),turn={}
  // Called every frame with the visible players, the listener and their
  // position. Returns {id,text,ar,d,mate,kind,crude} for the one line worth
  // saying, or null. `text` is English and `ar` the same line in Arabic.
- // `seen` adds what else is in view: {zone, bombs, won} from the match, and
+ // `seen` adds what else is in view: {zone, bombs, won, call} from the match, and
  // `swear` to allow the rough lines.
  function hear(players,self,at,t,seen={}){
    const found=[]
@@ -101,7 +106,10 @@ export function chatter(){
    const moving=!!seen.zone?.moving,victory=!!seen.won
    if(moving&&!closing&&before.size){const p=voice();if(p&&!p.air)say('ring',p,away(p))}
    if(victory&&!won&&before.size){const p=voice();if(p){spoke.delete(p.id);quiet=0;say('win',p,away(p))}}
-   closing=moving;won=victory
+   // A quick call is answered at once by the nearest mate able to act on it.
+   const c=seen.call,key=c?c.by+c.kind+c.t:''
+   if(key!==bid&&c&&lines[c.kind]&&before.size){const p=voice();if(p&&p.id!==c.by){spoke.delete(p.id);quiet=0;say(c.kind,p,away(p))}}
+   closing=moving;won=victory;bid=key
    before=new Map(players.map(p=>[p.id,{hp:p.hp,down:p.down,kills:p.kills,heal:p.heal,shot:!!p.shot,ride:!!p.ride,air:!!p.air,hidden:!!p.hidden,x:p.x,z:p.z,t}]))
    if(!found.length||t<quiet)return null
    found.sort((a,b)=>rank.indexOf(a.kind)-rank.indexOf(b.kind)||a.d-b.d)
@@ -112,7 +120,7 @@ export function chatter(){
    spoke.set(p.id,t);slow.set(kind+p.id,t);quiet=t+36
    return {id:p.id,text:fill(0)(line[0]),ar:fill(1)(line[1]),d,mate:p.team===self.team,kind,crude:rough.includes(line)}
  }
- return {hear,clear(){before=new Map();spoke.clear();slow.clear();quiet=0;thrown=0;closing=false;won=false}}
+ return {hear,clear(){before=new Map();spoke.clear();slow.clear();quiet=0;thrown=0;closing=false;won=false;bid=''}}
 }
 // The parts of a caption in the chosen language (en, ar or both), in the
 // order they are shown: [{text, ar}]. Both puts the Arabic first.

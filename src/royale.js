@@ -5,6 +5,7 @@ import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
 import {guns,damage,fill,knife} from './arsenal.js'
 import {limits,bounty} from './loadout.js'
+import {calls,callTicks} from './calls.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -78,6 +79,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
  const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],clouds:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ // The latest quick call of each squad, by team.
+ state.calls={}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -288,6 +291,44 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    v.crew[0]=p.id;p.ride=v;p.route=field.path(v,p.goal,true)
    if(!p.route.length)hop(p)
  }
+ // The call this bot answers to, if any: the latest one from a living person
+ // on its team. None of this runs, and no sequence is drawn from, in a match
+ // where nobody calls.
+ function bidding(p){
+   const c=state.calls[p.team]
+   if(!c||state.t>=c.until)return null
+   const by=players.find(q=>q.id===c.by)
+   return by&&by!==p&&!by.bot&&by.hp>0&&by.team===p.team?c:null
+ }
+ // Move as the call asks. True when the call decided this turn; false leaves
+ // the bot to its usual judgement. `safe` keeps every order inside the ring.
+ function obey(p,c,fighting,safe){
+   const by=players.find(q=>q.id===c.by),dest=c.kind==='hold'||c.kind==='attack'?c:by
+   if(by.air||!safe(dest))return false
+   const d=flat(p,dest)
+   if(c.kind==='attack'){
+     // Go there, then fight as usual; anybody met on the way is fought first.
+     if(fighting||d<=6)return false
+     if(!p.route.length||p.goal!==c)travel(p,c)
+     return true
+   }
+   if(c.kind==='hold'){
+     // Stand at the spot and shoot from it: no closing in, no sidestep.
+     if(d>2.5){if(!p.route.length||p.goal!==c)travel(p,c)}
+     else if(!p.node)p.route=[]
+     return true
+   }
+   const close=c.kind==='follow'?7:4
+   // Near enough to the caller, a fight is fought as usual.
+   if(fighting&&d<close*2)return false
+   if(d>close){
+     // Each bot keeps its own side of the caller.
+     if(!p.route.length||!p.goal||flat(p.goal,by)>close)travel(p,{x:by.x+Math.sin(p.n*2.4)*2.5,z:by.z+Math.cos(p.n*2.4)*2.5})
+     return true
+   }
+   if(c.kind==='regroup'&&!fighting){if(!p.node)p.route=[];return true}
+   return false
+ }
  function think(p){
    const nearby=[]
    for(const q of players)if(q.team!==p.team&&q.hp>0&&!q.air){
@@ -330,8 +371,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      }
      return
    }
+   const bid=size>1?bidding(p):null,safe=q=>inside(q,zone,2)&&(!late||inside(q,to,Math.min(4,to.r/2)))
    if(p.target){
      p.heal=0;p.want=null
+     if(bid&&obey(p,bid,true,safe))return
      const d=flat(p,p.target)
      // Close in, hold, then sidestep so a still player can still lose sight.
      if(d>level.range*.55){if(!p.route.length)travel(p,p.target)}
@@ -343,7 +386,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      return
    }
    // Help a downed squad mate before anything else that can wait.
-   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&flat(p,q)<60)
+   // "Regroup" from somebody who is down brings help from any distance.
+   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&(flat(p,q)<60||bid?.kind==='regroup'&&q.id===bid.by&&safe(q)))
    if(hurtMate){
      if(flat(p,hurtMate)>1.8){if(!p.route.length||p.goal!==hurtMate)travel(p,hurtMate)}
      else p.route=[]
@@ -351,6 +395,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    if(p.hp<60&&p.med&&!p.heal&&!p.want){p.heal=TICK*3;if(!p.node)p.route=[];return}
    if(p.heal)return
+   if(bid&&obey(p,bid,false,safe))return
    // Stay with the squad. People lead when they are alive.
    const chief=players.find(q=>q.team===p.team&&q.hp>0&&!q.bot&&!q.air)||players.find(q=>q.team===p.team&&q.hp>0&&!q.air)
    if(chief&&chief!==p&&flat(p,chief)>16){
@@ -609,6 +654,17 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  }
  const get=id=>players.find(p=>p.id===id)
  return {state,step,random,get,leave,toss,slash,recall,
+   // A person's quick call to their squad. `point` is where they look, for
+   // "attack". Refused for bots, the dead, solo matches and a call repeated
+   // inside a second.
+   call(p,kind,point=null){
+     if(!p||p.bot||p.hp<=0||size<2||state.winner!==null||!calls.includes(kind))return false
+     const last=state.calls[p.team]
+     if(last&&last.by===p.id&&state.t-last.t<TICK)return false
+     const aimed=kind==='attack'&&point&&Number.isFinite(point.x)&&Number.isFinite(point.z)
+     state.calls[p.team]={by:p.id,kind,t:state.t,until:state.t+callTicks[kind],x:aimed?point.x:p.x,z:aimed?point.z:p.z}
+     return true
+   },
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)

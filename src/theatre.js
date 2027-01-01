@@ -18,6 +18,7 @@ import {shopReach} from './loadout.js'
 import {chatter,speaker,wording} from './chatter.js'
 import {bodyHits} from './spatter.js'
 import {herald} from './announcer.js'
+import {callNames} from './calls.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -556,10 +557,18 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  // The unseen rehearsal behind the menu is not a match to announce.
  const proclaim=self=>cfg.rehearsal?null:crier.update(state,self,$('announcer').value,$('announcerLang').value,+$('fieldVolume').value/100)
+ // A new quick call is shown to everybody in the squad.
+ let heardCall=''
+ function bidden(self){
+   const c=state.calls?.[self.team],key=c?c.by+c.kind+c.t:''
+   if(key===heardCall)return
+   heardCall=key
+   if(c)notify((c.by===self.id?'You':c.by)+' · '+callNames[c.kind][0],108)
+ }
  function talk(at,self){
    const el=$('say'),mode=$('chatter').value
    if(mode==='off'){if(el.textContent)el.textContent='';return}
-   const line=voices.hear(state.players,self,at,state.t,{swear:$('botSwear').value==='On',zone:state.zone,bombs:state.bombs,won:state.places[self.team]===1})
+   const line=voices.hear(state.players,self,at,state.t,{swear:$('botSwear').value==='On',zone:state.zone,bombs:state.bombs,won:state.places[self.team]===1,call:state.calls?.[self.team]})
    if(line){
      // "Name: line" in English, in Arabic (right to left), or "Arabic — English".
      const lang=$('chatterLang').value,name=document.createElement('bdi'),parts=[]
@@ -580,7 +589,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    }else if(el.textContent&&state.t-saidAt>56)el.textContent=''
  }
  function hud(at,mate,self){
-   news(self);struck(at,self,!!mate);scores(self);talk(at,self)
+   news(self);struck(at,self,!!mate);scores(self);bidden(self);talk(at,self)
    if(arabic)plain()
    proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
@@ -603,6 +612,13 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    mark,shop,
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
+   // A quick call to the squad; "attack" points where the camera looks.
+   call(kind,d){
+     const self=me(),p=sim.position(),o={x:p.x,y:p.y+.5,z:p.z}
+     if(!match||!self)return false
+     const reach=kind==='attack'&&!falling?Math.min(120,sim.ray(o,d,120)):0
+     return match.call(self,kind,{x:o.x+d.x*reach,z:o.z+d.z*reach})
+   },
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]

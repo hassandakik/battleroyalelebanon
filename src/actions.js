@@ -15,7 +15,7 @@ import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,s
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife',Digit7:'call:follow',Digit8:'call:hold',Digit9:'call:attack',Digit0:'call:regroup'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -96,7 +96,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
      key='slot:'+next
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key)&&!key.startsWith('call:'))return
    // On a touch screen the scoreboard stays up until it is tapped.
    if(key==='scores'){
      if(!fight)return
@@ -104,6 +104,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
+   // A quick call to the squad. The room server hears it as an action.
+   if(key.startsWith('call:')){
+     if(!fight?.mates().length)return notify('Quick calls need a squad')
+     setPack(false)
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(fight.link){fight.link.fire(d);fight.link.act(key)}
+     else fight.call(key.slice(5),d)
+     return
+   }
    // The room server performs the same action on its own copy.
    if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
@@ -297,7 +306,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(e.repeat)return
-   if(keys[e.code])act(keys[e.code])
+   if(keys[e.code]&&!(pack.open&&keys[e.code].startsWith('call:')))act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
@@ -553,6 +562,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
          available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
        }
        hide(pack.querySelector('[data-do="knife"]'),!fight)
+       const lone=!fight?.mates().length||fight.me()?.hp<=0
+       for(const b of pack.querySelectorAll('.call'))hide(b,lone)
        write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor+(fight?'   /   $'+s.bag.cash:''))
      }
    }
