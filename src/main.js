@@ -24,7 +24,6 @@ import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist,posture,feet,eyes} from './drill.js'
-import {laid} from './theatre.js'
 import {arranger} from './arrange.js'
 // Put moved touch buttons in their saved places before anything is shown.
 arranger()
@@ -150,8 +149,7 @@ function render(dt=0,speed=0){
     avatar.rig.position.set(p.x,support?.height??p.y-feet[posture(sim)],p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
     const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
-    if(lying)laid(avatar.rig,camera.rotation.y)
-    avatar.pose(dt,lying?speed*.3:speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(game.driving()?.kind==='Bike'){
       const bike=game.driving()
@@ -172,7 +170,7 @@ function render(dt=0,speed=0){
   if(playing&&!test){
     const fight=game.fight()
     const flight=mate?{boarded:mate.boarded,falling:mate.air,chute:mate.chute}:fight&&{boarded:fight.boarded,falling:fight.falling,chute:fight.flags.chute}
-    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight)
+    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight,game.fight()?.me())
   }
   submitFrame()
 }

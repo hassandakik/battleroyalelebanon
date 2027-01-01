@@ -58,7 +58,7 @@ export function gamepad(){
 export const deadzone=v=>Math.abs(v)<.18?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*.18)/.82))
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
-  let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false
+  let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false,quiet=false
   let guide=false,sprint=false,mouseDrag=false,padJump=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
@@ -77,6 +77,8 @@ export function controls(canvas,active,sensitivity){
     if(e.repeat)return
     keys.add(e.code)
     if(e.code==='Space')keyJump=true
+    // L switches between a normal walk and a quiet one at half speed.
+    if(e.code==='KeyL')quiet=!quiet
   })
   addEventListener('keyup',e=>keys.delete(e.code))
   let freshLock=false
@@ -165,11 +167,13 @@ export function controls(canvas,active,sensitivity){
         if(held&&!padJump)jump=true
         padJump=held
       }
-      const a=round(x+px+keys.has('KeyD')-keys.has('KeyA')),b=round(z+pz+keys.has('KeyS')-keys.has('KeyW'))
-      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint||padRun,yaw:heading(),jump:jump||keyJump}
+      const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint||padRun,soft=quiet&&!run?.5:1
+      const a=round(x+px+(keys.has('KeyD')-keys.has('KeyA'))*soft),b=round(z+pz+(keys.has('KeyS')-keys.has('KeyW'))*soft)
+      const command={a,b,run,yaw:heading(),jump:jump||keyJump}
       jump=keyJump=false
       return command
     },
-    update(sim){walk(sim,this.sample())}
+    update(sim){walk(sim,this.sample())},
+    quiet:()=>quiet
   }
 }

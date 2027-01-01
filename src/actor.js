@@ -132,7 +132,7 @@ export function actor(solids=[],overhead=false,skin=null){
   outfit('Cedar')
   let facing=1,lateral=0
   let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false){
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -198,6 +198,19 @@ export function actor(solids=[],overhead=false,skin=null){
         leg.rotation.set(1.18,0,s*.26);knee.rotation.x=-1.54
         foot.rotation.set(.36,0,0)
       }
+      if(lying){
+        // Face down on the elbows (1), or slumped (2). Opposite arm and leg
+        // reach together as the body crawls.
+        const reach=s*Math.sin(stride)*Math.min(1,speed/1.1),hurt=lying>1
+        arm.rotation.set(hurt?(s>0?2.7:1.3):1.9+.32*reach,0,s*(hurt?.35:.42))
+        elbow.rotation.x=hurt?(s>0?.3:1.5):1.25-.3*reach
+        leg.rotation.set(.06-.22*reach,0,s*.16);knee.rotation.x=-.12-.55*Math.max(0,-reach)
+        foot.rotation.set(.95,0,0)
+      }
+    }
+    if(lying){
+      hips.position.set(0,.21,0);hips.rotation.set(-1.48,0,0)
+      spine.rotation.set(lying>1?.02:.22,0,0);head.rotation.set(lying>1?-.1:.6,0,0)
     }
   }
   function reset(){

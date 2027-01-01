@@ -53,11 +53,6 @@ export function syncSupplies(combat,state,offline){
    revision=combat.crateRevision
  }
 }
-// Lay a figure face down along its facing, with its middle over its position.
-export function laid(rig,turn){
- rig.position.x+=Math.sin(turn)*.8;rig.position.z+=Math.cos(turn)*.8;rig.position.y+=.2
- rig.rotation.set(-1.4,turn,0,'YXZ')
-}
 // Screen angle, clockwise from straight ahead, of the nearest of `shooters`.
 export function bearing(at,yaw,shooters){
  let best=null,near=Infinity
@@ -335,8 +330,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      }
      // Somebody who is down lies where they fell.
      const lying=p.down||p.prone&&!p.air
-     if(lying)laid(body.rig,q.yaw+Math.PI)
-     body.pose(dt,lying?0:p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal?null:0,false,p.chute)
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down?2:lying?1:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
      const other=stowed(p)

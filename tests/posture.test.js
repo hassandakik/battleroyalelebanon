@@ -125,3 +125,19 @@ test('holding Run dives, Jump opens the canopy and a later press cuts it until t
  fall(1);assert.equal(flags.chute,true);fall(1,{jump:true});assert.equal(flags.chute,true)
  assert.equal(fall(2000),true,'lands');assert.ok(s.position().y<1.2)
 })
+
+test('footsteps carry by pace, fade with distance and stop for quiet movers',async()=>{
+ const {earshot,footsteps}=await import('../src/effects.js')
+ const base={hp:100,air:false,ride:false,down:0,prone:false,duck:false,speed:0}
+ assert.equal(earshot({...base,speed:8}),26);assert.equal(earshot({...base,speed:4.5}),11)
+ for(const quiet of [{speed:2.25},{speed:4.5,duck:true},{speed:1.7,prone:true},{speed:8,ride:true},{speed:8,air:true},{speed:8,hp:0},{speed:3,down:1}])assert.equal(earshot({...base,...quiet}),0)
+ const camera={position:{x:0,y:1,z:0},rotation:{y:0}},strides=new Map(),me={...base,id:'me',x:0,z:0,speed:8}
+ const runner={...base,id:'r',x:10,z:0,speed:8},walker={...base,id:'w',x:-5,z:0,speed:5},far={...base,id:'f',x:40,z:0,speed:8},sneak={...base,id:'s',x:2,z:0,speed:2.25}
+ let heard=[]
+ for(let i=0;i<60;i++)heard.push(...footsteps(strides,[me,runner,walker,far,sneak],me,camera,1/60))
+ // One second: a runner covers 8 m (five strides of 1.5 m), a walker 5 m (three).
+ assert.equal(heard.filter(e=>e.pan>0).length,5);assert.equal(heard.filter(e=>e.pan<0).length,3)
+ assert.ok(heard.every(e=>e.kind==='step'&&e.level>0))
+ const near=footsteps(new Map([['r',1.49]]),[{...runner,x:3}],me,camera,1/60)[0],off=footsteps(new Map([['r',1.49]]),[{...runner,x:20}],me,camera,1/60)[0]
+ assert.ok(near.level>off.level)
+})

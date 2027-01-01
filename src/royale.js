@@ -200,7 +200,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const eye=p=>({x:p.x,y:p.y+(p.prone?.4:p.duck?1.05:1.5),z:p.z})
  function visible(p,q){
    if(q.hp<=0||q.air||q.team===p.team)return false
-   const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)
+   // A person who runs is noticed from farther away than one who treads softly.
+   const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)*(q.bot?1:q.speed>5.5?1.25:q.speed>2.8?1.1:1)
    if(flat(p,q)>range)return false
    return q.bot?field.sight(eye(p),eye(q),doors):see(p,q)
  }
