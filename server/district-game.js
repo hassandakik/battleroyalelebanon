@@ -12,6 +12,7 @@ import {kinds} from '../src/motor.js'
 import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
 import {parking} from '../src/parking.js'
+import {moorings} from '../src/mooring.js'
 import {approach,drop} from '../src/drill.js'
 import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
@@ -42,7 +43,8 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
  const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
  const level={...base,terrainCollider:terrainPool?.descriptor,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
- const vehicles=parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw))
+ const vehicles=[...parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)),
+   ...moorings(level,grid,seed).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw))]
  const people=new Map(),probe=profilePhysics?physicsProfile():null
  const plane=transport?flight(level,grid,seed):null
  const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),

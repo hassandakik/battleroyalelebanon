@@ -152,7 +152,7 @@ function render(dt=0,speed=0){
     const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
     avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
-    if(game.driving()?.kind==='Bike'){
+    if(game.driving()?.kind==='Bike'||game.driving()?.float){
       const bike=game.driving()
       avatar.rig.visible=true
       bike.model.rider(avatar.rig)

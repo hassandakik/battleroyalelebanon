@@ -16,7 +16,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function browser(area,id,first){
  const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false}))}
  const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
- const parked=net.state.vehicles.map((v,i)=>crewed(kinds[i%kinds.length],v.x,v.y,v.z,v.yaw))
+ const parked=net.state.vehicles.map((v,i)=>crewed(v.kind||kinds[i%kinds.length],v.x,v.y,v.z,v.yaw))
  const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
  const fight={falling:net.falling,flags:{chute:false}},stream=residency(level,sim),notes=[]
  let snaps=0
@@ -235,10 +235,51 @@ test('both sides agree at the edge of the map',()=>{
  for(let i=0;i<12;i++)step(b=>b.tick())
  c.errors.length=0
  for(let i=0;i<260;i++)step(b=>b.tick({a:-1,b:.3,run:true}))
- const q=c.sim.position();assert.ok(level.inside(q.x,q.z))
- const [x,,z]=game.report('P1').me.at;assert.ok(level.inside(x,z))
+ // The coast now lets people wade knee deep over a gentle beach, and no further.
+ const q=c.sim.position();assert.ok(level.ashore(q.x,q.z)&&level.sea(q.x,q.z)<=.6)
+ const [x,,z]=game.report('P1').me.at;assert.ok(level.ashore(x,z)&&level.sea(x,z)<=.6)
+ assert.ok(Math.hypot(q.x-x,q.z-z)<.05)
  assert.ok(c.errors.filter(e=>e>.05).length<=3,c.errors.filter(e=>e>.05).length)
  c.close();game.close()
+})
+test('both sides agree on a boat trip from the beach, out to sea and back to the shallows',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:12,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{level,grid}=terrain(101)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   const index=game.state.vehicles.findIndex(v=>v.float),v=game.state.vehicles[index],boat=c.cars.cars[index]
+   assert.ok(index>=24);assert.equal(boat.kind,'Boat');assert.equal(v.crew.length,4)
+   // Walk from the nearest open ground down the beach to the berth.
+   const land=grid.center(grid.closest(v.x,v.z)),person=game.people.get('P1')
+   person.sim.teleport({x:land.x,y:grid.ground(land.x,land.z)+1,z:land.z})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.errors.length=0
+   const toward=(b,at)=>{const p=b.sim.position();return Math.atan2(p.x-at.x,p.z-at.z)}
+   for(let i=0;i<200&&!c.cars.nearby();i++)step(b=>b.tick({b:-1,yaw:toward(b,boat)}))
+   assert.equal(c.cars.nearby(),boat)
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(c.cars.current,boat)
+   // Out to sea, a wide turn, then home until the hull touches the beach.
+   let far=0,still=0
+   const sail=(b,a,throttle=1)=>{b.tick({a,b:-throttle});far=Math.max(far,flat(boat,land))
+     assert.ok(!level.inside(boat.x,boat.z)&&level.sea(boat.x,boat.z)>=.3)}
+   for(let i=0;i<70;i++)step(b=>sail(b,0))
+   for(let i=0;i<110;i++)step(b=>sail(b,1,.5))
+   for(let i=0;i<500&&still<8;i++)step(b=>{
+     const want=Math.atan2(boat.x-land.x,boat.z-land.z),turn=Math.atan2(Math.sin(want-boat.yaw),Math.cos(want-boat.yaw))
+     sail(b,Math.max(-1,Math.min(1,-turn*2)));still=boat.speed?0:still+1
+   })
+   assert.ok(far>60,'sailed '+far);assert.ok(still>=8,'reached the beach');assert.equal(boat.hp,100)
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.ok(flat(boat,v)<.05&&Math.abs(boat.yaw-v.yaw)<.01,'hulls agree')
+   c.tick({},['ride']);for(let i=0;i<12;i++)step(b=>b.tick())
+   const at=game.report('P1').me,p=c.sim.position()
+   assert.equal(at.ride,null);assert.equal(c.cars.current,null)
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05)
+   assert.ok(level.ashore(p.x,p.z)&&level.sea(p.x,p.z)<=.6)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({far,corrections,landed:[p.x,p.z],depth:level.sea(p.x,p.z)})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
 })
 test('threaded matches report, accept orders, credit results and free their slot',async()=>{
  const host=districts(1),game=host.start({ids:['P1','P2'],teams:[0,1],size:1,area:22,seed:6,skill:1,count:20})

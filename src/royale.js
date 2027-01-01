@@ -171,8 +171,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    // An elimination pays the person who made it.
    if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
    state.alive--;event(by?.id||'Zone',q.id)
+   // Gear lost from a boat sinks where no bot could fetch it.
+   const sunk=!!q.ride?.float
    leave(q)
-   if(!q.air){
+   if(!q.air&&!sunk){
      const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0,helmet:+!!q.helmet,frag:q.frag}
      // Weapons other than the common carbine stay where their owner fell.
      for(const id of q.guns||[q.gun])if(guns[id]&&id!=='carbine'){
@@ -257,7 +259,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       if(v.hp>0&&!v.float&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }
@@ -271,6 +273,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const q={x:v.x+Math.cos(v.yaw)*side*(v.w/2+.9),z:v.z-Math.sin(v.yaw)*side*(v.w/2+.9)}
      if(field.walkable(q.x,q.z)){Object.assign(p,q);return}
    }
+   // Nobody is left standing in the sea beside a boat.
+   if(v.float)Object.assign(p,field.center(field.closest(v.x,v.z)))
  }
  function board(p){
    const v=p.want

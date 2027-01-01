@@ -164,7 +164,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    },
    knock(){
      state.knock();sim.crouch(true)
-     if(cars.current)cars.release()
+     if(cars.current&&!cars.current.float)cars.release()
      note('You are down · stay near a squad mate')
    },
    rise(){state.rise(30);note('Back on your feet')},

@@ -61,7 +61,7 @@ test('South skips hidden ground and shares shading across independently streamed
  }
 })
 
-test('coast rendering leaves walkable ground and Rapier height buffers untouched',t=>{
+test('coast rendering and Rapier share one tapered seabed and leave walkable ground untouched',t=>{
  globalThis.document={createElement:canvasStub}
  t.after(()=>delete globalThis.document)
  const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
@@ -72,13 +72,21 @@ test('coast rendering leaves walkable ground and Rapier height buffers untouched
    sim.stream(batch,p)
  }})
  for(let n=0;n<90;n++)stream({x:-990,z:730},'Low')
- let wet=0,dry=0,physics=0,seams=0
+ let wet=0,dry=0,physics=0,seams=0,lowered=0
  const boundary=new Map()
  const {x,z,site}=data.spots[0]
+ // Boats float and people wade where the picture shows water, so the
+ // collision mesh is the drawn buffer. Land inside the border, and dry
+ // ground beyond it away from the sea, keeps the height map exactly.
+ const drawn=new Set()
+ level.scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position)drawn.add(o.geometry.attributes.position.array)})
  for(const tile of tiles){
-   for(let k=0;k<tile.vertices.length;k+=3){
-     const v=tile.vertices
-     assert.equal(v[k+1],Math.fround(level.ground(tile.ox+v[k],tile.oz+v[k+2])))
+   const v=tile.vertices
+   assert.ok(drawn.has(v),'collision and drawing share the buffer')
+   for(let k=0;k<v.length;k+=3){
+     const a=tile.ox+v[k],b=tile.oz+v[k+2],h=Math.fround(level.ground(a,b))
+     if(level.inside(a,b)||h+site.base>.001&&!data.offshore(a+x,b+z))assert.equal(v[k+1],h)
+     else{assert.ok(v[k+1]<=h);if(v[k+1]<h)lowered++}
      physics++
    }
  }
@@ -102,8 +110,8 @@ test('coast rendering leaves walkable ground and Rapier height buffers untouched
      }
    }
  })
- console.log({wet,dry,physics,seams})
- assert.ok(wet>1000&&dry>1000&&physics>1000&&seams>500)
+ console.log({wet,dry,physics,seams,lowered})
+ assert.ok(wet>1000&&dry>1000&&physics>1000&&seams>500&&lowered>1000)
 })
 
 for(const [town,x,z] of [[1,-760,56],[8,-828,32]]){
@@ -120,10 +128,13 @@ for(const [town,x,z] of [[1,-760,56],[8,-828,32]]){
    }})
    for(let i=0;i<90;i++)stream({x,z},'Low')
    let physics=0,land=0,submerged=0,joins=0
+   // Collision keeps raised playable land and follows the drawn seabed beyond it.
    for(const tile of tiles){
      const v=tile.vertices
      for(let i=0;i<v.length;i+=3){
-       assert.equal(v[i+1],Math.fround(level.ground(tile.ox+v[i],tile.oz+v[i+2])))
+       const a=tile.ox+v[i],b=tile.oz+v[i+2],h=Math.fround(level.ground(a,b))
+       if(level.inside(a,b))assert.equal(v[i+1],h)
+       else assert.ok(v[i+1]<=h)
        physics++
      }
    }

@@ -2,8 +2,14 @@ import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 function builder(){
   const parts=[]
-  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false){
+  // prow narrows the front face of a box to that share of its width.
+  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false,prow=0){
     const g=cylinder?new T.CylinderGeometry(h/2,h/2,w,16).rotateZ(Math.PI/2):new T.BoxGeometry(w,h,d)
+    if(prow){
+      const p=g.attributes.position
+      for(let i=0;i<p.count;i++)if(p.getZ(i)<0)p.setX(i,p.getX(i)*prow)
+      g.computeVertexNormals()
+    }
     const c=new T.Color(color),array=new Float32Array(g.attributes.position.count*3)
     for(let i=0;i<array.length;i+=3)c.toArray(array,i)
     g.setAttribute('color',new T.BufferAttribute(array,3))
@@ -18,7 +24,46 @@ function builder(){
   return {part,finish}
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
+// An open launch with a covered foredeck, two thwarts and an outboard.
+// The keel is at the origin and still water stands a quarter metre up.
+function boatTemplate(){
+  const {part,finish}=builder(),hull=0xf2efe6,stripe=0x1f7f86,cap=0xb5432f,wood=0xa4714c
+  part(0,.21,.8,2,.42,4,hull)
+  part(0,.21,-2,2,.42,1.6,hull,0,false,.08)
+  part(0,.6,-2,2.06,.38,1.6,hull,0,false,.08)
+  part(0,.8,-1.94,1.9,.04,1.44,wood,0,false,.08)
+  part(0,.84,-2.5,.1,.1,.16,ivory)
+  part(0,.44,.8,1.84,.04,3.96,0xcfc6b2)
+  part(0,.6,2.76,2.06,.38,.09,hull)
+  for(const s of [-1,1]){
+    part(s*.98,.6,.8,.1,.38,4,hull)
+    part(s*1.035,.5,.8,.02,.12,4,stripe)
+    part(s*.98,.81,.8,.15,.05,4.04,cap)
+    for(const z of [0,1.9])part(s*1.08,.5,z,.1,.32,.16,0xf08a2c)
+    part(s*.6,.55,1.25,.08,.2,.3,hull)
+    part(s*.6,.55,-.35,.08,.2,.3,hull)
+  }
+  part(0,.815,2.78,2.1,.05,.12,cap)
+  for(const z of [1.25,-.35])part(0,.67,z,1.86,.06,.38,wood)
+  // A small helm ahead of the rear thwart.
+  part(0,.72,.42,.62,.56,.32,hull)
+  part(0,1.02,.42,.66,.05,.36,cap)
+  part(0,1.16,.3,.6,.26,.04,glass,-.32)
+  part(0,.93,.6,.3,.05,.3,rubber,1.1,true)
+  part(0,.3,2.79,.5,.1,.04,0xf93725)
+  const root=new T.Group(),motor=builder()
+  root.add(finish())
+  motor.part(0,.66,.02,.26,.34,.12,steel)
+  motor.part(0,1.02,.2,.36,.4,.5,0x1c2a33)
+  motor.part(0,1.09,.2,.37,.06,.42,ivory)
+  motor.part(0,.42,.22,.1,.86,.13,steel)
+  motor.part(0,.03,.26,.3,.07,.34,steel)
+  const engine=motor.finish()
+  engine.position.set(0,0,2.84);root.add(engine)
+  return root
+}
 function motorTemplate(v){
+  if(v.float)return boatTemplate()
   const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
   const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
   const {part,finish}=builder()
@@ -104,7 +149,7 @@ export function motorModel(v,ground,cache){
   // suspension, steering and wheel rotation without duplicating buffers.
   if(cache&&!cache.has(v.kind))cache.set(v.kind,motorTemplate(v))
   const root=cache?cache.get(v.kind).clone():motorTemplate(v),wheels=root.children.slice(1)
-  const bike=v.kind==='Bike',track=v.w*.46,axle=v.l*(bike?.33:.324)
+  const bike=v.kind==='Bike',hull=!!v.float,track=v.w*.46,axle=v.l*(bike?.33:.324)
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
   let x,y,z,yaw,pitch,roll=0,dx=0,dz=0,lift=0
@@ -133,12 +178,14 @@ export function motorModel(v,ground,cache){
     dx=side*c-forward*s;dz=-side*s-forward*c
   }
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
-    rig.position.set(0,.28,0).applyQuaternion(root.quaternion).add(root.position)
+    rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
-    if(ground&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
+    // A hull lies level on the water and only turns its outboard.
+    if(ground&&!hull&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
     root.position.set(v.x,v.y+lift,v.z);root.rotation.set(pitch??v.slope,v.yaw,roll+v.bank,'YXZ')
-    for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
+    if(hull)wheels[0].rotation.y=v.steer
+    else for(const wheel of wheels)wheel.rotation.set(v.wheel,wheel.position.z<0?-v.steer:0,0,'YXZ')
   }}
 }
 // Receiver colour and what each weapon adds to the shared carbine frame.
