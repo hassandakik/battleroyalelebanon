@@ -12,7 +12,8 @@ export function drawSight(el,combat,scoped){
   const task=reload?'reload':heal?'heal':''
   if(el.dataset.task!==task)el.dataset.task=task
   if(task){
-    const remaining=combat.state[task]/actionTicks[task]
-    el.querySelector('.elapsed').setAttribute('stroke-dashoffset',String(remaining))
+    const remaining=String(combat.state[task]/actionTicks[task])
+    const elapsed=el.querySelector('.elapsed')
+    if(elapsed.getAttribute('stroke-dashoffset')!==remaining)elapsed.setAttribute('stroke-dashoffset',remaining)
   }
 }

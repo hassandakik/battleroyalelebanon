@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Skip repeated reticle progress writes · 2027-01-01
+
+- Started from live `489bb47` with Windows ancestor `2b98a32`. Build `d01bff6064a61193` keeps the existing SVG stroke while reload or healing progress is steady between simulation ticks. The local regression covered 120 repeated draws and removed all 120 redundant attribute writes.
+- Both standalone pages meet the original limits. South has 7,996 gzip bytes of headroom. [Measurements and reproduction](evidence/reticle-progress-writes.md).
+- Phase 04 remains open. Include active reload and healing in physical high-refresh frame pacing and the mobile endurance run.
+
 ### Keep Rooftops auto-aim on quick taps · 2027-01-01
 
 - Started from live `b431b67` with Windows ancestor `2b98a32`. Build `64ec37c5dddc37bc` gives a queued J tap the same auto-aim as a held key, including when both key events arrive before the next command. Mouse aim returns when the command consumes the tap.
