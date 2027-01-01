@@ -105,13 +105,79 @@ function helicopterTemplate(){
   rear.position.set(.22,2.02,2.86);root.add(rear)
   return root
 }
+// A light two-seat plane on three wheels: a glazed cabin under a high wing,
+// a cowl with a two-blade propeller, and a tail with a swept fin. The wheels
+// stand on the origin and the propeller is the one part that turns.
+function planeTemplate(){
+  const {part,finish}=builder(),paint=0xf2efe6,trim=0xc8372d,dark=0x2b3f52
+  // Undercarriage.
+  for(const s of [-1,1]){
+    part(s*1.08,.25,-.45,.16,.5,0,rubber,0,true)
+    part(s*.66,.5,-.45,.08,.5,.12,steel)
+    part(s*.585,1.02,.1,.02,.13,3.5,trim)
+    part(s*4.28,2,-.55,.44,.13,1.47,trim)
+    part(s*1.22,1.42,2.86,.5,.09,.77,trim)
+  }
+  part(0,.3,-.45,2.2,.07,.12,steel)
+  part(0,.2,-2.2,.12,.4,0,rubber,0,true)
+  part(0,.5,-2.2,.06,.5,.08,steel)
+  // Cowl, cabin and the body narrowing to the tail.
+  part(0,1.02,-2.55,1.02,.8,1.3,paint,0,false,.55)
+  part(0,1.1,-.8,1.15,1,2.3,paint)
+  part(0,1.16,1.05,.92,.8,1.5,paint)
+  part(0,1.26,2.5,.5,.5,1.5,paint)
+  part(0,1.02,-3.24,.3,.3,.14,steel)
+  part(0,.72,-2.6,.6,.12,.9,dark)
+  // Glass all round the seats.
+  part(0,1.68,-.55,1.17,.42,1.5,glass)
+  part(0,1.6,-1.55,1.08,.08,.72,glass,-.95)
+  // The wing above the cabin, the tailplane and the fin.
+  part(0,2,-.55,8.2,.12,1.45,paint)
+  part(0,1.93,-.55,1.2,.1,1.5,paint)
+  part(0,1.42,2.86,2,.08,.75,paint)
+  part(0,1.88,2.78,.09,.9,.8,paint,.3)
+  part(0,2.27,2.98,.1,.16,.5,trim,.3)
+  part(0,1.3,3.26,.1,.1,.04,0xf93725)
+  const root=new T.Group(),blades=builder()
+  root.add(finish())
+  blades.part(0,0,0,.15,1.9,.05,rubber)
+  blades.part(0,0,.02,.26,.26,.12,steel)
+  const prop=blades.finish()
+  prop.position.set(0,1.02,-3.32);root.add(prop)
+  return root
+}
 function motorTemplate(v){
   if(v.float)return boatTemplate()
+  if(v.wing)return planeTemplate()
   if(v.fly)return helicopterTemplate()
-  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
-  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
+  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup',quad=kind==='Quad'
+  // A car's body: 0 the saloon, 1 a hatchback, 2 a sport utility, 3 a van.
+  const style=kind==='Car'&&v.body||0,hatch=style===1,suv=style===2,van=style===3
+  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:quad?0x4f8a3c:hatch?0x2d6da3:suv?0x44525c:van?0xe7e2d4:0xc5482d
   const {part,finish}=builder()
-  if(bike){
+  if(quad){
+    // A quad bike: a short frame between four fat tyres, a nose fairing
+    // with one lamp, wide handlebars, a long saddle and a rack at each end.
+    part(0,.46,0,.5,.2,1.5,steel)
+    part(0,.62,.06,.46,.3,.62,rubber)
+    part(0,.86,-.36,.6,.3,.7,paint,.14)
+    part(0,.94,.36,.44,.14,.84,rubber,-.05)
+    part(0,.8,.8,.82,.12,.4,paint)
+    part(0,.74,.98,.5,.1,.05,rubber)
+    part(0,1.0,-.84,.28,.17,.1,ivory)
+    part(0,.96,-.86,.62,.04,.3,steel)
+    part(0,.92,.85,.74,.04,.34,steel)
+    part(0,1.2,-.46,.82,.06,.07,steel)
+    part(0,.52,-.98,.7,.09,.07,steel)
+    for(const s of [-1,1]){
+      part(s*.45,.78,-.66,.34,.06,.66,paint,.1)
+      part(s*.45,.78,.64,.34,.06,.7,paint,-.1)
+      part(s*.16,1.0,-.58,.05,.46,.05,steel,.38)
+      part(s*.4,1.2,-.46,.12,.09,.09,rubber)
+      part(s*.3,.55,.1,.12,.05,.5,steel)
+      part(s*.45,.75,1.01,.2,.1,.04,0xf93725)
+    }
+  }else if(bike){
     part(0,.61,0,.37,.36,1.2,steel)
     part(0,.82,-.24,.53,.37,.57,paint,.18)
     part(0,.91,.32,.46,.16,.82,rubber,-.12)
@@ -126,11 +192,51 @@ function motorTemplate(v){
       part(.24*s,.52,.6,.09,.12,.57,steel,-.18)
     }
   }else{
-    const c=truck?-1.82:pickup?-.62:0
+    const c=truck?-1.82:pickup?-.62:hatch?.4:suv?.28:0
     part(0,.46,0,w*.86,.28,l*.98,rubber)
     part(0,.76,truck?c:0,w,.57,truck?2:l*.95,paint)
-    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:pickup?1.5:2.17,glass)
-    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:pickup?1.58:2.22,paint)
+    if(hatch){
+      // A long cabin that ends in a steep tailgate under a small spoiler.
+      part(0,1.21,c,w*.88,.48,2.5,glass)
+      part(0,1.48,c+.04,w*.94,.13,2.52,paint)
+      part(0,1.2,c-1.37,1.61,.12,.7,glass,-.75)
+      part(0,1.2,c+1.3,1.61,.1,.56,glass,1.2)
+      part(0,1.51,c+1.36,w*.9,.05,.3,paint)
+      part(0,1.43,c+1.37,.48,.05,.06,0xf93725)
+      for(const s of [-1,1])part(s*w*.43,1.23,c+.62,.1,.55,.1,paint)
+    }else if(suv){
+      // A tall body on black sills, with roof rails and a bar before the grille.
+      part(0,1.12,0,w,.2,l*.93,paint)
+      part(0,.58,0,w*1.01,.18,l*.86,rubber)
+      part(0,1.43,c,w*.88,.44,2.76,glass)
+      part(0,1.68,c,w*.94,.1,2.82,paint)
+      part(0,1.42,c-1.46,1.61,.1,.6,glass,-.95)
+      part(0,.74,-1.97,w*.72,.32,.06,steel)
+      part(0,1.5,c+1.4,.5,.05,.05,0xf93725)
+      for(const s of [-1,1]){
+        part(s*w*.4,1.76,c,.05,.06,2.3,steel)
+        part(s*w*.43,1.44,c+.55,.1,.48,.1,paint)
+        part(s*w*.46,.86,-1.3,.06,.1,.78,rubber)
+        part(s*w*.46,.86,1.3,.06,.1,.78,rubber)
+      }
+    }else if(van){
+      // A short bonnet, a glazed cab and a closed box with two rear doors.
+      part(0,1.12,0,w,.2,l*.93,paint)
+      part(0,1.5,-.9,w*.88,.58,.92,glass)
+      part(0,1.5,.72,w*.97,.6,2.34,paint)
+      part(0,1.84,.27,w*.97,.1,3.3,paint)
+      part(0,1.48,-1.52,1.62,.1,.74,glass,-1)
+      part(0,1.3,1.9,.04,1.08,.03,rubber)
+      for(const s of [-1,1]){
+        part(s*.42,1.55,1.89,.56,.32,.03,glass)
+        part(s*w*.487,1.42,.72,.02,.2,2.3,0x2f8f55)
+        part(s*w*.49,1.1,.7,.02,.04,1.9,steel)
+        part(s*.12,1.08,1.91,.05,.14,.03,steel)
+      }
+    }else{
+      part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:pickup?1.5:2.17,glass)
+      part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:pickup?1.58:2.22,paint)
+    }
     if(truck){
       part(0,1.66,1,w,2.16,3.75,0xdcc9a4)
       for(let i=0;i<10;i++)part(0,1.66,-.77+i*.38,w+.03,2.1,.05,steel)
@@ -153,7 +259,7 @@ function motorTemplate(v){
       part(0,1.06,1.33,w*.86,.05,2.05,rubber)
       part(0,1.5,.36,w*.9,.07,.09,steel)
       for(const s of [-1,1])part(s*w*.43,1.28,.36,.08,.48,.09,steel)
-    }else{
+    }else if(!style){
       part(0,1.2,-1.22,1.61,.12,.7,glass,-.75)
       part(0,1.2,1.2,1.61,.12,.67,glass,.75)
       part(0,1.07,1.84,w*.9,.055,.14,paint)
@@ -164,26 +270,26 @@ function motorTemplate(v){
     part(0,.7,rear,.58,.22,.06,steel)
     part(0,.7,rear+.04,.47,.14,.03,ivory)
     for(const s of [-1,1]){
-      part(s*w*.43,1.23,c,.1,.55,.13,paint)
+      part(s*w*.43,suv?1.44:van?1.5:1.23,van?-.44:hatch?c-.3:c,.1,suv?.48:van?.6:.55,.13,paint)
       part(s*w*.36,.78,-l*.478,.33,.18,.1,ivory)
       part(s*w*.36,.75,rear,.46,.23,.05,rubber)
       part(s*w*.36,.75,rear+.035,.38,.15,.04,0xf93725)
       part(s*w*.29,.75,rear+.06,.08,.12,.02,ivory)
-      part(s*w*.52,1.14,c-.7,.19,.14,.17,paint)
+      part(s*w*.52,suv?1.3:van?1.34:1.14,suv?c-1.02:van?-1.12:hatch?c-.86:c-.7,.19,.14,.17,paint)
       part(s*w*.5,.71,truck?c:0,.035,.085,truck?1.94:pickup?4.4:3.55,ivory)
     }
     for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
   }
-  const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324)
+  const root=new T.Group(),track=w*.46,axle=l*(bike?.33:.324),tyre=quad?.62:.71
   root.add(finish())
   const tire=builder()
-  tire.part(0,0,0,bike?.18:.29,.71,.71,rubber,0,true)
-  tire.part(0,0,0,bike?.19:.31,.42,.42,steel,0,true)
-  tire.part(0,0,0,bike?.21:.33,.09,.37,ivory)
+  tire.part(0,0,0,bike?.18:.29,tyre,tyre,rubber,0,true)
+  tire.part(0,0,0,bike?.19:.31,quad?.3:.42,quad?.3:.42,steel,0,true)
+  tire.part(0,0,0,bike?.21:.33,.09,quad?.27:.37,ivory)
   const sample=tire.finish()
   for(const side of bike?[0]:[-1,1])for(const end of [-1,1]){
     const wheel=sample.clone()
-    wheel.position.set(side*track,.355,end*axle)
+    wheel.position.set(side*track,tyre/2,end*axle)
     root.add(wheel)
   }
   return root
@@ -191,8 +297,9 @@ function motorTemplate(v){
 export function motorModel(v,ground,cache){
   // Fleet-owned immutable templates; each cloned mesh keeps independent
   // suspension, steering and wheel rotation without duplicating buffers.
-  if(cache&&!cache.has(v.kind))cache.set(v.kind,motorTemplate(v))
-  const root=cache?cache.get(v.kind).clone():motorTemplate(v),wheels=root.children.slice(1)
+  const key=v.kind+(v.body||'')
+  if(cache&&!cache.has(key))cache.set(key,motorTemplate(v))
+  const root=cache?cache.get(key).clone():motorTemplate(v),wheels=root.children.slice(1)
   // These local transforms belong to draw(). Three still updates the
   // world transforms when a vehicle or its parent moves.
   for(const part of [root,...root.children]){
@@ -230,7 +337,7 @@ export function motorModel(v,ground,cache){
     dx=side*c-forward*s;dz=-side*s-forward*c
   }
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
-    rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
+    rig.position.set(0,hull?.14:v.kind==='Quad'?.34:.28,hull?1.12:v.kind==='Quad'?.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
     // A hull lies level on the water and only turns its outboard.
@@ -249,7 +356,11 @@ export function motorModel(v,ground,cache){
       lastX=v.x;lastY=v.y;lastZ=v.z
       spin+=((live?1:0)-spin)*(live?.04:.012)
       if(spin<.002)spin=0
-      if(spin){
+      if(spin&&v.wing){
+        // A propeller turns about the nose, faster with the plane's speed.
+        wheels[0].rotation.z+=spin*(.9+Math.min(.4,Math.abs(v.speed)/120))
+        wheels[0].updateMatrix()
+      }else if(spin){
         wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
         wheels[0].updateMatrix();wheels[1].updateMatrix()
       }
@@ -392,6 +503,36 @@ export function kiosk(){
   for(let i=0;i<6;i++)part(-1+i*.4,2.55,0,.4,.08,1.5,i%2?0x2f8f55:ivory)
   part(0,2.25,.72,1.5,.36,.05,0x2f8f55)
   part(0,.5,-.58,1.6,.8,.1,0x39452f)
+  return finish()
+}
+// A petrol station: a flat canopy on two posts over an island with two
+// pumps, and a price sign at one end. The canopy runs along local z.
+export function forecourt(){
+  const {part,finish}=builder(),roof=0xf4efe2,band=0xd9472b,body=0xe9e2cf
+  // The slab is sunk into the ground so that a slope does not undercut it.
+  part(0,-.32,0,5.2,.8,11,0x8d8f8c)
+  part(0,.16,0,1.1,.16,6.4,0xb9b6ab)
+  part(0,4.1,0,5.6,.34,11.4,roof)
+  part(0,4.1,0,5.66,.16,11.46,band)
+  part(0,3.9,0,4.6,.06,10.4,ivory)
+  for(const z of [-2.6,2.6]){
+    part(0,2.1,z,.28,3.8,.28,steel)
+    part(0,.5,z,.5,.6,.5,band)
+  }
+  for(const z of [-1.1,1.1]){
+    part(0,.95,z,.62,1.5,.46,body)
+    part(0,1.78,z,.66,.16,.5,band)
+    for(const s of [-1,1]){
+      part(s*.32,1.32,z,.02,.34,.3,glass)
+      part(s*.34,.86,z,.05,.5,.05,rubber)
+      part(s*.36,.62,z+.12,.05,.05,.28,rubber)
+    }
+  }
+  // The sign: a post with a lit board above head height.
+  part(2.1,2.2,-5.2,.16,4.4,.16,steel)
+  part(2.1,4.9,-5.2,1.5,1.1,.2,band)
+  part(2.1,4.9,-5.2,1.3,.5,.24,ivory)
+  part(2.1,3.9,-5.2,1.5,.7,.2,0x27343d)
   return finish()
 }
 export function supply(){

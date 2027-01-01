@@ -54,9 +54,9 @@ test('a match appends its boats after the unchanged road parking',()=>{
    const {level,grid}=terrain(area)
    let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    const roads=parking(level.site,grid,random,level.vehicles),game=districtGame({ids:['P1'],teams:[0],size:1,area,seed,count:40})
-   // Road vehicles first, then the boats, then the helicopters.
-   const {vehicles}=game.state,rest=vehicles.slice(roads.length),boats=rest.filter(v=>v.float)
-   assert.deepEqual(rest.map(v=>v.kind),[...boats.map(()=>'Boat'),...rest.slice(boats.length).map(()=>'Helicopter')])
+   // Road vehicles first, then the boats, then the helicopters, then the quad bikes and planes added since.
+   const {vehicles}=game.state,rest=vehicles.slice(roads.length),boats=rest.filter(v=>v.float),helis=rest.filter(v=>v.fly&&!v.wing)
+   assert.deepEqual(rest.map(v=>v.kind),[...boats.map(()=>'Boat'),...helis.map(()=>'Helicopter'),...rest.slice(boats.length+helis.length).map((v,i,all)=>i<all.length-level.planes?'Quad':'Plane')])
    for(const [i,p] of roads.entries()){
      assert.equal(vehicles[i].kind,kinds[i%kinds.length])
      assert.deepEqual([vehicles[i].x,vehicles[i].y,vehicles[i].z,vehicles[i].yaw],[p.x,p.y,p.z,p.yaw])
@@ -66,8 +66,9 @@ test('a match appends its boats after the unchanged road parking',()=>{
    // Only boats carry the extra flag on the wire, and the browser rebuilds them by it.
    const wire=JSON.parse(JSON.stringify(snapshot(game.state,'P1',game.people.get('P1').report()))),state=blankState()
    restore(state,wire,'P1')
-   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.fly?'Helicopter':undefined))
-   assert.ok(wire.vehicles.every((row,i)=>row.length===(vehicles[i].float||vehicles[i].fly?8:7)))
+   assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.wing?'Plane':v.fly?'Helicopter':v.kind==='Quad'?'Quad':undefined))
+   // Since fuel, every row ends with that flag (0 for a road vehicle) and its tank.
+   assert.ok(wire.vehicles.every((row,i)=>row.length===(vehicles[i].body?10:9)&&row[7]===(vehicles[i].float?1:vehicles[i].wing?4:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)))
    game.close()
  }
 })

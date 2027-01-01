@@ -6,14 +6,14 @@ import {abs,dot,materialOpacity,normalView,positionViewDirection,smoothstep} fro
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch,supply,kiosk} from './models.js'
+import {drawTrails,rifleBatch,supply,kiosk,forecourt} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
-import {parking} from './parking.js'
-import {moorings} from './mooring.js'
-import {helipads} from './helipad.js'
+import {lineup} from './lineup.js'
+import {atPump} from './fuel.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
+import {astride} from './motor.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker,wording} from './chatter.js'
 import {bodyHits} from './spatter.js'
@@ -90,15 +90,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  let match=null,state
  if(link){
    state=link.state
-   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw,...(v.kind?{kind:v.kind}:{})})))
+   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw,...(v.kind?{kind:v.kind}:{}),...(v.body?{body:v.body}:{})})))
    for(const [i,v] of cars.cars.entries())Object.assign(v,state.vehicles[i])
    flags.chute=link.first.chute;sim.teleport(link.start);input.face(Math.atan2(link.start.x,link.start.z))
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
-   const spots=[...parking(site,grid,random,level.vehicles||6),...moorings(level,grid,cfg.seed)]
-   // Helicopters come last, on a sequence of their own.
-   cars.scatter([...spots,...helipads(level,grid,cfg.seed,spots)])
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
+   const {spots,pumps}=lineup(level,grid,cfg.seed,random)
+   cars.scatter(spots)
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
      knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
@@ -155,6 +154,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      const stall=kiosk();stall.position.set(s.x,s.y,s.z)
      const beam=new T.Mesh(new T.CylinderGeometry(.4,.4,60,10,1,true),new T.MeshBasicMaterial({color:0x4dff88,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}))
      beam.position.y=30;stall.add(beam);root.add(stall);stalls.push(stall)
+   }
+ }
+ // Petrol stations: a canopy over two pumps, beside a road.
+ const courts=[]
+ function openPumps(){
+   for(const s of (state.pumps||[]).slice(courts.length)){
+     const court=forecourt();court.position.set(s.x,s.y,s.z);court.rotation.y=s.yaw
+     root.add(court);courts.push(court)
    }
  }
  let announced=0
@@ -283,13 +290,16 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        v.crew=t.crew.map(id=>id===mine?null:id)
        if(here)v.crew[cars.mine]=mine
        v.hp=here&&!cars.mine?v.hp:t.hp
+       // The room owns every tank. The driver's own burn is only a forecast.
+       if(t.fuel!==undefined)v.fuel=t.fuel
        if(here&&!cars.mine)continue
        const k=Math.hypot(t.x-v.x,t.z-v.z)>8?1:.22
        v.x+=(t.x-v.x)*k;v.y+=(t.y-v.y)*k;v.z+=(t.z-v.z)*k;v.speed=t.speed
        const turn=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k
        v.yaw+=turn;v.wheel+=t.speed/60/.35
-       // Somebody else's helicopter leans the way it is seen to move.
-       if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
+       // Somebody else's plane or helicopter leans the way it is seen to move.
+       if(v.wing){v.slope+=((t.y>v.y+.01?.2:t.y<v.y-.01?-.2:0)-v.slope)*.08;v.bank+=(Math.max(-.8,Math.min(.8,turn*40))-v.bank)*.1}
+       else if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
      }
      cars.refresh();sim.doors();supplies();announce();return
    }
@@ -412,7 +422,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
-     p.shown=(p.hp>0||p===last)&&Math.hypot(q.x-at.x,q.z-at.z)<sightRange&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
+     p.shown=(p.hp>0||p===last)&&Math.hypot(q.x-at.x,q.z-at.z)<sightRange&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&astride(ride))
      if(p.team===self.team&&p.hp>0&&p!==mate){
        const m=badges[b]??=(()=>{const c=badge.clone();root.add(c);return c})()
        b++;m.visible=true
@@ -470,6 +480,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
+   if(courts.length<(state.pumps?.length||0))openPumps()
    drawSmoke();drawBlood(dt,self)
    // A flash grenade whites out the screen of anyone near who can see it,
    // most of all when they face it.
@@ -627,6 +638,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    mark,shop,
+   // Standing where a pump can fill this vehicle.
+   pump:v=>atPump(state.pumps,v),
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
    // A quick call to the squad; "attack" points where the camera looks.
    call(kind,d){
@@ -657,7 +670,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      for(const s of pool)s.body.model.skeleton.dispose()
      for(const w of wisps)w.m.material.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
-     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...courts,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

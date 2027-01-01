@@ -6,6 +6,7 @@ import {flightAt,exitAt} from './insertion.js'
 import {guns,damage,fill,knife,unheard} from './arsenal.js'
 import {limits,bounty} from './loadout.js'
 import {calls,callTicks} from './calls.js'
+import {fuelling,refuel} from './fuel.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -31,7 +32,7 @@ const recent=['assault','assault','pdw','pdw','auto12','battle','scout','burst',
 // A team mate who hurt the fallen within this long shares in the elimination.
 const assistTicks=TICK*15
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],pumps=[],doors=[],home=true,scale=1,plane=null,long=false,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{},out=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
@@ -160,6 +161,9 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
    if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
  }
+ // Petrol stations and what each tank holds. Bots drive without burning any.
+ state.pumps=pumps
+ fuelling(vehicles,seed)
  function plan(){
    const r=stages[zone.phase].r
    let to=null
@@ -308,7 +312,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&!v.float&&!v.fly&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       // Bots take cars, bikes, trucks and pickups, and leave the rest alone.
+       if(v.hp>0&&!v.float&&!v.fly&&v.kind!=='Quad'&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }
@@ -704,6 +709,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(state.bombs.length&&state.winner===null)bombs()
    if(state.clouds.length&&state.clouds[0].until<=state.t)state.clouds.shift()
    if(state.drops.length)deliver()
+   refuel(vehicles,pumps)
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.
