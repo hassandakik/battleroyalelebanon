@@ -29,6 +29,8 @@ function browser(area,id,first){
      net.reconcile({sim,cars,combat,fight,notify:t=>notes.push(t)})
      const after=sim.position();this.errors.push(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z))
      for(const [i,v] of parked.entries())if(v!==cars.current)Object.assign(v,net.state.vehicles[i])
+       // As theatre.js: the room owns every tank, the driver's included.
+       else if(net.state.vehicles[i].fuel!==undefined)v.fuel=net.state.vehicles[i].fuel
      for(const [i,v] of net.state.doors.entries())if(net.doorsSettled())unpack(level.doors[i],v,net.state.t)
      cars.refresh();sim.doors()
      if(combat.state.eliminated)return
@@ -391,6 +393,53 @@ test('the room brings down the helicopter of a pilot who falls silent, and the b
    for(let i=0;i<24;i++)step(b=>b.tick())
    assert.ok(v.y-pad.y>15&&Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z)<.05&&c.errors.filter(e=>e>.05).length<=1,JSON.stringify({rose:v.y-pad.y,apart:Math.hypot(heli.x-v.x,heli.y-v.y,heli.z-v.z),errors:c.errors.filter(e=>e>.05)}))
    console.log({high,ticks,fastest})
+ }finally{c.close();game.close()}
+})
+test('both sides agree on a drive that runs the tank dry and on filling it at a petrol station',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:21}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c,1),{grid}=terrain(9)
+ try{
+   for(let i=0;i<450&&c.fight.falling;i++)step(b=>b.tick())
+   const v=game.state.vehicles[0],car=c.cars.cars[0],person=game.people.get('P1'),{pumps}=game.state
+   // The browser knows every tank and every station from the room's reports.
+   assert.deepEqual(c.cars.cars.map(w=>w.fuel),game.state.vehicles.map(w=>w.fuel))
+   assert.ok(v.fuel>=35&&pumps.length===3);assert.deepEqual(c.net.state.pumps.map(p=>Math.round(p.x)),pumps.map(p=>Math.round(p.x)))
+   person.sim.teleport({x:v.x+Math.cos(v.yaw)*1.9,y:v.y+.95,z:v.z-Math.sin(v.yaw)*1.9})
+   for(let i=0;i<8;i++)step(b=>b.tick())
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.deepEqual(game.report('P1').me.ride,[0,0]);assert.equal(c.cars.current,car)
+   // A few drops are left: away at full throttle until the engine cuts out.
+   v.fuel=.9
+   for(let i=0;i<3;i++)step(b=>b.tick())
+   assert.equal(car.fuel,1)
+   c.errors.length=0
+   const from={x:v.x,z:v.z}
+   let fastest=0,ticks=0
+   for(;ticks<400&&(v.fuel>0||v.speed||car.speed);ticks++)step(b=>{b.tick({b:-1});fastest=Math.max(fastest,car.speed)})
+   for(let i=0;i<10;i++)step(b=>b.tick({b:-1}))
+   assert.ok(ticks<400&&fastest>5&&flat(from,v)>8,JSON.stringify({ticks,fastest,gone:flat(from,v)}))
+   assert.deepEqual([v.fuel,v.speed,car.fuel,car.speed],[0,0,0,0])
+   assert.ok(flat(car,v)<.05&&Math.abs(car.yaw-v.yaw)<.01,'both stopped in the same place')
+   // Neither side moves it again, forwards or back.
+   const dry={x:v.x,z:v.z}
+   for(let i=0;i<40;i++)step(b=>b.tick({b:i<20?-1:1}))
+   assert.ok(flat(dry,v)===0&&flat(dry,car)<.05)
+   const run=c.errors.filter(e=>e>.05).length
+   // Standing at a station, both tanks fill together.
+   const pump=pumps.find(p=>grid.walkable(p.x,p.z))
+   Object.assign(v,{x:pump.x,y:pump.y,z:pump.z})
+   for(let i=0;i<20;i++)step(b=>b.tick())
+   assert.ok(flat(car,v)<.05)
+   let filled=0
+   for(;filled<400&&v.fuel<100;filled++)step(b=>{b.tick();assert.ok(car.fuel<=Math.ceil(v.fuel)&&car.fuel>=Math.ceil(v.fuel)-3)})
+   for(let i=0;i<4;i++)step(b=>b.tick())
+   assert.ok(filled>100&&filled<160,'filled in '+filled+' ticks');assert.deepEqual([v.fuel,car.fuel],[100,100])
+   // And it drives again.
+   for(let i=0;i<50&&flat(pump,v)<12;i++)step(b=>b.tick({b:-1}))
+   for(let i=0;i<60&&car.speed;i++)step(b=>b.tick({brake:true}))
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.ok(flat(pump,v)>8&&flat(car,v)<.05&&v.fuel<100&&car.fuel===Math.ceil(v.fuel),JSON.stringify({gone:flat(pump,v),apart:flat(car,v),fuel:[v.fuel,car.fuel]}))
+   console.log({ticks,fastest,run,filled,corrections:c.errors.filter(e=>e>.05).length})
+   assert.ok(run<=2,run)
  }finally{c.close();game.close()}
 })
 test('both sides agree on a lift ride to the roof, a walk on it and the ride back down',()=>{

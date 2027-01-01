@@ -69,7 +69,8 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  }
  function reset(){
    current=null;mine=-1
-   for(const v of cars){resetVehicle(v);v.crew.fill(null);sync(v)}
+   // Tanks are filled by the match that begins. Free roam has no gauge.
+   for(const v of cars){resetVehicle(v);delete v.fuel;v.crew.fill(null);sync(v)}
    view(sim.position())
  }
  if(shared)cars.forEach(sync);else reset()

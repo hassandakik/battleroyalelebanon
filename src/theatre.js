@@ -6,13 +6,14 @@ import {abs,dot,materialOpacity,normalView,positionViewDirection,smoothstep} fro
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch,supply,kiosk} from './models.js'
+import {drawTrails,rifleBatch,supply,kiosk,forecourt} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
 import {moorings} from './mooring.js'
 import {helipads} from './helipad.js'
+import {stations,atPump} from './fuel.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker} from './chatter.js'
@@ -95,7 +96,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const spots=[...parking(site,grid,random,level.vehicles||6),...moorings(level,grid,cfg.seed)]
    // Helicopters come last, on a sequence of their own.
    cars.scatter([...spots,...helipads(level,grid,cfg.seed,spots)])
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,pumps:stations(level,grid,cfg.seed,cars.cars),doors,see:(p)=>see(p),
      knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
@@ -152,6 +153,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      const stall=kiosk();stall.position.set(s.x,s.y,s.z)
      const beam=new T.Mesh(new T.CylinderGeometry(.4,.4,60,10,1,true),new T.MeshBasicMaterial({color:0x4dff88,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}))
      beam.position.y=30;stall.add(beam);root.add(stall);stalls.push(stall)
+   }
+ }
+ // Petrol stations: a canopy over two pumps, beside a road.
+ const courts=[]
+ function openPumps(){
+   for(const s of (state.pumps||[]).slice(courts.length)){
+     const court=forecourt();court.position.set(s.x,s.y,s.z);court.rotation.y=s.yaw
+     root.add(court);courts.push(court)
    }
  }
  let announced=0
@@ -261,6 +270,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        v.crew=t.crew.map(id=>id===mine?null:id)
        if(here)v.crew[cars.mine]=mine
        v.hp=here&&!cars.mine?v.hp:t.hp
+       // The room owns every tank. The driver's own burn is only a forecast.
+       if(t.fuel!==undefined)v.fuel=t.fuel
        if(here&&!cars.mine)continue
        const k=Math.hypot(t.x-v.x,t.z-v.z)>8?1:.22
        v.x+=(t.x-v.x)*k;v.y+=(t.y-v.y)*k;v.z+=(t.z-v.z)*k;v.speed=t.speed
@@ -444,6 +455,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
+   if(courts.length<(state.pumps?.length||0))openPumps()
    drawSmoke()
    // A flash grenade whites out the screen of anyone near who can see it,
    // most of all when they face it.
@@ -547,6 +559,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
    mark,shop,
+   // Standing where a pump can fill this vehicle.
+   pump:v=>atPump(state.pumps,v),
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
@@ -564,7 +578,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
-     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...courts,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

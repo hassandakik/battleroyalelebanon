@@ -1,10 +1,10 @@
 export const types={
   Car:{w:1.85,l:4,h:1.46,seats:4,top:29,power:8,turn:.56},
-  Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52},
-  Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44},
+  Bike:{w:.74,l:2.08,h:1.15,seats:2,top:34,power:11,turn:.52,thirst:.6},
+  Truck:{w:2.35,l:5.8,h:2.74,seats:2,top:21,power:5,turn:.44,thirst:1.4},
   Pickup:{w:1.95,l:4.9,h:1.78,seats:4,top:26,power:7,turn:.5},
-  Boat:{w:2.1,l:5.6,h:1.25,seats:4,top:15,power:4.5,turn:.5,float:true},
-  Helicopter:{w:2.2,l:6.4,h:2.6,seats:4,top:28,power:7,turn:1.5,fly:true}
+  Boat:{w:2.1,l:5.6,h:1.25,seats:4,top:15,power:4.5,turn:.5,float:true,thirst:.6},
+  Helicopter:{w:2.2,l:6.4,h:2.6,seats:4,top:28,power:7,turn:1.5,fly:true,thirst:1.3}
 }
 // Parking order of the wheeled kinds, shared by the browser and the room
 // server. Append only. Boats and helicopters are placed by name, never taken
@@ -23,6 +23,12 @@ export function resetVehicle(v){
 export function seat(v,n){
   if(!v.hp||!Number.isInteger(n)||n<0||n>=v.seats||Math.abs(v.speed)>.3)return false
   v.seat=n;return true
+}
+// Fuel is a percentage of a full tank. A vehicle without a level, as in free
+// roam, never runs dry. One step at this much effort, from 0 to 1, burns for
+// the work of the engine and for the distance covered; `thirst` scales it.
+export function spend(v,effort){
+  if(v.fuel>0)v.fuel=Math.max(0,v.fuel-(.2*Math.min(1,effort)+.011*Math.abs(v.speed))*(v.thirst||1)/60)
 }
 // A solid whose top is less than this above the chassis carries it
 // instead of stopping it.
@@ -69,6 +75,9 @@ export function vehiclesOverlap(v,w){
 export function drive(v,throttle,turn,brake,ground,blocked){
   const driver=v.seat===0&&v.hp>0
   if(!driver){throttle=0;turn=0;brake=true}
+  // An empty tank stops the engine. It still steers, rolls and brakes.
+  else if(v.fuel<=0)throttle=0
+  else spend(v,Math.abs(throttle))
   const delta=1/60
   // A rudder answers slowly, and water neither grips nor brakes like a road.
   const hull=!!v.float
@@ -110,8 +119,11 @@ export const climb=6,sink=4,ceiling=120
 // the match, which stops it without harm. Returns the damage of a hard hit,
 // like drive().
 export function fly(v,hand,deck,blocked){
-  if(v.hp<=0)hand=null
+  // Out of fuel it comes down as it does with nobody at the controls.
+  if(v.hp<=0||v.fuel<=0)hand=null
   const delta=1/60,{throttle=0,turn=0,rise=0}=hand||{}
+  // Holding it in the air costs fuel even when it hangs still.
+  if(hand)spend(v,Math.max(Math.abs(throttle),Math.abs(rise),v.aloft?.5:0))
   const here=deck(v),under=Number.isFinite(here)?here:v.y
   // Standing on its skids it neither rolls nor turns. Ground that comes up
   // under it at speed carries it along until it slows.

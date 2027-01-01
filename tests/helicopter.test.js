@@ -369,7 +369,8 @@ test('only helicopters carry a 2 on the wire, and older rows still read',()=>{
  const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:5,count:40}),{vehicles}=game.state
  const wire=JSON.parse(JSON.stringify(snapshot(game.state,'P1',game.people.get('P1').report()))),state=blankState()
  restore(state,wire,'P1')
- assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.fly?2:v.float?1:undefined))
+ // Since fuel follows the mark in every row, a road vehicle writes 0 there.
+ assert.deepEqual(wire.vehicles.map(row=>row[7]),vehicles.map(v=>v.fly?2:v.float?1:0))
  assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.fly?'Helicopter':v.float?'Boat':undefined))
  assert.ok(vehicles.some(v=>v.fly)&&vehicles.some(v=>v.float))
  // Height travels as the row's y.

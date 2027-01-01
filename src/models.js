@@ -378,6 +378,36 @@ export function kiosk(){
   part(0,.5,-.58,1.6,.8,.1,0x39452f)
   return finish()
 }
+// A petrol station: a flat canopy on two posts over an island with two
+// pumps, and a price sign at one end. The canopy runs along local z.
+export function forecourt(){
+  const {part,finish}=builder(),roof=0xf4efe2,band=0xd9472b,body=0xe9e2cf
+  // The slab is sunk into the ground so that a slope does not undercut it.
+  part(0,-.32,0,5.2,.8,11,0x8d8f8c)
+  part(0,.16,0,1.1,.16,6.4,0xb9b6ab)
+  part(0,4.1,0,5.6,.34,11.4,roof)
+  part(0,4.1,0,5.66,.16,11.46,band)
+  part(0,3.9,0,4.6,.06,10.4,ivory)
+  for(const z of [-2.6,2.6]){
+    part(0,2.1,z,.28,3.8,.28,steel)
+    part(0,.5,z,.5,.6,.5,band)
+  }
+  for(const z of [-1.1,1.1]){
+    part(0,.95,z,.62,1.5,.46,body)
+    part(0,1.78,z,.66,.16,.5,band)
+    for(const s of [-1,1]){
+      part(s*.32,1.32,z,.02,.34,.3,glass)
+      part(s*.34,.86,z,.05,.5,.05,rubber)
+      part(s*.36,.62,z+.12,.05,.05,.28,rubber)
+    }
+  }
+  // The sign: a post with a lit board above head height.
+  part(2.1,2.2,-5.2,.16,4.4,.16,steel)
+  part(2.1,4.9,-5.2,1.5,1.1,.2,band)
+  part(2.1,4.9,-5.2,1.3,.5,.24,ivory)
+  part(2.1,3.9,-5.2,1.5,.7,.2,0x27343d)
+  return finish()
+}
 export function supply(){
   const {part,finish}=builder()
   part(0,.24,0,.86,.48,.64,0x2f5148)

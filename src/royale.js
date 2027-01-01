@@ -5,6 +5,7 @@ import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
 import {guns,damage,fill,knife} from './arsenal.js'
 import {limits,bounty} from './loadout.js'
+import {fuelling,refuel} from './fuel.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -26,7 +27,7 @@ const span=(a,b)=>b.ride?.fly?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):flat(a,b)
 const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
 const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],pumps=[],doors=[],home=true,scale=1,plane=null,long=false,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
@@ -127,6 +128,9 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
    if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
  }
+ // Petrol stations and what each tank holds. Bots drive without burning any.
+ state.pumps=pumps
+ fuelling(vehicles,seed)
  function plan(){
    const r=stages[zone.phase].r
    let to=null
@@ -598,6 +602,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(state.bombs.length&&state.winner===null)bombs()
    if(state.clouds.length&&state.clouds[0].until<=state.t)state.clouds.shift()
    if(state.drops.length)deliver()
+   refuel(vehicles,pumps)
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.

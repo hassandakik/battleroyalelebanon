@@ -5,6 +5,7 @@ import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
 import {guns,order} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
+import {low} from './fuel.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
@@ -48,7 +49,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  stream?.(sim.position())
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
- let fight=null,placed=false
+ let fight=null,placed=false,gauged=null,warned=0
  const layout=arranger(notify)
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
  const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),lower=$('jump'),canvas=$('view').querySelector('canvas')
@@ -520,10 +521,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('quickRide'),!cars||(!v&&!beside))
      write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
      write(trigger,v?v.fly?'Up':'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
+     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.fuel===undefined?'':'Fuel '+Math.ceil(v.fuel)+'%   ·   ')+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
      write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     // The gauge speaks once as the tank runs low and again when it is dry.
+     const gauge=v?.fuel===undefined?0:v.fuel<=0?2:v.fuel<low?1:0
+     if(v!==gauged||gauge<warned){gauged=v;warned=0}
+     if(gauge>warned){warned=gauge;notify(gauge>1?'Out of fuel':'Low fuel · stop at a petrol station')}
+     const filling=v?.fuel<100&&Math.abs(v.speed)<1&&fight?.pump?.(v)
+     if(!notice)write($('message'),filling?'Refuelling · '+Math.ceil(v.fuel)+'%':gauge>1?'Out of fuel':near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
