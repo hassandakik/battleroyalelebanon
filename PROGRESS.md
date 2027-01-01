@@ -45,7 +45,7 @@ All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
 
-## Combat expansion · Linux container, software WebGL 2 · build ecf6dd9c195b3cd1
+## Combat expansion · Linux container, software WebGL 2 · build 24ef0b102c3825ea
 
 Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 387 of 387 unit tests, release and package checks, two 72,000-tick soaks. It now includes prone, crawl, slide, drop dive and parachute cut, the gun on the back, an extended magazine, crosshair settings and a touch layout editor; several browser suites ran one or two builds earlier, as the evidence file lists. Chromium suites passed: escape-input, play, bag, touch-layout, field-layout (1,296), field-input, district-battle (also SQUAD=4 FULL=1 and AREA=100 with 100 players), district-online, paused-squad, spectator, national-browser, south-browser. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
 

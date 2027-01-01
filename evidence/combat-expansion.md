@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `ecf6dd9c195b3cd1` starts from `489bb47`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `24ef0b102c3825ea` starts from `1723c89`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -30,10 +30,10 @@ The match's original random sequence is untouched. Weapon, gear and grenade roll
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,930,479 | 876,221 | `bebccd6fe8a9e36a5e0b38bd50ab2f60a2947d0157dcc946d0c46ecaf5a99ce0` |
-| South | 1,715,623 | 1,259,788 | `63d62a8a992f3678af3d1a2c832be57615dac552161b1e686fa246f601a34af2` |
+| Training | 1,930,526 | 876,241 | `4cbe99e3bdf13d62182c59a65d2619661dfb2fc85bea2f62a8683a7a0168170b` |
+| South | 1,715,630 | 1,259,779 | `1312b2fa72d713f2a8f928a6112f9941a6136a038dc4342c1a778d5c3dc2f6e6` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 1,497 bytes over the old limit and 313,076 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 1,488 bytes over the old limit and 313,085 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -44,14 +44,14 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 | `node --test --test-concurrency=3 tests/*.test.js` | 387 of 387 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
 | `arena-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js`, `touch-layout.js`, `field-input.js` on this build | passed |
-| `touch-arrange.js` (new) on this build | passed, 12 runs of 12 on the preceding build and once on this one |
-| `field-layout.js` on this build | 1,296 layouts, 0 failed |
+| `touch-arrange.js` (new) on this build | passed; also 12 runs of 12 on build `ecf6dd9c195b3cd1` |
+| `field-layout.js` on build `ecf6dd9c195b3cd1` | 1,296 layouts, 0 failed |
 | `npm run soak` | two passes of 72,000 physics ticks |
 | `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
 | `SQUAD=4 FULL=1 district-battle.js` to result and rematch; `AREA=100` with 100 players | passed |
 | `national-browser.js`, `south-browser.js` | passed |
 
-The soak and the last three rows ran before `489bb47` was merged, on builds `6d756939dc65071f` and `5f07fa21e8894658`. Those builds have the same movement code as this one; they differ by the extended magazine, the touch layout editor and the Rooftops key-tap change that `489bb47` brought in.
+The soak and the last three rows ran before `489bb47` was merged, on builds `6d756939dc65071f` and `5f07fa21e8894658`. Those builds have the same movement code as this one; they differ by the extended magazine, the touch layout editor and the two `main` commits merged since (`489bb47`, a Rooftops key-tap change, and `1723c89`, which skips unchanged crosshair progress writes). Build `ecf6dd9c195b3cd1` differs from this one only by `1723c89`. That merge conflicted in `src/sight.js`; the resolution keeps this branch's per-weapon and per-item timing and `main`'s write-on-change, and `main`'s new test for it passes.
 
 `touch-arrange.js` drags, resizes, clamps and resets buttons with real touch events and checks the saved record. Its reload step writes that record again at document start, because in about three runs in ten this headless Chromium dropped every stored key of the file page across a reload, the existing settings record included. Whether a real browser keeps the layout across visits was therefore not measured here. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
 
