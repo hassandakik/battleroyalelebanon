@@ -117,6 +117,9 @@ test('matches hand out weapons, and a grenade hurts by distance but not through 
  Object.assign(a,{x:spot.x,y,z:spot.z});Object.assign(b,{x:spot.x+1,y,z:spot.z})
  Object.assign(rival,{x:spot.x+1.5,y:grid.ground(spot.x+1.5,spot.z),z:spot.z,armor:0,hp:100})
  Object.assign(far,{x:spot.x,y:grid.ground(spot.x,spot.z+30),z:spot.z+30,hp:100})
+ // The rival takes one step before the blast, along whatever route it had.
+ // Stand it near enough that the step cannot carry it out of knockdown range.
+ Object.assign(rival,{x:spot.x+.6,y:grid.ground(spot.x+.6,spot.z)})
  m.toss(a,{x:spot.x,y:y+.2,z:spot.z},{x:0,y:0,z:0});m.state.bombs[0].fuse=1;m.step()
  assert.equal(m.state.blasts.length,2);assert.equal(m.state.blasts[0].t,m.state.t)
  assert.equal(rival.down,1,'the close rival is knocked down while a mate stands');assert.equal(far.hp,100);assert.ok(!far.down)
@@ -278,4 +281,92 @@ test('a bot does not fire at someone standing in smoke, and does once it clears'
  assert.ok(clear.shots>0&&clear.first<100,'an unhidden target is fired at early: '+JSON.stringify(clear))
  assert.ok(veiled.first>=100,'no shot while the cloud stands: '+JSON.stringify(veiled))
  assert.ok(veiled.shots>0,'fire resumes after it clears')
+})
+test('an elimination pays cash, and a buy station sells gear, loaded weapons and levels',async()=>{
+ const {goods,bounty,buyBack}=await import('../src/loadout.js')
+ const s=loadout(),spill={}
+ assert.equal(s.bag.cash,0);assert.equal(s.buy('med',spill),0)
+ s.bag.cash=2000
+ assert.equal(s.buy('med',spill),1);assert.equal(s.bag.med,2);assert.equal(s.bag.cash,2000-goods.med[2])
+ assert.equal(s.buy('nothing',spill),0);assert.equal(s.buy('__proto__',spill),0)
+ // A weapon goes to the free slot, loaded, and costs its price once.
+ let cash=s.bag.cash
+ assert.equal(s.buy('dmr',spill),1);assert.equal(order[s.g1],'dmr');assert.equal(s.spare,guns.dmr.mag);assert.equal(s.bag.cash,cash-goods.dmr[2])
+ // With both slots full the one in hand is exchanged and left for the ground.
+ cash=s.bag.cash
+ assert.equal(s.buy('smg',spill),1);assert.equal(s.held(),'smg');assert.equal(s.mag,guns.smg.mag);assert.equal(spill.carbine,1)
+ assert.equal(s.buy('smg',spill),0,'the same weapon is not sold twice');assert.equal(s.bag.cash,cash-goods.smg[2])
+ // A vest that is no better is refused and nothing is charged.
+ s.bag.vest=3;cash=s.bag.cash
+ assert.equal(s.buy('vest',spill),0);assert.equal(s.bag.cash,cash)
+ s.bag.vest=1;s.bag.cash=goods.vest[2]
+ assert.equal(s.buy('vest',spill),1);assert.equal(s.bag.vest,2);assert.equal(spill.vest,1);assert.equal(s.bag.cash,0)
+ // A full pocket is refused too.
+ s.bag.cash=500;s.bag.frag=3
+ assert.equal(s.buy('frag',spill),0);assert.equal(s.bag.cash,500)
+ assert.ok(valid({n:1,a:0,b:0,y:0,f:0,k:['buy:med','buy:mate']}));assert.equal(valid({n:1,a:0,b:0,y:0,f:0,k:['buy:tank']}),false)
+ // The match pays the bounty into the bag of whoever made the elimination.
+ const m=royale({field:grid,seed:31,count:6,crates:4,size:1,doors:doors(),humans:[{id:'A'}]})
+ const a=m.get('A'),b=m.state.players.find(p=>p.bot),bag={cash:20}
+ m.sync('A',{x:0,y:0,z:0,air:false,bag})
+ for(const p of m.state.players){p.air=false;p.boarded=false}
+ m.hit(b,500,a)
+ assert.equal(b.hp,0);assert.equal(bag.cash,20+bounty);assert.ok(buyBack>bounty)
+})
+test('buy stations are seeded, spread out and travel with the loot list',()=>{
+ const make=seed=>royale({field:grid,seed,count:8,doors:doors(),humans:[{id:'A'}]})
+ const one=make(3),again=make(3),other=make(4)
+ assert.ok(one.state.shops.length>=2)
+ assert.deepEqual(one.state.shops,again.state.shops);assert.notDeepEqual(one.state.shops,other.state.shops)
+ for(const [i,s] of one.state.shops.entries())for(const t of one.state.shops.slice(i+1))assert.ok(Math.hypot(s.x-t.x,s.z-t.z)>=80)
+ for(const s of one.state.shops)assert.ok(grid.walkable(s.x,s.z))
+ const first=JSON.parse(JSON.stringify(snapshot(one.state,'A',{ack:0,hp:1,at:[0,0,0],notes:[]}))),view=blankState()
+ assert.equal(first.shops.length,one.state.shops.length)
+ restore(view,first,'A')
+ assert.ok(Math.abs(view.shops[0].x-one.state.shops[0].x)<.01)
+ // Once the loot list is known the stations are not sent again.
+ assert.equal(snapshot(one.state,'A',{ack:0,hp:1,at:[0,0,0],notes:[]},one.state.lootVersion).shops,undefined)
+})
+test('small houses stand on the map with a richer case inside that bots leave alone',()=>{
+ assert.ok(grid.houses.length>=2,'houses: '+grid.houses.length)
+ const m=royale({field:grid,seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
+ const indoor=m.state.loot.filter(c=>c.house)
+ assert.equal(indoor.length,grid.houses.length)
+ for(const [i,c] of indoor.entries()){
+   const h=grid.houses[i]
+   assert.equal(c.x,h.x);assert.equal(c.z,h.z);assert.equal(c.y,h.y)
+   assert.ok(Object.keys(c.stock).some(k=>guns[k])&&c.stock.cash>=100)
+   // The floor sits at the ground, and the walls keep the nav grid out.
+   assert.ok(Math.abs(h.y-level.site.ground(h.x,h.z))<.6)
+ }
+ // The walls are solid to sight: nobody outside sees the case through them.
+ const h=grid.houses[0],eye={x:h.x,y:h.y+1.2,z:h.z}
+ assert.equal(grid.sight(eye,{x:h.x+8,y:h.y+1.2,z:h.z}),false);assert.equal(grid.sight(eye,{x:h.x-8,y:h.y+1.2,z:h.z}),false)
+ // Through the open doorway, on the side facing the middle of the map, it is clear.
+ const side=h.z<0?1:-1
+ assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z+side*4.4}),true);assert.equal(grid.sight(eye,{x:h.x,y:h.y+1.2,z:h.z-side*4.4}),false)
+ assert.equal(grid.sight({x:h.x,y:h.y+6,z:h.z},eye),false,'the roof hides the inside from above')
+ // Earlier loot keeps its place: the outdoor cases match a map without houses.
+ const bare=royale({field:{...grid,houses:[]},seed:12,count:12,doors:doors(),humans:[{id:'A'}]})
+ assert.deepEqual(m.state.loot.filter(c=>!c.house).map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]),bare.state.loot.map(c=>[c.id,c.x,c.z,JSON.stringify(c.stock)]))
+ assert.deepEqual(m.state.players.map(p=>[p.id,p.x,p.z,p.gun]),bare.state.players.map(p=>[p.id,p.x,p.z,p.gun]))
+ // A bot standing at the door takes nothing from the case.
+ const bot=m.state.players.find(p=>p.bot),before=JSON.stringify(indoor[0].stock)
+ for(const p of m.state.players){p.air=false;p.boarded=false}
+ for(let i=0;i<40;i++){Object.assign(bot,{x:h.x,y:h.y,z:h.z,armor:0,med:0,route:[]});m.step()}
+ assert.equal(JSON.stringify(indoor[0].stock),before)
+})
+test('a bought-back bot returns under a canopy and lands beside the buyer',()=>{
+ const m=royale({field:grid,seed:17,count:8,size:2,doors:doors(),humans:[{id:'A'}]})
+ const a=m.get('A'),mate=m.state.players.find(p=>p.bot&&p.team===a.team),spot=grid.center(grid.open[100])
+ for(const p of m.state.players){p.air=false;p.boarded=false}
+ m.state.plane=null
+ Object.assign(a,{x:spot.x,z:spot.z,y:grid.ground(spot.x,spot.z)})
+ assert.equal(m.recall(a),null,'nobody is out yet')
+ m.down(mate.id);m.down(mate.id)
+ assert.equal(mate.hp,0)
+ const alive=m.state.alive,back=m.recall(a)
+ assert.equal(back,mate);assert.equal(m.state.alive,alive+1);assert.ok(mate.air&&mate.chute&&mate.hp===100)
+ for(let i=0;i<200&&mate.air;i++){Object.assign(a,{x:spot.x,z:spot.z,hp:100});m.step()}
+ assert.equal(mate.air,false);assert.ok(Math.hypot(mate.x-a.x,mate.z-a.z)<12)
 })

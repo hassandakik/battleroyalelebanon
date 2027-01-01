@@ -4,6 +4,7 @@
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
 import {guns,damage,fill,knife} from './arsenal.js'
+import {limits,bounty} from './loadout.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -63,6 +64,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.15)stock.pack=tier()
    if(wear()<.16)stock.smoke=1
    if(wear()<.13)stock.flash=1
+   if(wear()<.4)stock.cash=50*(1+Math.floor(wear()*4))
    return stock
  }
  function within(c,r){
@@ -103,6 +105,25 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      follow:mate&&!mate.bot?mate:null,lean:{x:60*Math.cos(angle),z:60*Math.sin(angle)},
      hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null,
      gun:extra()<.5?'carbine':finds[Math.floor(extra()*finds.length)],helmet:extra()<.3,frag:extra()<.3?1:0})
+ }
+ // Each small house holds a richer case. They are added last and rolled on
+ // the newest sequence, so earlier loot and every landing keep their course.
+ for(const h of (field.houses||[]).slice(0,40)){
+   const id=finds[Math.floor(wear()*finds.length)],stock={ammo:48,[id]:1,cash:100+50*Math.floor(wear()*5)}
+   if(guns[id].ammo!=='ammo')stock[guns[id].ammo]=fill[guns[id].ammo]
+   if(wear()<.6)stock.med=1
+   if(wear()<.6)stock.plate=1+Math.floor(wear()*2)
+   if(wear()<.45)stock.vest=tier()
+   if(wear()<.45)stock.pack=tier()
+   if(wear()<.4)stock.helmet=1
+   if(wear()<.35)stock[wear()<.5?'smoke':'flash']=1
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true})
+ }
+ // Buy stations stand on open ground, well apart, inside the first circle.
+ state.shops=[]
+ for(let tries=0;state.shops.length<Math.max(2,Math.round(4*scale))&&tries<600;tries++){
+   const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
+   if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
  }
  function plan(){
    const r=stages[zone.phase].r
@@ -147,6 +168,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function fall(q,by){
    q.hp=0;q.shot=null
    if(by)by.kills++
+   // An elimination pays the person who made it.
+   if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
    state.alive--;event(by?.id||'Zone',q.id)
    leave(q)
    if(!q.air){
@@ -329,7 +352,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
      const d=flat(p,c)
-     if(d<gap&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
+     if(d<gap&&!c.house&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
    }
    if(best)travel(p,best)
    else if(!chief||chief===p||p.node)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
@@ -337,7 +360,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function search(p){
    for(let i=loot.length-1;i>=0;i--){
      const c=loot[i]
-     if(flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
+     // Bots stay out of the small houses.
+     if(c.house||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
      const before=total(c)
      if(c.stock.plate&&p.armor<=50){c.stock.plate--;p.armor+=50}
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
@@ -478,11 +502,21 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(d.y>d.land)continue
      d.done=state.t
      const prize=extra()<.5?'sniper':'lmg'
-     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
      state.lootVersion++
    }
  }
  // Grenades fly at the match rate: gravity, a dull bounce, then the blast.
+ // A squad mate who is out comes back under a canopy beside the one who
+ // paid. Only bots return this way.
+ function recall(p){
+   const q=players.find(q=>q!==p&&q.team===p.team&&q.hp<=0&&q.bot)
+   if(!q||p.hp<=0||p.down||p.air||state.winner!==null)return null
+   const spot=field.center(field.closest(p.x+3,p.z+3)),base=field.ground(spot.x,spot.z)
+   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
+   state.alive++
+   return q
+ }
  // The nearest rival within a knife's reach, in front of `p` along `d`.
  function slash(p,d){
    const n=Math.hypot(d.x,d.z)||1
@@ -564,7 +598,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(trail.length>40)trail.shift()
  }
  const get=id=>players.find(p=>p.id===id)
- return {state,step,random,get,leave,toss,slash,
+ return {state,step,random,get,leave,toss,slash,recall,
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)

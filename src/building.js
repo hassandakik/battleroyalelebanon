@@ -100,3 +100,26 @@ export function building({box,sign,doors},palette){
  box(-5.32,3.95,-.49,.53,.26,1.72,0xfff3e2)
  box(-2.94,3.212,-5,3.26,.018,3.56,0x804437)
 }
+// A one-room house with an open doorway on the side `side` of z. The floor is
+// marked so the match can leave a supply case inside.
+export function cabin({box,solids},[stone,accent],x,y,z,side){
+ // Thin walls are marked too: the grid's sight test treats them as opaque.
+ const wall=(u,v,w,d,h=4.8,at=y+.4)=>{box(x+u,at,z+v,w,h,d,stone,true,-1);solids.at(-1).wall=true}
+ box(x,y-1,z,5.5,2,5.5,0x8f8474,true)
+ solids.at(-1).house=true
+ for(const s of [-1,1]){
+   wall(s*2.875,0,.25,6)
+   wall(s*1.925,side*2.875,2.15,.25)
+ }
+ wall(0,-side*2.875,6,.25)
+ wall(0,side*2.875,1.7,.25,.6,y+2.5)
+ box(x,y+2.95,z,6.5,.3,6.5,accent,true)
+ solids.at(-1).wall=true
+ // A sill under the doorway, then three steps a walker can take.
+ box(x,y-1,z+side*2.95,1.7,2,.4,0x8f8474,true)
+ for(let k=1;k<=3;k++)box(x,y-1-.16*k,z+side*(2.95+.4*k),1.9,2,.4,0x8f8474,true)
+ // A window on each side wall, a shelf and a rug.
+ for(const s of [-1,1])box(x+s*3.01,y+1.55,z,.06,1,1.5,0x122c36,false,.24,0x89afbb)
+ box(x-2.45,y+.9,z-side*1.2,.5,.08,2.2,0x794f39)
+ box(x,y+.012,z,2.6,.02,1.8,accent)
+}

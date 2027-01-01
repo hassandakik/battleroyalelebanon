@@ -69,13 +69,17 @@ test('squads of every size finish in every district, using vehicles and the buil
 })
 test('bot vehicles never drive through walls',()=>{
  for(const i of [0,4,9,17]){
-   const vehicles=garage(i,3),m=royale({field:grids[i],seed:5+i,humans:[],vehicles,doors:shut(i)})
+   // Whether any bot takes a vehicle depends on the seed and on small changes
+   // to the map, so try up to three seeds until one does.
    let moving=0
-   while(m.state.winner===null&&m.state.t<20*330){
-     m.step()
-     if(m.state.t%5===0)for(const v of vehicles)if(v.speed>1){moving++;assert.ok(!levels[i].solids.some(b=>b[4]>1&&Math.max(b[3],b[5])>.6&&overlaps({...v,w:.8,l:1.6},b)),places[i].name)}
+   for(let seed=5+i;!moving&&seed<8+i;seed++){
+     const vehicles=garage(i,3),m=royale({field:grids[i],seed,humans:[],vehicles,doors:shut(i)})
+     while(m.state.winner===null&&m.state.t<20*330){
+       m.step()
+       if(m.state.t%5===0)for(const v of vehicles)if(v.speed>1){moving++;assert.ok(!levels[i].solids.some(b=>b[4]>1&&Math.max(b[3],b[5])>.6&&overlaps({...v,w:.8,l:1.6},b)),places[i].name)}
+     }
    }
-   assert.ok(moving>0)
+   assert.ok(moving>0,places[i].name)
  }
 })
 test('indoor routes are walkable in the real physics world',()=>{
@@ -102,7 +106,8 @@ test('matches replay exactly from a seed',()=>{
 })
 test('bot squad mates follow a person, never shoot them, and carry on after their elimination',()=>{
  const m=royale({field:grids[5],size:4,seed:12,see:()=>false}),{players}=m.state,g=grids[5]
- const p=g.center(g.open[7000]);m.sync('You',{...p,y:g.ground(p.x,p.z),air:false})
+ // A fixed place in the east of the map, whatever the grid's cell numbering.
+ const p=g.center(g.closest(118.5,-55.5));m.sync('You',{...p,y:g.ground(p.x,p.z),air:false})
  assert.equal(players.filter(q=>q.team===0).length,4)
  assert.equal(m.hit(players[1],50,players[0]),false)
  while(m.state.t<20*45)m.step()
@@ -205,4 +210,31 @@ test('human-led squad picks a nearby safe ring entry instead of scattering',()=>
    assert.ok(flat(q.goal,lead)<35,'squad split from its leader')
  }
  assert.deepEqual(mates[0].goal,mates[1].goal)
+})
+test('a small house is entered on foot through its doorway and not through its walls',()=>{
+ for(const i of (process.env.HOUSES==='all'?places.map((_,n)=>n):[1,3,13])){
+   const level=district(i),sim=simulation(level.solids,level.bounds,level),g=field(level.site.ground,level.solids,level.site.base)
+   if(process.env.HOUSES!=='all')assert.ok(g.houses.length>0,places[i].name)
+   for(const h of g.houses){
+     const side=h.z<0?1:-1
+     const walk=(from,to,steps=600)=>{
+       sim.teleport(from)
+       for(let n=0;n<40;n++)sim.tick(0,0,false)
+       for(let n=0;n<steps;n++){
+         const p=sim.position(),d=flat(p,to)
+         if(d<.25)break
+         sim.tick((to.x-p.x)/d*3,(to.z-p.z)/d*3,false)
+       }
+       return sim.position()
+     }
+     const out=level.site.ground(h.x,h.z+side*6.5)
+     const inside=walk({x:h.x,y:out+1.2,z:h.z+side*6.5},h)
+     assert.ok(flat(inside,h)<.4,places[i].name+' door '+JSON.stringify(h)+' reached '+flat(inside,h).toFixed(2))
+     assert.ok(Math.abs(inside.y-.88-h.y)<.15,'standing on the floor: '+(inside.y-.88-h.y).toFixed(2))
+     // From behind, the wall stops the walk outside.
+     const back=level.site.ground(h.x,h.z-side*6.5),held=walk({x:h.x,y:back+1.2,z:h.z-side*6.5},h,400)
+     assert.ok(Math.abs(held.z-h.z)>3,'the back wall holds: '+Math.abs(held.z-h.z).toFixed(2))
+   }
+   sim.dispose?.()
+ }
 })

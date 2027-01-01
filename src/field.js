@@ -53,6 +53,14 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      roofBins.get(k).push(b)
    }
  }
+ // The thin walls and roofs of small houses, binned the same way.
+ const wallBins=new Map()
+ for(const b of boxes){
+   if(!b.wall)continue
+   const k=key(bin(b[0]),bin(b[2]))
+   if(!wallBins.has(k))wallBins.set(k,[])
+   wallBins.get(k).push(b)
+ }
  // Keep only the largest connected area. Loot and landings stay reachable.
  let region=new Int32Array(count),queue=new Uint32Array(count)
  let best=0,most=0,label=0
@@ -146,6 +154,9 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
      for(let j=bin(Math.min(a.z,b.z));j<=bin(Math.max(a.z,b.z));j++)
        for(const group of roofBins.get(key(i,j))||[])
          if(crosses(a,b,group)&&roofCrosses(a,b,group))return false
+   if(wallBins.size)for(let i=bin(Math.min(a.x,b.x)-4);i<=bin(Math.max(a.x,b.x)+4);i++)
+     for(let j=bin(Math.min(a.z,b.z)-4);j<=bin(Math.max(a.z,b.z)+4);j++)
+       for(const w of wallBins.get(key(i,j))||[])if(crosses(a,b,w))return false
    if((near||shell.length&&(covers(a)||covers(b)))&&(shell.some(s=>crosses(a,b,s))||doors.some(d=>!d.open&&crosses(a,b,d.shape))))return false
    return true
  }
@@ -281,5 +292,7 @@ export function field(ground,boxes,base=100,{half=216,size=3,home=true,inside=nu
    if(route.length&&index(a.x,a.z)===start&&(a.x!==cells[0].x||a.z!==cells[0].z)&&!direct(a,route[0],drive))route.unshift(cells[0])
    return route
  }
- return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground}
+ // The floor of each small house, where its loot rests.
+ const houses=boxes.filter(b=>b.house).map(b=>({x:b[0],y:b[1]+b[4]/2,z:b[2]}))
+ return {half,size,open,lanes,center,walkable,direct,sight,path,closest,ground,houses}
 }

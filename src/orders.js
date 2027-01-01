@@ -1,6 +1,6 @@
 // Validation for one browser's movement commands.
-import {limits} from './loadout.js'
-const actions=new Set(['reload','heal','plate','take','crouch','prone','vault','ride','seat','recover','door','swap','frag','smoke','flash','sidearm','knife','slot:0','slot:1','slot:2',...Object.keys(limits).map(k=>'drop:'+k)])
+import {limits,goods} from './loadout.js'
+const actions=new Set(['reload','heal','plate','take','crouch','prone','vault','ride','seat','recover','door','swap','frag','smoke','flash','sidearm','knife','slot:0','slot:1','slot:2',...Object.keys(limits).map(k=>'drop:'+k),...Object.keys(goods).map(k=>'buy:'+k),'buy:mate'])
 export function valid(c){
  return !!c&&typeof c==='object'&&Number.isSafeInteger(c.n)&&c.n>0&&[c.a,c.b].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&
    Number.isFinite(c.y)&&Math.abs(c.y)<1e4&&Number.isInteger(c.f)&&c.f>=0&&c.f<16&&

@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {loadout,names} from './loadout.js'
+import {loadout,names,goods,buyBack} from './loadout.js'
 import {guns,damage} from './arsenal.js'
 import {reachable,posture,muzzles} from './drill.js'
 import {sentries} from './sentries.js'
@@ -90,7 +90,28 @@ export function range(scene,sim,district,notify){
     if(foe?.remote)return foe.remote('drop:'+item)
     if(crates.length>=(foe?160:24)&&!nearby())return notify('Use an existing supply case')
     const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
-    if(state.drop(c.stock,item,item==='ammo'?12:1))notify('Dropped '+names[item])
+    if(state.drop(c.stock,item,item==='ammo'?12:item==='cash'?100:1))notify('Dropped '+names[item])
+  }
+  // One purchase at a buy station. Exchanged gear is left at the feet.
+  function buy(what){
+    if(!foe?.shop?.()||!sim.grounded())return notify('Move to a buy station')
+    if(foe.remote)return foe.remote('buy:'+what)
+    if(what==='mate'){
+      if(state.bag.cash<buyBack)return notify('Not enough cash')
+      const back=foe.recall()
+      if(!back)return notify('Nobody to bring back')
+      state.bag.cash-=buyBack
+      return notify(back.id+' is coming back')
+    }
+    if(!goods[what])return
+    if(state.bag.cash<goods[what][2])return notify('Not enough cash')
+    const spill={}
+    if(!state.buy(what,spill))return notify('No room for that')
+    notify('Bought '+(guns[goods[what][0]]?.name||names[goods[what][0]]))
+    if(!Object.keys(spill).length)return
+    const p=sim.position(),c=nearby()||add(p.x,sim.support()?.height??p.y-.88,p.z,{})
+    for(const k of Object.keys(spill))c.stock[k]=(c.stock[k]||0)+spill[k]
+    crateRevision++
   }
   function shot(camera){
     const gun=state.gun()
@@ -214,5 +235,5 @@ export function range(scene,sim,district,notify){
   function shift(dx,dz){
     for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
   }
-  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,tick,render,reset}
+  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,buy,tick,render,reset}
 }

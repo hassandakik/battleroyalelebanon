@@ -5,12 +5,13 @@ import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch,supply} from './models.js'
+import {drawTrails,rifleBatch,supply,kiosk} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
+import {shopReach} from './loadout.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -138,6 +139,15 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    box.visible=silk.visible=false;root.add(box,silk)
    return {box,silk,beam}
  })
+ // Buy stations: a stall under a green beacon.
+ const stalls=[]
+ function openShops(){
+   for(const s of (state.shops||[]).slice(stalls.length)){
+     const stall=kiosk();stall.position.set(s.x,s.y,s.z)
+     const beam=new T.Mesh(new T.CylinderGeometry(.4,.4,60,10,1,true),new T.MeshBasicMaterial({color:0x4dff88,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}))
+     beam.position.y=30;stall.add(beam);root.add(stall);stalls.push(stall)
+   }
+ }
  let announced=0
  // Smoke: one instanced draw of soft grey puffs, five to a cloud.
  const haze=new T.InstancedMesh(round,new T.MeshLambertMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}),30)
@@ -148,6 +158,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const supplies=syncSupplies(combat,state,!!match)
  combat.engage({
    remote:link?key=>link.act(key):null,
+   // Standing at a buy station, and the squad mate a purchase brings back.
+   shop(){const p=sim.position();return !falling&&!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach)},
+   recall:()=>match?.recall(me())||null,
    fired:(d)=>link?.fire(d),
    cast(o,d,far,gun){
      const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{}),q:p}))
@@ -360,6 +373,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(g.kind?.6+age*5:1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
      m.material.color.setHex(g.kind?0xffffff:0xffb45e)
    }
+   if(stalls.length<(state.shops?.length||0))openShops()
    let puff=0
    for(const c of state.clouds||[]){
      const k=Math.min(1,(flightClock-c.t)/24)*Math.min(1,Math.max(0,(c.until-flightClock)/40))
@@ -450,7 +464,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      skins.dispose();for(const id in arms)arms[id].dispose()
-     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

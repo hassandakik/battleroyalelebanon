@@ -2,7 +2,7 @@
 import {walk,crawl,glide,residency,reachable,posture,feet,muzzles,chests} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
-import {loadout,throws} from './loadout.js'
+import {loadout,throws,goods,buyBack,shopReach} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
@@ -30,7 +30,30 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      if(loot.length>=160)return
      c={id:1e6+(match.state.lootVersion+1)*50+match.get(id).n,x:p.x,y:sim.support()?.height??p.y-.88,z:p.z,stock:{}};loot.push(c)
    }
-   if(state.drop(c.stock,item,item==='ammo'?12:1))match.state.lootVersion++
+   if(state.drop(c.stock,item,item==='ammo'?12:item==='cash'?100:1))match.state.lootVersion++
+ }
+ // One purchase at a buy station. Exchanged gear is left at the feet.
+ function purchase(what){
+   const p=sim.position(),me=match.get(id)
+   if(!sim.grounded()||!(match.state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))return note('Move to a buy station')
+   if(what==='mate'){
+     if(state.bag.cash<buyBack)return note('Not enough cash')
+     const back=match.recall(me)
+     if(!back)return note('Nobody to bring back')
+     state.bag.cash-=buyBack
+     return note(back.id+' is coming back')
+   }
+   if(!goods[what])return
+   if(state.bag.cash<goods[what][2])return note('Not enough cash')
+   const spill={}
+   if(!state.buy(what,spill))return note('No room for that')
+   note('Bought')
+   if(!Object.keys(spill).length)return
+   const loot=match.state.loot
+   let c=reachable(sim,loot)
+   if(!c){c={id:1e6+(match.state.lootVersion+1)*50+me.n,x:p.x,y:sim.support()?.height??p.y-.88,z:p.z,stock:{}};loot.push(c)}
+   for(const k of Object.keys(spill))c.stock[k]=(c.stock[k]||0)+spill[k]
+   match.state.lootVersion++
  }
  function act(key,c){
    if(falling||state.down)return
@@ -43,6 +66,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(key==='prone'){sim.lie(!sim.prone());return}
    if(key==='vault'){sim.vault(yaw);return}
    if(key.startsWith('drop:'))return put(key.slice(5))
+   if(key.startsWith('buy:'))return purchase(key.slice(4))
    if(key==='knife'){
      if(state.slash())match.slash(match.get(id),c.d?{x:c.d[0],y:0,z:c.d[2]}:{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)})
      return

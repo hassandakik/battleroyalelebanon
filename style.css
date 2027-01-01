@@ -407,3 +407,5 @@ body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#a
 body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions).picked{outline:3px solid #63f4c1}
 body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}
+#shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
+#hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}

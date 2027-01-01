@@ -244,6 +244,17 @@ export function drawTrails(mesh,count){
     attribute.needsUpdate=true
   }
 }
+// A buy station: counter, posts, striped awning and a lit sign.
+export function kiosk(){
+  const {part,finish}=builder()
+  part(0,.5,0,2.2,1,1,0x6a4a33)
+  part(0,1.03,0,2.36,.07,1.14,ivory)
+  for(const s of [-1,1])for(const t of [-1,1])part(s*1.05,1.25,t*.46,.08,2.5,.08,steel)
+  for(let i=0;i<6;i++)part(-1+i*.4,2.55,0,.4,.08,1.5,i%2?0x2f8f55:ivory)
+  part(0,2.25,.72,1.5,.36,.05,0x2f8f55)
+  part(0,.5,-.58,1.6,.8,.1,0x39452f)
+  return finish()
+}
 export function supply(){
   const {part,finish}=builder()
   part(0,.24,0,.86,.48,.64,0x2f5148)

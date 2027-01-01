@@ -1,12 +1,12 @@
 // The offline range runs at the same 60 Hz as the controller.
 import {guns,order,knife} from './arsenal.js'
 export const actionTicks={reload:102,heal:90}
-export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3,clip:1,smoke:2,flash:2,vest:3,pack:3}
+export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3,clip:1,smoke:2,flash:2,vest:3,pack:3,cash:9999}
 // What Heal can use: first aid restores 45, a bandage 15 up to 75, and a drink
 // returns 40 over half a minute. Index 0 is nothing.
 export const cures=[null,{item:'med',ticks:90,name:'First aid'},{item:'bandage',ticks:42,name:'Bandage'},{item:'drink',ticks:60,name:'Energy drink'}]
 export const boostTicks=1800
-export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink',clip:'Extended mag',smoke:'Smoke grenade',flash:'Flash grenade',vest:'Vest',pack:'Backpack'}
+export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink',clip:'Extended mag',smoke:'Smoke grenade',flash:'Flash grenade',vest:'Vest',pack:'Backpack',cash:'Cash'}
 // A vest and a backpack are worn one at a time; the number is the level.
 export const levelled=['vest','pack']
 // Armor each vest level can hold. Plates fill it.
@@ -15,12 +15,23 @@ const bulk=new Set(['ammo','shell','heavy']),spares=new Set(['med','plate','frag
 // How many of an item fit with a backpack of this level: half as much
 // ammunition again per level, and one more of each small item.
 export const room=(item,pack=0)=>bulk.has(item)?Math.round(limits[item]*(1+.5*pack)):spares.has(item)?limits[item]+pack:limits[item]
+// What a buy station sells: the item, how many (or which level), and the price.
+export const goods={
+ ammo:['ammo',48,60],shell:['shell',12,60],heavy:['heavy',15,90],
+ bandage:['bandage',2,60],drink:['drink',1,90],med:['med',1,150],plate:['plate',1,120],
+ frag:['frag',1,150],smoke:['smoke',1,100],flash:['flash',1,100],
+ helmet:['helmet',1,250],vest:['vest',2,450],pack:['pack',2,350],
+ optic:['optic',1,200],grip:['grip',1,200],clip:['clip',1,300],scope:['scope',1,450],
+ smg:['smg',1,350],shotgun:['shotgun',1,350],dmr:['dmr',1,600],lmg:['lmg',1,700],sniper:['sniper',1,900]
+}
+// Bringing a squad mate back, what an elimination pays, and how near a station must be.
+export const buyBack=1000,bounty=150,shopReach=4.5
 // What can be thrown, in wire order.
 export const throws=['frag','smoke','flash']
 // An extended magazine holds half as many rounds again.
 export const capacity=(g,bag)=>bag.clip?Math.ceil(g.mag*1.5):g.mag
 export function loadout(){
-  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0,clip:0,smoke:0,flash:0,vest:0,pack:0}
+  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0,clip:0,smoke:0,flash:0,vest:0,pack:0,cash:0}
   // Two weapon slots as indexes into `order`. `mag` belongs to the weapon
   // in hand and `spare` to the slung one, so every field stays a number.
   // Slot 2 is the pistol: while it is holstered `side` holds its rounds, and
@@ -154,6 +165,23 @@ export function loadout(){
       if(state.eliminated||state.down||state.heal||state.cool||!throws.includes(kind)||!bag[kind])return false
       bag[kind]--;state.cool=30;state.reload=0
       return true
+    },
+    // Pay for one thing at a buy station. Whatever is exchanged or does not
+    // fit goes into `spill`, to be left at the buyer's feet.
+    buy(id,spill){
+      if(state.eliminated||state.down||state.heal||!Object.hasOwn(goods,id))return 0
+      const [item,n,price]=goods[id]
+      if(bag.cash<price)return 0
+      const crate={[item]:n}
+      if(!(guns[item]?equip(crate,item,true):transfer(crate,bag,item,n,room(item,bag.pack))))return 0
+      bag.cash-=price
+      // A bought weapon comes loaded.
+      if(guns[item]){
+        if(held()===item)state.mag=guns[item].mag
+        else state.spare=guns[item].mag
+      }
+      for(const k of Object.keys(crate))if(crate[k])spill[k]=(spill[k]||0)+crate[k]
+      return 1
     },
     // A knife stroke. The match decides whom it reaches.
     slash(){

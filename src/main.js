@@ -123,6 +123,7 @@ function configure(){
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
   for(const d of fight?.state.drops||[])list.push({x:d.x,z:d.z,color:'#ff5a3c',r:9})
+  for(const s of fight?.state.shops||[])list.push({x:s.x,z:s.z,color:'#4dff88',r:6})
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
 }

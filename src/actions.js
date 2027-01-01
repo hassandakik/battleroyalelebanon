@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu'
 import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
-import {names,cures,throws,levelled} from './loadout.js'
+import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
+import {guns} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
@@ -126,7 +127,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
      else fight.toss(d,key)
      return
    }
-   if(key==='take')combat.pickup()
+   // At a buy station with nothing to collect, the same key opens the shop.
+   if(key==='take'){
+     if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     combat.pickup()
+   }
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
    if(key==='crouch'&&!(sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)))notify('No headroom')
    if(key==='prone'&&!driving()&&!sim.lie(!sim.prone()))notify(sim.prone()?'No headroom':'Stand on the ground first')
@@ -149,6 +154,14 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(button.disabled===!usable)return
    if(!usable&&document.activeElement===button)done.focus()
    button.disabled=!usable
+ }
+ // What a buy station sells, shown at the top of the pack while standing at one.
+ const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
+ for(const ware of wares){
+   const b=document.createElement('button')
+   b.textContent=ware.name+'  $'+ware.price
+   b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
+   $('shopList').append(b);ware.b=b
  }
  for(const [item,name] of Object.entries(names)){
    const b=document.createElement('button')
@@ -362,9 +375,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
-     const near=!v&&!air&&combat.nearby()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
+     const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
@@ -374,12 +387,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
        available(heal,!s.heal&&!s.reload&&s.remedy())
        available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
+       const buying=!!fight?.shop?.()
+       hide($('shop'),!buying)
+       if(buying)for(const {b,price} of wares)available(b,s.bag.cash>=price)
        for(const kind of throws){
          const b=pack.querySelector('[data-do="'+kind+'"]')
          available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
        }
        hide(pack.querySelector('[data-do="knife"]'),!fight)
-       write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor)
+       write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor+(fight?'   /   $'+s.bag.cash:''))
      }
    }
  }
