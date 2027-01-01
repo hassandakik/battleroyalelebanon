@@ -1,6 +1,7 @@
 import {order,stowed} from './arsenal.js'
 import {throws} from './loadout.js'
 import {pack} from './lift.js'
+import {wire,unwire} from './sabotage3d.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 // The eighth element of a vehicle's row names what is not a road vehicle.
@@ -36,7 +37,9 @@ export function snapshotBatch(state){
    return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),
      // Buy stations never move; they go out with the loot list.
-     ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),me:extra}
+     ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),
+     // Sabotage 3D appends its sites, charge, round and score.
+     ...(state.plant?{plant:wire(state,me)}:{}),me:extra}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
@@ -69,6 +72,7 @@ export function restore(state,s,id){
  state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{})}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place
+ if(s.plant)state.plant=unwire(s.plant)
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  if(s.loot){
    const old=new Map(state.loot.map(c=>[c.id,c]))

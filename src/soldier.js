@@ -5,9 +5,10 @@ import {fleet} from './fleet.js'
 import {loadout,throws,goods,buyBack,shopReach} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
+import {buying,refit} from './sabotage3d.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
- let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false
+ let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false,using=false
  const note=text=>{notes.push([++noted,text]);if(notes.length>4)notes.shift()}
  const mate=other=>{const p=match.get(other);return p&&p.team===match.get(id).team}
  const cars=fleet(level,sim,note,{shared:vehicles,me:id,ally:mate}),stream=residency(level,sim),{ground}=level.site
@@ -45,7 +46,9 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  // One purchase at a buy station. Exchanged gear is left at the feet.
  function purchase(what){
    const p=sim.position(),me=match.get(id)
-   if(!sim.grounded()||!(match.state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))return note('Move to a buy station')
+   // Sabotage 3D sells at one's own end while the buy clock runs, and needs no station.
+   if(match.state.plant){if(!buying(match.state.plant,me,p))return note('Buy at your end during buy time')}
+   else if(!sim.grounded()||!(match.state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))return note('Move to a buy station')
    if(what==='mate'){
      if(state.bag.cash<buyBack)return note('Not enough cash')
      const back=match.recall(me)
@@ -100,7 +103,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    sim.teleport(exitAt(plane,match.state.t+1,field));stream(sim.position())
  }
  function apply(c){
-   yaw=c.y
+   yaw=c.y;using=!!(c.f&16)
    if(state.eliminated||match.state.winner!==null)return
    if(boarded){
      if(c.f&2)eject()
@@ -131,6 +134,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
+   if(match.state.plant)match.sync(id,{use:using&&!falling&&!cars.current})
    match.sync(id,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,duck:sim.crouched(),prone:sim.prone(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1]],gun:state.held(),healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
@@ -178,6 +182,12 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      note('You are down · stay near a squad mate')
    },
    rise(){state.rise(30);note('Back on your feet')},
+   // Sabotage 3D: on their feet at their end for a new round, and kept there during buy time.
+   muster(at,fresh,cash){
+     refit(state,fresh,cash);falling=boarded=using=false;flags.chute=false
+     sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});stream(sim.position())
+   },
+   hold(at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
    hurt(n,by,cause){
      const hp=state.hp
      if(by)state.hurt(n)

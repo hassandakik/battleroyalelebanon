@@ -5,9 +5,9 @@ export const replayDigest=reports=>createHash('sha256').update(JSON.stringify(re
 export const replayLimits=Object.freeze({steps:1800,events:30000,commands:180000})
 const numeric=n=>Number.isSafeInteger(n)?n:null
 export function districtCapture(cfg,limits=replayLimits){
- const {ids,teams,size,area,seed,count=20,skill=1,transport=false}=cfg
+ const {ids,teams,size,area,seed,count=20,skill=1,transport=false,plant=false}=cfg
  if(!ids.every(id=>/^P[1-9][0-9]*$/.test(id)))throw Error('Replay capture requires generated player IDs')
- const config={ids,teams,size,area,seed,count,skill,...(transport?{transport}:{})}
+ const config={ids,teams,size,area,seed,count,skill,...(transport?{transport}:{}),...(plant?{plant}:{})}
  let events=[],eventCount=0,commandCount=0,steps=0,overflow=false
  const add=(event,commands=0)=>{
    if(overflow)return

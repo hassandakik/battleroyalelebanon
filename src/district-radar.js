@@ -77,6 +77,8 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
       g.moveTo(121,0);g.lineTo(102,10);g.lineTo(106,0);g.lineTo(102,-10);g.closePath()
     }else g.arc(u,v,m.r||7,0,turn)
     g.fill();g.stroke();g.restore()
+    // A lettered mark, such as a Sabotage 3D site.
+    if(m.text&&d<=111){g.fillStyle='#06212b';g.font='700 12px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(m.text,u,v+.5)}
   }
   g.rotate(-yaw);g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
   g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke()

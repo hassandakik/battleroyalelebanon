@@ -5,6 +5,7 @@ import {rooms} from './rooms.js'
 import {link} from './link.js'
 import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
+import {mode as roundsMode,title as roundsTitle} from './sabotage3d.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'
 export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
@@ -38,9 +39,11 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  const featuredTimer=setInterval(updateFeatured,1000)
  document.body.classList.add('district')
  $('servers').hidden=false;$('localInfo').hidden=true
+ const plant=()=>area<connected&&$('royaleMode').value===roundsMode
  function panel(title,focus='headline'){
    $('panel').hidden=false;$('home').hidden=true;$('lobby').hidden=false
-   $('headline').textContent=title;$('panel').scrollTop=0
+   $('headline').textContent=plant()&&title.startsWith('District rooms')?roundsTitle+' rooms · '+placeOf(area).name:title;$('panel').scrollTop=0
+   $('squad').disabled=plant()
    const on=net.connected()
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()
@@ -49,7 +52,9 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
    updateFeatured()
  }
  const title='District rooms · '+(area<connected?'':area>=200?'Lebanon · ':'South Lebanon · ')+placeOf(area).name
- const settings=()=>({mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,transport:true,skill:$('skill').selectedIndex})
+ // A room for Sabotage 3D holds ten people on two teams and fills with bots.
+ const settings=()=>plant()?{mode:'District',size:1,cap:10,area,plant:true,skill:$('skill').selectedIndex}:
+   {mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,transport:true,skill:$('skill').selectedIndex}
  const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{ping={...m,until:performance.now()+6000};notify(m.from+' marked a spot')},{
    outgoing:()=>live?.outgoing(),
    receive(s,id,code){

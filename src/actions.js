@@ -142,6 +142,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // At a buy station with nothing to collect, the same key opens the shop.
    if(key==='take'){
      if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     if(fight?.busy?.()&&!combat.nearby())return
      combat.pickup()
    }
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
@@ -434,6 +435,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      const v=driving(),c=input.sample(canMove?controller:null)
      if(!canMove){c.a=c.b=0;c.run=c.jump=false}
+     // Sabotage 3D: Use held to plant or defuse goes out with the command.
+     if(fight?.hold)c.use=fight.hold(canMove&&!v)
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
@@ -523,7 +526,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
      write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(fight.hold?(mobile?'Buy time · Buy':'F · Buy'):mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])

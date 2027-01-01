@@ -26,7 +26,7 @@ export function link(id,first){
    act(key){if(acts.length<6)acts.push(key);if(key==='door')door=n+1},
    fire(d){aim=[r4(d.x),r4(d.y),r4(d.z)]},
    record(c,firing,brake,after){
-     const command={n:++n,a:c.a,b:c.b,y:c.yaw,f:(c.run?1:0)+(c.jump?2:0)+(firing?4:0)+(brake?8:0)}
+     const command={n:++n,a:c.a,b:c.b,y:c.yaw,f:(c.run?1:0)+(c.jump?2:0)+(firing?4:0)+(brake?8:0)+(c.use?16:0)}
      if(acts.length)command.k=acts
      if(aim)command.d=aim
      acts=[];aim=null
@@ -53,6 +53,8 @@ export function link(id,first){
      if(m.hits>hits){hits=m.hits;combat.mark()}
      const s=combat.state
      if(m.hp<=0){fight.boarded=false;s.hp=0;s.eliminated=true;s.aim=false;fight.falling=false;if(cars.current)cars.release();return}
+     // In Sabotage 3D a new round puts whoever fell back on their feet.
+     if(s.eliminated&&state.plant)resync=true
      if(fight.boarded){
        if(m.boarded)return
        // The room owns the exit moment, even during pause or packet delay.

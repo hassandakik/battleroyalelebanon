@@ -25,6 +25,7 @@ import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
 import {dropView,dropMist,posture,feet,eyes} from './drill.js'
 import {arranger} from './arrange.js'
+import {mode as roundsMode,title as roundsTitle} from './sabotage3d.js'
 // Put moved touch buttons in their saved places before anything is shown.
 const touchLayout=arranger()
 
@@ -124,6 +125,7 @@ function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
   for(const d of fight?.state.drops||[])list.push({x:d.x,z:d.z,color:'#ff5a3c',r:9})
   for(const s of fight?.state.shops||[])list.push({x:s.x,z:s.z,color:'#4dff88',r:6})
+  for(const m of fight?.marks()||[])list.push(m)
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
 }
@@ -240,9 +242,11 @@ function draw(now){
   loop=requestAnimationFrame(frame)
 }
 let loop,seed=Date.now()>>>0
+// Sabotage 3D is chosen beside the squad size, on the 27 districts.
+const rounds=()=>area<connected&&$('royaleMode').value===roundsMode?roundsMode:''
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
-  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++})
+  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,mode:rounds()})
   enter()
 }
 // The first match would freeze for about a second while its shaders compile.
@@ -470,6 +474,13 @@ async function boot(){
   $('start').onclick=enter
   $('royale').hidden=$('royaleOptions').hidden=area<0
   $('royale').disabled=false;$('royale').onclick=royale
+  const battleLabel=$('royale').textContent
+  $('royaleMode').parentElement.hidden=area>=connected
+  if(new URLSearchParams(location.search).get('mode')===roundsMode)$('royaleMode').value=roundsMode
+  ;($('royaleMode').onchange=()=>{
+    $('royale').textContent=rounds()?roundsTitle+' · 5 v 5 →':battleLabel
+    $('royaleSquad').disabled=!!rounds()
+  })()
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)

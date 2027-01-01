@@ -136,7 +136,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-   show('roomCode',(r.mode==='District'?placeOf(r.area).name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':''):r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
    $('queueWait').hidden=!r.waiting
    if(r.waiting)show('queueWait',r.waiting.need?'Waiting for '+r.waiting.need+' more player'+(r.waiting.need===1?'':'s'):r.waiting.busy?'Waiting for a free district server':r.waiting.seconds?'Starting in '+r.waiting.seconds+'s':'Preparing match…')
    const duel=r.game||r.duty
@@ -215,7 +215,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
  $('queue').onclick=()=>send('queue',settings())
  if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
- $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true})
+ $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true,plant:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')
  $('launch').onclick=()=>send('start')

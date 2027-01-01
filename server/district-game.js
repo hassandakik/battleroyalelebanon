@@ -19,6 +19,7 @@ import {approach,drop} from '../src/drill.js'
 import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
+import {layout,setup,sabotage3d} from '../src/sabotage3d.js'
 import {threadTime,cpuSince} from './thread-time.js'
 import {terrainColliders} from './terrain-colliders.js'
 import {physicsProfile} from './physics-profile.js'
@@ -40,18 +41,20 @@ export function terrain(area){
  cache.delete(area);cache.set(area,entry)
  return entry
 }
-export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false}){
+export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false,plant=false}){
  const {level:base,grid}=terrain(area)
  const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
  const level={...base,terrainCollider:terrainPool?.descriptor,hosted:true,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
- const vehicles=[...parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)),
+ // Sabotage 3D has its own ground, no vehicles and no aircraft.
+ const rounds=plant?layout(grid,seed):null
+ const vehicles=rounds?[]:[...parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)),
    ...moorings(level,grid,seed).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw))]
  // Helicopters come last, on a sequence of their own.
- vehicles.push(...helipads(level,grid,seed,vehicles).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw)))
+ if(!rounds)vehicles.push(...helipads(level,grid,seed,vehicles).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw)))
  const people=new Map(),probe=profilePhysics?physicsProfile():null,lifts=level.doors.filter(d=>d.lift)
- const plane=transport?flight(level,grid,seed):null
- const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
+ const plane=transport&&!rounds?flight(level,grid,seed):null
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),...(rounds?setup:{}),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
    knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise()})
  const turn=random()*Math.PI*2
@@ -63,6 +66,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    const sim=simulation(own.solids,own.bounds,own)
    people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,plane,field:grid,start:plane?flightAt(plane,0):{x,y:grid.ground(x,z)+drop.height,z}}))
  }
+ if(rounds)sabotage3d(match,rounds,{field:grid,seed,muster:(p,at,fresh,cash)=>people.get(p.id)?.muster(at,fresh,cash),hold:(p,at)=>people.get(p.id)?.hold(at)})
  return {
    state:match.state,area,people,
    step(profile){
