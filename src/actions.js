@@ -23,12 +23,12 @@ const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
  // `sinks` holds what is pressed to bring a helicopter down.
- const fire=new Set(),brakes=new Set(),sinks=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
+ const fire=new Set(),brakes=new Set(),sinks=new Set(),lowerPointers=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
-   fire.clear();brakes.clear();sinks.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
+   fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -48,7 +48,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  let fight=null,placed=false
  const layout=arranger(notify)
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
- const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
+ const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),lower=$('jump'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
    if(pack.open===open)return
@@ -224,7 +224,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // modal's Escape here so it closes only for a fresh, plain press.
    if(pack.open&&e.code==='Escape')e.preventDefault()
    if(shortcut(e)){fire.delete('key');releaseBrakeKeys();sinks.clear();keyTap=false;return}
-   if(sinkKeys.includes(e.code)&&enabled()&&driving()?.fly&&pack.hidden)sinks.add(e.code)
+   if(!e.repeat&&sinkKeys.includes(e.code)&&enabled()&&driving()?.fly&&pack.hidden)sinks.add(e.code)
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
    // Leave Tab and Shift+Tab available for focus navigation during play.
    if(e.code==='KeyO'&&!e.repeat&&!pack.open&&fight&&active()&&!layout?.active()){
@@ -242,6 +242,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(!enabled())return
+   if(e.target===lower&&driving()?.fly&&pack.hidden&&(e.code==='Enter'||e.code==='Space')){
+     e.preventDefault()
+     if(!e.repeat)sinks.add(e.code)
+     return
+   }
    // A focused Brake acts immediately on either activation key. Other
    // focused buttons keep native Space activation while driving.
    const brakeKey=e.target===trigger?(e.code==='Enter'||e.code==='Space'):
@@ -258,9 +263,20 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='KeyO'&&!scores.classList.contains('tap'))scores.hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
  // In a helicopter the Jump button reads Down and works while it is held.
- const lower=$('jump')
- lower.addEventListener('pointerdown',e=>{if(!e.button&&enabled()&&driving()?.fly&&pack.hidden)sinks.add('p'+e.pointerId)})
- for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>sinks.delete('p'+e.pointerId))
+ function pressLower(e){
+   if(e.button||!enabled()||!driving()?.fly||!pack.hidden)return
+   lowerPointers.add(e.pointerId)
+   lower.setPointerCapture(e.pointerId)
+ }
+ const releaseLower=e=>lowerPointers.delete(e.pointerId)
+ lower.addEventListener('pointerdown',pressLower)
+ lower.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
+   if(!(e.buttons&1))releaseLower(e)
+   else if(e.button===0)pressLower(e)
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])lower.addEventListener(type,releaseLower)
+ lower.addEventListener('blur',()=>{sinks.delete('Enter');sinks.delete('Space')})
  scores.onclick=()=>{scores.hidden=true}
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
@@ -320,7 +336,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{
-   endTrigger(true);tap=false
+   endTrigger(true);tap=false;lowerPointers.clear()
  })
  function clear(){release();scores.hidden=true;setPack(false,false)}
  function reset(){
@@ -377,7 +393,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
        // command carries Down, so the room server needs nothing new.
-       if(v.fly)c.run=sinks.size>0
+       if(v.fly)c.run=sinks.size>0||lowerPointers.size>0
        cars.tick(-c.b,c.a,brake,combat.state,c.run)
        input.follow(v.yaw)
      }else walk(sim,combat.state.down?crawl(c):c)

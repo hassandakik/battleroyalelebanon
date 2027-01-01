@@ -1,5 +1,10 @@
 {
   "01": {
+    "helicopterDescentPackage": {
+      "build": "e5ca57f4dd60fd49",
+      "evidence": "evidence/helicopter-descent-input.md",
+      "scope": "Standalone integrity and limits checked, byte-for-byte clean rebuild, both gzip ceilings reported."
+    },
     "districtScoreboardInputPackage": {
       "build": "87560ac2d5f542c9",
       "evidence": "evidence/district-scoreboard-input.md",
@@ -705,6 +710,11 @@
     }
   },
   "05": {
+    "helicopterDescentInput": {
+      "build": "e5ca57f4dd60fd49",
+      "evidence": "evidence/helicopter-descent-input.md",
+      "scope": "Sidon Down release, chords, focus, pause, capture and rotation on software WebGL 2 and WebGPU. Physical input acceptance remains open."
+    },
     "districtScoreboardInput": {
       "build": "87560ac2d5f542c9",
       "evidence": "evidence/district-scoreboard-input.md",
