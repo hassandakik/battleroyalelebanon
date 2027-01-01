@@ -249,8 +249,8 @@ function rehearse(){
     const fight=game.fight(),p=sim.position()
     for(const [i,q] of fight.state.players.entries())if(i<9)Object.assign(q,{boarded:false,air:i%2>0,chute:i%2>0,x:p.x+6*Math.sin(i),y:p.y-1,z:p.z+6*Math.cos(i),shot:{x:p.x,y:p.y,z:p.z,t:0}})
     fight.boarded=false;fight.flags.chute=true;render()
-  }catch(error){fail(error);return}
-  paused=false;input.clear(true);sim.reset();avatar.reset();game.reset();render()
+    paused=false;input.clear(true);sim.reset();avatar.reset();game.reset();render()
+  }catch(error){fail(error)}
 }
 // A round started by the room, or a return to one after a pause.
 function join(link,resume){
