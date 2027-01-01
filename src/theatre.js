@@ -87,7 +87,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  let match=null,state
  if(link){
    state=link.state
-   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw,...(v.kind?{kind:v.kind}:{})})))
+   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw,...(v.kind?{kind:v.kind}:{}),...(v.body?{body:v.body}:{})})))
    for(const [i,v] of cars.cars.entries())Object.assign(v,state.vehicles[i])
    flags.chute=link.first.chute;sim.teleport(link.start);input.face(Math.atan2(link.start.x,link.start.z))
  }else{

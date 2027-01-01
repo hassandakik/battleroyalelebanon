@@ -6,6 +6,7 @@ import {guns,order} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {low} from './fuel.js'
+import {label} from './motor.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
@@ -521,7 +522,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('quickRide'),!cars||(!v&&!beside))
      write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
      write(trigger,v?v.fly?'Up':'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.fuel===undefined?'':'Fuel '+Math.ceil(v.fuel)+'%   ·   ')+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
+     write($('health'),v?label(v)+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.fuel===undefined?'':'Fuel '+Math.ceil(v.fuel)+'%   ·   ')+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
      write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
      // The gauge speaks once as the tank runs low and again when it is dry.

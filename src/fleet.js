@@ -1,9 +1,9 @@
 import {cameraDistance} from './camera.js'
 import * as T from 'three/webgpu'
-import {vehicle,drive,fly,overlaps,support,skids,vehiclesOverlap,seat,exitPoint,resetVehicle,kinds,wheeled,draft,keel} from './motor.js'
+import {vehicle,drive,fly,overlaps,support,skids,vehiclesOverlap,seat,exitPoint,resetVehicle,kinds,wheeled,draft,keel,label} from './motor.js'
 import {surface} from './helipad.js'
 import {motorModel} from './models.js'
-export const crewed=(kind,x,y,z,yaw)=>{const v=vehicle(kind,x,y,z,yaw);v.crew=Array(v.seats).fill(null);return v}
+export const crewed=(kind,x,y,z,yaw,body)=>{const v=vehicle(kind,x,y,z,yaw,body);v.crew=Array(v.seats).fill(null);return v}
 const solids=(level,v)=>level.solidWindow?.vehicleAt?.(v)||level.solidWindow?.at(v)||level.solids
 // A wall, a closed door, another vehicle or the edge of the map in the way of
 // vehicle `v` at this pose. `self` is the vehicle the pose belongs to.
@@ -80,13 +80,14 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(spots){
      // A spot may name its kind, as a mooring does. The others take the
      // wheeled kinds in parking order, exactly as the room server does, so
-     // both sides agree on every vehicle's size and seats.
+     // both sides agree on every vehicle's size and seats. A car spot may
+     // also name its body.
      const free=[...parked,...spare]
      let turn=0
      cars=spots.map(s=>{
-       const kind=s.kind||kinds[turn++%kinds.length],i=free.findIndex(v=>v.kind===kind)
+       const kind=s.kind||kinds[turn++%kinds.length],body=kind==='Car'&&s.body||0,i=free.findIndex(v=>v.kind===kind&&(v.body||0)===body)
        if(i>=0)return free.splice(i,1)[0]
-       const v=adopt(crewed(kind,0,0,0))
+       const v=adopt(crewed(kind,0,0,0,undefined,body))
        spare.push(v);return v
      })
    }else cars=parked
@@ -124,7 +125,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(!sim.crouch(false)||!seat(v,n))return
    current=v;mine=n;v.crew[n]=me;sync(v)
    sim.teleport({x:v.x,y:v.y+1,z:v.z})
-   notify(v.kind+(n?' · Passenger':v.fly?' · Pilot':' · Driver'))
+   notify(label(v)+(n?' · Passenger':v.fly?' · Pilot':' · Driver'))
  }
  function release(){
    const v=current

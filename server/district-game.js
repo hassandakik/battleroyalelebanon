@@ -44,7 +44,7 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
  const level={...base,terrainCollider:terrainPool?.descriptor,hosted:true,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  // Road vehicles come first and take their kinds in parking order.
- const {spots,pumps}=lineup(level,grid,seed,random),vehicles=spots.map((p,i)=>crewed(p.kind||kinds[i%kinds.length],p.x,p.y,p.z,p.yaw))
+ const {spots,pumps}=lineup(level,grid,seed,random),vehicles=spots.map((p,i)=>crewed(p.kind||kinds[i%kinds.length],p.x,p.y,p.z,p.yaw,p.body))
  const people=new Map(),probe=profilePhysics?physicsProfile():null,lifts=level.doors.filter(d=>d.lift)
  const plane=transport?flight(level,grid,seed):null
  const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,pumps,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),

@@ -68,7 +68,7 @@ test('a match appends its boats after the unchanged road parking',()=>{
    restore(state,wire,'P1')
    assert.deepEqual(state.vehicles.map(v=>v.kind),vehicles.map(v=>v.float?'Boat':v.fly?'Helicopter':v.kind==='Quad'?'Quad':undefined))
    // Since fuel, every row ends with that flag (0 for a road vehicle) and its tank.
-   assert.ok(wire.vehicles.every((row,i)=>row.length===9&&row[7]===(vehicles[i].float?1:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)))
+   assert.ok(wire.vehicles.every((row,i)=>row.length===(vehicles[i].body?10:9)&&row[7]===(vehicles[i].float?1:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)))
    game.close()
  }
 })

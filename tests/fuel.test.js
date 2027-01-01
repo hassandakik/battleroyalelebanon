@@ -259,7 +259,7 @@ test('fuel and petrol stations cross the wire, and rows from before them stay re
    const first=JSON.parse(JSON.stringify(game.report('P1'))),state=blankState()
    // Each row ends with its mark and its level: 0 road, 1 boat, 2 helicopter.
    for(const [i,row] of first.vehicles.entries()){
-     assert.equal(row.length,9)
+     assert.equal(row.length,vehicles[i].body?10:9)
      assert.equal(row[7],vehicles[i].float?1:vehicles[i].fly?2:vehicles[i].kind==='Quad'?3:0)
      assert.ok(Number.isInteger(row[8])&&row[8]===Math.ceil(vehicles[i].fuel))
    }
@@ -289,6 +289,8 @@ test('fuel and petrol stations cross the wire, and rows from before them stay re
    // A state without gauges writes the rows it always wrote.
    const bare={...game.state,vehicles:vehicles.map(v=>{const c={...v};delete c.fuel;return c}),pumps:[]}
    const plain=snapshot(bare,'P1',game.people.get('P1').report())
-   assert.deepEqual(plain.vehicles.map(r=>r.length),vehicles.map(v=>v.float||v.fly||v.kind==='Quad'?8:7));assert.equal('pumps' in plain,false)
+   // (A car in another body keeps its place for the level empty, to name the body after it.)
+   assert.deepEqual(plain.vehicles.map(r=>r.length),vehicles.map(v=>v.body?10:v.float||v.fly||v.kind==='Quad'?8:7));assert.equal('pumps' in plain,false)
+   assert.ok(plain.vehicles.every((r,i)=>!vehicles[i].body||r[8]===null&&r[9]===vehicles[i].body))
  }finally{game.close()}
 })

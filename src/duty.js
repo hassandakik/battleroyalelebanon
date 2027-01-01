@@ -5,11 +5,13 @@ import {pack} from './lift.js'
 const cm=n=>Math.round(n*100),far=240
 function tail(v){
  const mark=Math.max(0,craft.indexOf(v.kind))||(v.float?1:v.fly?2:0)
+ if(v.body)return [mark,v.fuel===undefined?null:Math.ceil(v.fuel),v.body]
  return v.fuel===undefined?mark?[mark]:[]:[mark,Math.ceil(v.fuel)]
 }
 // The eighth element of a vehicle's row names what is not a road vehicle.
 // The ninth is what is left in its tank, in whole per cent, rounded up so
-// that only an empty tank reads empty.
+// that only an empty tank reads empty. A tenth names the body of a car that
+// is not the plain saloon.
 const craft=[,'Boat','Helicopter','Quad']
 // Capture one synchronous publication. Shared values and rows are wire
 // data, never live player records. Do not cache across match ticks.
@@ -74,7 +76,7 @@ export function restore(state,s,id){
  state.blasts=(s.blasts||[]).map(([x,y,z,t,k])=>({x:x/100,y:y/100,z:z/100,t,...(k?{kind:throws[k]}:{})}))
  state.clouds=(s.clouds||[]).map(([x,y,z,t,until])=>({x:x/100,y:y/100,z:z/100,t,until}))
  state.drops=(s.drops||[]).map(([x,y,z,done])=>({x:x/100,y:y/100,z:z/100,done}))
- state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark,fuel])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{}),...(fuel===undefined?{}:{fuel})}))
+ state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark,fuel,body])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{}),...(fuel==null?{}:{fuel}),...(body?{body}:{})}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))

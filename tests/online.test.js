@@ -17,7 +17,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function browser(area,id,first){
  const {level:base}=terrain(area),level={...base,...(base.guard?{limit:base.guard()}:{}),doors:base.doors.map(d=>({...d,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  const net=link(id,JSON.parse(JSON.stringify(first))),sim=simulation(level.solids,level.bounds,level)
- const parked=net.state.vehicles.map((v,i)=>crewed(v.kind||kinds[i%kinds.length],v.x,v.y,v.z,v.yaw))
+ const parked=net.state.vehicles.map((v,i)=>crewed(v.kind||kinds[i%kinds.length],v.x,v.y,v.z,v.yaw,v.body))
  const cars=fleet(level,sim,()=>{},{shared:parked,me:id}),combat={state:loadout(),mark(){this.marks=(this.marks||0)+1}}
  const fight={falling:net.falling,flags:{chute:false}},stream=residency(level,sim),notes=[]
  let snaps=0
@@ -489,6 +489,45 @@ test('both sides agree on a quad bike ride over open ground, its fuel and its tw
    assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05&&flat(p,quad)<3)
    const corrections=c.errors.filter(e=>e>.05).length
    console.log({far,fastest,hits,corrections,fuel:[fuel,v.fuel],stopped:[quad.x,quad.z]})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
+test('both sides agree on the body of every car, and on a drive in a van along a road',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(9)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   // The browser builds every vehicle from its row: the same body, box and seats as the room's.
+   assert.deepEqual(c.cars.cars.map(v=>[v.kind,v.body,v.w,v.l,v.h,v.seats]),game.state.vehicles.map(v=>[v.kind,v.body,v.w,v.l,v.h,v.seats]))
+   const index=game.state.vehicles.findIndex(v=>v.body===3),v=game.state.vehicles[index],van=c.cars.cars[index],person=game.people.get('P1')
+   assert.equal(index,4);assert.deepEqual([van.kind,van.body,van.h,van.seats,van.crew.length],['Car',3,1.9,4,4])
+   assert.deepEqual([c.cars.cars[0].kind,c.cars.cars[0].body,c.cars.cars[0].h],['Car',2,1.7],'a sport utility stands in the same match')
+   const stand={...v.spawn},side={x:stand.x+1.9*Math.cos(stand.yaw),z:stand.z-1.9*Math.sin(stand.yaw)}
+   person.sim.teleport({...side,y:grid.ground(side.x,side.z)+1})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   assert.equal(c.cars.nearby(),van)
+   c.tick({},['ride']);for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.deepEqual(game.report('P1').me.ride,[index,0]);assert.equal(c.cars.current,van)
+   c.errors.length=0
+   let far=0,fastest=0,hits=0
+   const ride=(b,input)=>{const hp=van.hp;b.tick(input);far=Math.max(far,flat(van,stand));fastest=Math.max(fastest,van.speed);hits+=van.hp<hp}
+   const toward=to=>{const want=Math.atan2(van.x-to.x,van.z-to.z),turn=Math.atan2(Math.sin(want-van.yaw),Math.cos(want-van.yaw));return Math.max(-1,Math.min(1,-turn*2))}
+   const goal=grid.lanes.map(k=>grid.center(k)).find(g=>flat(g,stand)>45&&flat(g,stand)<70&&grid.path(stand,g,true).length),route=grid.path(stand,goal,true)
+   for(let i=0;i<260&&route.length;i++)step(b=>{
+     while(route.length>1&&flat(van,route[0])<6)route.shift()
+     if(route.length&&flat(van,route[0])<4)route.shift()
+     if(route.length)ride(b,{b:van.speed<8?-1:0,a:toward(route[0])});else b.tick()
+   })
+   for(let i=0;i<80&&van.speed;i++)step(b=>ride(b,{brake:true}))
+   for(let i=0;i<10;i++)step(b=>b.tick())
+   assert.ok(far>40&&fastest>7&&!route.length&&hits===0,JSON.stringify({far,fastest,hits,left:route.length,at:[van.x,van.z]}))
+   assert.ok(Math.hypot(van.x-v.x,van.y-v.y,van.z-v.z)<.05&&Math.abs(van.yaw-v.yaw)<.01&&van.hp===v.hp,'machines agree')
+   // Out through the door, beside the taller body.
+   c.tick({},['ride']);for(let i=0;i<12;i++)step(b=>b.tick())
+   const at=game.report('P1').me,p=c.sim.position()
+   assert.equal(at.ride,null);assert.equal(c.cars.current,null)
+   assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05&&flat(p,van)<3.5)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({far,fastest,hits,corrections,stopped:[van.x,van.z]})
    assert.ok(corrections<=3,corrections)
  }finally{c.close();game.close()}
 })

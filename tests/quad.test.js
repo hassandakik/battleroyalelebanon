@@ -7,7 +7,7 @@ import {districtGame,terrain} from '../server/district-game.js'
 import {crewed} from '../src/fleet.js'
 import {types,kinds,drive,seat,vehicle,wheeled,astride} from '../src/motor.js'
 import {quadStands} from '../src/quad.js'
-import {lineup} from '../src/lineup.js'
+import {lineup,coachwork} from '../src/lineup.js'
 import {stations} from '../src/fuel.js'
 import {helipads} from '../src/helipad.js'
 import {moorings} from '../src/mooring.js'
@@ -19,7 +19,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const sequence=seed=>{let s=seed;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)}
 // What stood ready before quad bikes existed.
 function earlier(level,grid,seed,random=sequence(seed)){
- const spots=[...parking(level.site,grid,random,level.vehicles||6),...moorings(level,grid,seed)]
+ const spots=[...coachwork(parking(level.site,grid,random,level.vehicles||6),seed),...moorings(level,grid,seed)]
  spots.push(...helipads(level,grid,seed,spots))
  return {spots,pumps:stations(level,grid,seed,spots),random}
 }
@@ -178,7 +178,7 @@ test('only quad bikes carry a 3 on the wire, and the browser rebuilds them by it
    assert.equal(vehicles.filter(v=>v.kind==='Quad').length,8)
    // As the browser does: a row names its kind, or takes the next road kind in parking order.
    let turn=0
-   const built=state.vehicles.map(v=>crewed(v.kind||kinds[turn++%kinds.length],v.x,v.y,v.z,v.yaw))
+   const built=state.vehicles.map(v=>crewed(v.kind||kinds[turn++%kinds.length],v.x,v.y,v.z,v.yaw,v.body))
    for(const [i,v] of vehicles.entries())assert.deepEqual([built[i].kind,built[i].w,built[i].l,built[i].h,built[i].seats,built[i].crew.length,built[i].clear],[v.kind,v.w,v.l,v.h,v.seats,v.crew.length,v.clear])
    // Rows from before quad bikes, and from before any mark, still read as they did.
    const past=blankState()

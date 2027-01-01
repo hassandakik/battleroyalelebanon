@@ -13,14 +13,20 @@ export const types={
 // server. Append only. Boats, helicopters and quad bikes are placed by name,
 // never taken from this order.
 export const kinds=['Car','Bike','Truck','Pickup']
+// Bodies a Car can wear, by number: the saloon everybody knows, a hatchback,
+// a sport utility and a van. They drive alike and seat four. Only the height
+// of the body differs, and both sides build it from the same number.
+export const bodies=[{name:'Car'},{name:'Hatchback'},{name:'SUV',h:1.7},{name:'Van',h:1.9}]
+// What the driver reads on the dashboard.
+export const label=v=>v.body?bodies[v.body].name:v.kind
 export const wheeled=v=>!v.float&&!v.fly
 // Riders of these are seen on them: in a saddle or in an open boat.
 export const astride=v=>!!v&&(!!v.saddle||!!v.float)
 // A hull needs this much water and rides with its keel this far under.
 export const draft=.3,keel=.25
-export function vehicle(kind,x,y,z,yaw=Math.PI){
-  const spawn={x,y,z,yaw}
-  return {kind,...types[kind],spawn,...spawn,hp:100,speed:0,steer:0,seat:-1,wheel:0,bank:0,slope:0,...(types[kind].fly?{lift:0,aloft:false}:{})}
+export function vehicle(kind,x,y,z,yaw=Math.PI,body=0){
+  const spawn={x,y,z,yaw},style=kind==='Car'&&bodies[body]?body:0
+  return {kind,...types[kind],...(style?{body:style,h:bodies[style].h||types.Car.h}:{}),spawn,...spawn,hp:100,speed:0,steer:0,seat:-1,wheel:0,bank:0,slope:0,...(types[kind].fly?{lift:0,aloft:false}:{})}
 }
 export function resetVehicle(v){
   Object.assign(v,v.spawn,{speed:0,steer:0,hp:100,seat:-1,wheel:0,bank:0,slope:0},v.fly?{lift:0,aloft:false}:null)
