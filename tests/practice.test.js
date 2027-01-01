@@ -158,12 +158,12 @@ test('camera skips offscreen ground markers and keeps nearest eligible aim in ro
  assert.equal(view.aim(me,null,{players:players.slice(0,4)}),me.yaw)
 })
 
-test('quick Rooftops auto-aim taps aim like held keys and then restore the mouse target',async t=>{
+test('Rooftops buffered shots preserve aim across keys, clicks and hover',async t=>{
  const {PerspectiveCamera,Scene}=await import('three/webgpu')
  const {arena}=await import('../src/arena.js')
  const {arenaInput}=await import('../src/arena-input.js')
- const canvas=Object.assign(new EventTarget(),{hasPointerCapture:()=>false})
- const pad={firstChild:{style:{}}},shoot=new EventTarget(),arenaReload={}
+ const surface=()=>Object.assign(new EventTarget(),{setPointerCapture(){},hasPointerCapture:()=>false})
+ const canvas=surface(),pad={firstChild:{style:{}}},shoot=surface(),arenaReload={}
  const elements={view:{querySelector:()=>canvas},movePad:pad,shoot,arenaReload}
  const events=new EventTarget()
  globalThis.document={getElementById:id=>elements[id]}
@@ -198,6 +198,47 @@ test('quick Rooftops auto-aim taps aim like held keys and then restore the mouse
  key('keyup')
  assert.equal(command().fire,false)
  key('keydown',{ctrlKey:true});key('keyup')
+ assert.equal(command().fire,false)
+ const pointer=(target,type,x,buttons)=>emit(target,type,{
+   pointerType:'mouse',pointerId:1,button:0,buttons,clientX:x,clientY:150
+ })
+ const hover=x=>pointer(canvas,'pointermove',x,0)
+ hover(456)
+ const rightYaw=command().yaw
+ assert.ok(rightYaw>0)
+ assert.equal(command().fire,false,'hover alone should not fire')
+ pointer(canvas,'pointerdown',24,1)
+ pointer(events,'pointerup',24,0)
+ hover(456)
+ shot=command()
+ assert.equal(shot.fire,true)
+ assert.equal(shot.yaw,mouseYaw,'the queued canvas shot should use the click position')
+ shot=command()
+ assert.equal(shot.fire,false)
+ assert.equal(shot.yaw,rightYaw,'hover should resume after the shot')
+ pointer(canvas,'pointerdown',24,1)
+ pointer(canvas,'pointermove',456,1)
+ assert.equal(command().yaw,rightYaw,'held fire should track the cursor')
+ pointer(events,'pointerup',456,0)
+ assert.equal(command().fire,false)
+ for(const activate of [()=>{
+   pointer(shoot,'pointerdown',456,1)
+   pointer(events,'pointerup',456,0)
+ },()=>shoot.onclick({detail:0})]){
+   activate();hover(24)
+   shot=command()
+   assert.equal(shot.fire,true)
+   assert.equal(shot.yaw,Math.PI/2,'a queued Fire activation should auto-aim')
+   shot=command()
+   assert.equal(shot.fire,false)
+   assert.equal(shot.yaw,mouseYaw)
+ }
+ pointer(canvas,'pointerdown',24,1)
+ pointer(events,'pointercancel',24,0)
+ assert.equal(command().fire,false)
+ pointer(canvas,'pointerdown',24,1)
+ pointer(events,'pointerup',24,0)
+ clear()
  assert.equal(command().fire,false)
 })
 

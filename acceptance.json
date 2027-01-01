@@ -1,5 +1,10 @@
 {
   "01": {
+    "rooftopsClickAimPackage": {
+      "build": "f6872885c119d379",
+      "evidence": "evidence/rooftops-click-aim.md",
+      "scope": "Original standalone size and integrity limits, with a byte-for-byte repeat build in an independent installation."
+    },
     "reticleProgressPackage": {
       "build": "d01bff6064a61193",
       "evidence": "evidence/reticle-progress-writes.md",
@@ -620,6 +625,11 @@
     }
   },
   "05": {
+    "rooftopsClickAim": {
+      "build": "f6872885c119d379",
+      "evidence": "evidence/rooftops-click-aim.md",
+      "scope": "Deterministic released-pointer aim, Fire-button auto-aim, held tracking and input clearing. Physical input testing remains open."
+    },
     "rooftopsQueuedAim": {
       "build": "64ec37c5dddc37bc",
       "evidence": "evidence/rooftops-queued-aim.md",
