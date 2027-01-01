@@ -1,5 +1,10 @@
 {
   "01": {
+    "sabotageHoldPackage": {
+      "build": "e1dd10432e450339",
+      "evidence": "evidence/sabotage-objective-hold.md",
+      "scope": "Byte-for-byte independent rebuild with package integrity and both gzip ceilings."
+    },
     "smokeEdgesPackage": {
       "build": "74510c3aae723f93",
       "evidence": "evidence/district-smoke-edges.md",
@@ -735,6 +740,11 @@
     }
   },
   "05": {
+    "sabotageObjectiveHold": {
+      "build": "e1dd10432e450339",
+      "evidence": "evidence/sabotage-objective-hold.md",
+      "scope": "Objective holds, chord release, touch cancellation and focus return in software WebGL 2 and WebGPU. Physical input acceptance remains open."
+    },
     "controllerResume": {
       "build": "4d758de95d9e239b",
       "evidence": "evidence/controller-resume.md",

@@ -6,9 +6,9 @@ export function arenaInput(active,player,aim,pause){
  const $=id=>document.getElementById(id)
  const pad=$('movePad'),trigger=$('shoot'),hold=$('arenaUse'),canvas=$('view').querySelector('canvas')
  const controller=controllerInput(.25)
- const keys=new Set(),queued=new Set()
+ const keys=new Set(),queued=new Set(),useKeys=new Set()
  const pressed=code=>keys.has(code)||queued.has(code)
- const clearKeys=()=>{keys.clear();queued.clear()}
+ const clearKeys=()=>{keys.clear();queued.clear();useKeys.clear()}
  // Undefined means no queued shot. Null queues the Fire button's auto-aim.
  let dx=0,dz=0,mouse,fire,tapAim,deployed=false,open=false,reload=false,using=null
  const releaseStick=bindMovementStick(pad,active,e=>{
@@ -31,7 +31,19 @@ export function arenaInput(active,player,aim,pause){
    if(e.pointerId===using)using=null
  }
  // Plant and defuse need a continuous hold: E, the Use button or pad A.
- hold.onpointerdown=e=>{if(active()&&!e.button&&using==null){using=e.pointerId;hold.setPointerCapture(using)}}
+ function pressUse(e){
+   if(!active()||hold.hidden||e.button||using!=null)return
+   using=e.pointerId;hold.setPointerCapture(using)
+ }
+ hold.onpointerdown=pressUse
+ hold.onpointermove=e=>{
+   if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
+   if(!(e.buttons&1)){
+     if(e.pointerId===using)using=null
+     releaseChordCapture(e)
+   }else if(e.button===0)pressUse(e)
+ }
+ hold.onblur=()=>useKeys.clear()
  hold.oncontextmenu=e=>e.preventDefault()
  // A standard-layout controller: left stick moves, right stick aims, the
  // right trigger fires, X reloads and A opens the chute or holds Use.
@@ -84,6 +96,11 @@ export function arenaInput(active,player,aim,pause){
    if(!e.repeat&&plainEscape(e))return pause()
    if(!active())return
    if(shortcut(e))return clearKeys()
+   if(e.target===hold&&!hold.hidden&&(e.code==='Space'||e.code==='Enter')){
+     e.preventDefault()
+     if(!e.repeat)useKeys.add(e.code)
+     return
+   }
    if(e.code==='Space'){
      if(e.target?.closest?.('button:focus-visible'))return
      e.preventDefault()
@@ -92,7 +109,7 @@ export function arenaInput(active,player,aim,pause){
    if(e.code==='Space'||e.code==='KeyJ'||e.code==='KeyR')queued.add(e.code)
    keys.add(e.code)
  })
- addEventListener('keyup',e=>keys.delete(e.code))
+ addEventListener('keyup',e=>{keys.delete(e.code);useKeys.delete(e.code)})
  function command(){
    const p=player()
    const playing=!!p&&active()
@@ -105,7 +122,7 @@ export function arenaInput(active,player,aim,pause){
    const pointer=tapped&&fire==null?tapAim:mouse
    const action={dx:dx+keys.has('KeyD')-keys.has('KeyA')+axis(0),dz:dz+keys.has('KeyS')-keys.has('KeyW')+axis(1),
      fire:fire!=null&&!deployed||tapped||autoAim||down(7),open:open||pressed('Space')||down(0),reload:reload||pressed('KeyR')||down(2),
-     use:using!=null&&!hold.hidden||keys.has('KeyE')||down(0),
+     use:!hold.hidden&&(using!=null||useKeys.size>0)||keys.has('KeyE')||down(0),
      yaw:rx||rz?Math.atan2(rx,rz):aim(p,autoAim?null:pointer)}
    queued.clear();tapAim=undefined;open=reload=false
    return action

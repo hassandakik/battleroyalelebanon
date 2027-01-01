@@ -31,6 +31,13 @@ try{
    assert.match(await a.innerText('#roomCode'),/^Sabotage · Invite /)
    await b.fill('#invite',(await a.innerText('#roomCode')).split(' ').at(-1));await b.click('#join')
    await a.waitForFunction(()=>document.querySelector('#who').textContent.includes('2 connected'))
+   for(const page of [a,b])await page.evaluate(()=>{
+     window.roundResults=[]
+     const status=document.querySelector('#roundStatus')
+     new MutationObserver(()=>{
+       if(status.textContent.includes('Round lost')||status.textContent.includes('Round won'))window.roundResults.push(status.textContent)
+     }).observe(status,{childList:true,characterData:true,subtree:true})
+   })
    await a.click('#launch')
    await Promise.all([a,b].map(page=>page.waitForSelector('#combatHUD')))
    await status(a,/^Attack 0 – 0 · Round 1\nPlant at A or B · \d+s$/)
@@ -39,7 +46,8 @@ try{
    await Promise.all([shot(a,'room-attack'),shot(b,'room-defend')])
    // Nobody plants: the server's round timer gives the defenders the round
    // and starts the next one for both browsers.
-   await Promise.all([status(a,/^Attack 0 – 1 · Round 1\nRound lost · time ran out$/),status(b,/^Defend 1 – 0 · Round 1\nRound won · time ran out$/)])
+   const result=(page,pattern)=>page.waitForFunction(source=>window.roundResults.some(text=>new RegExp(source).test(text)),pattern.source,{timeout:120000})
+   await Promise.all([result(a,/^Attack 0 – 1 · Round 1\nRound lost · time ran out$/),result(b,/^Defend 1 – 0 · Round 1\nRound won · time ran out$/)])
    await Promise.all([status(a,/^Attack 0 – 1 · Round 2\n/),status(b,/^Defend 1 – 0 · Round 2\n/)])
    for(const page of [b,a]){await page.click('#roundPause');await page.click('#leaveRoom');await page.waitForSelector('#createOptions')}
    console.log('Sabotage rooms: two browsers, opposite sides, server round timer, result and next round passed',browser.version())
@@ -49,11 +57,12 @@ try{
    // poll: west to the lane beside site A, north into the site, firing on
    // the way. It does not hold Use. The real touch and key presses do.
    await page.addInitScript(()=>{
-     window.padPolls=0
+     // The controller must initialize at neutral before the route starts.
+     window.padPolls=-1
      const button=pressed=>({pressed,value:+pressed})
      navigator.getGamepads=()=>{
        const t=window.padPolls++
-       return [{connected:true,mapping:'standard',axes:[t<29?-1:0,t>=29&&t<118?-1:0,0,0],buttons:Array.from({length:17},(_,i)=>button(i===7&&t<111))}]
+       return [{connected:true,mapping:'standard',axes:[t>=0&&t<29?-1:0,t>=29&&t<118?-1:0,0,0],buttons:Array.from({length:17},(_,i)=>button(i===7&&t>=0&&t<111))}]
      }
    })
    await page.goto(pathToFileURL(process.env.TRAINING_PAGE||'dist/Lebanon-Training.html').href)
@@ -83,11 +92,27 @@ try{
    assert.ok(await page.evaluate(()=>window.padPolls)>=111)
    const box=await use.boundingBox(),session=await page.context().newCDPSession(page)
    const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+   // Freeze the first displayed planting frame so screenshot latency cannot
+   // complete the three-second hold before the test releases its finger.
+   await page.evaluate(()=>{
+     const request=window.requestAnimationFrame.bind(window)
+     let paused
+     window.requestAnimationFrame=callback=>request(now=>{
+       if(window.resumePlantFrame&&document.querySelector('#roundStatus').textContent.includes('\nPlanting '))paused=callback
+       else callback(now)
+     })
+     window.resumePlantFrame=()=>{
+       window.requestAnimationFrame=request
+       delete window.resumePlantFrame
+       if(paused)request(paused)
+     }
+   })
    await touch('touchStart',{x:box.x+box.width/2,y:box.y+box.height/2,id:4})
    await status(page,/\nPlanting \d+% · \d+s$/)
    await shot(page,'planting')
    // Letting go loses the progress. Holding E plants.
    await touch('touchEnd')
+   await page.evaluate(()=>window.resumePlantFrame())
    await status(page,/\nHold Plant · \d+s$/)
    await page.keyboard.down('e')
    await status(page,/\nPlanting \d+% · \d+s$/)

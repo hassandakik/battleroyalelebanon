@@ -70,6 +70,7 @@ export function battle(scene,camera,render,restore,touch,fail){
      order+' · '+(c.planted&&!s.by?'Fuse ':'')+Math.ceil(s.clock/20)+'s'
    text('roundStatus',(attacking?'Attack ':'Defend ')+state.scores[p.team]+' – '+state.scores[1-p.team]+' · Round '+s.round+'\n'+action)
    const hidden=!ready||!touch()
+   if(hidden&&document.activeElement===useButton)$('roundStatus').focus({preventScroll:true})
    if(useButton.hidden!==hidden)useButton.hidden=hidden
    if(!hidden)text('arenaUse',label)
  }
