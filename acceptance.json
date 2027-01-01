@@ -1,5 +1,10 @@
 {
   "01": {
+    "quickTouchBrakePackage": {
+      "build": "eb94dd8e5ab99b62",
+      "evidence": "evidence/quick-touch-brake.md",
+      "scope": "Original standalone package limits and integrity checks for the Brake input fix."
+    },
     "fixedSolarLightPackage": {
       "build": "f460b0186c334077",
       "evidence": "evidence/fixed-solar-light.md",
@@ -635,6 +640,11 @@
     }
   },
   "05": {
+    "quickTouchBrake": {
+      "build": "eb94dd8e5ab99b62",
+      "evidence": "evidence/quick-touch-brake.md",
+      "scope": "Packaged input regression around Brake presses and releases between physics ticks. Physical input checks remain open."
+    },
     "rooftopsClickAim": {
       "build": "f6872885c119d379",
       "evidence": "evidence/rooftops-click-aim.md",

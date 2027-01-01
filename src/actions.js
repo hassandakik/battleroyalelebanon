@@ -17,13 +17,13 @@ const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // attribute each frame still sends mutation records to the browser.
 const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
- let tap=false,keyTap=false,brakeTap=false,notice=0,triggerId=null
+ let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
  const fire=new Set(),brakes=new Set()
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
-   fire.clear();brakes.clear();triggerId=null;tap=keyTap=brakeTap=false
+   fire.clear();brakes.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -168,7 +168,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
  addEventListener('mouseup',e=>{if(e.button===0)fire.delete('mouse')})
  function endTrigger(cancel){
    triggerId=null;fire.delete('trigger');brakes.delete('trigger')
-   if(cancel&&!fire.size)tap=false
+   if(cancel){
+     pointerBrakeTap=false
+     if(!fire.size)tap=false
+   }
  }
  function endPointer(e){
    if(e.pointerType==='mouse'&&fire.delete('mouse')&&e.type==='pointercancel'&&!fire.size)tap=false
@@ -186,7 +189,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.button||!enabled()||triggerId!=null||!pack.hidden)return
    e.preventDefault();triggerId=e.pointerType==='mouse'?'mouse':e.pointerId
    trigger.setPointerCapture(e.pointerId)
-   if(driving())brakes.add('trigger')
+   if(driving()){
+     brakes.add('trigger')
+     // A completed pointer tap can arrive before the next physics step.
+     pointerBrakeTap=true
+   }
    else {
      fire.add('trigger');tap=true
      input.beginLook(e)
@@ -206,7 +213,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  trigger.onlostpointercapture=endPointer
  onRotate(()=>{
-   endTrigger(false);tap=false
+   endTrigger(true);tap=false
  })
  function clear(){release();setPack(false,false)}
  function reset(){
@@ -226,7 +233,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
-     const link=fight?.link,brake=brakes.size>0||brakeTap&&lastStep
+     const link=fight?.link,brake=brakes.size>0||(brakeTap||pointerBrakeTap)&&lastStep
      if(link?.offline)return
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
@@ -256,7 +263,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)
-     if(lastStep)tap=keyTap=brakeTap=false
+     if(lastStep)tap=keyTap=brakeTap=pointerBrakeTap=false
    },
    draw(show,third,dt=0,avatar=null){
      // Quality can change while paused, when no tick runs.

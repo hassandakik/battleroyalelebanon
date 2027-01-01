@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Apply quick touchscreen Brake taps · 2027-01-01
+
+- Started from live `b05b141` with Windows ancestor `2b98a32`. Build `eb94dd8e5ab99b62` queues a Brake press that ends between simulation ticks, delivers it once and drops it on cancellation or rotation.
+- Both offline packages meet the original size limits. South has 7,994 gzip bytes of headroom. [Reproduction and results](evidence/quick-touch-brake.md).
+- Phase 05 remains open. Include short Brake taps at different refresh rates, simultaneous steering, and interrupted touch on physical phones and hybrid controls.
+
 ### Reuse fixed-hour solar direction and lighting colors · 2027-01-01
 
 - Started from live `3c65e04` with Windows ancestor `2b98a32`. Build `f460b0186c334077` skips 120 solar-vector normalizations and 360 direct and diffuse light color blends over 120 fixed-hour updates after warm-up. Weather-driven intensity and the moving day cycle continue to update.
