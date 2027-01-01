@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {loadout,names} from './loadout.js'
 import {reachable} from './drill.js'
 import {sentries} from './sentries.js'
-import {rifle,supply} from './models.js'
+import {drawTrails,rifle,supply} from './models.js'
 export function nearest(origin,dir,targets,wall){
   const ray=new T.Ray(origin,dir)
   let result=null
@@ -28,15 +28,16 @@ export function range(scene,sim,district,notify){
   // One short-lived batch for all incoming shots. Freeze the impact
   // point on the firing tick so a moving player cannot pull it past cover.
   const paths=new T.BufferGeometry()
-  const points=new T.BufferAttribute(new Float32Array(targets.length*6),3).setUsage(T.DynamicDrawUsage)
+  const points=new T.BufferAttribute(new Float32Array(targets.length*6),3).setUsage(T.StreamDrawUsage)
   paths.setAttribute('position',points)
   const incoming=new T.LineSegments(paths,new T.LineBasicMaterial({color:0xff4932}))
   incoming.name='Drone return fire';incoming.frustumCulled=false;scene.add(incoming)
   const crateTemplate=supply()
   const traceGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()])
+  const shotPoints=traceGeo.attributes.position
   const beam=new T.Line(traceGeo,new T.LineBasicMaterial({color:0xffbe69}))
   beam.frustumCulled=false;scene.add(beam)
-  let crateRevision=0
+  let crateRevision=0,traceDirty=true
   const add=(x,y,z,stock)=>{
     const object=crateTemplate.clone()
     object.position.set(x,y,z);scene.add(object)
@@ -51,7 +52,7 @@ export function range(scene,sim,district,notify){
     for(const t of targets){t.hp=100;t.timer=0;t.trace=t.wound=0;t.warning=false;t.root.visible=true}
     add(1.63,0,7.6,{ammo:48,med:2,plate:2,optic:1,grip:1})
     add(-3,0,4.5,{ammo:96,med:2,plate:2})
-    beam.visible=incoming.visible=false
+    beam.visible=incoming.visible=false;traceDirty=true
   }
   reset()
   function remove(c){
@@ -64,6 +65,7 @@ export function range(scene,sim,district,notify){
     foe=target
     for(const c of crates.slice(0,2))remove(c)
     for(const t of targets){t.timer=t.trace=t.wound=0;t.warning=false;t.hp=100}
+    traceDirty=true
   }
   function nearby(){
     return reachable(sim,crates)
@@ -109,9 +111,9 @@ export function range(scene,sim,district,notify){
       if(!t.hp){score++;t.timer=360;t.root.visible=false;notify('Target down · '+score)}
       else if(!t.timer)t.timer=75
     }
-    traceGeo.attributes.position.setXYZ(0,muzzle.x,muzzle.y,muzzle.z)
-    traceGeo.attributes.position.setXYZ(1,end.x,end.y,end.z)
-    traceGeo.attributes.position.needsUpdate=true;flash=3
+    shotPoints.setXYZ(0,muzzle.x,muzzle.y,muzzle.z)
+    shotPoints.setXYZ(1,end.x,end.y,end.z)
+    shotPoints.needsUpdate=true;flash=3
   }
   // Use the same capsule sight line for the warning and the actual shot.
   // Keep the impact bearing fixed in the world while the player turns.
@@ -136,7 +138,7 @@ export function range(scene,sim,district,notify){
     if(state.eliminated)return
     if(firing&&!driving&&!sim.vaulting())shot(camera)
     if(!foe)for(const t of targets){
-      if(t.trace)t.trace--
+      if(t.trace&&!--t.trace)traceDirty=true
       if(t.wound)t.wound--
       if(!t.timer||--t.timer)continue
       if(!t.hp){t.root.visible=true;t.hp=100;continue}
@@ -145,7 +147,7 @@ export function range(scene,sim,district,notify){
         const exposed=sight(t,p)
         t.end??=new T.Vector3()
         t.end.copy(aim)
-        t.trace=8
+        t.trace=8;traceDirty=true
         if(exposed){
           t.wound=42
           t.heading=Math.atan2(source.x-p.x,p.z-source.z)
@@ -159,14 +161,15 @@ export function range(scene,sim,district,notify){
   }
   function render(camera,third,enabled,unarmed=false){
     beam.visible=flash>0&&enabled
-    let n=0
-    if(enabled)for(const t of targets)if(t.trace){
-      const a=t.root.position,b=t.end
-      points.setXYZ(n++,a.x,a.y,a.z)
-      points.setXYZ(n++,b.x,b.y,b.z)
-    }
-    paths.setDrawRange(0,n);incoming.visible=n>0
-    if(n)points.needsUpdate=true
+    if(enabled&&traceDirty){
+      let n=0
+      for(const t of targets)if(t.trace){
+        const a=t.root.position,b=t.end
+        points.setXYZ(n++,a.x,a.y,a.z)
+        points.setXYZ(n++,b.x,b.y,b.z)
+      }
+      drawTrails(incoming,n);traceDirty=false
+    }else incoming.visible=enabled&&paths.drawRange.count>0
     const player=sim.position()
     for(const t of targets){
       t.warning=enabled&&t.hp>0&&t.timer>0&&t.timer<=30&&sight(t,player)
@@ -202,7 +205,15 @@ export function range(scene,sim,district,notify){
     }
   }
   function shift(dx,dz){
-    for(const o of [...crates,...targets.map(t=>t.root.position)]){o.x-=dx;o.z-=dz;if(o.object){o.object.position.x-=dx;o.object.position.z-=dz}}
+    for(const c of crates){c.x-=dx;c.z-=dz;c.object.position.x-=dx;c.object.position.z-=dz}
+    for(const t of targets){
+      t.root.position.x-=dx;t.root.position.z-=dz
+      if(t.trace){t.end.x-=dx;t.end.z-=dz;traceDirty=true}
+    }
+    if(flash){
+      for(let i=0;i<2;i++)shotPoints.setXYZ(i,shotPoints.getX(i)-dx,shotPoints.getY(i),shotPoints.getZ(i)-dz)
+      shotPoints.needsUpdate=true
+    }
   }
   return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,tick,render,reset}
 }
