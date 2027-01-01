@@ -1,5 +1,10 @@
 {
   "01": {
+    "controllerResumePackage": {
+      "build": "4d758de95d9e239b",
+      "evidence": "evidence/controller-resume.md",
+      "scope": "Independent byte-for-byte rebuild and standalone integrity, with both gzip ceilings reported."
+    },
     "helicopterDescentPackage": {
       "build": "e5ca57f4dd60fd49",
       "evidence": "evidence/helicopter-descent-input.md",
@@ -710,6 +715,11 @@
     }
   },
   "05": {
+    "controllerResume": {
+      "build": "4d758de95d9e239b",
+      "evidence": "evidence/controller-resume.md",
+      "scope": "Packaged District and Rooftops pause, controller replacement and keyboard recovery on software WebGL 2 and WebGPU. Physical-device acceptance remains open."
+    },
     "helicopterDescentInput": {
       "build": "e5ca57f4dd60fd49",
       "evidence": "evidence/helicopter-descent-input.md",

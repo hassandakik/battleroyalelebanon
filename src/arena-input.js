@@ -1,10 +1,11 @@
-import {activateButton,bindMovementStick,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindMovementStick,controllerInput,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
 export function arenaInput(active,player,aim,pause){
  const $=id=>document.getElementById(id)
  const pad=$('movePad'),trigger=$('shoot'),hold=$('arenaUse'),canvas=$('view').querySelector('canvas')
+ const controller=controllerInput(.25)
  const keys=new Set(),queued=new Set()
  const pressed=code=>keys.has(code)||queued.has(code)
  const clearKeys=()=>{keys.clear();queued.clear()}
@@ -21,7 +22,7 @@ export function arenaInput(active,player,aim,pause){
    tapAim=undefined;open=reload=false
  }
  onRotate(clearPointers)
- function clear(){clearKeys();clearPointers()}
+ function clear(){clearKeys();clearPointers();controller.clear()}
  function release(e){
    if(fire==='mouse'?e.pointerType==='mouse':e.pointerId===fire){
      fire=null
@@ -94,8 +95,10 @@ export function arenaInput(active,player,aim,pause){
  addEventListener('keyup',e=>keys.delete(e.code))
  function command(){
    const p=player()
-   if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
-   const g=gamepad(),axis=i=>Math.abs(g?.axes[i])>.25?g.axes[i]:0,down=i=>!!g?.buttons[i]?.pressed
+   const playing=!!p&&active()
+   const g=controller.read(playing)
+   if(!playing)return {dx:0,dz:0,yaw:p?.yaw||0}
+   const axis=i=>Math.abs(g?.axes[i])>.25?g.axes[i]:0,down=i=>!!g?.buttons[i]?.pressed
    const rx=axis(2),rz=axis(3)
    const autoAim=pressed('KeyJ')||down(7)&&!rx&&!rz
    const tapped=tapAim!==undefined

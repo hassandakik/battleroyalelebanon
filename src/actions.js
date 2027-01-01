@@ -11,7 +11,7 @@ import {walk,crawl} from './drill.js'
 import {load} from './link.js'
 import {unpack} from './lift.js'
 import {arranger} from './arrange.js'
-import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
@@ -348,8 +348,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  // Controller buttons. The right trigger fires or brakes while it is held.
  const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',9:'prone',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
  let padHeld=0
- function pad(){
-   const p=enabled()?gamepad():null
+ function pad(p){
    let bits=0
    if(p)for(const i in padKeys)if(p.buttons[i]?.pressed){
      bits|=1<<i
@@ -373,7 +372,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
-     if(lastStep)pad()
+     const controller=input.readController(enabled()),canMove=pack.hidden
+     if(lastStep||!controller)pad(controller)
      const link=fight?.link,brake=brakes.size>0||(brakeTap||pointerBrakeTap)&&lastStep
      if(link?.offline)return
      if(link){
@@ -388,7 +388,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
        if(mate)stream?.(mate.view||mate)
        return
      }
-     const v=driving(),c=input.sample()
+     const v=driving(),c=input.sample(canMove&&pack.hidden?controller:null)
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
