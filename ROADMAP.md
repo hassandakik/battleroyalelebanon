@@ -1086,6 +1086,12 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - Both offline packages meet the original limits. South has 974 gzip bytes of headroom. A second independent install was not built.
 - 373 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phases 18–22 gain scoped records and stay open or scoped to their original builds: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Prone, sliding and interiors are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
 
+### Movement and gear follow-up · 2027-01-01
+
+- Started from live `b431b67`. Build `d0d7a0b691b7f591` adds prone, crawling and sprint slides owned by the shared character controller and followed by the room server; free-fall dives and cutting the parachute; the second gun drawn on the back; an extended magazine; and crosshair colour and size settings.
+- The owner raised the offline gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31. South is 1,258,578 gzip bytes, 287 over the old limit.
+- 384 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Interiors, a touch layout editor, pistol and knife slots, smoke grenades, armor levels and buy stations are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
