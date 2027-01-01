@@ -386,7 +386,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
    stream?.(sim.position())
  }
  // Controller buttons. The right trigger fires or brakes while it is held.
- const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',9:'prone',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
+ const packButton=8
+ const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',[packButton]:'pack',9:'prone',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
  let padHeld=0
  function pad(p){
    let bits=0
@@ -412,8 +413,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
-     const controller=input.readController(enabled()),canMove=pack.hidden
+     const controller=input.readController(enabled()),wasOutsidePack=pack.hidden
+     const packPress=controller?.buttons[packButton]?.pressed&&!(padHeld&(1<<packButton))
      if(lastStep||!controller)pad(controller)
+     // Reserve a new pack press for the last step without using its axes in catch-up steps.
+     const canMove=!packPress&&wasOutsidePack&&pack.hidden&&!layout.active()
      const link=fight?.link,brake=brakes.size>0||(brakeTap||pointerBrakeTap)&&lastStep
      if(link?.offline)return
      if(link){
@@ -428,7 +432,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
        if(mate)stream?.(mate.view||mate)
        return
      }
-     const v=driving(),c=input.sample(canMove&&pack.hidden?controller:null)
+     const v=driving(),c=input.sample(canMove?controller:null)
+     if(!canMove){c.a=c.b=0;c.run=c.jump=false}
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
@@ -442,7 +447,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      // On a touch screen the aim can ease toward a rival near the crosshair,
      // and the weapon can fire by itself once the aim is on one.
      let auto=false
-     if(fight?.mark&&!v&&!fight.falling&&touch()&&$('pack').hidden&&!combat.state.down&&($('aimHelp').checked||$('autoFire').checked)){
+     if(canMove&&fight?.mark&&!v&&!fight.falling&&touch()&&!combat.state.down&&($('aimHelp').checked||$('autoFire').checked)){
        const t=fight.mark(combat.state.gun().far)
        if(t){
          if($('aimHelp').checked&&t.off>.004){
@@ -452,7 +457,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          auto=$('autoFire').checked&&t.off<Math.max(.01,.32/t.d)
        }
      }
-     const firing=((tap||keyTap?lastStep:fire.size>0)||auto)&&$('pack').hidden
+     const firing=canMove&&((tap||keyTap?lastStep:fire.size>0)||auto)
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current

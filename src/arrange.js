@@ -70,14 +70,26 @@ function editor(){
  }
  function stop(){
    if(!layer)return
-   endDrag();pick(null);layer.remove();layer=null
+   endDrag();pick(null);layer.close();layer.remove();layer=null
    document.body.classList.remove('arranging')
  }
  function start(){
    if(layer)return
-   layer=document.createElement('div');layer.id='arrange'
-   layer.innerHTML='<div id="arrangeBar"><span>Drag a button</span><button data-a="smaller" aria-label="Smaller">−</button><button data-a="larger" aria-label="Larger">+</button><button data-a="reset">Reset</button><button data-a="done" class="primary">Done</button></div>'
-   document.body.append(layer);document.body.classList.add('arranging');apply()
+   layer=document.createElement('dialog');layer.id='arrange'
+   layer.setAttribute('aria-label','Touch layout editor')
+   layer.innerHTML='<div id="arrangeBar"><span>Drag a button</span><button data-a="smaller" aria-label="Smaller">−</button><button data-a="larger" aria-label="Larger">+</button><button data-a="reset">Reset</button><button data-a="done" class="primary" autofocus>Done</button></div>'
+   document.body.append(layer);document.body.classList.add('arranging');layer.showModal();apply()
+   // The game handles Escape as a pause. Keep native button activation inside the editor.
+   layer.oncancel=e=>e.preventDefault()
+   const buttons=[...layer.querySelectorAll('button')]
+   layer.onkeydown=e=>{
+     if(e.code!=='Escape')e.stopPropagation()
+     if(e.repeat&&e.key==='Enter')e.preventDefault()
+     if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return
+     e.preventDefault()
+     const index=buttons.indexOf(document.activeElement)
+     buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+   }
    layer.querySelector('#arrangeBar').onclick=e=>{
      const a=e.target.dataset?.a
      if(a==='done')stop()

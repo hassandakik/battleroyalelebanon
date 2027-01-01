@@ -26,7 +26,7 @@ import {preset} from './quality.js'
 import {dropView,dropMist,posture,feet,eyes} from './drill.js'
 import {arranger} from './arrange.js'
 // Put moved touch buttons in their saved places before anything is shown.
-arranger()
+const touchLayout=arranger()
 
 const $=id=>document.getElementById(id)
 const capture=samples()
@@ -393,7 +393,8 @@ async function boot(){
   sim=clientSimulation(level.solids,level.bounds,level)
   follow=chase([],sim.cameraSweep)
   const canControl=()=>playing&&!game?.fight()?.link?.offline
-  if(level.site)navigate=navigation(level.site,sim,()=>canControl()&&$('pack').hidden&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
+  const fieldInput=()=>canControl()&&$('pack').hidden&&!touchLayout.active()
+  if(level.site)navigate=navigation(level.site,sim,()=>fieldInput()&&!game?.driving()&&!game?.combat.state.eliminated,()=>game.opened())
   loader='graphics'
   const initial=$('quality').value==='Auto'?preset(navigator):$('quality').value
   tier=initial
@@ -426,7 +427,7 @@ async function boot(){
   renderer.domElement.tabIndex=-1
   renderer.domElement.setAttribute('aria-label','Game view')
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,()=>canControl()&&$('pack').hidden,()=>+$('speed').value*lookScale(camera.fov))
+  input=controls(renderer.domElement,fieldInput,()=>+$('speed').value*lookScale(camera.fov))
   game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)
   $('battle').hidden=area>=0
   if(area<0){

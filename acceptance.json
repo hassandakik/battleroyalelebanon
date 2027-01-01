@@ -1,5 +1,10 @@
 {
   "01": {
+    "editorInputPackage": {
+      "build": "8d3966e6e38aac4d",
+      "evidence": "evidence/touch-editor-input.md",
+      "scope": "Byte-identical independent rebuild and integrity within the checked-in package budgets."
+    },
     "touchGesturePackage": {
       "build": "0fdf1bb6530eee1d",
       "evidence": "evidence/touch-layout-gestures.md",
@@ -755,6 +760,11 @@
     }
   },
   "05": {
+    "editorInput": {
+      "build": "8d3966e6e38aac4d",
+      "evidence": "evidence/touch-editor-input.md",
+      "scope": "Packaged software WebGL 2 and WebGPU checks for touch editor focus, keyboard and controller isolation, and the Field Pack opening transition. Physical input and assistive-technology acceptance remain open."
+    },
     "touchLayoutGestures": {
       "build": "0fdf1bb6530eee1d",
       "evidence": "evidence/touch-layout-gestures.md",
