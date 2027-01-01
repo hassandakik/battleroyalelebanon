@@ -412,8 +412,9 @@ test('both sides agree on a lift ride to the roof, a walk on it and the ride bac
    }
    walk(7.1,-3,40);agree(.05)
    assert.equal(c.sim.aboard(),true);assert.equal(person.sim.aboard(),true)
-   // The rider's own press starts the lift in the browser at once and in the room when the order arrives.
-   c.tick({},['door']);assert.equal(mine.open,true);assert.equal(theirs.open,false)
+   // The rider's own presses start the lift in the browser at once and in the room when the orders arrive.
+   // Two of them pick the roof, past the apartment stop.
+   c.tick({},['door','door']);assert.equal(mine.open,true);assert.equal(theirs.open,false)
    let worst=0,steady=0,last=c.sim.position().y
    for(let i=0;i<70;i++)step(b=>{
      b.tick()
@@ -436,6 +437,49 @@ test('both sides agree on a lift ride to the roof, a walk on it and the ride bac
    for(let i=0;i<50;i++)step(b=>b.tick())
    assert.equal(mine.lift.at,0);assert.equal(theirs.lift.at,0);agree(.05)
    walk(11,-3,40);agree(0)
+   const corrections=c.errors.filter(e=>e>.05).length
+   console.log({corrections,worst})
+   assert.ok(corrections<=3,corrections)
+ }finally{c.close();game.close()}
+})
+test('both sides agree on a lift ride to the apartment floor, a walk through its doorway and a call from there',()=>{
+ const game=districtGame({ids:['P1','P2'],teams:[0,1],size:1,area:9,seed:4,count:2}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ try{
+   for(let i=0;i<700&&c.fight.falling;i++)step(b=>b.tick())
+   const person=game.people.get('P1'),mine=c.level.doors[2],theirs=game.state.doors[2]
+   person.sim.teleport({x:11,y:1,z:-3})
+   for(let i=0;i<12;i++)step(b=>b.tick())
+   c.errors.length=0
+   const walk=(x,z,n=120)=>{for(let i=0;i<n;i++)step(b=>{const p=b.sim.position(),d=Math.hypot(x-p.x,z-p.z);b.tick(d>.15?{b:-Math.min(1,d),yaw:Math.atan2(p.x-x,p.z-z)}:{})})}
+   const agree=(y,slack=.05)=>{
+     const at=game.report('P1').me.at,p=c.sim.position()
+     assert.ok(Math.hypot(p.x-at[0],p.y-at[1],p.z-at[2])<slack,JSON.stringify({p,at}))
+     assert.ok(Math.abs(p.y-.885-y)<.04,'height '+p.y)
+   }
+   walk(7.1,-3,40);agree(.05)
+   // One press: the apartment. The browser starts at once and the room when the order arrives.
+   c.tick({},['door']);assert.equal(mine.lift.half,true);assert.equal(theirs.lift.half,false)
+   let worst=0
+   for(let i=0;i<45;i++)step(b=>{b.tick();worst=Math.max(worst,Math.abs(mine.lift.at-theirs.lift.at))})
+   assert.equal(mine.lift.at,3.2);assert.equal(theirs.lift.at,3.2);assert.equal(theirs.lift.half,true);agree(3.25)
+   assert.ok(worst<.7,'the two decks stay within the delay: '+worst)
+   assert.equal(game.report('P1').doors[2],1+2*320+.5)
+   // It rests there, in the room and in the browser, and neither takes that for a hold.
+   for(let i=0;i<30;i++)step(b=>b.tick())
+   assert.equal(mine.lift.at,3.2);assert.ok(!mine.lift.held);agree(3.25)
+   // Through the doorway, along the gallery and back to the doorway.
+   walk(5.4,-3,40);agree(3.2);walk(5.4,-5.5,40);agree(3.2);walk(5.4,-3.2,40);agree(3.2)
+   // Somebody sends it to the roof. From the doorway it is called back.
+   theirs.open=true;theirs.lift.half=false
+   for(let i=0;i<70;i++)step(b=>b.tick())
+   assert.equal(theirs.lift.at,6.4);assert.equal(mine.lift.at,6.4);agree(3.2)
+   assert.equal(c.sim.nearby(),mine)
+   c.tick({},['door']);for(let i=0;i<70;i++)step(b=>b.tick())
+   assert.equal(theirs.lift.at,3.2);assert.equal(mine.lift.at,3.2);assert.equal(theirs.lift.half,true);agree(3.2)
+   // Aboard and down to the yard: two presses.
+   walk(7.1,-3,40);agree(3.25)
+   c.tick({},['door','door']);for(let i=0;i<60;i++)step(b=>b.tick())
+   assert.equal(theirs.lift.at,0);assert.equal(mine.lift.at,0);agree(.05)
    const corrections=c.errors.filter(e=>e>.05).length
    console.log({corrections,worst})
    assert.ok(corrections<=3,corrections)

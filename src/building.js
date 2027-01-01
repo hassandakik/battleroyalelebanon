@@ -7,7 +7,11 @@ export function building({box,sign,doors},palette){
  const wall=(x,y,z,w,h,d,c=stone)=>box(x,y,z,w,h,d,c,true,c===stone?-1:0)
  const slab=(x,y,z,w,d)=>wall(x,y-.1,z,w,.2,d,cream)
  wall(0,3.2,-8.9,12,6.4,.2)
- for(const s of [-1,1])wall(s*5.9,3.2,-3,.2,6.4,12)
+ wall(-5.9,3.2,-3,.2,6.4,12)
+ // The east wall opens onto the goods lift at the apartment floor.
+ for(const s of [-1,1])wall(5.9,3.2,-3+s*3.525,.2,6.4,4.95)
+ wall(5.9,1.6,-3,.2,3.2,2.1)
+ wall(5.9,5.95,-3,.2,.9,2.1)
  // Two 3.2 m flights. Each landing is outside the headroom cutout.
  for(let i=0;i<20;i++){
    const h=.16*(i+1)
@@ -81,9 +85,13 @@ export function building({box,sign,doors},palette){
    box(-5.67,1.59,z,.08,2.15,1.94,0x8cb2b4)
    box(-5.62,1.59,z,.06,2.16,.085,cream)
  }
- // Goods lift on the east wall, from the yard to the roof. The deck is
- // open to the yard below and to the gap in the parapet above.
- doors.push(hoist(7.1,0,-3,2.16,2.16,6.4,[1.9,0],[-1.9,0]))
+ // Goods lift on the east wall, from the yard to the roof, with a stop at
+ // the apartment floor. The deck is open to the yard below, to a doorway in
+ // the wall between and to the gap in the parapet above. A capsule against
+ // the wall keeps its centre .32 m clear of it; nearer is through the doorway.
+ doors.push(hoist(7.1,0,-3,2.16,2.16,6.4,[1.9,0],[-1.9,0],{at:3.2,spot:[-1.7,0],face:[0,-.79,1,3.2,5.5]},['yard','apartment','roof']))
+ box(6.03,5.58,-3,.1,.16,2.3,cream)
+ box(5.76,4.45,-1.78,.08,.3,.16,0xd9a32b)
  for(const s of [-1,1]){
    wall(8.27,4.4,-3+s*1.17,.12,8.8,.12,iron)
    box(6.07,4.4,-3+s*1.17,.1,8.8,.1,iron)

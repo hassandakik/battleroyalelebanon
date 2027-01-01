@@ -4,6 +4,7 @@ import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
 import {connected,national,known,placeOf,towns} from './region.js'
 import {mapCanvas} from './land.js'
+import {prompt} from './lift.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 // The South Lebanon page opens the connected map, Sidon first.
@@ -146,7 +147,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     const pin=window.brlPlan?.(base,site,p,zone,marks,plane,t)
     if(pin)marks.push(pin)
     const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0])
-    const d=!watching&&sim.nearby(),state=d?(d.lift?d.open?'Lift down':'Lift up':d.open?'Close':'Open'):''
+    const d=!watching&&sim.nearby(),state=d?(d.lift?prompt(d,sim.aboard()):d.open?'Close':'Open'):''
     const hint=state&&state+($('mobile').hidden?' · E':'')
     if(hint!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=hint||'';previous=hint
