@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `111626420062fe40` starts from `a6d3464`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `cf26c8dab0fc120b` starts from `a6d3464`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -36,21 +36,22 @@ Added after the list above, on the same branch:
 - Boats on the coastal South and national maps (three to six per match, four seats, 15 m/s), with real shallow water: offshore collision now follows the drawn seabed, walkers may wade to 0.6 m, wheeled vehicles still stop at the land mask. Single-district maps have no sea and no boats.
 - A goods lift on the east wall of every furnished building, yard to roof in about 2.7 s, called or ridden with Use. It is a door record in the snapshot, moved by the server each tick; it stops above anybody underneath.
 - Fix: in rooms the browser drew the fourth to sixth vehicles as car, bike, truck while the server simulated pickup, car, bike. Both now take kinds in parking order.
+- A flyable light helicopter in battle matches: one per district, up to four on large maps, four seats, 28 m/s, 6 m/s climb, a 120 m ceiling above the ground, self-hover, collisions with terrain, buildings and vehicles, landing on ground and flat roofs. One fixed-step flight model runs in the browser, in prediction and on the room server. Leaving above 3 m over land reuses the parachute drop; a pilotless machine sinks at 4 m/s and lands, and the server flies down a silent pilot. Bots never take it.
 
-The snapshot format changed (pistol and grenade kinds, clouds, buy stations, boat flag, lift value in the door list), so the page and a room server must be deployed together.
+The snapshot format changed (pistol and grenade kinds, clouds, buy stations, boat flag, lift value in the door list, helicopter flag), so the page and a room server must be deployed together.
 
 ## Determinism
 
-The match's original random sequence is untouched. Weapon, gear and grenade rolls use a second sequence and bandage and drink rolls a third and the extended magazine a fourth, so existing seeded loot keeps its place. Vest, backpack, smoke, flash and cash rolls use a fifth sequence, then house cases and buy stations are appended after all earlier set-up; boats use a sequence of their own after the road vehicles. Earlier loot, bots, landings and road parking keep their course, and tests assert it. Squad tests that expected one hit to eliminate now expect a knockdown first. Offline large-map tests expect 100 players.
+The match's original random sequence is untouched. Weapon, gear and grenade rolls use a second sequence and bandage and drink rolls a third and the extended magazine a fourth, so existing seeded loot keeps its place. Vest, backpack, smoke, flash and cash rolls use a fifth sequence, then house cases and buy stations are appended after all earlier set-up; boats use a sequence of their own after the road vehicles, and helicopters one after the boats. Earlier loot, bots, landings and road parking keep their course, and tests assert it. Squad tests that expected one hit to eliminate now expect a knockdown first. Offline large-map tests expect 100 players.
 
 ## Offline packages
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,967,340 | 891,639 | `4bdde2fef8d477f8c44800b3ae073f7ab43e4e99224d321df12e8d592b816175` |
-| South | 1,733,573 | 1,271,513 | `3b5d0b14ca42a686572038c948a0a83fa95762a039dc322218708a75b1a45cab` |
+| Training | 1,974,508 | 894,494 | `521693a04db64ea21170672747d90fb637f21b31622f3985333c0f51a4aedce7` |
+| South | 1,736,564 | 1,273,724 | `49e4b9e20753208b6ba07a8c440e557a33c0fe7b72e601851cce173a40d9a2dc` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 13,222 bytes over the old limit and 301,351 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 15,433 bytes over the old limit and 299,140 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -58,20 +59,18 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=3 tests/*.test.js` | 449 of 449 |
+| `node --test --test-concurrency=3 tests/*.test.js` | 464 of 464 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
-| `npm run soak` | two passes of 72,000 physics ticks (on build `1662ba55a7ab8276`) |
+| `npm run soak` | two passes of 72,000 physics ticks |
 | `bag.js`, `bag-weapons.js` (new), `play.js`, `field-input.js`, `touch-layout.js`, `touch-arrange.js`, `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
 | `field-layout.js` | 1,296 layouts, 0 failed |
 | `district-battle.js`, also `SQUAD=5` and `AREA=101` (coastal Tyre); `district-online.js` | passed |
-| `south-browser.js`, `national-browser.js`, `vehicle-models.js` | passed |
+| `south-browser.js`, `national-browser.js`, `vehicle-models.js`, `grade-ride.js`, `border-ride.js` | passed |
 | `arena-input.js`, `arena-layout.js`, `sabotage-http.js` (new), `sabotage-browser.js` (new) | passed |
 | `lobby-http.js`, `lobby-browser.js` | passed |
-| `install-browser.js` (new), `lobby-prefetch.js` on the plain build | passed (on build `1662ba55a7ab8276`) |
+| `install-browser.js` (new), `lobby-prefetch.js` on the plain build | passed |
 
-The unit suite, the package and release checks and `vehicle-models.js`, `play.js`, `district-battle.js` (also `AREA=101`), `south-browser.js`, `grade-ride.js` and `border-ride.js` ran on this build. The other browser rows and the soak ran on build `1662ba55a7ab8276`, one merge earlier; the only source difference is `a6d3464` from `main`, which caches parked vehicle transforms in `src/models.js`.
-
-New unit suites since the first list: `chatter`, `sabotage`, `offline-cache`, `boat`, `lift`, plus cases in `arsenal` (pistol, knife, smoke and flash, vest and backpack, cash and buying, buy stations, houses, buy-back, weapon reorder and drop), `posture` (footsteps), `royale` (walking into a house) and `online` (boat trip, lift ride).
+New unit suites since the first list: `chatter`, `sabotage`, `offline-cache`, `boat`, `lift`, `helicopter`, plus cases in `arsenal` (pistol, knife, smoke and flash, vest and backpack, cash and buying, buy stations, houses, buy-back, weapon reorder and drop), `posture` (footsteps), `royale` (walking into a house) and `online` (boat trip, lift ride, helicopter flight).
 
 Existing tests that changed, and why:
 
@@ -81,10 +80,11 @@ Existing tests that changed, and why:
 - `arsenal`: a weapon picked up while only the pistol is carried now comes to hand.
 - `royale` vehicle scatter asserts the kind order shared with the server.
 - `practice` and `arena-layout` learned the Sabotage format.
+- `boat` and `online`: vehicle counts and the order after road parking now allow for helicopters appended after the boats.
 
 `radar-paint.js` was not run: it compares against a parent source directory named in `BASE_RADAR` and is a measurement for the radar commits on `main`, not a gate for this branch.
 
-In-game checks by screenshot on software WebGL 2 (dev server, temporary debug handle removed afterwards): opening shot, buy station prompt and list, buying, weapon drag-and-drop, pistol, scoreboard on keyboard and touch, smoke cloud, flash white-out value, touch aim target and automatic shots at a bot, a house interior, boat moored, boarded and under way at Tyre, the lift in district 0 and at Tyre, and a Sabotage round.
+In-game checks by screenshot on software WebGL 2 (dev server, temporary debug handle removed afterwards): opening shot, buy station prompt and list, buying, weapon drag-and-drop, pistol, scoreboard on keyboard and touch, smoke cloud, flash white-out value, touch aim target and automatic shots at a bot, a house interior, boat moored, boarded and under way at Tyre, the lift in district 0 and at Tyre, and a Sabotage round, the helicopter parked, flying and landed.
 
 ## Not done or not checked
 
@@ -92,8 +92,8 @@ In-game checks by screenshot on software WebGL 2 (dev server, temporary debug ha
 - Realistic rigged human models. The character is still the procedural low-poly soldier; realistic models need licensed art and would not fit the offline page budget as it stands.
 - WebGPU, Safari, physical iPhone and Android, real controllers. The install prompt was simulated; no real install on Android, iOS or desktop was done, and the service worker ran only in Chromium.
 - Online rooms at 100 players. The room server still fields 40 on large maps and no load tier was rerun.
-- Buy-back returns bot squad mates only, not people in a room. Bots do not shop, throw smoke or flash grenades, use the knife, enter the small houses, take boats or ride the lift.
-- Boats exist only in battle matches; there is no swimming and the hull does not bob. Offline, a lift moves only while the player is on foot.
+- Buy-back returns bot squad mates only, not people in a room. Bots do not shop, throw smoke or flash grenades, use the knife, enter the small houses, take boats or helicopters or ride the lift.
+- Boats exist only in battle matches; there is no swimming and the hull does not bob. Offline, a lift moves only while the player is on foot. The helicopter's touch and controller inputs, its sound and a flight against a live room server in a real browser were not exercised; online flight is covered by the server-and-browser-model unit cases. It can set down on the sea, where nobody can get out.
 - New landmark art and recorded audio.
 - Frame rate on real hardware with 100 players and ground cover. Software rendering here reached 6 to 10 FPS, the same as before the change.
 
