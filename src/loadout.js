@@ -1,14 +1,16 @@
 // The offline range runs at the same 60 Hz as the controller.
 import {guns,order} from './arsenal.js'
 export const actionTicks={reload:102,heal:90}
-export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3}
+export const limits={ammo:144,med:4,plate:3,optic:1,grip:1,shell:32,heavy:60,scope:1,helmet:1,frag:3,bandage:5,drink:3,clip:1}
 // What Heal can use: first aid restores 45, a bandage 15 up to 75, and a drink
 // returns 40 over half a minute. Index 0 is nothing.
 export const cures=[null,{item:'med',ticks:90,name:'First aid'},{item:'bandage',ticks:42,name:'Bandage'},{item:'drink',ticks:60,name:'Energy drink'}]
 export const boostTicks=1800
-export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink'}
+export const names={ammo:'Rounds',med:'First aid',plate:'Armor',optic:'2× optic',grip:'Grip',shell:'Shells',heavy:'Heavy rounds',scope:'4× scope',helmet:'Helmet',frag:'Grenade',bandage:'Bandage',drink:'Energy drink',clip:'Extended mag'}
+// An extended magazine holds half as many rounds again.
+export const capacity=(g,bag)=>bag.clip?Math.ceil(g.mag*1.5):g.mag
 export function loadout(){
-  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0}
+  const bag={ammo:48,med:1,plate:0,optic:0,grip:0,shell:0,heavy:0,scope:0,helmet:0,frag:0,bandage:0,drink:0,clip:0}
   // Two weapon slots as indexes into `order`. `mag` belongs to the weapon
   // in hand and `spare` to the slung one, so every field stays a number.
   const state={hp:100,armor:0,mag:24,cool:0,reload:0,kick:0,heal:0,cure:0,boost:0,shots:0,aim:false,eliminated:false,down:0,slot:0,g0:1,g1:0,spare:0,bag}
@@ -90,7 +92,7 @@ export function loadout(){
       }
       if(state.heal||state.reload)return
       const g=gun()
-      if(key==='reload'&&g&&bag[g.ammo]&&state.mag<g.mag)state.reload=g.reload
+      if(key==='reload'&&g&&bag[g.ammo]&&state.mag<capacity(g,bag))state.reload=g.reload
       if(key==='heal'){
         const cure=remedy()
         if(cure){state.cure=cure;state.heal=cures[cure].ticks}
@@ -118,7 +120,7 @@ export function loadout(){
       if(state.cool)state.cool--
       state.kick*=.86
       if(state.reload&&!--state.reload){
-        const g=gun(),n=Math.min(g.mag-state.mag,bag[g.ammo])
+        const g=gun(),n=Math.max(0,Math.min(capacity(g,bag)-state.mag,bag[g.ammo]))
         bag[g.ammo]-=n;state.mag+=n
       }
       if(state.boost&&!(--state.boost%45)&&state.hp<100&&!state.down&&!state.eliminated)state.hp++

@@ -141,3 +141,17 @@ test('a fallen bot leaves its weapon and a bot upgrades from a case',()=>{
  assert.deepEqual(m.state.loot.at(-1).stock,{ammo:48,med:1,helmet:1,frag:1,sniper:1,heavy:fill.heavy})
  for(const k of Object.keys(m.state.loot.at(-1).stock))assert.ok(guns[k]||Object.hasOwn(limits,k))
 })
+
+test('an extended magazine loads half as many rounds again and only while carried',()=>{
+ const s=loadout()
+ const reload=()=>{s.action('reload');for(let i=0;i<400&&s.reload;i++)s.tick()}
+ assert.equal(s.mag,24);s.bag.ammo=144
+ assert.equal(s.collect({clip:1}),1);assert.equal(s.bag.clip,1);assert.equal(s.collect({clip:1}),0,'one at most')
+ reload();assert.equal(s.mag,36);assert.equal(s.bag.ammo,132)
+ s.action('reload');assert.equal(s.reload,0,'a full extended magazine does not reload')
+ // Dropping it keeps the loaded rounds and the next reload does not take any back.
+ s.bag.clip=0;s.action('reload');assert.equal(s.reload,0)
+ for(let i=0;i<20;i++){while(!s.fire())s.tick()}
+ reload();assert.equal(s.mag,24)
+ assert.ok(limits.clip===1&&names.clip&&valid({n:1,a:0,b:0,y:0,f:0,k:['drop:clip']}))
+})

@@ -30,6 +30,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  // Later additions roll on their own sequence too, so earlier loot keeps its place.
  let third=(seed^0x51ed270b)>>>0
  const more=()=>((third=Math.imul(third,1664525)+1013904223>>>0)/4294967296)
+ let fourth=(seed^0x2f6b1c35)>>>0
+ const later=()=>((fourth=Math.imul(fourth,1664525)+1013904223>>>0)/4294967296)
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
@@ -53,6 +55,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(extra()<.1)stock.scope=1
    if(more()<.5)stock.bandage=1+Math.floor(more()*3)
    if(more()<.22)stock.drink=1
+   if(later()<.16)stock.clip=1
    return stock
  }
  function within(c,r){
@@ -461,7 +464,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(d.y>d.land)continue
      d.done=state.t
      const prize=extra()<.5?'sniper':'lmg'
-     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2}})
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1}})
      state.lootVersion++
    }
  }

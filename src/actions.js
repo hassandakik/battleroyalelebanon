@@ -343,7 +343,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
      write(trigger,v?'Brake':'Fire')
      write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
+     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')))
      const near=!v&&!air&&combat.nearby()
      if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
