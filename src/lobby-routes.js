@@ -18,7 +18,7 @@ export function launchAddress(base,game,{area,mode,size,skill,menu}){
 export function launchIntent(search,area){
  const p=new URLSearchParams(search),menu=p.get('menu'),mode=p.get('mode'),size=Number(p.get('size')),skill=Number(p.get('skill'))
  if(!['bots','online','explore'].includes(menu))return null
- return {menu,mode:area>=0?'District':['Royale','TDM','FFA','Control','Circuit','Relay'].includes(mode)?mode:'Royale',
+ return {menu,mode:area>=0?'District':modes.includes(mode)?mode:'Royale',
    size:size>=1&&size<=4&&Number.isInteger(size)?size:1,skill:p.has('skill')&&[0,1,2].includes(skill)?skill:1}
 }
 
@@ -26,7 +26,7 @@ export function launchIntent(search,area){
 export function areaScope(area){
  return area===-1?'arena':area>=0&&area<=26?'district':area>=100&&area<=111?'south':area>=200&&area<=226?'national':null
 }
-export const modes=['Royale','TDM','FFA','Control','Circuit','Relay']
+export const modes=['Royale','TDM','FFA','Control','Circuit','Relay','Sabotage']
 export function deployment(value={}){
  const area=Number.isInteger(value.area)&&areaScope(value.area)?value.area:-1
  const arena=modes.includes(value.arena)?value.arena:'Royale'

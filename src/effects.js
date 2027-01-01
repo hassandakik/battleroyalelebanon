@@ -60,6 +60,7 @@ export function direction(me,q){
 }
 export function cues(last=-1){
  const steps=new Map()
+ let fused=false
  return (s,me)=>{
    if(s.t===last)return []
    const events=[]
@@ -82,6 +83,14 @@ export function cues(last=-1){
        distance%=1.45
      }
      steps.set(q.id,{y:q.y,distance,hp:q.hp,reload:q.reload})
+   }
+   // A planted charge ticks faster as its fuse runs down, then thuds.
+   const plot=s.sabotage
+   if(plot){
+     const lit=plot.charge.planted&&!plot.pause&&s.winner===null,beat=plot.clock<100?5:plot.clock<240?10:20
+     if(lit&&(!fused||Math.floor(s.t/beat)>Math.floor(last/beat)))events.push({kind:fused?'hit':'charge',...direction(me,plot.charge)})
+     else if(fused&&!lit&&plot.last?.how==='detonated')events.push({kind:'land',pan:0,level:1})
+     fused=lit
    }
    last=s.t
    return events.sort((a,b)=>b.level-a.level).slice(0,12)

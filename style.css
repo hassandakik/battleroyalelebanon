@@ -140,6 +140,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #combatHUD #shoot{right:5%;width:88px;height:88px;background:#c74819dc}
 #combatHUD #arenaReload{right:5%;bottom:calc(var(--base) + 96px);width:88px;font-size:13px}
 #combatHUD #arenaReload:disabled{cursor:default;opacity:.68}
+#combatHUD #arenaUse{right:5%;bottom:calc(var(--base) + 144px);width:88px;font-size:13px;background:#8a5a10}
 #combatHUD.danger{box-shadow:inset 0 0 64px #df3218ac}
 #combatHUD #ammo.hit{color:#fc8}
 #combatHUD #caption{top:calc(var(--gap) + 64px);color:#ffdb95;font:700 17px/1.3 Arial;padding:5px 10px}
@@ -157,6 +158,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
  #combatHUD #movePad{width:92px;height:92px}
  #combatHUD #shoot{width:76px;height:76px}
  #combatHUD #arenaReload{width:76px;bottom:calc(var(--base) + 82px)}
+ #combatHUD #arenaUse{width:76px;bottom:calc(var(--base) + 130px)}
 }
 #practiceCard{font:13px/1.6 monospace;color:#deeeef;background:#12293bee;border:1px solid #66819866;border-radius:8px;margin:10px 0;padding:10px 14px}
 #practiceCard>div:first-child{display:flex;justify-content:space-between;align-items:center}

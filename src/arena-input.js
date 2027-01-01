@@ -4,12 +4,12 @@ import {stickVector} from './stick.js'
 // Only the pointer that began a hold may steer it or end it.
 export function arenaInput(active,player,aim,pause){
  const $=id=>document.getElementById(id)
- const pad=$('movePad'),trigger=$('shoot'),canvas=$('view').querySelector('canvas')
+ const pad=$('movePad'),trigger=$('shoot'),hold=$('arenaUse'),canvas=$('view').querySelector('canvas')
  const keys=new Set(),queued=new Set()
  const pressed=code=>keys.has(code)||queued.has(code)
  const clearKeys=()=>{keys.clear();queued.clear()}
  // Undefined means no queued shot. Null queues the Fire button's auto-aim.
- let dx=0,dz=0,mouse,fire,tapAim,deployed=false,open=false,reload=false
+ let dx=0,dz=0,mouse,fire,tapAim,deployed=false,open=false,reload=false,using=null
  const releaseStick=bindMovementStick(pad,active,e=>{
    const b=pad.getBoundingClientRect()
    const travel=b.width*.32
@@ -17,7 +17,7 @@ export function arenaInput(active,player,aim,pause){
    pad.firstChild.style.transform='translate('+dx*travel+'px,'+dz*travel+'px)'
  },()=>{dx=dz=0;pad.firstChild.style.transform=''})
  function clearPointers(){
-   releaseStick();fire=null;mouse=null
+   releaseStick();fire=using=null;mouse=null
    tapAim=undefined;open=reload=false
  }
  onRotate(clearPointers)
@@ -27,6 +27,15 @@ export function arenaInput(active,player,aim,pause){
      fire=null
      if(e.type!=='pointerup'){tapAim=undefined;open=false}
    }
+   if(e.pointerId===using)using=null
+ }
+ // Plant and defuse need a continuous hold: E, the Use button or pad A.
+ hold.onpointerdown=e=>{if(active()&&!e.button&&using==null){using=e.pointerId;hold.setPointerCapture(using)}}
+ hold.oncontextmenu=e=>e.preventDefault()
+ // A standard-layout controller: left stick moves, right stick aims, the
+ // right trigger fires, X reloads and A opens the chute or holds Use.
+ function controller(){
+   try{for(const g of navigator.getGamepads())if(g?.connected&&g.mapping==='standard')return g}catch{}
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,release)
  // Pointerup follows the last mouse button, not necessarily the trigger.
@@ -89,12 +98,15 @@ export function arenaInput(active,player,aim,pause){
  function command(){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
-   const autoAim=pressed('KeyJ')
+   const g=controller(),axis=i=>Math.abs(g?.axes[i])>.25?g.axes[i]:0,down=i=>!!g?.buttons[i]?.pressed
+   const rx=axis(2),rz=axis(3)
+   const autoAim=pressed('KeyJ')||down(7)&&!rx&&!rz
    const tapped=tapAim!==undefined
    const pointer=tapped&&fire==null?tapAim:mouse
-   const action={dx:dx+keys.has('KeyD')-keys.has('KeyA'),dz:dz+keys.has('KeyS')-keys.has('KeyW'),
-     fire:fire!=null&&!deployed||tapped||autoAim,open:open||pressed('Space'),reload:reload||pressed('KeyR'),
-     yaw:aim(p,autoAim?null:pointer)}
+   const action={dx:dx+keys.has('KeyD')-keys.has('KeyA')+axis(0),dz:dz+keys.has('KeyS')-keys.has('KeyW')+axis(1),
+     fire:fire!=null&&!deployed||tapped||autoAim||down(7),open:open||pressed('Space')||down(0),reload:reload||pressed('KeyR')||down(2),
+     use:using!=null&&!hold.hidden||keys.has('KeyE')||down(0),
+     yaw:rx||rz?Math.atan2(rx,rz):aim(p,autoAim?null:pointer)}
    queued.clear();tapAim=undefined;open=reload=false
    return action
  }

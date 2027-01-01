@@ -8,7 +8,7 @@ try{
  await page.evaluate(()=>{
    const $=id=>document.getElementById(id)
    $('panel').hidden=$('brandIntro').hidden=true
-   for(const id of ['combatHUD','signal','micLive','arenaReload'])$(id).hidden=false
+   for(const id of ['combatHUD','signal','micLive','arenaReload','arenaUse'])$(id).hidden=false
    $('roundStatus').textContent='100 alive · 10 kills\nOutside · move in'
    $('feed').textContent='Reconnecting…'
    $('caption').textContent='دير بالك ع حالك!'
@@ -17,10 +17,12 @@ try{
  const errors=[]
  let cases=0
  for(const [w,h] of [[320,568],[360,640],[390,760],[430,932],[768,1024],[412,915],[480,320]]){
-   for(const [width,height] of [[w,h],[h,w]])for(const notch of [false,true])for(const size of ["Standard","Compact","Large"]){
+   // The second status is the widest pair of lines Sabotage can show.
+   for(const [width,height] of [[w,h],[h,w]])for(const notch of [false,true])for(const size of ["Standard","Compact","Large"])for(const status of ['100 alive · 10 kills\nOutside · move in','Attack 3 – 3 · Round 7\nHold E to defuse · Fuse 25s']){
      await page.setViewportSize({width,height})
-     const issues=await page.evaluate(({notch,size})=>{
+     const issues=await page.evaluate(({notch,size,status})=>{
        document.getElementById("touchSize").value=size
+       document.getElementById('roundStatus').textContent=status
        const errors=[],hud=document.querySelector('#combatHUD')
        const short=innerHeight<=460
        const x=notch&&short?36:0,y=notch&&!short?40:0,bottom=notch?21:0
@@ -37,7 +39,7 @@ try{
          }
        }
        return errors
-     },{notch,size})
+     },{notch,size,status})
      cases++
      if(issues.length)errors.push({width,height,notch,size,issues})
    }

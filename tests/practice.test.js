@@ -163,8 +163,8 @@ test('Rooftops buffered shots preserve aim across keys, clicks and hover',async 
  const {arena}=await import('../src/arena.js')
  const {arenaInput}=await import('../src/arena-input.js')
  const surface=()=>Object.assign(new EventTarget(),{setPointerCapture(){},hasPointerCapture:()=>false})
- const canvas=surface(),pad={firstChild:{style:{}}},shoot=surface(),arenaReload={}
- const elements={view:{querySelector:()=>canvas},movePad:pad,shoot,arenaReload}
+ const canvas=surface(),pad={firstChild:{style:{}}},shoot=surface(),arenaReload={},arenaUse={}
+ const elements={view:{querySelector:()=>canvas},movePad:pad,shoot,arenaReload,arenaUse}
  const events=new EventTarget()
  globalThis.document={getElementById:id=>elements[id]}
  globalThis.addEventListener=events.addEventListener.bind(events)

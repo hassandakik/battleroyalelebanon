@@ -5,6 +5,15 @@ const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const objectiveMode=mode=>mode==='Control'||mode==='Circuit'||mode==='Relay'
 export const liveMode=mode=>mode==='FFA'||mode==='TDM'||objectiveMode(mode)
 const stations=[{x:2,z:8},{x:-10,z:-4},{x:9,z:-11}]
+// Sabotage: attackers start south and carry one charge to site A or B near
+// the north end. Durations are 20 Hz ticks, distances are metres.
+export const sites=[{x:-10,z:-5,radius:3},{x:10,z:-8,radius:3}]
+export const sabotage={wins:4,swap:3,round:800,plant:60,defuse:100,fuse:500,pause:60,reach:1.5,pickup:1.2}
+// The carrier plants inside a site. Any defender defuses at the charge.
+export function usable(s,p){
+ const c=s.charge
+ return p.hp>0&&(c.planted?p.team!==s.attackers&&dist(p,c)<=sabotage.reach:c.carrier===p.id&&sites.some(q=>dist(p,q)<=q.radius))
+}
 const clamp=(n,b)=>Math.max(-b,Math.min(b,n))
 function walkable(x,z){
  if(!(Math.abs(x)<=17.1&&Math.abs(z)<=21.1))return false
@@ -65,7 +74,7 @@ export function waypoint(a,b){
 export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,teams=[]}={}){
  let serial=seed
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
- const players=[],royale=mode==='Royale',objective=objectiveMode(mode)
+ const players=[],royale=mode==='Royale',objective=objectiveMode(mode),sab=mode==='Sabotage',S=sabotage
  const scores={},center={x:0,z:0}
  function place(p){
    let spot,best=-1
@@ -87,15 +96,103 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    Object.assign(p,spot||center,{hp:100,y:royale?26:0,chute:false,ammo:24,wait:0,reload:0,shield:royale?0:30,shot:null})
  }
  for(let i=0;i<count;i++){
-   const team=mode==='FFA'?i:teams[i]??((mode==='TDM'||objective)?i%2:Math.floor(i/size))
+   const team=mode==='FFA'?i:teams[i]??((mode==='TDM'||objective||sab)?i%2:Math.floor(i/size))
    const p={id:ids[i]??'bot'+i,team,bot:i>=ids.length,kills:0,yaw:0,speed:0}
    place(p);players.push(p);scores[team]=0
  }
  const state={players,mode,scores,t:0,radius:29,winner:null,events:[]}
  if(objective)state.objective={...stations[0],radius:3,team:null,contested:false}
  let held=0,relay=0
- const brains=new Map(),frames=[]
- let lastKill
+ const brains=new Map(),frames=[],actors=[]
+ let lastKill,carrier=null,plan=0
+ // Line each side up at its own end. After `swap` rounds the teams trade
+ // roles and ends, and the charge passes to the next attacker in turn.
+ function muster(){
+   const s=state.sabotage,slot=[0,0]
+   if(s.round===S.swap)s.attackers=1-s.attackers
+   s.round++;s.clock=S.round;s.progress=0;s.by=null
+   plan=random()<.5?0:1
+   const squad=[]
+   for(const p of players){
+     const attacking=p.team===s.attackers,z=attacking?1:-1
+     let q=center
+     for(let i=0;i<200;i++){
+       const n=slot[+attacking]++,k=n%9
+       q={x:(k%2?-2.4:2.4)*Math.ceil(k/2),z:z*(19.5-1.7*Math.floor(n/9))}
+       if(clear(q))break
+     }
+     Object.assign(p,q,{hp:100,y:0,chute:false,ammo:24,wait:0,reload:0,shield:30,shot:null,speed:0,struck:-99,yaw:attacking?Math.PI:0})
+     if(attacking)squad.push(p)
+   }
+   carrier=squad[(s.round-1)%squad.length]||null
+   s.charge={x:carrier?.x||0,z:carrier?.z||0,carrier:carrier?.id??null,planted:false,site:-1}
+   brains.clear()
+ }
+ if(sab){
+   state.sabotage={attackers:0,round:0,clock:0,progress:0,by:null,pause:0,last:null}
+   muster()
+ }
+ function note(text){
+   state.events.unshift({note:text,t:state.t})
+   state.events.length=Math.min(state.events.length,4)
+ }
+ function award(team,how){
+   const s=state.sabotage
+   scores[team]++;s.last={team,how};s.progress=0;s.by=null
+   for(const p of players)p.speed=0
+   if(scores[team]>=S.wins)state.winner=team
+   else s.pause=S.pause
+ }
+ function advanceSabotage(){
+   const s=state.sabotage,c=s.charge,alive=[0,0]
+   for(const p of players)if(p.hp)alive[+(p.team===s.attackers)]++
+   if(!c.planted){
+     // A fallen carrier leaves the charge where it fell for any attacker.
+     if(carrier&&!carrier.hp){c.x=carrier.x;c.z=carrier.z;carrier=null;brains.clear()}
+     if(!carrier)for(const p of players)if(p.hp&&p.team===s.attackers&&dist(p,c)<=S.pickup){carrier=p;brains.clear();break}
+     if(carrier){c.x=carrier.x;c.z=carrier.z}
+     c.carrier=carrier?carrier.id:null
+   }
+   // Whoever already holds the action keeps it. A new hand starts from zero.
+   const actor=actors.find(p=>p.hp&&p.id===s.by)||actors.find(p=>p.hp)
+   if(actor){
+     if(s.by!==actor.id){s.by=actor.id;s.progress=0}
+     if(++s.progress>=(c.planted?S.defuse:S.plant)){
+       if(c.planted){note(actor.id+' defused the charge');return award(1-s.attackers,'defused')}
+       Object.assign(c,{planted:true,carrier:null,x:actor.x,z:actor.z,site:sites.findIndex(q=>dist(actor,q)<=q.radius)})
+       carrier=null;s.clock=S.fuse+1;s.progress=0;s.by=null;brains.clear()
+       note(actor.id+' planted at '+'AB'[c.site])
+     }
+   }else{s.progress=0;s.by=null}
+   if(c.planted){
+     // Eliminating the attackers is not enough once the fuse is running.
+     if(!--s.clock){note('Charge detonated at '+'AB'[c.site]);award(s.attackers,'detonated')}
+     else if(!alive[0])award(s.attackers,'eliminated')
+   }else if(!alive[1])award(1-s.attackers,'eliminated')
+   else if(!alive[0])award(s.attackers,'eliminated')
+   else if(!--s.clock)award(1-s.attackers,'time')
+ }
+ // Bots: the carrier takes the charge to this round's site and plants when
+ // no rival is in view, when it has not been hit for a moment or when time
+ // is short. Every second attacker presses the other site, the nearest one
+ // recovers a dropped charge and all guard a planted one. Defenders split
+ // between the sites, then converge on the charge, where one defuses.
+ function tactic(p,target){
+   const s=state.sabotage,c=s.charge,site=sites[plan]
+   if(p.team===s.attackers){
+     if(c.planted)return [c,false,3]
+     if(carrier===p)return [site,dist(p,site)<2&&(!target||state.t-p.struck>30||s.clock<S.plant+60),0]
+     if(!carrier){
+       let first=p
+       for(const q of players)if(q.hp&&q.bot&&q.team===p.team&&dist(q,c)<dist(first,c))first=q
+       if(first===p)return [c,false,0]
+     }
+     return [sites[players.indexOf(p)>>1&1?1-plan:plan],false,2.5]
+   }
+   if(!c.planted)return [sites[players.indexOf(p)>>1&1],false,2.5]
+   const free=!s.by||s.by===p.id
+   return [c,free&&dist(p,c)<1.2&&(!target||s.clock<S.defuse+60),free?0:2.5]
+ }
  function pose(p){
    return {id:p.id,team:p.team,x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,speed:p.speed,chute:p.chute,outfit:p.outfit}
  }
@@ -174,8 +271,10 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    if(leader!==p&&dist(p,leader)>6)goal=leader
    if(objective)goal=state.objective
    if(royale&&dist(p,center)>state.radius-2)goal=center
+   let use=false,stay=0
+   if(sab)[goal,use,stay]=tactic(p,target)
    const next=waypoint(p,goal),len=dist(p,next)
-   const move=len>.0001&&!(target===goal&&len<5)
+   const move=len>.0001&&!(target===goal&&len<5)&&!(stay&&dist(p,goal)<stay)
    const yaw=Math.atan2(goal.x-p.x,goal.z-p.z)
    let dx=move?(next.x-p.x)/len:0,dz=move?(next.z-p.z)/len:0
    for(const other of players){
@@ -186,6 +285,7 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
    const command={dx,dz,
      yaw:target?Math.atan2(target.x-p.x,target.z-p.z)+(random()-.5)*[.55,.25,.11][skill]:yaw,
      fire:!!target&&random()<[.35,.58,.85][skill]}
+   if(use)command.use=true
    if(move&&next!==goal)command.corner=next
    brains.set(p,{corner:command.corner,next:state.t+[10,6,4][skill],command})
    return command
@@ -193,8 +293,11 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
  function damage(q,n,by){
    if(q.hp<=0||q.shield)return
    q.hp=Math.max(0,q.hp-n)
+   // A hit interrupts planting. Defusing continues under fire.
+   q.struck=state.t
+   if(sab&&state.sabotage.by===q.id&&!state.sabotage.charge.planted)state.sabotage.progress=0
    if(q.hp)return
-   if(by){by.kills++;if(!objective)scores[by.team]++}
+   if(by){by.kills++;if(!objective&&!sab)scores[by.team]++}
    q.respawn=state.t+50
    state.events.unshift({id:q.id,by:by?.id||'Zone',t:state.t})
    state.events.length=Math.min(state.events.length,4)
@@ -228,10 +331,13 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
  function step(commands={}){
    if(state.winner!==null)return
    const t=++state.t
+   // Hold the result for a moment, then line up the next round.
+   if(sab&&state.sabotage.pause){if(!--state.sabotage.pause)muster();return}
+   actors.length=0
    if(royale)state.radius=Math.max(0,29-Math.max(0,t-120)/34)
    for(let i=0;i<players.length;i++){
      const p=players[(i+t)%players.length]
-     if(!p.hp){if(!royale&&p.respawn<=t)place(p);continue}
+     if(!p.hp){if(!royale&&!sab&&p.respawn<=t)place(p);continue}
      const c=p.bot?think(p):commands[p.id]||{}
      if(p.shield)p.shield--
      if(p.wait)p.wait--
@@ -242,7 +348,10 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
        p.y=Math.max(0,p.y-(p.chute?.19:.58))
        if(!p.y)p.chute=false
      }
-     const dx=Number.isFinite(c.dx)?clamp(c.dx,1):0,dz=Number.isFinite(c.dz)?clamp(c.dz,1):0
+     // Planting or defusing roots the player and lowers the rifle.
+     const busy=sab&&c.use===true&&usable(state.sabotage,p)
+     if(busy)actors.push(p)
+     const dx=!busy&&Number.isFinite(c.dx)?clamp(c.dx,1):0,dz=!busy&&Number.isFinite(c.dz)?clamp(c.dz,1):0
      const speed=(p.y?4:p.bot?3+skill*.7:5.5)/Math.max(1,Math.hypot(dx,dz))
      let mx=dx*speed/20,mz=dz*speed/20
      if(p.bot&&c.corner){
@@ -255,14 +364,15 @@ export function match({ids=[],count=10,size=1,skill=1,mode='Royale',seed=961,tea
      p.speed=20*Math.hypot(x-p.x,z-p.z)
      if(p.y)continue
      if(c.reload&&p.ammo<24&&!p.reload)p.reload=34
-     if(c.fire)shoot(p)
+     if(c.fire&&!busy)shoot(p)
      if(royale&&t%10===0&&(dist(p,center)>state.radius||!state.radius))damage(p,state.radius?8:25)
      if(royale&&t%10===0&&survivor()!==null)break
    }
    if(royale)state.winner=survivor()
    if(objective)advanceObjective()
+   if(sab)advanceSabotage()
    if(t%4===0)remember()
-   if(!royale&&(t>=2400||Math.max(...Object.values(scores))>=(objective?30:12))){
+   if(!royale&&!sab&&(t>=2400||Math.max(...Object.values(scores))>=(objective?30:12))){
      const leaders=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])
      state.winner=scores[leaders[0]]===scores[leaders[1]]?-1:+leaders[0]
    }

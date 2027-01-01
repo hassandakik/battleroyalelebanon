@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {operatorSkins} from './actor.js'
 import {drawTrails,rifleBatch} from './models.js'
-import {sight,coverDistance} from './round.js'
+import {sight,coverDistance,sites} from './round.js'
 const teal=0x41ffe2,amber=0xff653d
 const line=(geometry,color)=>new T.LineSegments(geometry,new T.LineBasicMaterial({color}))
 export function canopy(){
@@ -95,6 +95,38 @@ export function arena(scene,camera){
    const a=mesh.geometry.attributes.position
    a.setXYZ(0,p.x,1.26,p.z);a.setXYZ(1,x,1.26,z);a.needsUpdate=true
  }
+ // Sabotage props are built on first use: the second site ring, painted
+ // site letters, the charge case and the ring that marks where it is.
+ let kit
+ function sabotageKit(){
+   const letter=(text,q)=>{
+     const cv=document.createElement('canvas');cv.width=cv.height=64
+     const g=cv.getContext('2d')
+     g.font='700 54px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a8';g.fillText(text,32,36)
+     const mesh=new T.Mesh(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}))
+     mesh.rotation.x=-Math.PI/2;mesh.position.set(q.x,.06,q.z);root.add(mesh);return mesh
+   }
+   const crate=new T.Mesh(new T.BoxGeometry(.62,.3,.42),new T.MeshBasicMaterial({color:0x2a3138}))
+   crate.position.y=.15;root.add(crate)
+   return {second:ring(1,0xf2bf65),mark:ring(1,0xffd34d),crate,letters:sites.map((q,i)=>letter('AB'[i],q))}
+ }
+ function drawSabotage(state,s){
+   kit??=sabotageKit()
+   const c=s.charge,blink=state.t%(s.clock<200?4:10)<2,holder=c.carrier&&state.players.find(p=>p.id===c.carrier)
+   for(const [i,mesh] of [objective,kit.second].entries()){
+     mesh.visible=true
+     mesh.position.set(sites[i].x,.07,sites[i].z);mesh.scale.setScalar(sites[i].radius)
+     mesh.material.color.setHex(c.site===i&&blink?0xff5a3c:0xf2bf65)
+   }
+   // The mark follows the carrier, widens with progress and bursts on detonation.
+   const burst=s.pause&&s.last.how==='detonated'?1+(60-s.pause)*.3:1
+   kit.mark.position.set(holder?holder.x:c.x,.1,holder?holder.z:c.z)
+   kit.mark.scale.setScalar((c.planted||!holder?.7:1.05)*burst+s.progress*.012)
+   kit.mark.material.color.setHex(c.planted?blink?0xff5a3c:0xffe08a:0xffd34d)
+   kit.crate.visible=!holder
+   kit.crate.position.set(c.x,.15,c.z)
+   kit.crate.material.color.setHex(c.planted&&blink?0xff5a3c:0x2a3138)
+ }
  function draw(state,me,dt,signal){
    root.visible=true
    const focus=me.hp?me:state.players.find(q=>q.hp&&q.team===me.team)||state.players.find(q=>q.hp)||me
@@ -105,8 +137,10 @@ export function arena(scene,camera){
    zone.visible=edge.visible=state.mode==='Royale'
    zone.scale.set(state.radius,1,state.radius)
    edge.scale.setScalar(state.radius)
-   const point=state.objective
+   const point=state.objective,plot=state.sabotage
    objective.visible=!!point
+   if(kit)kit.second.visible=kit.mark.visible=kit.crate.visible=kit.letters[0].visible=kit.letters[1].visible=!!plot
+   if(plot)drawSabotage(state,plot)
    if(point){
      objective.position.set(point.x,.07,point.z)
      objective.scale.setScalar(point.radius)

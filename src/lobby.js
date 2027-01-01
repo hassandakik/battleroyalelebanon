@@ -63,7 +63,7 @@ $('area').value=String(savedDeploy.area)
 $('team').value=String(savedDeploy.size)
 $('botSkill').selectedIndex=savedDeploy.skill
 const scopeButtons=[...document.querySelectorAll('[data-scope]')],lastArea={arena:-1,district:0,south:100,national:200}
-const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',Relay:'Hold each active station for four uninterrupted seconds. Each capture earns five points and activates the next station.',District:'Board the transport, choose your drop and survive the closing ring.'}
+const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',Relay:'Hold each active station for four uninterrupted seconds. Each capture earns five points and activates the next station.',Sabotage:'Attackers carry a charge to site A or B and plant it. Defenders stop them or defuse it. No respawns, sides swap after three rounds, first to four wins.',District:'Board the transport, choose your drop and survive the closing ring.'}
 function selection(){
  const area=+$('area').value,scope=areaScope(area),district=area>=0,mode=$('gameMode')
  lastArea[scope]=area
