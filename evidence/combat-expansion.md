@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `24ef0b102c3825ea` starts from `1723c89`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `111626420062fe40` starts from `a6d3464`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -22,18 +22,35 @@ This is an implementation candidate checked in a Linux container with software r
 - Settings gain a crosshair colour and size.
 - Touch layout editor. **Move** in the bag (touch only) lets a player drag the stick, Jump, Fire, the optic button, Ride and the action row, and make the selected one smaller or larger (70% to 150%). Positions are kept on the device as fractions of the screen, clamped to the screen edges when applied, and removed by Reset. Game input is off while the editor is open; the match itself does not pause.
 
+## Parity follow-up (2027-01-01)
+
+Added after the list above, on the same branch:
+
+- Movement: a lying player is posed prone on the elbows with alternating limbs, and a downed one slumps, instead of one rotated standing pose. L toggles a quiet walk at half speed. Footsteps of others are audible to about 26 m running and 11 m walking and not at all when quiet, crouched or prone; bots notice a running person from a quarter farther. Offline squads go up to five.
+- Gear: a pistol that is never dropped (third slot, key 4, shares ordinary rounds), a knife (K; 55 damage at 2.3 m), smoke grenades (15 s cloud that blocks bot sight and the hit check) and flash grenades (screen white-out within 14 m, strongest when facing it; bots hold fire about 3 s), vests and backpacks in levels 1 to 3 (armor limit 100/125/150/200; larger carry limits). The room server owns all of it; the snapshot carries grenade kinds, clouds and the pistol.
+- Money: $150 per elimination and cash in cases. Buy stations (two to four per district map, more on large maps) sell ammunition, healing, grenades, armor, helmet, vest, backpack, attachments and weapons, offline and in rooms. In squads $1,000 brings an eliminated bot mate back by parachute.
+- Houses: up to twelve one-room houses per district on level lots that held a tree, each with a case inside, a doorway with steps, and walls and roof that stop shots, sight and bot vision. A physics test walks into every house of all 27 districts (`HOUSES=all`).
+- Interface: a scoreboard (hold Tab; Scores in the bag on touch), touch aim help and optional touch auto fire, a weapon row in the bag (press to hold, drag to swap the main weapons or to drop one), a four-second opening shot that any input skips and reduced motion disables, and bot voice lines as captions with optional speech by a voice installed on the device (never a remote voice; silent with the game sound off).
+- Sabotage, a plant-and-defuse Rooftop format for two teams, offline with bots and in local rooms: 3 s plant at site A or B, 25 s fuse, 5 s defuse, 40 s rounds without respawns, sides trade after three rounds, first to four. The Rooftop arena also reads a standard controller.
+- Install as an app on the hosted static site: a web manifest, icons and a service worker. Pages and unfingerprinted files are always fetched from the network when it answers and the cache is only the offline fallback; fingerprinted build files are cache first; other origins, non-GET requests, ranges and the room server's routes are never touched. The two offline pages and the room-server lobby load none of it.
+- Boats on the coastal South and national maps (three to six per match, four seats, 15 m/s), with real shallow water: offshore collision now follows the drawn seabed, walkers may wade to 0.6 m, wheeled vehicles still stop at the land mask. Single-district maps have no sea and no boats.
+- A goods lift on the east wall of every furnished building, yard to roof in about 2.7 s, called or ridden with Use. It is a door record in the snapshot, moved by the server each tick; it stops above anybody underneath.
+- Fix: in rooms the browser drew the fourth to sixth vehicles as car, bike, truck while the server simulated pickup, car, bike. Both now take kinds in parking order.
+
+The snapshot format changed (pistol and grenade kinds, clouds, buy stations, boat flag, lift value in the door list), so the page and a room server must be deployed together.
+
 ## Determinism
 
-The match's original random sequence is untouched. Weapon, gear and grenade rolls use a second sequence and bandage and drink rolls a third and the extended magazine a fourth, so existing seeded loot keeps its place. Squad tests that expected one hit to eliminate now expect a knockdown first. Offline large-map tests expect 100 players.
+The match's original random sequence is untouched. Weapon, gear and grenade rolls use a second sequence and bandage and drink rolls a third and the extended magazine a fourth, so existing seeded loot keeps its place. Vest, backpack, smoke, flash and cash rolls use a fifth sequence, then house cases and buy stations are appended after all earlier set-up; boats use a sequence of their own after the road vehicles. Earlier loot, bots, landings and road parking keep their course, and tests assert it. Squad tests that expected one hit to eliminate now expect a knockdown first. Offline large-map tests expect 100 players.
 
 ## Offline packages
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,930,526 | 876,241 | `4cbe99e3bdf13d62182c59a65d2619661dfb2fc85bea2f62a8683a7a0168170b` |
-| South | 1,715,630 | 1,259,779 | `1312b2fa72d713f2a8f928a6112f9941a6136a038dc4342c1a778d5c3dc2f6e6` |
+| Training | 1,967,340 | 891,639 | `4bdde2fef8d477f8c44800b3ae073f7ab43e4e99224d321df12e8d592b816175` |
+| South | 1,733,573 | 1,271,513 | `3b5d0b14ca42a686572038c948a0a83fa95762a039dc322218708a75b1a45cab` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 1,488 bytes over the old limit and 313,085 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 13,222 bytes over the old limit and 301,351 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -41,29 +58,43 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=3 tests/*.test.js` | 387 of 387 |
+| `node --test --test-concurrency=3 tests/*.test.js` | 449 of 449 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
-| `arena-input.js`, `play.js`, `bag.js`, `district-battle.js`, `district-online.js`, `touch-layout.js`, `field-input.js` on this build | passed |
-| `touch-arrange.js` (new) on this build | passed; also 12 runs of 12 on build `ecf6dd9c195b3cd1` |
-| `field-layout.js` on build `ecf6dd9c195b3cd1` | 1,296 layouts, 0 failed |
-| `npm run soak` | two passes of 72,000 physics ticks |
-| `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
-| `SQUAD=4 FULL=1 district-battle.js` to result and rematch; `AREA=100` with 100 players | passed |
-| `national-browser.js`, `south-browser.js` | passed |
+| `npm run soak` | two passes of 72,000 physics ticks (on build `1662ba55a7ab8276`) |
+| `bag.js`, `bag-weapons.js` (new), `play.js`, `field-input.js`, `touch-layout.js`, `touch-arrange.js`, `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
+| `field-layout.js` | 1,296 layouts, 0 failed |
+| `district-battle.js`, also `SQUAD=5` and `AREA=101` (coastal Tyre); `district-online.js` | passed |
+| `south-browser.js`, `national-browser.js`, `vehicle-models.js` | passed |
+| `arena-input.js`, `arena-layout.js`, `sabotage-http.js` (new), `sabotage-browser.js` (new) | passed |
+| `lobby-http.js`, `lobby-browser.js` | passed |
+| `install-browser.js` (new), `lobby-prefetch.js` on the plain build | passed (on build `1662ba55a7ab8276`) |
 
-The soak and the last three rows ran before `489bb47` was merged, on builds `6d756939dc65071f` and `5f07fa21e8894658`. Those builds have the same movement code as this one; they differ by the extended magazine, the touch layout editor and the two `main` commits merged since (`489bb47`, a Rooftops key-tap change, and `1723c89`, which skips unchanged crosshair progress writes). Build `ecf6dd9c195b3cd1` differs from this one only by `1723c89`. That merge conflicted in `src/sight.js`; the resolution keeps this branch's per-weapon and per-item timing and `main`'s write-on-change, and `main`'s new test for it passes.
+The unit suite, the package and release checks and `vehicle-models.js`, `play.js`, `district-battle.js` (also `AREA=101`), `south-browser.js`, `grade-ride.js` and `border-ride.js` ran on this build. The other browser rows and the soak ran on build `1662ba55a7ab8276`, one merge earlier; the only source difference is `a6d3464` from `main`, which caches parked vehicle transforms in `src/models.js`.
 
-`touch-arrange.js` drags, resizes, clamps and resets buttons with real touch events and checks the saved record. Its reload step writes that record again at document start, because in about three runs in ten this headless Chromium dropped every stored key of the file page across a reload, the existing settings record included. Whether a real browser keeps the layout across visits was therefore not measured here. In a district match on the earlier build the page was also driven by hand through lying down, crawling, getting up and a slide, and the HUD read Prone, then Sliding, then Crouched.
+New unit suites since the first list: `chatter`, `sabotage`, `offline-cache`, `boat`, `lift`, plus cases in `arsenal` (pistol, knife, smoke and flash, vest and backpack, cash and buying, buy stations, houses, buy-back, weapon reorder and drop), `posture` (footsteps), `royale` (walking into a house) and `online` (boat trip, lift ride).
 
-New unit suites: `arsenal`, `knockdown`, `supply-drop`, `cover`, `healing`, `gamepad`, `posture`, `arrange`, plus online cases for server-owned weapon slots and grenades and for the server following a slide, lying down, a crawl and getting up at 200 ms.
+Existing tests that changed, and why:
+
+- Houses replaced some trees, which moved the bot grid. The squad-follow test now names its coordinates instead of an index into the grid; the bot-driving test tries up to three seeds per district; the grenade knock-down test places the rival 0.6 m away instead of relying on where a bot happened to step. What each asserts is unchanged.
+- `terrain-seams`: three tests pinned collision to the raw height map; they now require the drawn seabed offshore and unchanged heights on walkable land.
+- `online` "both sides agree at the edge of the map" now allows wading depth (0.6 m) beyond the land mask, still agreeing within 5 cm.
+- `arsenal`: a weapon picked up while only the pistol is carried now comes to hand.
+- `royale` vehicle scatter asserts the kind order shared with the server.
+- `practice` and `arena-layout` learned the Sabotage format.
+
+`radar-paint.js` was not run: it compares against a parent source directory named in `BASE_RADAR` and is a measurement for the radar commits on `main`, not a gate for this branch.
+
+In-game checks by screenshot on software WebGL 2 (dev server, temporary debug handle removed afterwards): opening shot, buy station prompt and list, buying, weapon drag-and-drop, pistol, scoreboard on keyboard and touch, smoke cloud, flash white-out value, touch aim target and automatic shots at a bot, a house interior, boat moored, boarded and under way at Tyre, the lift in district 0 and at Tyre, and a Sabotage round.
 
 ## Not done or not checked
 
-- WebGPU, Safari, physical iPhone and Android, real controllers.
+- Hosted public multiplayer with a server list, and ranked play with sign-in. Both need a public backend, credentials and a cost decision from the owner, and the security and runtime qualification that AGENTS.md requires first. The hosted site stays static.
+- Realistic rigged human models. The character is still the procedural low-poly soldier; realistic models need licensed art and would not fit the offline page budget as it stands.
+- WebGPU, Safari, physical iPhone and Android, real controllers. The install prompt was simulated; no real install on Android, iOS or desktop was done, and the service worker ran only in Chromium.
 - Online rooms at 100 players. The room server still fields 40 on large maps and no load tier was rerun.
-- Building interiors, new landmark art and recorded audio.
-- A lying or downed figure is one rotated standing pose, not a crawl animation. The slung gun is not drawn on the player's own third-person figure.
-- Quiet walking, pistol and knife slots, smoke grenades, armor levels and buy stations.
+- Buy-back returns bot squad mates only, not people in a room. Bots do not shop, throw smoke or flash grenades, use the knife, enter the small houses, take boats or ride the lift.
+- Boats exist only in battle matches; there is no swimming and the hull does not bob. Offline, a lift moves only while the player is on foot.
+- New landmark art and recorded audio.
 - Frame rate on real hardware with 100 players and ground cover. Software rendering here reached 6 to 10 FPS, the same as before the change.
 
 ## Reproduce
@@ -76,7 +107,9 @@ node tests/release.js
 node --test --test-concurrency=3 tests/*.test.js
 npm run soak
 export CHROME=/path/to/chromium
-for t in escape-input play bag touch-layout touch-arrange field-layout field-input district-battle district-online paused-squad spectator national-browser south-browser; do node tests/$t.js; done
-SQUAD=4 FULL=1 node tests/district-battle.js
-AREA=100 node tests/district-battle.js
+for t in escape-input play bag bag-weapons touch-layout touch-arrange field-layout field-input district-battle district-online paused-squad spectator national-browser south-browser vehicle-models arena-input arena-layout sabotage-http sabotage-browser lobby-http lobby-browser; do node tests/$t.js; done
+SQUAD=5 node tests/district-battle.js
+AREA=101 node tests/district-battle.js
+HOUSES=all node --test tests/royale.test.js
+npm run build && node tests/install-browser.js && node tests/lobby-prefetch.js
 ```

@@ -1312,9 +1312,9 @@
   },
   "18": {
     "combatExpansion": {
-      "build": "24ef0b102c3825ea",
+      "build": "111626420062fe40",
       "evidence": "evidence/combat-expansion.md",
-      "scope": "Six weapons, two slots, helmet, 4× scope, extended magazine and grenades shared by the range, bots and the room server; prone, crawl, sprint slide, free-fall dive and parachute cut owned by the shared controller. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+      "scope": "Six weapons, two slots, helmet, 4× scope, extended magazine and grenades shared by the range, bots and the room server; prone, crawl, sprint slide, free-fall dive and parachute cut owned by the shared controller; a pistol slot, knife, smoke and flash grenades, vest and backpack levels, quiet walking and a weapon row in the bag. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
     "tracerUploadVisuals": {
       "build": "42faf45935b575cd",
@@ -1339,9 +1339,9 @@
   },
   "19": {
     "combatExpansion": {
-      "build": "24ef0b102c3825ea",
+      "build": "111626420062fe40",
       "evidence": "evidence/combat-expansion.md",
-      "scope": "Weapon and gear loot, bandages, energy drinks and supply drops. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+      "scope": "Weapon and gear loot, bandages, energy drinks and supply drops; cash, buy stations and small houses with a case inside. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
     "state": "verified",
     "build": "ae75096b0d50ea95",
@@ -1363,9 +1363,9 @@
   },
   "20": {
     "combatExpansion": {
-      "build": "24ef0b102c3825ea",
+      "build": "111626420062fe40",
       "evidence": "evidence/combat-expansion.md",
-      "scope": "Fourth vehicle type, a four-seat pickup, parked from one list shared by browser and server. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+      "scope": "Fourth vehicle type, a four-seat pickup, with kinds in one order shared by browser and server; boats on coastal maps and a goods lift on the furnished building. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
     "state": "verified",
     "build": "3636a6549e6d8199",
@@ -1392,7 +1392,7 @@
   },
   "21": {
     "combatExpansion": {
-      "build": "24ef0b102c3825ea",
+      "build": "111626420062fe40",
       "evidence": "evidence/combat-expansion.md",
       "scope": "Bots carry and upgrade weapons, throw grenades and revive downed squad mates. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
@@ -1461,9 +1461,9 @@
   },
   "22": {
     "combatExpansion": {
-      "build": "24ef0b102c3825ea",
+      "build": "111626420062fe40",
       "evidence": "evidence/combat-expansion.md",
-      "scope": "Squad knockdown and revive decided by the match, eight ring stages and 100 offline players on large maps. Online rooms keep 40 and no load tier was rerun. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+      "scope": "Squad knockdown and revive decided by the match, eight ring stages and 100 offline players on large maps; offline squads of five, bot buy-back and the Sabotage plant-and-defuse format. Online rooms keep 40 and no load tier was rerun. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
     "state": "implemented",
     "build": "416ab087fb1383a2",

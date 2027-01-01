@@ -1158,6 +1158,12 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - The owner raised the offline gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31. South is 1,259,779 gzip bytes, 1,488 over the old limit.
 - 387 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Interiors, pistol and knife slots, smoke grenades, armor levels and buy stations are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
 
+### Parity follow-up: gear, money, houses, Sabotage, boats, lifts and install · 2027-01-01
+
+- Started from live `a6d3464`. Build `111626420062fe40` adds a crawl pose, quiet walking with audible footsteps and offline squads of five; a pistol slot, knife, smoke and flash grenades, and vest and backpack levels; cash, buy stations and bot buy-back; small houses with loot inside; a scoreboard, touch aim help and auto fire, a weapon row in the bag, an opening shot and bot voice lines; Sabotage, a plant-and-defuse Rooftop format; boats with wadeable shallows on coastal maps; a goods lift on the furnished building; and a manifest and service worker that let the hosted static site be installed as an app.
+- Both offline packages meet the limits (3.5 MiB raw, 1.5 MiB gzip): South is 1,271,513 gzip bytes.
+- 449 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers, real installs and every online load tier are not run. Hosted public multiplayer with a server list, ranked play with sign-in and realistic character models are not built; the first two need an owner decision on a public backend. [Changes, results and reproduction](evidence/combat-expansion.md).
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.

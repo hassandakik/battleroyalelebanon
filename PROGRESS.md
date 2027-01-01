@@ -45,9 +45,9 @@ All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
 
-## Combat expansion · Linux container, software WebGL 2 · build 24ef0b102c3825ea
+## Combat expansion · Linux container, software WebGL 2 · build 111626420062fe40
 
-Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 387 of 387 unit tests, release and package checks, two 72,000-tick soaks. It now includes prone, crawl, slide, drop dive and parachute cut, the gun on the back, an extended magazine, crosshair settings and a touch layout editor; several browser suites ran one or two builds earlier, as the evidence file lists. Chromium suites passed: escape-input, play, bag, touch-layout, field-layout (1,296), field-input, district-battle (also SQUAD=4 FULL=1 and AREA=100 with 100 players), district-online, paused-squad, spectator, national-browser, south-browser. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
+Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 449 of 449 unit tests, release and package checks, two 72,000-tick soaks. On top of the earlier weapons, knockdown, prone and touch editor work it now has a crawl pose, quiet walking and footsteps, squads of five, a pistol slot, knife, smoke and flash grenades, vest and backpack levels, cash and buy stations, houses with loot, a scoreboard, touch aim help and auto fire, a weapon row in the bag, an opening shot, bot voice lines, the Sabotage format, boats, a goods lift and install as an app. Chromium suites passed: escape-input, play, bag, bag-weapons, touch-layout, touch-arrange, field-layout (1,296), field-input, district-battle (also SQUAD=5 and AREA=101), district-online, paused-squad, spectator, national-browser, south-browser, vehicle-models, arena-input, arena-layout, sabotage-http, sabotage-browser, lobby-http, lobby-browser, install-browser, lobby-prefetch. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
 
 ## Cannot pass here
 
