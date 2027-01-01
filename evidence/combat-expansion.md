@@ -1,6 +1,6 @@
 # Combat expansion: weapons, knockdown, 100-player battles
 
-Build `cf26c8dab0fc120b` starts from `a6d3464`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
+Build `b86c2dee13ed9488` starts from `210127d`, the live `main` commit when it was built. Branch `claude/eager-pasteur-fhgr9e`, pull request 12.
 
 This is an implementation candidate checked in a Linux container with software rendering. Nothing here was run on a physical phone, in Safari, on WebGPU or at an online load tier.
 
@@ -48,10 +48,10 @@ The match's original random sequence is untouched. Weapon, gear and grenade roll
 
 | Package | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Training | 1,974,508 | 894,494 | `521693a04db64ea21170672747d90fb637f21b31622f3985333c0f51a4aedce7` |
-| South | 1,736,564 | 1,273,724 | `49e4b9e20753208b6ba07a8c440e557a33c0fe7b72e601851cce173a40d9a2dc` |
+| Training | 1,974,643 | 894,547 | `066bb0251343a1d028a68bc608f21814b603e5e68579022d4d9bf74917fc171d` |
+| South | 1,736,645 | 1,273,795 | `f94bf079e06e5496454e2a2b6c870f31f76bb095276435cd51cbf505dff7ab30` |
 
-Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 15,433 bytes over the old limit and 299,140 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
+Both meet the 3.5 MiB raw limit and the 1.5 MiB gzip limit. The owner raised the gzip limit from 1.2 MiB on 2026-12-31; South is now 15,504 bytes over the old limit and 299,069 bytes under the new one. A second independent install was not built, so byte-for-byte repeatability is not claimed for this build.
 
 ## Results
 
@@ -59,7 +59,7 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=3 tests/*.test.js` | 464 of 464 |
+| `node --test --test-concurrency=3 tests/*.test.js` | 465 of 465 |
 | `node tests/production-package.js`, `node tests/release.js` | passed |
 | `npm run soak` | two passes of 72,000 physics ticks |
 | `bag.js`, `bag-weapons.js` (new), `play.js`, `field-input.js`, `touch-layout.js`, `touch-arrange.js`, `escape-input.js`, `paused-squad.js`, `spectator.js` | passed |
@@ -69,6 +69,8 @@ Node 24.24.0, Chromium from Playwright 1.58.2, WebGL 2 on SwiftShader.
 | `arena-input.js`, `arena-layout.js`, `sabotage-http.js` (new), `sabotage-browser.js` (new) | passed |
 | `lobby-http.js`, `lobby-browser.js` | passed |
 | `install-browser.js` (new), `lobby-prefetch.js` on the plain build | passed |
+
+The unit suite, the package and release checks and `play.js`, `bag.js`, `bag-weapons.js`, `field-input.js`, `district-battle.js`, `training-cues.js` and `training-tracers-browser.js` ran on this build. The other browser rows and the soak ran on build `cf26c8dab0fc120b`, one merge earlier; the only source difference is `210127d` from `main`, which reuses steady tracer buffers in the training range (`src/range.js`).
 
 New unit suites since the first list: `chatter`, `sabotage`, `offline-cache`, `boat`, `lift`, `helicopter`, plus cases in `arsenal` (pistol, knife, smoke and flash, vest and backpack, cash and buying, buy stations, houses, buy-back, weapon reorder and drop), `posture` (footsteps), `royale` (walking into a house) and `online` (boat trip, lift ride, helicopter flight).
 
