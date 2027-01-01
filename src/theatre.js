@@ -513,8 +513,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    const line=(p,ours,lead)=>lead+(p.id+(p.hp<=0?' ✕':p.down?' ↓':'')).padEnd(16).slice(0,16)+num(p.kills,3)+num(p.assists,4)+num(p.dealt,7)+num(p.downs,6)+(ours?num(cash(p),7):'')
    const ranked=[...teams.values()].sort((a,b)=>(state.places[a.team]||0)-(state.places[b.team]||0)||b.kills-a.kills||a.team-b.team)
    // The leaders and your own squad; the rest are counted.
-   const top=ranked.slice(0,squads?7:14),mine=ranked.find(t=>t.team===self.team)
-   if(mine&&!top.includes(mine))top.push(mine)
+   // As many as fit on the screen, your own squad always among them.
+   const mine=ranked.find(t=>t.team===self.team),lines=t=>squads?1+t.list.length:1
+   let room=Math.max(4,Math.floor((innerHeight*.84-30)/19.5)-3)-(mine?lines(mine):0)
+   const top=[]
+   for(const t of ranked){
+     if(t===mine){top.push(t);continue}
+     if(room>=lines(t)){top.push(t);room-=lines(t)}else room=0
+   }
    const rows=top.flatMap(t=>{
      const place=state.places[t.team],ours=t.team===self.team,mark=(ours?'▸ ':'  ')+(place?'#'+place:'').padEnd(4)
      if(!squads)return [line(t.list[0],ours,mark)]

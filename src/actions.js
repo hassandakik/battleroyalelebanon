@@ -521,6 +521,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
      hide($('zoom'),!mobile||air||!!v||s.zoom()<=1||!$('pack').hidden)
+     write($('zoom'),s.zoom()+'×')
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
