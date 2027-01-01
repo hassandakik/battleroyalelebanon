@@ -33,7 +33,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    layout.stop()
    fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
- const notify=message=>{notice=54;write($('message'),message)}
+ const notify=(message,hold=54)=>{notice=hold;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
  const bearings=combat.targets.map(()=>{
    const arrow=document.createElement('div')

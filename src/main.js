@@ -21,6 +21,7 @@ import {ready,step,advance} from './physics.js'
 import {clientSimulation} from './client-physics.js'
 import {lookScale,normalFov,lenses} from './sight.js'
 import {finale} from './finale.js'
+import {music} from './music.js'
 import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
@@ -43,8 +44,9 @@ function record(data){
 book?.read().then(record)
 atlas()
 let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=false,loader='graphics'
+// Menu and match music, silent until its slider is raised.
+const tunes=music($('musicVolume'),$('musicReadout'),()=>failed||test?null:playing||battles?.active()?'match':'menu')
 preferences(configure)
-comfort()
 function showSettings(visible){
   $('home').hidden=visible;$('settings').hidden=!visible
   $('panel').scrollTop=0
@@ -116,6 +118,7 @@ function comfort(){
   root.setProperty('--touch-alpha',String(+$('touchOpacity').value/100))
   root.setProperty('--free-left',+$('edgeLeft').value+'px');root.setProperty('--free-right',+$('edgeRight').value+'px')
   $('fovReadout').textContent=$('fov').value+'°'
+  tunes.refresh()
   $('radar').setAttribute('aria-label',$('radar').getAttribute('aria-label').replace(/^District map, [^.]+\./,'District map, '+($('radarTurn').checked?'your heading up':'north up')+'.'))
   touchLayout.apply()
 }
@@ -274,7 +277,7 @@ function royale(){
 function rehearse(){
   if(playing||paused||failed||game.fighting())return
   try{
-    game.begin({skill:0,size:1,seed})
+    game.begin({skill:0,size:1,seed,rehearsal:true})
     paused=true;render()
     const fight=game.fight(),p=sim.position()
     for(const [i,q] of fight.state.players.entries())if(i<9)Object.assign(q,{boarded:false,air:i%2>0,chute:i%2>0,x:p.x+6*Math.sin(i),y:p.y-1,z:p.z+6*Math.cos(i),shot:{x:p.x,y:p.y,z:p.z,t:0}})
@@ -545,4 +548,6 @@ async function boot(){
     if(!document.pointerLockElement&&!inventory&&playing&&!test)menu()
   })
 }
+// The saved comfort settings and music apply while the engine is still loading.
+comfort()
 boot().catch(fail)

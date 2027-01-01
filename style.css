@@ -454,3 +454,7 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 @media(min-width:360px) and (max-height:290px){#hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) :is(#use,#quickRide){translate:none}}
 /* The winning moment, shown only while the slow-motion finish plays. */
 #hud.finale::after{content:'VICTORY';position:absolute;inset:0;display:grid;place-items:start center;padding-top:19vh;font:900 clamp(34px,9vmin,84px)/1 system-ui,sans-serif;letter-spacing:.14em;color:#ffd080;text-shadow:0 3px 18px #000c;background:radial-gradient(transparent 42%,#000a);pointer-events:none;z-index:2}
+/* The announcer's last line of a match, shown briefly over the result. */
+#announce{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 34px);transform:translateX(-50%);z-index:6;max-width:min(86vw,560px);padding:6px 16px;background:#08121bd9;border-block:2px solid #ff8854;color:#ffe3bb;font:800 clamp(14px,3.2vmin,22px)/1.35 system-ui,Arial,sans-serif;text-align:center;pointer-events:none}
+#announce:empty{display:none}
+#message:lang(ar){font-family:system-ui,'Noto Sans Arabic',Arial,sans-serif}

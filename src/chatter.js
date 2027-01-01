@@ -60,19 +60,23 @@ export function chatter(){
  return {hear,clear(){before=new Map();spoke.clear();quiet=0}}
 }
 // Speak a line with a voice that lives on the device, never a remote one.
-// Each bot keeps its own pitch, and a far voice is quieter.
+// Each bot keeps its own pitch, and a far voice is quieter. A line in Arabic
+// (`lang:'ar'`) needs an Arabic voice on the device, a Lebanese one first.
 export function speaker(speech=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance){
- const voice=()=>speech?.getVoices().find(v=>v.localService&&/^en\b/i.test(v.lang))
+ const voice=lang=>{
+   const local=(speech?.getVoices()||[]).filter(v=>v.localService)
+   return lang==='ar'?local.find(v=>/^ar[-_]LB$/i.test(v.lang))||local.find(v=>/^ar\b/i.test(v.lang)):local.find(v=>/^en\b/i.test(v.lang))
+ }
  return {
-   ready:()=>!!(Utterance&&voice()),
+   ready:lang=>!!(Utterance&&voice(lang)),
    say(line,volume=1){
-     const v=Utterance&&voice()
+     const v=Utterance&&voice(line.lang)
      if(!v||volume<=0)return false
      try{
        const m=new Utterance(line.text)
        let h=0
        for(const c of line.id)h=h*31+c.charCodeAt(0)>>>0
-       m.voice=v;m.lang=v.lang;m.rate=1.15;m.pitch=.7+h%7*.1
+       m.voice=v;m.lang=v.lang;m.rate=line.rate??1.15;m.pitch=line.pitch??.7+h%7*.1
        m.volume=Math.min(1,volume*(line.mate?1:Math.max(.25,1-line.d/hearing)))
        speech.cancel();speech.speak(m)
        return true

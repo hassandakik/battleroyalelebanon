@@ -118,6 +118,9 @@
 <label>Touch aim help<input id="aimHelp" type="checkbox" checked></label>
 <label>Touch auto fire<input id="autoFire" type="checkbox"></label>
 <label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
+<label>Music<input id="musicVolume" type="range" min="0" max="100" step="5" value="0"><b id="musicReadout">Off</b></label>
+<label>Announcer<select id="announcer"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
+<label>Announcer language<select id="announcerLang"><option value="en">English</option><option value="ar" lang="ar">عربي</option></select></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
 <label>Field of view<input type="range" id="fov" min="60" max="100" step="5" value="70"><b id="fovReadout">70°</b></label>
 <label>Invert look up and down<input id="invertLook" type="checkbox"></label>
@@ -196,6 +199,7 @@
 <div id="testStatus" hidden role="status"></div>
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
 </div>
+<div id="announce" role="status"></div>
 <div id="credit" hidden>© OpenStreetMap contributors · ODbL · Mapzen / USGS</div>
 <div id="brandIntro" hidden role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
 <div class="intro-copy" aria-hidden="true">

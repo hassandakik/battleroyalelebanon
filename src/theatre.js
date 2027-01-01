@@ -17,6 +17,7 @@ import {royale,strikeZone,flashRadius} from './royale.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker} from './chatter.js'
 import {bodyHits} from './spatter.js'
+import {herald} from './announcer.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
@@ -538,6 +539,23 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  // Bot voice lines: a caption, and the device's own voice when asked.
  const voices=chatter(),mouth=speaker()
  let saidAt=-1e9
+ // The announcer speaks with the game's sound, like the bots, and never louder.
+ // A caption takes the notice line of the HUD; the line that ends the match
+ // is shown over the result instead, and clears itself.
+ let arabic='',toast=null
+ const crier=herald((text,ar,final)=>{
+   const el=$(final?'announce':'message')
+   if(final){clearTimeout(toast);toast=setTimeout(()=>{$('announce').textContent=''},4200);el.textContent=text}
+   else{notify(text,216);arabic=ar?text:''}
+   el.lang=ar?'ar-LB':'en';el.dir=ar?'rtl':'ltr'
+ },mouth)
+ // The notice line goes back to English with the next notice.
+ function plain(){
+   const el=$('message')
+   if(el.textContent!==arabic){arabic='';el.lang='en';el.dir='ltr'}
+ }
+ // The unseen rehearsal behind the menu is not a match to announce.
+ const proclaim=self=>cfg.rehearsal?null:crier.update(state,self,$('announcer').value,$('announcerLang').value,+$('fieldVolume').value/100)
  function talk(at,self){
    const el=$('say'),mode=$('chatter').value
    if(mode==='off'){if(el.textContent)el.textContent='';return}
@@ -550,6 +568,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  function hud(at,mate,self){
    news(self);struck(at,self,!!mate);scores(self);talk(at,self)
+   if(arabic)plain()
+   proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
    const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
@@ -574,6 +594,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    result(){
      const self=me(),place=self&&state.places[self.team]
      if(!place)return null
+     // The last frame is never drawn: announce the end of the match from here.
+     proclaim(self)
      const kills=self.kills+(self.kills===1?' kill':' kills'),squads=state.players.length!==new Set(state.players.map(p=>p.team)).size
      const field=new Set(state.players.map(p=>p.team)).size
      return place===1?{won:true,place,kills:self.kills,title:'Victory',text:(squads?'Last squad':'Winner')+' in '+site.place.name+' · '+kills}:
@@ -581,7 +603,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    close(){
      $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on');$('dazzle').style.opacity='0';$('opening').classList.remove('on');$('scores').hidden=true
-     $('say').textContent='';mouth.stop()
+     $('say').textContent=''
+     // The line that ended the match is left to finish over the result.
+     if(!crier.recent())mouth.stop()
+     if(arabic){arabic=' ';plain()}
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
