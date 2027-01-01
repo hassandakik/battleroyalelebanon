@@ -129,8 +129,8 @@ export function navigation(site,sim,active,opened=()=>{}){
         c.beginPath();c.moveTo(s.a.x,s.a.z);c.lineTo(s.b.x,s.b.z);c.stroke()
       }
   }
-  function regional(p,yaw,zone,marks,halfView,plane){
-    const o=site.where(),x=p.x+o.x,z=p.z+o.z
+  function regional(p,yaw,zone,marks,halfView,plane,o){
+    const x=p.x+o.x,z=p.z+o.z
     if(!mid||Math.hypot(x-mid.x,z-mid.z)>380)chart(x,z)
     const {mx,mz,north,west}=site.region.head,town=site.nearest(p)
     const way=['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(town.dz,town.dx)/(Math.PI/4))+8)%8]
@@ -139,6 +139,8 @@ export function navigation(site,sim,active,opened=()=>{}){
     g.clearRect(0,0,256,256);g.drawImage(wide,(mid.x-x)/4-128,(mid.z-z)/4-128)
     districtRadar(g,p,yaw,zone,marks,4,halfView,plane)
   }
+  const samePoint=(a,b)=>a?!!b&&a.x===b.x&&a.z===b.z:!b
+  const sameCircle=(a,b)=>samePoint(a,b)&&a?.r===b?.r
   let last
   return (p,camera,zone,marks=[],watching=false,plane,t)=>{
     const pin=window.brlPlan?.(base,site,p,zone,marks,plane,t)
@@ -149,13 +151,20 @@ export function navigation(site,sim,active,opened=()=>{}){
     if(hint!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=hint||'';previous=hint
     }
-    // Keep door interaction live but avoid repainting the static map
-    // for sub-centimetre physics jitter. Moving rings and pings always draw.
-    if(!zone&&!marks.length){
-      if(last&&Math.abs(last.x-p.x)<.01&&Math.abs(last.z-p.z)<.01&&last.yaw===yaw&&last.halfView===halfView)return
-      last={x:p.x,z:p.z,yaw,halfView}
-    }else last=null
-    if(site.region)return regional(p,yaw,zone,marks,halfView,plane)
+    const origin=site.region?site.where():site.origin
+    // The planner and doors update even when the displayed radar is unchanged.
+    // Ignore sub-centimetre jitter only in exploration, outside a match.
+    const quiet=!zone&&!plane&&!marks.length
+    if(last&&last.ox===origin.x&&last.oz===origin.z&&last.yaw===yaw&&last.halfView===halfView&&
+      (quiet?Math.abs(last.x-p.x)<.01&&Math.abs(last.z-p.z)<.01:samePoint(p,last))&&
+      sameCircle(zone,last.zone)&&sameCircle(zone?.to,last.zone?.to)&&
+      samePoint(plane?.start,last.start)&&samePoint(plane?.end,last.end)&&
+      marks.length===last.marks.length&&marks.every((m,i)=>sameCircle(m,last.marks[i])&&m.color===last.marks[i].color))return
+    // Match snapshots and the connected origin can both mutate in place.
+    last={x:p.x,z:p.z,ox:origin.x,oz:origin.z,yaw,halfView,
+      zone:zone&&{...zone,to:zone.to&&{...zone.to}},start:plane&&{...plane.start},end:plane&&{...plane.end},
+      marks:marks.map(m=>({...m}))}
+    if(site.region)return regional(p,yaw,zone,marks,halfView,plane,origin)
     const [lat,lon]=geographic(site.place,p.x+site.origin.x,p.z+site.origin.z)
     const west=route&&p.x-route.ox<-strip.width+256
     const region=route?(west?'Hamra':p.x-route.ox< -256?'Beirut': 'Downtown'):site.place.name

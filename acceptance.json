@@ -1,5 +1,10 @@
 {
   "01": {
+    "districtRadarRepaintPackage": {
+      "build": "09289160bdacd367",
+      "evidence": "evidence/district-radar-repaint.md",
+      "scope": "Original standalone size and integrity gates and byte-for-byte reproduced packages."
+    },
     "rooftopsKeyboardFocusPackage": {
       "build": "e5454a7bf8a06610",
       "evidence": "evidence/rooftops-keyboard-focus.md",
@@ -486,6 +491,11 @@
     }
   },
   "04": {
+    "districtRadarRepaint": {
+      "build": "09289160bdacd367",
+      "evidence": "evidence/district-radar-repaint.md",
+      "scope": "Browser draw counts, map update invalidation, and district and connected-map navigation. Physical frame-time and endurance checks remain open."
+    },
     "districtCompassStrokes": {
       "build": "6117052414756357",
       "evidence": "evidence/district-compass-strokes.md",
