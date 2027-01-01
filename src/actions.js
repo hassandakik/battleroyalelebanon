@@ -48,7 +48,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  let fight=null,placed=false
  const layout=arranger(notify)
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
- const pack=$('pack'),done=$('packDone'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
+ const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
    if(pack.open===open)return
@@ -97,7 +97,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // On a touch screen the scoreboard stays up until it is tapped.
    if(key==='scores'){
      if(!fight)return
-     setPack(false);$('scores').classList.add('tap');$('scores').hidden=false
+     setPack(false);scores.classList.add('tap');scores.hidden=false
      return
    }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
@@ -226,8 +226,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(shortcut(e)){fire.delete('key');releaseBrakeKeys();sinks.clear();keyTap=false;return}
    if(sinkKeys.includes(e.code)&&enabled()&&driving()?.fly&&pack.hidden)sinks.add(e.code)
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
-   // Hold Tab for the scoreboard.
-   if(e.code==='Tab'&&!pack.open&&fight&&active()){e.preventDefault();$('scores').classList.remove('tap');$('scores').hidden=false;return}
+   // Leave Tab and Shift+Tab available for focus navigation during play.
+   if(e.code==='KeyO'&&!e.repeat&&!pack.open&&fight&&active()&&!layout?.active()){
+     scores.classList.remove('tap');scores.hidden=false;return
+   }
    if(pack.open&&plainEscape(e)){
      if(!e.repeat)closeInventory()
      return
@@ -254,12 +256,12 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Tab'&&!$('scores').classList.contains('tap'))$('scores').hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='KeyO'&&!scores.classList.contains('tap'))scores.hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
  // In a helicopter the Jump button reads Down and works while it is held.
  const lower=$('jump')
  lower.addEventListener('pointerdown',e=>{if(!e.button&&enabled()&&driving()?.fly&&pack.hidden)sinks.add('p'+e.pointerId)})
  for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>sinks.delete('p'+e.pointerId))
- $('scores').onclick=()=>{$('scores').hidden=true}
+ scores.onclick=()=>{scores.hidden=true}
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
@@ -320,7 +322,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  onRotate(()=>{
    endTrigger(true);tap=false
  })
- function clear(){release();setPack(false,false)}
+ function clear(){release();scores.hidden=true;setPack(false,false)}
  function reset(){
    clear();fight?.close();fight=null;level.fixed=false;bail.hidden=true;$('hud').classList.remove('boarding')
    combat.reset();cars?.reset();notice=0

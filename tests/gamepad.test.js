@@ -45,4 +45,8 @@ test('a standard controller moves, looks, jumps once per press and runs on a ful
  active=false;pads=[pad([1,1,1,1],[0])]
  const before=input.yaw()
  c=input.sample();assert.deepEqual([c.a,c.b,c.run,c.yaw],[0,0,false,before])
+ active=true
+ globalThis.navigator.getGamepads=()=>{throw new DOMException('Gamepad access disabled','SecurityError')}
+ assert.equal(gamepad(),null)
+ assert.deepEqual(input.sample(),{a:0,b:0,run:false,yaw:before,jump:false})
 })

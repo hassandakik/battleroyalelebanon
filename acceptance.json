@@ -1,5 +1,10 @@
 {
   "01": {
+    "districtScoreboardInputPackage": {
+      "build": "87560ac2d5f542c9",
+      "evidence": "evidence/district-scoreboard-input.md",
+      "scope": "Byte-for-byte clean rebuild and integrity checks. Both gzip ceilings are reported."
+    },
     "trainingTracerReusePackage": {
       "build": "24a75cae1a4b54c3",
       "evidence": "evidence/training-tracer-reuse.md",
@@ -700,6 +705,11 @@
     }
   },
   "05": {
+    "districtScoreboardInput": {
+      "build": "87560ac2d5f542c9",
+      "evidence": "evidence/district-scoreboard-input.md",
+      "scope": "District keyboard focus, scoreboard hold and pause behavior, and simulated gamepad permission denial."
+    },
     "fieldKeyboardFocus": {
       "build": "16985180fa8814d8",
       "evidence": "evidence/district-deployment-focus.md",

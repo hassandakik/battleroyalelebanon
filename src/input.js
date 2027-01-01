@@ -52,7 +52,10 @@ export function bindMovementStick(pad,active,move,center){
 }
 // The first connected controller with the standard layout, or null.
 export function gamepad(){
-  for(const p of globalThis.navigator?.getGamepads?.()||[])if(p?.connected&&p.mapping==='standard')return p
+  // Embedded pages can deny gamepad access through Permissions Policy.
+  try{
+    for(const p of globalThis.navigator?.getGamepads?.()||[])if(p?.connected&&p.mapping==='standard')return p
+  }catch{}
   return null
 }
 export const deadzone=v=>Math.abs(v)<.18?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*.18)/.82))

@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Restore keyboard navigation during district matches · 2027-01-01
+
+- Started from live `5133efe` with Windows ancestor `2b98a32`. Build `87560ac2d5f542c9` keeps Tab and Shift+Tab for control focus. Hold O for the scoreboard. Pausing hides the scoreboard, and denied gamepad access leaves keyboard and touch usable.
+- Both offline packages reproduced byte for byte within the checked-in limits. South is 1,273,850 gzip bytes, 15,559 above the original 1.2 MiB ceiling. The expansion records a 1.5 MiB ceiling. [Reproduction and results](evidence/district-scoreboard-input.md).
+- Phases 02 and 05 stay open for physical-device lifecycle and input review. Include controller denial, flight control focus, the scoreboard and resuming a match.
+
 ### Reuse steady Training tracers · 2027-01-01
 
 - Started from live `a6d3464` with Windows ancestor `2b98a32`. Build `24a75cae1a4b54c3` reuses Training return-fire geometry between shot changes. Active incoming and outgoing streaks move with the connected map origin.

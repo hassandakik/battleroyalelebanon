@@ -1,4 +1,4 @@
-import {activateButton,bindMovementStick,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindMovementStick,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 import {stickVector} from './stick.js'
 // A tap must survive until a simulation tick (or the next room poll).
 // Only the pointer that began a hold may steer it or end it.
@@ -34,9 +34,6 @@ export function arenaInput(active,player,aim,pause){
  hold.oncontextmenu=e=>e.preventDefault()
  // A standard-layout controller: left stick moves, right stick aims, the
  // right trigger fires, X reloads and A opens the chute or holds Use.
- function controller(){
-   try{for(const g of navigator.getGamepads())if(g?.connected&&g.mapping==='standard')return g}catch{}
- }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,release)
  // Pointerup follows the last mouse button, not necessarily the trigger.
  addEventListener('mouseup',e=>{if(e.button===0&&fire==='mouse')fire=null})
@@ -98,7 +95,7 @@ export function arenaInput(active,player,aim,pause){
  function command(){
    const p=player()
    if(!p||!active())return {dx:0,dz:0,yaw:p?.yaw||0}
-   const g=controller(),axis=i=>Math.abs(g?.axes[i])>.25?g.axes[i]:0,down=i=>!!g?.buttons[i]?.pressed
+   const g=gamepad(),axis=i=>Math.abs(g?.axes[i])>.25?g.axes[i]:0,down=i=>!!g?.buttons[i]?.pressed
    const rx=axis(2),rz=axis(3)
    const autoAim=pressed('KeyJ')||down(7)&&!rx&&!rz
    const tapped=tapAim!==undefined
