@@ -218,3 +218,13 @@ test('a bot with cash buys armor, first aid, a better weapon and a helmet at a s
  for(let i=0;i<40&&!finder.cash;i++)k.step()
  assert.equal(finder.cash,200)
 })
+
+test('a hundred and fifty can start a match: thirty squads of five with their own names',()=>{
+ const make=()=>royale({field:grid,count:150,size:5,seed:21,humans:[{id:'You'}]})
+ const a=make(),b=make()
+ assert.equal(a.state.players.length,150);assert.equal(a.state.teams,30);assert.equal(new Set(a.state.players.map(p=>p.id)).size,150)
+ for(let team=0;team<30;team++)assert.equal(a.state.players.filter(p=>p.team===team).length,5)
+ for(let i=0;i<300;i++){a.step();b.step()}
+ assert.ok(a.state.alive<=150&&a.state.alive>0)
+ assert.deepEqual(a.state.players.map(p=>[p.x,p.z,p.hp]),b.state.players.map(p=>[p.x,p.z,p.hp]))
+})

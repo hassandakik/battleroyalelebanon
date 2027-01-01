@@ -242,7 +242,7 @@ function draw(now){
 let loop,seed=Date.now()>>>0
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
-  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++})
+  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
   enter()
 }
 // The first match would freeze for about a second while its shaders compile.
@@ -387,6 +387,9 @@ async function boot(){
     provide(data);level=country(data,area-(area>=national?national:connected))
     performance.mark('brl-town')
     $('royale').textContent='Big battle · 100 players →'
+    // The large maps can also hold a hundred and fifty, offline.
+    $('royaleCrowdLabel').hidden=false
+    $('royaleCrowd').onchange=()=>{$('royale').textContent='Big battle · '+$('royaleCrowd').value+' players →'}
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig)
