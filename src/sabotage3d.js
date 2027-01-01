@@ -7,7 +7,7 @@ import {guns,fill} from './arsenal.js'
 import {goods,limits,bounty} from './loadout.js'
 import {nodes,covers} from './indoors.js'
 import {fits} from './royale.js'
-const TICK=20
+const TICK=20,REACH=60
 export const mode='Sabotage3D',title='Sabotage 3D'
 // First to `wins`; the sides trade roles and ends after `swap` rounds.
 export const rules={team:5,wins:4,swap:3,buy:TICK*15,round:TICK*100,plant:TICK*3,defuse:TICK*5,fuse:TICK*35,pause:TICK*5,reach:2.5,pickup:1.6,spawn:5,radius:70,hurt:6}
@@ -139,7 +139,6 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
    const site=P.sites[i]
    return site.node?(k===0?inside(site.node):k===1?inside('G'):k===4?inside('D'):around(door,k,4+k)):k?around(site,k,4+k):{x:site.x,z:site.z}
  })
- const between=()=>keep('mid',()=>cell((door.x+P.sites[1].x)/2,(door.z+P.sites[1].z)/2))
  // Where a bot goes for the charge: the node it lies at indoors, or its cell.
  const fetch=()=>lying??=(P.charge.node?inside(P.charge.node):cell(P.charge.x,P.charge.z))
  const nearest=p=>flat(p,P.sites[0])<=flat(p,P.sites[1])?0:1
@@ -151,10 +150,12 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
  // What a bot can carry into a fight, cheapest first, from the buy list.
  const wares=Object.values(goods).filter(([item])=>guns[item]&&!guns[item].side&&fits(item)).map(([item,,price])=>({item,price})).sort((a,b)=>a.price-b.price)
  const price=k=>goods[k]?.[2]??Infinity,worth=id=>wares.find(w=>w.item===id)?.price||0
- // A bot spends on a better weapon first, keeping the price of a plate back
- // when it can, then on armor, a helmet and now and then something to throw.
+ // A bot spends on a better weapon first, one that reaches across a site
+ // when it can pay for it, keeping the price of a plate back when it can,
+ // then on armor, a helmet and now and then something to throw.
  function shop(p){
-   const better=wares.filter(w=>w.price<=p.cash&&w.price>=worth(p.gun)+100),spare=better.filter(w=>p.cash-w.price>=price('plate'))
+   const all=wares.filter(w=>w.price<=p.cash&&w.price>=worth(p.gun)+100),long=all.filter(w=>guns[w.item].far>=REACH)
+   const better=long.length?long:all,spare=better.filter(w=>p.cash-w.price>=price('plate'))
    const pool=(spare.length?spare:better).slice(-2),pick=pool[Math.floor(random()*pool.length)]
    if(pick){p.cash-=pick.price;p.gun=pick.item}
    while(p.armor<100&&p.cash>=price('plate')){p.cash-=price('plate');p.armor=Math.min(100,p.armor+50)}
@@ -167,7 +168,7 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
  function gather(){
    const swap=P.round===rules.swap,fresh=!P.round||swap
    if(swap){P.attackers=1-P.attackers;P.streak=[0,0]}
-   Object.assign(P,{round:P.round+1,phase:'buy',clock:rules.buy,progress:0,by:null,want:random()<.5?0:1,seen:-1,smoked:[false,false]})
+   Object.assign(P,{round:P.round+1,phase:'buy',clock:rules.buy,progress:0,by:null,want:random()<.5?0:1,guess:random()<.5?0:1,seen:-1,smoked:[false,false]})
    state.loot.length=0;state.lootVersion++;state.bombs.length=0;state.clouds.length=0;state.blasts.length=0
    state.alive=players.length
    const slot=[0,0],squad=[]
@@ -221,9 +222,10 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
  // the charge to the site its side chose and plants when nobody is in view,
  // when it has not been hit for a moment or when time is short. The other
  // attackers go with it, follow a person who carries, fetch a dropped charge
- // and guard a planted one. Defenders split between the sites, turn to the
- // one where the carrier is seen and converge on a planted charge, where the
- // nearest two go in to defuse. True means the decision is made here.
+ // and guard a planted one. Four defenders hold the site their side guessed
+ // and one watches the other; they turn to the one where rivals are seen and
+ // converge on a planted charge, where the nearest two go in to defuse. True
+ // means the decision is made here.
  function think(p,travel){
    p.use=false
    if(P.phase!=='live'&&P.phase!=='planted'){p.target=null;p.route=[];return true}
@@ -256,10 +258,10 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
        press=P.clock<rules.defuse+40+TICK*flat(p,c)/3
      }else goal=post(c.site,wing)
    }else{
-     // Whoever sees the charge carried, or a rival close to a site, calls the others over.
-     if(t&&flat(t,P.sites[nearest(t)])<(t===carrier?40:26))P.seen=nearest(t)
-     const site=P.seen>=0?(k===4?1-P.seen:P.seen):k<2?0:k<4?1:-1
-     goal=site<0?between():post(site,P.seen>=0?k:1+k%2)
+     // The first rival seen, the charge carried or a rival close to a site calls the others over.
+     if(t&&(P.seen<0||t===carrier||flat(t,P.sites[nearest(t)])<26))P.seen=nearest(t)
+     const site=P.seen>=0?(k===4?1-P.seen:P.seen):k===4?1-P.guess:P.guess
+     goal=post(site,k===4?1:k)
    }
    if(act){p.use=true;p.route=[];p.wait=Math.max(p.wait||0,4);return true}
    // Something to throw, now and then: a flash at a rival in view, and one
@@ -269,8 +271,9 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
      const at=attacking?P.sites[P.want].node?door:P.sites[P.want]:c.node?door:c,d=flat(p,at)
      if(d>10&&d<26&&random()<.3){p.smoke--;P.smoked[p.team]=true;lob(p,at,'smoke')}
    }
-   // A rival close by comes first. One farther off is fought on the way, or from the post.
-   if(t&&!press&&flat(p,t)<16)return false
+   // A rival close by comes first, and so does any rival for a bot at its post. One farther off is fought on the way.
+   const there=goal.node?p.node===goal.node:flat(p,goal)<1.5
+   if(t&&!press&&(there||flat(p,t)<16))return false
    if(!t&&p.hp<60&&p.med&&!p.heal){p.heal=TICK*3;if(!p.node)p.route=[];return true}
    if(p.heal)return true
    if(goal.node?p.node===goal.node:flat(p,goal)<1){
