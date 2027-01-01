@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Batch district compass strokes · 2027-01-01
+
+- Started from live `b6a5d33` with Windows ancestor `2b98a32`. Build `6117052414756357` uses four compass strokes per district radar redraw, down from 17. Three radar comparisons show small antialiasing changes at the tick edges and identical pixels elsewhere.
+- Both offline packages meet the original size limits and reproduced byte for byte. South has 8,006 gzip bytes of headroom. [Reproduction and results](evidence/district-compass-strokes.md).
+- Phase 04 remains open. Include continuous radar updates during a district match in physical frame-time and endurance testing.
+
 ### Recover when the district warm-up redraw fails · 2027-01-01
 
 - Started from live `91bc788` with Windows ancestor `2b98a32`. Build `9781999be7b43283` sends a graphics error on the district warm-up's final redraw to the existing recovery menu. Reload keeps the selected district.

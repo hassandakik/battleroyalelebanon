@@ -3,15 +3,14 @@
 const turn=Math.PI*2
 let compass
 function compassPaths(){
-  const rim=new Path2D(),ticks=[]
+  const rim=new Path2D(),north=new Path2D(),cardinal=new Path2D(),minor=new Path2D()
   rim.arc(0,0,125,0,turn)
   for(let i=0;i<16;i++){
     const a=i*turn/16,u=Math.sin(a),v=-Math.cos(a),r=i%4?118:110
-    const tick=new Path2D()
+    const tick=!i?north:i%4?minor:cardinal
     tick.moveTo(126*u,126*v);tick.lineTo(r*u,r*v)
-    ticks.push(tick)
   }
-  return {rim,ticks}
+  return {rim,north,cardinal,minor}
 }
 export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane){
   g.save()
@@ -29,12 +28,13 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
   g.closePath()
   g.fillStyle='rgba(255,193,105,.24)';g.fill()
   g.strokeStyle='#ffe3ab99';g.lineWidth=2;g.stroke()
-  // Keep the stroke order so the compass blends against the moving map.
-  const {rim,ticks}=compass??=compassPaths()
+  // Disjoint ticks share paths by style. Draw the rim first so every
+  // tick still blends over it and over the moving map.
+  const {rim,north,cardinal,minor}=compass??=compassPaths()
   g.lineWidth=4;g.strokeStyle='#112a35';g.stroke(rim)
-  for(let i=0;i<ticks.length;i++){
-    g.lineWidth=i%4?2:5;g.strokeStyle=i?'#fff9':'#ff862e';g.stroke(ticks[i])
-  }
+  g.lineWidth=2;g.strokeStyle='#fff9';g.stroke(minor)
+  g.lineWidth=5;g.stroke(cardinal)
+  g.strokeStyle='#ff862e';g.stroke(north)
   g.font='bold 24px sans-serif';g.textAlign='center'
   g.lineWidth=6;g.strokeStyle='#102332';g.fillStyle='#fff'
   g.strokeText('N',0,-87);g.fillText('N',0,-87)
