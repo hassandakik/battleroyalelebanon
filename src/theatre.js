@@ -2,6 +2,7 @@ import {cameraDistance} from './camera.js'
 // Connects a district match to physics, drawing and the HUD. Offline it runs
 // the match here. Online it draws the server's match and sends commands.
 import * as T from 'three/webgpu'
+import {abs,dot,materialOpacity,normalView,positionViewDirection,smoothstep} from 'three/tsl'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
@@ -155,7 +156,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  }
  let announced=0
  // Smoke: one instanced draw of soft grey puffs, five to a cloud.
- const haze=new T.InstancedMesh(round,new T.MeshLambertMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}),30)
+ const smokeMaterial=new T.MeshLambertNodeMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide})
+ // A ray crosses less smoke at the edge of a puff. Back faces also fade
+ // at grazing angles so the cloud still obscures the view from inside.
+ const facing=abs(dot(normalView,positionViewDirection))
+ smokeMaterial.opacityNode=materialOpacity.mul(smoothstep(.05,.68,facing))
+ const haze=new T.InstancedMesh(round,smokeMaterial,30)
  haze.frustumCulled=false;haze.count=0;haze.renderOrder=3;root.add(haze)
  const puffs=[[0,1.6,0,3.4],[2.2,1.3,.8,2.7],[-2,1.4,1.2,2.8],[.6,1.2,-2.3,2.6],[-.9,3,-.4,2.4]],puffAt=new T.Matrix4(),toward=new T.Vector3()
  const smokePoses=Array.from({length:haze.instanceMatrix.count/puffs.length},()=>({}))

@@ -1,5 +1,10 @@
 {
   "01": {
+    "smokeEdgesPackage": {
+      "build": "74510c3aae723f93",
+      "evidence": "evidence/district-smoke-edges.md",
+      "scope": "Byte-for-byte standalone rebuild, package integrity and both gzip ceilings."
+    },
     "districtTransformsPackage": {
       "build": "96abf8fc4e582a36",
       "evidence": "evidence/district-render-transforms.md",
@@ -526,6 +531,11 @@
     }
   },
   "04": {
+    "smokeEdgeVisuals": {
+      "build": "74510c3aae723f93",
+      "evidence": "evidence/district-smoke-edges.md",
+      "scope": "Sidon smoke silhouette comparison and reviewed day and night-fog views on software renderers. Physical frame-time and endurance remain open."
+    },
     "districtTransformReuse": {
       "build": "96abf8fc4e582a36",
       "evidence": "evidence/district-render-transforms.md",
