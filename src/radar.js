@@ -1,4 +1,4 @@
-import {walls} from './round.js'
+import {walls,sites} from './round.js'
 
 // The overhead camera and map share +Z down. A player's forward vector
 // is (sin(yaw), cos(yaw)), so turn the south-facing marker by -yaw.
@@ -55,6 +55,19 @@ export function mapPainter(canvas){
    if(state.objective){
      const {x,z,radius}=state.objective
      g.beginPath();g.arc(x,z,radius,0,2*Math.PI);g.lineWidth=.5;g.strokeStyle='#f2bf65';g.stroke()
+   }
+   const sabotage=state.sabotage
+   if(sabotage){
+     // Both sites stay marked. The square is the charge, red once planted.
+     const c=sabotage.charge
+     g.lineWidth=.5;g.font='700 4px Arial';g.textAlign='center';g.textBaseline='middle'
+     for(const [i,q] of sites.entries()){
+       g.strokeStyle=g.fillStyle=c.site===i&&state.t%10<5?'#ff5a3c':'#f2bf65'
+       g.beginPath();g.arc(q.x,q.z,q.radius,0,2*Math.PI);g.stroke()
+       g.fillText('AB'[i],q.x,q.z-4.8)
+     }
+     g.strokeStyle=c.planted?'#ff5a3c':'#ffd34d'
+     g.strokeRect(c.x-1.5,c.z-1.5,3,3)
    }
    g.strokeStyle=outline;g.lineWidth=.26
    for(const p of state.players){

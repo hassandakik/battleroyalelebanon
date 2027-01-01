@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="build" content="__BUILD__"><meta name="rooms" content="off"><meta name="author" content="Castavo">
 <title>LAST 961 | Battle Royale Lebanon</title><link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#15272d"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--accent:#f7a454;--line:#ffffff24;--panel:#142027;--text:#f4f2e9}
@@ -55,13 +56,14 @@ progress{display:block;width:100%;height:8px;margin-top:7px;accent-color:var(--a
 <button type="button" data-scope="arena" aria-pressed="true">Rooftops</button><button type="button" data-scope="district" aria-pressed="false">District</button><button type="button" data-scope="south" aria-pressed="false">South</button><button type="button" data-scope="national" aria-pressed="false">All Lebanon</button>
 </div>
 <div class="map-field"><label for="area">Battleground</label><select id="area"><option value="-1">Beirut rooftops</option></select></div>
-<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option></select></div>
+<div class="two"><div><label for="gameMode">Mode</label><select id="gameMode"><option value="Royale">Battle royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option><option>Sabotage</option></select></div>
 <div><label for="team">Squad</label><select id="team"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></div></div>
 <div class="two"><div><label for="botSkill">Bot difficulty</label><select id="botSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></div>
 <div><label for="graphics">Graphics</label><select id="graphics"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option></select></div></div>
 <div class="briefing" aria-live="polite"><strong id="missionName">Beirut rooftops · Battle royale</strong><p id="missionBrief">Loot, survive the closing ring and fight for the last position.</p></div>
 <div class="deployment-actions"><button class="primary" id="offline">Play now →</button><button id="matchmaking" disabled>Online rooms</button></div>
 <p id="availability" class="hint">Every map is ready to play with bots.</p>
+<button id="install" hidden>Install as an app</button><p id="installHint" class="hint" hidden></p>
 <div class="two" id="inviteRow" hidden><div><label for="inviteCode">Private room code</label><input id="inviteCode" maxlength="10" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room code"></div><button id="enterCode" disabled>Open invite</button></div>
 <p id="error" role="status"></p></section>
 <section class="card training-card"><h2>Training &amp; exploration</h2><p>Practice movement, aim and controls or travel through Lebanon at your own pace.</p>

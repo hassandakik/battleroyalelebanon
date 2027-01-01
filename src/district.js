@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {uniform} from 'three/tsl'
 import {plan,places} from './geo.js'
 import {land,tiles,districtExposure} from './land.js'
-import {building} from './building.js'
+import {building,cabin} from './building.js'
 import {monument,scenery,collisionScenery,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 
 const palettes={
@@ -25,7 +25,7 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
  }
  let seed=963+index
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const lots=[]
+ const lots=[],plots=[]
  const lane=(x,z)=>Math.abs(x)<14&&z>=8&&z<55||
    site.link&&x*site.link>=-14&&Math.abs(z-36)<14
  for(let i=-11;i<=11;i++)for(let j=-11;j<=11;j++){
@@ -34,7 +34,12 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
    const y=ground(x,z)
    if(y+site.base<.5||!clear(x+origin.x,z+origin.z,10))continue
    if(rnd()<(ridge?.51:.15)){
-     tree(kit,x,y,z,ridge);continue
+     // A tree lot on level ground inside the play area may hold a small house
+     // instead; see below.
+     const around=[y,...[[-3,-3],[3,-3],[-3,3],[3,3],[0,z<0?4.4:-4.4]].map(([u,v])=>ground(x+u,z+v))],top=Math.max(...around)
+     if(top-Math.min(...around)<.45&&Math.max(Math.abs(x),Math.abs(z))<200)plots.push([x,y,z,top])
+     else tree(kit,x,y,z,ridge)
+     continue
    }
    lots.push([x,z])
    const [stone,accent]=palette,glass=0x374959
@@ -61,6 +66,13 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
      roofBox(kit,x,cy-1.43,cz+side*.59,width,.23,1.45,stone,true)
      if(f>0)roofBox(kit,x,cy-.94,cz+side*1.28,width,.78,.1,accent,true)
    }
+ }
+ // At most twelve small houses that can be entered, spread evenly over the
+ // candidate lots. The rest keep their tree.
+ const every=Math.max(1,Math.ceil(plots.length/12))
+ for(const [n,[x,y,z,top]] of plots.entries()){
+   if(n%every===Math.floor(every/2))cabin(kit,palette,x,top+.05,z,z<0?1:-1)
+   else tree(kit,x,y,z,ridge)
  }
  // Place street furniture outside carriageways, including at curves.
  const furniture=[]

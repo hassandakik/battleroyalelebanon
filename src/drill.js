@@ -20,20 +20,30 @@ export function approach(level,angle){
  for(let i=0;i<24;i++,angle+=Math.PI/12)if(!level.inside||level.inside(r*Math.sin(angle),r*Math.cos(angle)))break
  return {angle,x:r*Math.sin(angle),z:r*Math.cos(angle)}
 }
+// 0 standing, 1 crouched, 2 prone, and how far the body's centre, eyes, muzzle
+// and chest sit above its feet or centre in each posture.
+export const posture=sim=>sim.prone?.()?2:+!!sim.crouched()
+export const feet=[.885,.635,.365],eyes=[.68,.38,.1],muzzles=[.52,.27,.06],chests=[.45,.2,0]
+// A downed player drags along the ground.
+export const crawl=c=>({...c,a:c.a*.3,b:c.b*.3,run:false,jump:false})
 export function walk(sim,{a,b,run,yaw,jump}){
  const speed=(run?8:4.5)/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
  sim.tick((a*c+b*s)*speed,(b*c-a*s)*speed,jump)
 }
 // flags.chute stays open once pulled. Returns true on touchdown.
-export function glide(sim,ground,limit,inside,{a,b,yaw,jump},flags){
+// Holding Run dives: faster down, slower across. Jump opens the canopy, and
+// high enough above the ground a second press cuts it away again.
+export function glide(sim,ground,limit,inside,{a,b,yaw,jump,run},flags){
  const p=sim.position(),chute=flags.chute
- const speed=(chute?9:15)/60/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
+ const speed=(chute?run?6:9:run?8:15)/60/Math.max(1,Math.hypot(a,b)),c=Math.cos(yaw),s=Math.sin(yaw)
  const bound=v=>Math.max(-limit,Math.min(limit,v))
- const next={x:bound(p.x+(a*c+b*s)*speed),y:p.y-(chute?7:25)/60,z:bound(p.z+(b*c-a*s)*speed)}
+ const next={x:bound(p.x+(a*c+b*s)*speed),y:p.y-(chute?run?12:7:run?40:25)/60,z:bound(p.z+(b*c-a*s)*speed)}
  if(inside&&!inside(next.x,next.z)||!sim.free({...next,y:p.y})){next.x=p.x;next.z=p.z}
  const reach=sim.ray({x:next.x,y:p.y,z:next.z},{x:0,y:-1,z:0},400)
  const floor=Number.isFinite(reach)?p.y-reach:ground(next.x,next.z)
- if(jump||p.y-floor<drop.open)flags.chute=true
+ if(flags.wait>0)flags.wait--
+ if(p.y-floor<drop.open)flags.chute=true
+ else if(jump&&!flags.wait){flags.chute=!flags.chute;flags.wait=45}
  // A centre ray alone misses rounded capsule contact on roof slopes and
  // ledges. Use the same sweep on the browser and authoritative server.
  const contact=sim.landing({x:next.x,y:p.y,z:next.z},p.y-next.y)

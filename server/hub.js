@@ -54,7 +54,7 @@ export function hub(accounts,district=null,now=Date.now){
    const ids=people.map(p=>p.id)
    const count=r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
    const teams=people.map((p,i)=>r.mode==='TDM'?i%2:Math.floor(i/r.size))
-   if(r.mode==='TDM'||objectiveMode(r.mode)){
+   if(r.mode==='TDM'||r.mode==='Sabotage'||objectiveMode(r.mode)){
      // Keep invited parties together when assigning the two teams.
      people.sort((a,b)=>Number(b.party)-Number(a.party))
      ids.splice(0,ids.length,...people.map(p=>p.id))
@@ -199,7 +199,7 @@ export function hub(accounts,district=null,now=Date.now){
        const {mode,size,cap}=data,live=mode==='District'
        check(data.featured===undefined||data.featured===true&&live&&op==='queue'&&district?.featured,'Invalid featured queue')
        const area=live?(data.featured?featured().area:data.area):undefined,skill=live?data.skill??1:undefined
-       check(['Royale','FFA','TDM'].includes(mode)||objectiveMode(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
+       check(['Royale','FFA','TDM','Sabotage'].includes(mode)||objectiveMode(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue',transport=live&&data.transport===true
@@ -223,9 +223,9 @@ export function hub(accounts,district=null,now=Date.now){
      if(data.duty&&r?.game?.receive&&data.round===r.round)r.game.receive(p.id,data.duty)
      if(r?.game&&c&&data.round===r.round&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
        check([c.dx,c.dz,c.yaw].every(Number.isFinite))
-       check(['fire','open','reload'].every(k=>c[k]===undefined||typeof c[k]==='boolean'))
+       check(['fire','open','reload','use'].every(k=>c[k]===undefined||typeof c[k]==='boolean'))
        p.seq=data.seq;p.last=tick
-       p.input={dx:c.dx,dz:c.dz,yaw:c.yaw,fire:c.fire===true,open:c.open===true,reload:c.reload===true}
+       p.input={dx:c.dx,dz:c.dz,yaw:c.yaw,fire:c.fire===true,open:c.open===true,reload:c.reload===true,use:c.use===true}
      }
    }else if(op==='prefs'){
      check(r,'Join a room first')

@@ -2,8 +2,14 @@ import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 function builder(){
   const parts=[]
-  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false){
+  // prow narrows the front face of a box to that share of its width.
+  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false,prow=0){
     const g=cylinder?new T.CylinderGeometry(h/2,h/2,w,16).rotateZ(Math.PI/2):new T.BoxGeometry(w,h,d)
+    if(prow){
+      const p=g.attributes.position
+      for(let i=0;i<p.count;i++)if(p.getZ(i)<0)p.setX(i,p.getX(i)*prow)
+      g.computeVertexNormals()
+    }
     const c=new T.Color(color),array=new Float32Array(g.attributes.position.count*3)
     for(let i=0;i<array.length;i+=3)c.toArray(array,i)
     g.setAttribute('color',new T.BufferAttribute(array,3))
@@ -18,9 +24,91 @@ function builder(){
   return {part,finish}
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
+// An open launch with a covered foredeck, two thwarts and an outboard.
+// The keel is at the origin and still water stands a quarter metre up.
+function boatTemplate(){
+  const {part,finish}=builder(),hull=0xf2efe6,stripe=0x1f7f86,cap=0xb5432f,wood=0xa4714c
+  part(0,.21,.8,2,.42,4,hull)
+  part(0,.21,-2,2,.42,1.6,hull,0,false,.08)
+  part(0,.6,-2,2.06,.38,1.6,hull,0,false,.08)
+  part(0,.8,-1.94,1.9,.04,1.44,wood,0,false,.08)
+  part(0,.84,-2.5,.1,.1,.16,ivory)
+  part(0,.44,.8,1.84,.04,3.96,0xcfc6b2)
+  part(0,.6,2.76,2.06,.38,.09,hull)
+  for(const s of [-1,1]){
+    part(s*.98,.6,.8,.1,.38,4,hull)
+    part(s*1.035,.5,.8,.02,.12,4,stripe)
+    part(s*.98,.81,.8,.15,.05,4.04,cap)
+    for(const z of [0,1.9])part(s*1.08,.5,z,.1,.32,.16,0xf08a2c)
+    part(s*.6,.55,1.25,.08,.2,.3,hull)
+    part(s*.6,.55,-.35,.08,.2,.3,hull)
+  }
+  part(0,.815,2.78,2.1,.05,.12,cap)
+  for(const z of [1.25,-.35])part(0,.67,z,1.86,.06,.38,wood)
+  // A small helm ahead of the rear thwart.
+  part(0,.72,.42,.62,.56,.32,hull)
+  part(0,1.02,.42,.66,.05,.36,cap)
+  part(0,1.16,.3,.6,.26,.04,glass,-.32)
+  part(0,.93,.6,.3,.05,.3,rubber,1.1,true)
+  part(0,.3,2.79,.5,.1,.04,0xf93725)
+  const root=new T.Group(),motor=builder()
+  root.add(finish())
+  motor.part(0,.66,.02,.26,.34,.12,steel)
+  motor.part(0,1.02,.2,.36,.4,.5,0x1c2a33)
+  motor.part(0,1.09,.2,.37,.06,.42,ivory)
+  motor.part(0,.42,.22,.1,.86,.13,steel)
+  motor.part(0,.03,.26,.3,.07,.34,steel)
+  const engine=motor.finish()
+  engine.position.set(0,0,2.84);root.add(engine)
+  return root
+}
+// A small four-seat helicopter on skids: a glazed cabin, an engine cowl
+// behind it, a slim tail boom, a two-blade rotor with a short balance bar
+// and a tail rotor. The skids stand on the origin.
+function helicopterTemplate(){
+  const {part,finish}=builder(),paint=0x2f5d7c,belly=0xe9e2cf,tip=0xf08a2c
+  for(const s of [-1,1]){
+    part(s*.92,.05,-.55,.1,.1,3.5,steel)
+    part(s*.92,.14,-2.36,.1,.1,.34,steel,.5)
+    for(const z of [-1.55,.35])part(s*.8,.34,z,.07,.52,.07,steel)
+    part(s*.86,1.02,-.9,.03,.12,3,belly)
+    part(s*.79,1.66,-.2,.06,.58,.1,paint)
+  }
+  for(const z of [-1.55,.35])part(0,.58,z,1.66,.07,.09,steel)
+  part(0,.98,-.8,1.7,.76,3.2,paint)
+  part(0,.92,-2.78,1.64,.64,.8,paint,0,false,.42)
+  part(0,1.66,-1.1,1.56,.6,1.9,glass)
+  part(0,1.5,-2.32,1.5,.1,.86,glass,-.96)
+  part(0,1.99,-.75,1.62,.09,2.6,paint)
+  part(0,1.56,.72,1.42,.78,1.16,paint)
+  part(0,2.06,.5,.5,.1,.7,steel)
+  part(0,2.26,-.5,.15,.42,.15,steel)
+  part(0,1.52,2.12,.3,.3,1.76,paint)
+  part(0,1.52,3.06,.24,.24,.16,tip)
+  part(0,2.04,2.84,.07,.9,.44,paint,.32)
+  part(0,2.44,2.98,.08,.12,.3,tip,.32)
+  part(0,1.58,2.5,1.1,.05,.34,paint)
+  part(0,1.16,2.96,.05,.42,.07,steel,-.5)
+  part(0,.92,-3.18,.24,.14,.04,ivory)
+  part(0,1.68,2.99,.1,.1,.04,0xf93725)
+  const root=new T.Group(),blades=builder(),tail=builder()
+  root.add(finish())
+  blades.part(0,0,0,6.6,.04,.24,rubber)
+  blades.part(0,.06,0,.12,.03,1.3,steel)
+  blades.part(0,.02,0,.34,.14,.34,steel)
+  const main=blades.finish()
+  main.position.set(0,2.5,-.5);root.add(main)
+  tail.part(0,0,0,.04,1,.12,rubber)
+  tail.part(-.03,0,0,.1,.14,.14,steel)
+  const rear=tail.finish()
+  rear.position.set(.22,2.02,2.86);root.add(rear)
+  return root
+}
 function motorTemplate(v){
-  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike'
-  const paint=bike?0xe4aa3c:truck?0x47746d:0xc5482d
+  if(v.float)return boatTemplate()
+  if(v.fly)return helicopterTemplate()
+  const {w,l,kind}=v,truck=kind==='Truck',bike=kind==='Bike',pickup=kind==='Pickup'
+  const paint=bike?0xe4aa3c:truck?0x47746d:pickup?0xd8d2c2:0xc5482d
   const {part,finish}=builder()
   if(bike){
     part(0,.61,0,.37,.36,1.2,steel)
@@ -37,11 +125,11 @@ function motorTemplate(v){
       part(.24*s,.52,.6,.09,.12,.57,steel,-.18)
     }
   }else{
-    const c=truck?-1.82:0
+    const c=truck?-1.82:pickup?-.62:0
     part(0,.46,0,w*.86,.28,l*.98,rubber)
-    part(0,.76,c,w,.57,truck?2:l*.95,paint)
-    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:2.17,glass)
-    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:2.22,paint)
+    part(0,.76,truck?c:0,w,.57,truck?2:l*.95,paint)
+    part(0,truck?1.56:1.21,c,w*.88,truck?1.01:.48,truck?1.72:pickup?1.5:2.17,glass)
+    part(0,truck?2.12:1.48,c,w*.94,.13,truck?1.83:pickup?1.58:2.22,paint)
     if(truck){
       part(0,1.66,1,w,2.16,3.75,0xdcc9a4)
       for(let i=0;i<10;i++)part(0,1.66,-.77+i*.38,w+.03,2.1,.05,steel)
@@ -55,13 +143,22 @@ function motorTemplate(v){
         for(const y of [1.2,2.3])part(s*1.02,y,2.92,.25,.08,.05,rubber)
         part(s*1.13,2.74,1,.07,.04,3.75,steel)
       }
+    }else if(pickup){
+      // A cab up front and an open bed with a roll bar behind it.
+      part(0,1.2,c-.86,1.66,.12,.7,glass,-.75)
+      part(0,1.25,c+.78,1.66,.44,.07,glass)
+      for(const s of [-1,1])part(s*w*.47,1.16,1.33,.09,.26,2.1,paint)
+      part(0,1.16,2.36,w,.26,.09,paint)
+      part(0,1.06,1.33,w*.86,.05,2.05,rubber)
+      part(0,1.5,.36,w*.9,.07,.09,steel)
+      for(const s of [-1,1])part(s*w*.43,1.28,.36,.08,.48,.09,steel)
     }else{
       part(0,1.2,-1.22,1.61,.12,.7,glass,-.75)
       part(0,1.2,1.2,1.61,.12,.67,glass,.75)
       part(0,1.07,1.84,w*.9,.055,.14,paint)
       part(0,1.44,1.12,.48,.05,.06,0xf93725)
     }
-    const rear=truck?2.88:1.91
+    const rear=truck?2.88:pickup?2.41:1.91
     part(0,.49,rear-.04,w*.99,.18,.15,rubber)
     part(0,.7,rear,.58,.22,.06,steel)
     part(0,.7,rear+.04,.47,.14,.03,ivory)
@@ -72,7 +169,7 @@ function motorTemplate(v){
       part(s*w*.36,.75,rear+.035,.38,.15,.04,0xf93725)
       part(s*w*.29,.75,rear+.06,.08,.12,.02,ivory)
       part(s*w*.52,1.14,c-.7,.19,.14,.17,paint)
-      part(s*w*.5,.71,c,.035,.085,truck?1.94:3.55,ivory)
+      part(s*w*.5,.71,truck?c:0,.035,.085,truck?1.94:pickup?4.4:3.55,ivory)
     }
     for(let i=0;i<4;i++)part(0,.54+i*.08,-l*.48,w*.46,.045,.09,rubber)
   }
@@ -101,7 +198,9 @@ export function motorModel(v,ground,cache){
     part.matrixAutoUpdate=false
     part.updateMatrix()
   }
-  const bike=v.kind==='Bike',track=v.w*.46,axle=v.l*(bike?.33:.324)
+  const bike=v.kind==='Bike',hull=!!v.float,air=!!v.fly,track=v.w*.46,axle=v.l*(bike?.33:.324)
+  // How fast the rotors turn, from rest to full, and where it last stood.
+  let spin=0,lastX,lastY,lastZ
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
   let x,y,z,yaw,pitch,roll=0,dx=0,dz=0,lift=0
@@ -130,10 +229,26 @@ export function motorModel(v,ground,cache){
     dx=side*c-forward*s;dz=-side*s-forward*c
   }
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
-    rig.position.set(0,.28,0).applyQuaternion(root.quaternion).add(root.position)
+    rig.position.set(0,hull?.14:.28,hull?1.12:0).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
   },draw(){
-    if(ground&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
+    if(air){
+      // The rotors turn for a pilot and for as long as it is moving, and
+      // run down once it stands empty on the ground.
+      const live=!!v.crew?.[0]||lastX!==undefined&&(lastX!==v.x||lastY!==v.y||lastZ!==v.z)
+      lastX=v.x;lastY=v.y;lastZ=v.z
+      spin+=((live?1:0)-spin)*(live?.04:.012)
+      if(spin<.002)spin=0
+      root.position.set(v.x,v.y,v.z);root.rotation.set(v.slope,v.yaw,v.bank,'YXZ')
+      root.updateMatrix()
+      if(spin){
+        wheels[0].rotation.y+=spin*.83;wheels[1].rotation.x+=spin*1.07
+        wheels[0].updateMatrix();wheels[1].updateMatrix()
+      }
+      return
+    }
+    // A hull lies level on the water and only turns its outboard.
+    if(ground&&!hull&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
     const height=v.y+lift,tilt=pitch??v.slope,lean=roll+v.bank
     const {position,rotation}=root
     if(position.x!==v.x||position.y!==height||position.z!==v.z||
@@ -141,7 +256,10 @@ export function motorModel(v,ground,cache){
       position.set(v.x,height,v.z);rotation.set(tilt,v.yaw,lean,'YXZ')
       root.updateMatrix()
     }
-    for(const wheel of wheels){
+    if(hull){
+      const outboard=wheels[0]
+      if(outboard.rotation.y!==v.steer){outboard.rotation.y=v.steer;outboard.updateMatrix()}
+    }else for(const wheel of wheels){
       const turn=wheel.position.z<0?-v.steer:0
       if(wheel.rotation.x!==v.wheel||wheel.rotation.y!==turn){
         wheel.rotation.set(v.wheel,turn,0,'YXZ')
@@ -150,15 +268,45 @@ export function motorModel(v,ground,cache){
     }
   }}
 }
-export function rifle(overhead=false){
+// Receiver colour and what each weapon adds to the shared carbine frame.
+const frames={carbine:0x375760,smg:0x2b3138,shotgun:0x5b4630,dmr:0x4a4334,sniper:0x3d4a35,lmg:0x2e3a2c}
+export function rifle(overhead=false,kind='carbine'){
   const {part,finish}=builder()
-  part(0,0,0,.089,.115,.39,0x375760)
+  if(kind==='pistol'){
+    // A short slide over a raked grip, held where the rifle's receiver sits.
+    part(0,.03,-.16,.038,.05,.21,steel)
+    part(0,.004,-.13,.036,.03,.13,rubber)
+    part(0,-.06,-.06,.036,.12,.055,rubber,-.22)
+    part(0,.06,-.255,.012,.014,.012,ivory)
+    const root=finish()
+    if(overhead)return {root}
+    const optic=new T.Object3D(),grip=new T.Object3D()
+    root.add(optic,grip)
+    return {root,optic,grip}
+  }
+  part(0,0,0,.089,.115,.39,frames[kind])
   part(0,.056,-.07,.095,.026,.53,rubber)
-  part(0,-.085,-.12,.064,.16,.11,rubber,-.19)
-  part(0,.005,-.31,.076,.082,.25,steel)
-  part(0,.024,-.52,.04,.04,.28,rubber)
-  part(0,.015,-.67,.062,.06,.08,0xdc7333)
-  part(0,0,.27,.08,.1,.18,rubber)
+  if(kind==='lmg')part(0,-.115,-.1,.14,.13,.16,0x39452f)
+  else if(kind==='smg')part(0,-.12,-.12,.05,.23,.06,rubber,-.08)
+  else if(kind!=='shotgun')part(0,-.085,-.12,.064,kind==='sniper'?.09:.16,.11,rubber,-.19)
+  part(0,.005,-.31,.076,.082,.25,kind==='shotgun'?frames.shotgun:steel)
+  if(kind==='smg')part(0,.024,-.47,.05,.05,.1,rubber)
+  else{
+    part(0,.024,-.52,.04,.04,.28,rubber)
+    part(0,.015,-.67,.062,.06,.08,kind==='carbine'?0xdc7333:steel)
+  }
+  part(0,0,.27,.08,.1,.18,kind==='shotgun'||kind==='sniper'?frames.shotgun:rubber)
+  // Longer barrels, a pump, glass and legs tell the weapons apart at a glance.
+  const reach={shotgun:.12,dmr:.16,sniper:.34,lmg:.14}[kind]
+  if(reach)part(0,.024,-.7-reach/2,kind==='shotgun'?.05:.034,kind==='shotgun'?.05:.034,reach,steel)
+  if(kind==='shotgun')part(0,-.03,-.5,.07,.055,.17,frames.shotgun)
+  if(kind==='dmr'||kind==='sniper'){
+    const long=kind==='sniper'?.36:.26
+    part(0,.125,-.03,.046,.046,long,rubber)
+    for(const end of [-1,1])part(0,.125,-.03+end*long/2,.058,.058,.03,steel)
+    part(0,.09,-.03,.03,.04,.08,rubber)
+  }
+  if(kind==='lmg'||kind==='sniper')for(const side of [-1,1])part(.05*side,-.1,-.6,.012,.2,.012,steel,.3*side)
   if(overhead){
     part(0,.092,.024,.062,.054,.14,rubber)
     part(0,-.1,-.29,.05,.135,.068,rubber)
@@ -189,15 +337,22 @@ export function rifle(overhead=false){
 }
 // One opaque instance draw for the overhead match rifles. The operator
 // pool already selects visible grounded bodies; keep the same hand pose.
-export function rifleBatch(capacity){
-  const {root}=rifle(true),mesh=new T.InstancedMesh(root.geometry,root.material,capacity)
+export function rifleBatch(capacity,kind='carbine'){
+  const {root}=rifle(true,kind),mesh=new T.InstancedMesh(root.geometry,root.material,capacity)
   mesh.name='Match rifles';mesh.castShadow=mesh.receiveShadow=true
   mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const hand=new T.Vector3(),matrix=new T.Matrix4()
+  const hand=new T.Vector3(),matrix=new T.Matrix4(),slung=new T.Matrix4().makeRotationZ(.5).multiply(new T.Matrix4().makeRotationX(1.25))
   return {mesh,begin(){mesh.count=0},add(bone,yaw){
+    if(mesh.count>=capacity)return
     bone.getWorldPosition(hand);hand.y+=.05
     mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).setPosition(hand))
+  },stow(bone,yaw){
+    // The gun that is not in the hands hangs across the back.
+    if(mesh.count>=capacity)return
+    bone.getWorldPosition(hand)
+    hand.x+=Math.sin(yaw)*.21;hand.z+=Math.cos(yaw)*.21;hand.y+=.16
+    mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).multiply(slung).setPosition(hand))
   },end(){
     mesh.visible=mesh.count>0
     if(mesh.count)mesh.instanceMatrix.needsUpdate=true
@@ -215,6 +370,17 @@ export function drawTrails(mesh,count){
     attribute.addUpdateRange(0,count*attribute.itemSize)
     attribute.needsUpdate=true
   }
+}
+// A buy station: counter, posts, striped awning and a lit sign.
+export function kiosk(){
+  const {part,finish}=builder()
+  part(0,.5,0,2.2,1,1,0x6a4a33)
+  part(0,1.03,0,2.36,.07,1.14,ivory)
+  for(const s of [-1,1])for(const t of [-1,1])part(s*1.05,1.25,t*.46,.08,2.5,.08,steel)
+  for(let i=0;i<6;i++)part(-1+i*.4,2.55,0,.4,.08,1.5,i%2?0x2f8f55:ivory)
+  part(0,2.25,.72,1.5,.36,.05,0x2f8f55)
+  part(0,.5,-.58,1.6,.8,.1,0x39452f)
+  return finish()
 }
 export function supply(){
   const {part,finish}=builder()

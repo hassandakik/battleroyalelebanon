@@ -87,8 +87,8 @@ export function atlas(){
   $('destination').textContent=area<connected?place.name:(area>=national?'Lebanon · ':'South Lebanon · ')+place.name
   $('arabic').textContent=area<connected?place.ar:area>=national?'لبنان':'جنوب لبنان'
   $('hint').textContent='Battle 19 bots across the district, or explore freely · E opens the shop · F takes supplies · Vehicles behind you · T to ride'
-  if(area>=connected)$('hint').textContent='One connected map from Sidon to Naqoura and Hasbaya at real size · Battle 39 bots over 2 km, or drive between twelve towns · Vehicles in every town · T to ride'
-  if(area>=national)$('hint').textContent='Explore all 27 districts by road · T to ride · Battle 39 bots within 2 km of your start'
+  if(area>=connected)$('hint').textContent='One connected map from Sidon to Naqoura and Hasbaya at real size · Battle 99 bots over 2 km, or drive between twelve towns · Vehicles in every town · T to ride'
+  if(area>=national)$('hint').textContent='Explore all 27 districts by road · T to ride · Battle 99 bots within 2 km of your start'
   if(area<2)$('hint').textContent+=' · Orange practice route to '+places[1-area].name
   $('start').classList.remove('primary')
   $('course').hidden=false;$('credit').hidden=false;$('device').hidden=true
@@ -146,7 +146,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     const pin=window.brlPlan?.(base,site,p,zone,marks,plane,t)
     if(pin)marks.push(pin)
     const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0])
-    const d=!watching&&sim.nearby(),state=d?(d.open?'Close':'Open'):''
+    const d=!watching&&sim.nearby(),state=d?(d.lift?d.open?'Lift down':'Lift up':d.open?'Close':'Open'):''
     const hint=state&&state+($('mobile').hidden?' · E':'')
     if(hint!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=hint||'';previous=hint

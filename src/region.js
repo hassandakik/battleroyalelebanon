@@ -207,10 +207,26 @@ export function country(data,start,draw=true){
      }
    }
  }
+ // The height map includes raised ground offshore. Taper it under the
+ // sea for drawing and collision alike, so boats, wading and shots meet
+ // the water the picture shows. Land inside the border keeps its height.
+ // Use the same function for normal samples beyond a tile so loading
+ // the next patch never changes edge lighting.
+ function sample(x,z,y=Math.fround(lift(x,z))){
+   const flat=y+base<=.001
+   if(!flat&&!data.offshore(x,z)||data.inside(x,z))return y
+   const d=data.depth(x,z)
+   if(flat)return Math.fround(-base-d)
+   const k=Math.min(1,d*.6,(data.coastEnd-z)/480)
+   return Math.fround(y-(y+base+d)*k*k*(3-2*k))
+ }
  function relief(i,j){
    const vertices=new Float32Array(65*65*3)
+   let wet=false
    for(let r=0,k=0;r<=64;r++)for(let c=0;c<=64;c++,k++){
-     vertices[k*3]=c*4;vertices[k*3+1]=lift(i*size+c*4,j*size+r*4);vertices[k*3+2]=r*4
+     const x=i*size+c*4,z=j*size+r*4,y=Math.fround(lift(x,z)),bed=sample(x,z,y)
+     if(bed!==y)wet=true
+     vertices[k*3]=c*4;vertices[k*3+1]=bed;vertices[k*3+2]=r*4
    }
    // The districts draw their own ground. Leave exact openings for them.
    const cuts=nearby((i+.5)*size,(j+.5)*size).filter(t=>Math.abs((i+.5)*size-t.x)<edge+size/2&&Math.abs((j+.5)*size-t.z)<edge+size/2)
@@ -225,20 +241,34 @@ export function country(data,start,draw=true){
      }
      faces=scratch.slice(0,length)
    }
-   return {vertices,uv,indices:faces}
+   return {vertices,uv,indices:faces,wet}
  }
  // Physics tile with vertices made on first use.
  function plate(i,j){
    let made
    const get=()=>made??=relief(i,j)
    return {i,j,ox:i*size-origin.x,oy:0,oz:j*size-origin.z,x:(i+.5)*size-origin.x,z:(j+.5)*size-origin.z,
-     get vertices(){return get().vertices},get indices(){return get().indices},get uv(){return get().uv}}
+     get vertices(){return get().vertices},get indices(){return get().indices},get uv(){return get().uv},get wet(){return get().wet}}
  }
  // A square wholly under one district has no ground of its own.
  const covered=(i,j)=>nearby((i+.5)*size,(j+.5)*size).some(t=>Math.abs((i+.5)*size-t.x)<=edge-size/2&&Math.abs((j+.5)*size-t.z)<=edge-size/2)
  const ground=(x,z)=>lift(x+origin.x,z+origin.z)
  const inside=(x,z)=>data.inside(x+origin.x,z+origin.z)
  const half=1000,reach=half+40
+ // Still water lies .65 m under the datum. Depth in metres over the
+ // tapered seabed; zero on land, dry sand and beyond a match's square.
+ const waterline=-base-.65
+ const sea=(x,z)=>level.fixed&&Math.max(Math.abs(x),Math.abs(z))>reach?0:Math.max(0,waterline-sample(x+origin.x,z+origin.z))
+ // People may leave the land mask over a gentle beach and wade knee
+ // deep. Never down a cliff face they could not climb again, never
+ // onto foreign ground, and not where the coast taper fades out.
+ function ashore(x,z){
+   if(inside(x,z))return true
+   const u=x+origin.x,v=z+origin.z,y=Math.fround(lift(u,v))
+   if(y+base>.001&&!(data.offshore(u,v)&&v<data.coastEnd-480))return false
+   if(sample(u,v,y)<waterline-.6)return false
+   return Math.hypot(sample(u+1,v)-sample(u-1,v),sample(u,v+1)-sample(u,v-1))<1.6
+ }
  const site={place:{...home.place,name:home.place.name},origin:{x:0,z:0},base,ground,landmarks:[],link:0,region:data,where:()=>origin,
    get segments(){
      // Roads of the match area around the starting town.
@@ -268,7 +298,9 @@ export function country(data,start,draw=true){
  // The combined door list grows as towns stream in. Keep each town’s list
  // separate or a remote door will be shifted twice when the origin moves.
  const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:(spots.length===towns.length?connected:national)+start,
-   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:40,crates:240,vehicles:24,home:true}
+   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:100,crates:400,vehicles:24,boats:6,helis:4,long:true,home:true,sea,ashore,waterline,
+   // The ground as it is drawn and collided with, seabed included.
+   bed:(x,z)=>sample(x+origin.x,z+origin.z)}
  // Every wall of the match area, without drawing any of it.
  level.arena=()=>{const all=[...first.solids];for(const [i,j] of range({x:0,z:0},reach))all.push(...lots(i,j));return all}
  // Slide along the border instead of crossing it. Matches also end at the edge
@@ -279,11 +311,11 @@ export function country(data,start,draw=true){
    let safe={x:0,z:8}
    function limit(p){
      if(level.fixed){p.x=Math.max(-reach,Math.min(reach,p.x));p.z=Math.max(-reach,Math.min(reach,p.z))}
-     if(inside(p.x,p.z)){safe={x:p.x,z:p.z};return p}
+     if(ashore(p.x,p.z)){safe={x:p.x,z:p.z};return p}
      // A drop or teleport can start a new stretch far from the last position.
-     if(!inside(safe.x,safe.z)||Math.hypot(safe.x-p.x,safe.z-p.z)>40)return p
-     if(inside(safe.x,p.z))p.x=safe.x
-     else if(inside(p.x,safe.z))p.z=safe.z
+     if(!ashore(safe.x,safe.z)||Math.hypot(safe.x-p.x,safe.z-p.z)>40)return p
+     if(ashore(safe.x,p.z))p.x=safe.x
+     else if(ashore(p.x,safe.z))p.z=safe.z
      else{p.x=safe.x;p.z=safe.z}
      return p
    }
@@ -405,30 +437,8 @@ export function country(data,start,draw=true){
      for(let n=1;n<64;n++){edge(0,n);edge(64,n)}
      return out
    }
-   // The height map includes raised ground offshore. Taper only the
-   // visible mesh. Use the same function for normal samples beyond
-   // the tile so loading the next patch never changes edge lighting.
-   function sample(x,z,y=Math.fround(lift(x,z))){
-     const flat=y+base<=.001
-     if(!flat&&!data.offshore(x,z)||data.inside(x,z))return y
-     const d=data.depth(x,z)
-     if(flat)return Math.fround(-base-d)
-     const k=Math.min(1,d*.6,(data.coastEnd-z)/480)
-     return Math.fround(y-(y+base+d)*k*k*(3-2*k))
-   }
-   function seabed(tile){
-     const v=tile.vertices
-     let out
-     for(let k=0;k<v.length;k+=3){
-       const y=sample(tile.i*size+v[k],tile.j*size+v[k+2],v[k+1])
-       if(y===v[k+1])continue
-       out??=v.slice()
-       out[k+1]=y
-     }
-     return out||v
-   }
    function open(i,j){
-     const tile=plate(i,j),bed=seabed(tile),slot=paint(i,j,bed),root=new T.Group(),kit=scenery(root,dusk,128,shared)
+     const tile=plate(i,j),bed=tile.vertices,slot=paint(i,j,bed),root=new T.Group(),kit=scenery(root,dusk,128,shared)
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
@@ -444,7 +454,7 @@ export function country(data,start,draw=true){
      const {tile,mesh,bed,shading}=c
      // Cutouts match the district mesh exactly. Leave all modified
      // seabed tiles at full detail as well, even beyond the LOD range.
-     const coarse=tile.indices===whole&&bed===tile.vertices&&farRelief(tile,p,tier,c.coarse)
+     const coarse=tile.indices===whole&&!tile.wet&&farRelief(tile,p,tier,c.coarse)
      if(coarse&&!c.reduced){
        // Preserve the waterline even on unmodified dry/coastal samples.
        const reduced=bed.some((v,k)=>k%3===1&&v+base<.5)?whole:distantRelief(bed,shading)

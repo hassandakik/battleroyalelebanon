@@ -63,7 +63,7 @@ $('area').value=String(savedDeploy.area)
 $('team').value=String(savedDeploy.size)
 $('botSkill').selectedIndex=savedDeploy.skill
 const scopeButtons=[...document.querySelectorAll('[data-scope]')],lastArea={arena:-1,district:0,south:100,national:200}
-const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',Relay:'Hold each active station for four uninterrupted seconds. Each capture earns five points and activates the next station.',District:'Board the transport, choose your drop and survive the closing ring.'}
+const briefs={Royale:'Loot, survive the closing ring and fight for the last position.',TDM:'Respawn and score eliminations with your team.',FFA:'Every player for themselves. Respawn and score eliminations.',Control:'Capture and hold objectives to earn team points.',Circuit:'Rotate between objectives and contest their control.',Relay:'Hold each active station for four uninterrupted seconds. Each capture earns five points and activates the next station.',Sabotage:'Attackers carry a charge to site A or B and plant it. Defenders stop them or defuse it. No respawns, sides swap after three rounds, first to four wins.',District:'Board the transport, choose your drop and survive the closing ring.'}
 function selection(){
  const area=+$('area').value,scope=areaScope(area),district=area>=0,mode=$('gameMode')
  lastArea[scope]=area
@@ -276,6 +276,11 @@ function proceed(menu,invite=false){
  const url=launchAddress(location.href,game,{area:+$('area').value,mode:$('gameMode').value,size:$('gameMode').value==='FFA'?1:+$('team').value,skill:$('botSkill').selectedIndex,menu})
  launch(url)
 }
+// Installing as an app: hold the browser's offer, then load the rest after the
+// first screen. Only the static site has the files for it beside the page;
+// a page opened from disk or sent by the room server does not.
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('install').offer=e})
+if(engine&&location.protocol!=='file:')import(new URL('install.js',location.href).href).catch(()=>{})
 $('offline').onclick=()=>proceed('bots')
 $('matchmaking').onclick=()=>proceed('online')
 $('enterCode').onclick=()=>proceed('online',true)

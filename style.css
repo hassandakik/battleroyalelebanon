@@ -23,6 +23,12 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
 #reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 #reticle path{transform-origin:center}
+body:has(#crossColour option:nth-child(2):checked) #reticle{color:#6dff8e}
+body:has(#crossColour option:nth-child(3):checked) #reticle{color:#ffe45c}
+body:has(#crossColour option:nth-child(4):checked) #reticle{color:#5fe9ff}
+body:has(#crossColour option:nth-child(5):checked) #reticle{color:#ff8fd2}
+body:has(#crossSize option:nth-child(2):checked) #reticle>svg>path{scale:.68}
+body:has(#crossSize option:nth-child(3):checked) #reticle>svg>path{scale:1.4;stroke-width:2.4}
 #reticle.scoped:not(.hit) path,#reticle[data-task=""] .timer{display:none}
 #reticle .timer{color:#ffc26d}
 #reticle[data-task=heal] .timer{color:#63f4c1}
@@ -86,17 +92,19 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #packHealth{font:700 13px monospace;margin-top:4px}
 .packLabel{font-size:13px;margin:12px 0 6px;color:#bbccda}
 #slots,.packUse{display:grid;gap:4px}
-.packUse{margin-top:10px;grid-template-columns:repeat(3,1fr)}
-.packUse:has(#ride[hidden]){grid-template-columns:repeat(2,1fr)}
+.packUse{margin-top:10px;grid-template-columns:repeat(4,1fr)}
+#hud #pack .packUse button{padding-left:2px;padding-right:2px}
 #hud #pack button{margin:0;min-height:44px}
 #hud #pack button:focus-visible{outline:2px solid #ffe3bb;outline-offset:-3px}
 #hud #slots button{text-align:left;white-space:pre;font:700 14px monospace}
 #hud #slots button:enabled:after{content:"−";float:right;color:#ffbd84}
 #hud #pack button:disabled{cursor:default;opacity:.65}
-@media(max-height:470px) and (min-width:510px){
+@media(max-height:540px) and (min-width:510px){
  #pack{width:min(540px,96%);padding:10px}
  #slots{grid-template-columns:repeat(2,1fr)}
- .packUse,.packUse:has(#ride[hidden]){grid-template-columns:repeat(5,1fr);margin-top:6px}
+ .packUse{grid-template-columns:repeat(9,1fr);margin-top:6px}
+ .packUse:has(:is(#ride,#bagLayout)[hidden]){grid-template-columns:repeat(8,1fr)}
+ .packUse:has(#ride[hidden]):has(#bagLayout[hidden]){grid-template-columns:repeat(7,1fr)}
  .packLabel{margin:6px 0}
 }
 #lobby{padding:20px;background:#081521ef;border-radius:12px;width:min(450px,100%)}
@@ -132,6 +140,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #combatHUD #shoot{right:5%;width:88px;height:88px;background:#c74819dc}
 #combatHUD #arenaReload{right:5%;bottom:calc(var(--base) + 96px);width:88px;font-size:13px}
 #combatHUD #arenaReload:disabled{cursor:default;opacity:.68}
+#combatHUD #arenaUse{right:5%;bottom:calc(var(--base) + 144px);width:88px;font-size:13px;background:#8a5a10}
 #combatHUD.danger{box-shadow:inset 0 0 64px #df3218ac}
 #combatHUD #ammo.hit{color:#fc8}
 #combatHUD #caption{top:calc(var(--gap) + 64px);color:#ffdb95;font:700 17px/1.3 Arial;padding:5px 10px}
@@ -149,6 +158,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
  #combatHUD #movePad{width:92px;height:92px}
  #combatHUD #shoot{width:76px;height:76px}
  #combatHUD #arenaReload{width:76px;bottom:calc(var(--base) + 82px)}
+ #combatHUD #arenaUse{width:76px;bottom:calc(var(--base) + 130px)}
 }
 #practiceCard{font:13px/1.6 monospace;color:#deeeef;background:#12293bee;border:1px solid #66819866;border-radius:8px;margin:10px 0;padding:10px 14px}
 #practiceCard>div:first-child{display:flex;justify-content:space-between;align-items:center}
@@ -167,6 +177,10 @@ body.district .arena{display:none!important}
 #mark{right:calc(3% + 60px);top:max(4%,env(safe-area-inset-top));width:auto;margin:0;min-height:42px}
 #matchStatus{position:absolute;top:max(4%,env(safe-area-inset-top));left:calc(5% + clamp(80px,16vmin,152px));background:#081119d9;border-left:3px solid #ff8854;font:700 13px/1.5 monospace;padding:5px 9px;white-space:pre;border-radius:0 5px 5px 0}
 #hud.fight #address{display:none}
+#kills{display:none;position:absolute;top:calc(max(4%,env(safe-area-inset-top)) + 58px);right:max(5%,env(safe-area-inset-right));font:700 11px/1.55 monospace;text-align:right;white-space:pre;pointer-events:none;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000}
+@media(min-width:900px) and (min-height:520px){#hud.fight #kills{display:block}}
+#hurtFrom{--d:min(52vmin,330px);position:absolute;left:calc(50% - var(--d)/2);top:calc(50% - var(--d)/2);width:var(--d);height:var(--d);box-sizing:border-box;border-radius:50%;border:7px solid transparent;border-top-color:#ff4433;opacity:0;pointer-events:none;transition:opacity .8s;filter:drop-shadow(0 0 5px #ff2a1a)}
+#hurtFrom.on{opacity:.92;transition:none}
 #hud.danger{box-shadow:inset 0 0 64px #df3218ac}
 @media(max-width:620px),(max-height:470px){#matchStatus{font-size:11px;padding:4px 7px;max-width:calc(95% - 80px - 64px);white-space:pre-line}}
 #royaleOptions{margin:6px 0 12px}
@@ -386,3 +400,32 @@ body:has(#touchContrast option:nth-child(2):checked) :is(#hud #trigger,#combatHU
 #hud.descending #footActions button:not([data-do="pack"]){display:none}
 
 #hud.descending #vitals{display:none}
+
+/* Touch layout editor */
+#arrange{position:fixed;inset:0;z-index:60;touch-action:none;background:#0a141f59}
+#arrangeBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;white-space:nowrap;background:#14202aee;border:1px solid #fff3;border-radius:10px;padding:6px 8px;color:#fff;font-size:13px}
+#arrangeBar button{min-width:40px;min-height:36px;padding:4px 10px}
+body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions){outline:2px dashed #ffd080;outline-offset:2px}
+body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#actions).picked{outline:3px solid #63f4c1}
+body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
+#dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}
+#shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
+#hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
+#opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
+#opening.on{opacity:1}
+#opening::first-line{font-size:1.6em;color:#ffbd84}
+#scores{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:94vw;max-height:84vh;overflow:auto;padding:14px 18px;background:#0a1929f2;border:1px solid #d8d9d35e;border-radius:12px;color:#fff;font:700 13px/1.5 monospace;white-space:pre;z-index:4;pointer-events:none}
+#pack .packBar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"title done" "guns guns";align-items:center;gap:8px 10px}
+.packBar>div:first-child{grid-area:title}
+#packDone{grid-area:done}
+#guns{grid-area:guns;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:4px}
+#hud #guns .gun{touch-action:none;font:700 12px monospace;white-space:normal;padding:4px;position:relative;z-index:1}
+#hud #guns .gun[aria-pressed=true]{border-color:#ffbd84;color:#ffe3bb}
+#gunDrop{display:grid;place-items:center;min-height:42px;padding:0 8px;border:1px dashed #d8d9d38a;border-radius:8px;font-size:11px;color:#bbccda}
+#scores.tap{pointer-events:auto}
+/* Short, wide screens: the weapon row sits in the bag's header. */
+@media(max-height:540px) and (min-width:510px){#pack .packBar{grid-template-columns:auto 1fr auto;grid-template-areas:"title guns done"}}
+#say{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(4%,env(safe-area-inset-bottom)) + 92px);max-width:min(74vw,520px);font:700 13px/1.35 Arial,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+#say.foe{color:#ffd2c2}
+#say:empty,#hud:not(.fight) #say{display:none}
+@media(max-height:430px){#say{bottom:auto;top:calc(max(4%,env(safe-area-inset-top)) + 84px);font-size:12px}}

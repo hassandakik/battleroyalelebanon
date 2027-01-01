@@ -14,7 +14,7 @@ export function arenaMotion(){
  function sample(state,me,fraction,from=previous){
    if(!from?.length||fraction>=1||state.winner!=null)return state
    const t=Math.max(0,fraction)
-   scene.t=state.t;scene.mode=state.mode;scene.radius=state.radius;scene.objective=state.objective
+   scene.t=state.t;scene.mode=state.mode;scene.radius=state.radius;scene.objective=state.objective;scene.sabotage=state.sabotage
    players.length=state.players.length
    for(let i=0;i<players.length;i++){
      const p=state.players[i],a=from[i]

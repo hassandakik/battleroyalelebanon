@@ -25,11 +25,11 @@ export function squadStatus(line,players,self,watch){
    else if(badge.hasAttribute('aria-current'))badge.removeAttribute('aria-current')
    const label=badge.firstElementChild
    if(label.textContent!==p.id){label.textContent=p.id;label.title=p.id}
-   const health=' '+(hp||'out')
+   const health=' '+(p.down&&hp?'down':hp||'out')
    if(badge.lastChild.data!==health){
      badge.lastChild.data=health
      badge.style.setProperty('--hp',hp+'%')
-     badge.className=hp>35?'':hp?'hurt':'out'
+     badge.className=hp>35&&!p.down?'':hp?'hurt':'out'
    }
  }
  while(roster.children.length>i){

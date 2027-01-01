@@ -5,11 +5,17 @@ import * as T from 'three/webgpu'
 import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch} from './models.js'
+import {drawTrails,rifleBatch,supply,kiosk} from './models.js'
+import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
-import {approach,drop,glide,landingHeight} from './drill.js'
+import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
 import {parking} from './parking.js'
-import {royale,strikeZone} from './royale.js'
+import {moorings} from './mooring.js'
+import {helipads} from './helipad.js'
+import {royale,strikeZone,flashRadius} from './royale.js'
+import {shopReach} from './loadout.js'
+import {chatter,speaker} from './chatter.js'
+import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 const $=id=>document.getElementById(id)
@@ -51,6 +57,14 @@ export function syncSupplies(combat,state,offline){
    revision=combat.crateRevision
  }
 }
+// Screen angle, clockwise from straight ahead, of the nearest of `shooters`.
+export function bearing(at,yaw,shooters){
+ let best=null,near=Infinity
+ for(const p of shooters){const d=Math.hypot(p.x-at.x,p.z-at.z);if(d<near){near=d;best=p}}
+ if(!best)return null
+ const dx=best.x-at.x,dz=best.z-at.z
+ return Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw))
+}
 export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  const {site,scene}=level,link=cfg.link||null
  terrainGrid(level)
@@ -58,7 +72,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  let boarded=!!link?.first.boarded,falling=link?link.falling:true,previous=null,run=0,phase=-1,lastHit=null
  const doors=level.doors
  function see(p){
-   const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+(sim.crouched()?.2:.45)-a.y,q.z-a.z),n=d.length()
+   const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+chests[posture(sim)]-a.y,q.z-a.z),n=d.length()
    return sim.ray(a,d.normalize(),n)>=n-.5
  }
  function place(){
@@ -72,18 +86,23 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  let match=null,state
  if(link){
    state=link.state
-   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw})))
+   cars.scatter(state.vehicles.map(v=>({x:v.x,y:v.y,z:v.z,yaw:v.yaw,...(v.kind?{kind:v.kind}:{})})))
    for(const [i,v] of cars.cars.entries())Object.assign(v,state.vehicles[i])
    flags.chute=link.first.chute;sim.teleport(link.start);input.face(Math.atan2(link.start.x,link.start.z))
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
-   cars.scatter(parking(site,grid,random,level.vehicles||6))
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),hurt(p,n,by){
+   const spots=[...parking(site,grid,random,level.vehicles||6),...moorings(level,grid,cfg.seed)]
+   // Helicopters come last, on a sequence of their own.
+   cars.scatter([...spots,...helipads(level,grid,cfg.seed,spots)])
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,doors,see:(p)=>see(p),
+     knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
+     rise(){combat.state.rise(30);notify('Back on your feet')},
+     hurt(p,n,by,cause){
      const s=combat.state,hp=s.hp
      if(by)s.hurt(n)
      else{s.hp=Math.max(0,s.hp-n);if(!s.hp)s.eliminated=true}
      if(by)lastHit=by
-     notify((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
+     if(cause!=='bleed')notify((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
      return s.hp
    }})
    state=match.state
@@ -92,13 +111,18 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
+ const lush={ridge:.85,valley:.8,stone:.6,coast:.5,urban:.4,port:.3}[site.region?'':site.place?.style]??.65
+ const greens=cover(root,{ground:grid.ground,walkable:grid.walkable,road:paved(site),origin:site.region?()=>site.where():undefined,lush})
  const aircraft=state.plane&&transport(state.plane)
  if(aircraft)root.add(aircraft.rig)
  const edge=new T.Mesh(new T.CylinderGeometry(1,1,1400,96,1,true),new T.MeshBasicMaterial({color:0x25bfee,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}))
  const sail=canopy(),own=sail.clone()
  root.add(edge,own)
- const most=Math.max(20,state.players.length),weapons=rifleBatch(most)
+ const most=Math.max(20,state.players.length),weapons=rifleBatch(most*2)
  root.add(weapons.mesh)
+ // One batch per weapon type, built the first time somebody carries it.
+ const arms={carbine:weapons}
+ const armed=id=>arms[id]??=(b=>(root.add(b.mesh),b))(rifleBatch(most*2,id))
  const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.StreamDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
  trails.frustumCulled=false;root.add(trails)
@@ -107,17 +131,74 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  badge.renderOrder=5
  const badges=[]
  const pool=[],shown=new Map(),frustum=new T.Frustum(),clip=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),2.4)
+ // Grenades in flight and the flash where each one went off.
+ const round=new T.SphereGeometry(1,12,8),shell=new T.MeshStandardMaterial({color:0x2c3b2a,roughness:.7})
+ const flare=new T.MeshBasicMaterial({color:0xffb45e,transparent:true,depthWrite:false})
+ const thrown=Array.from({length:8},()=>{const m=new T.Mesh(round,shell);m.scale.setScalar(.075);m.visible=false;root.add(m);return m})
+ // Supply drops: a large case under a canopy, then a beacon where it rests.
+ const parcels=Array.from({length:3},()=>{
+   const box=supply();box.scale.setScalar(1.5)
+   const silk=sail.clone();silk.scale.setScalar(1.6)
+   const beam=new T.Mesh(new T.CylinderGeometry(.5,.5,90,10,1,true),new T.MeshBasicMaterial({color:0xff4b2e,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}))
+   beam.position.y=45;box.add(beam)
+   box.visible=silk.visible=false;root.add(box,silk)
+   return {box,silk,beam}
+ })
+ // Buy stations: a stall under a green beacon.
+ const stalls=[]
+ function openShops(){
+   for(const s of (state.shops||[]).slice(stalls.length)){
+     const stall=kiosk();stall.position.set(s.x,s.y,s.z)
+     const beam=new T.Mesh(new T.CylinderGeometry(.4,.4,60,10,1,true),new T.MeshBasicMaterial({color:0x4dff88,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}))
+     beam.position.y=30;stall.add(beam);root.add(stall);stalls.push(stall)
+   }
+ }
+ let announced=0
+ // Smoke: one instanced draw of soft grey puffs, five to a cloud.
+ const haze=new T.InstancedMesh(round,new T.MeshLambertMaterial({color:0xc6cbc7,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide}),30)
+ haze.frustumCulled=false;haze.count=0;haze.renderOrder=3;root.add(haze)
+ const puffs=[[0,1.6,0,3.4],[2.2,1.3,.8,2.7],[-2,1.4,1.2,2.8],[.6,1.2,-2.3,2.6],[-.9,3,-.4,2.4]],puffAt=new T.Matrix4(),toward=new T.Vector3()
+ let dazzle=0,lastFlash=state.t
+ // Seconds left of the opening shot. It is skipped by any key or touch, when
+ // the match is joined late, and for people who ask for less motion.
+ let opening=boarded&&state.t<40&&!matchMedia('(prefers-reduced-motion: reduce)').matches?4.2:0
+ if(opening){
+   const el=$('opening'),squads=state.players.some(p=>p.id!==mine&&p.team===me()?.team)
+   el.textContent=site.place.name+'\n'+state.players.length+' players'+(squads?' · squads':'')+'\nLast one standing wins'
+   el.classList.add('on')
+   const skip=()=>{opening=Math.min(opening,.01);removeEventListener('keydown',skip,true);removeEventListener('pointerdown',skip,true)}
+   addEventListener('keydown',skip,true);addEventListener('pointerdown',skip,true)
+ }
+ const bursts=Array.from({length:4},()=>{const m=new T.Mesh(round,flare.clone());m.visible=false;m.renderOrder=4;root.add(m);return m})
  const supplies=syncSupplies(combat,state,!!match)
+ // The rival nearest the crosshair, within `far` metres and in plain view:
+ // where it is from the camera and how far off the aim is, in radians.
+ function mark(far){
+   const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{})}))
+   const o=camera.position,f=camera.getWorldDirection(toward)
+   let best=null,least=.16
+   for(const p of list){
+     const x=p.x-o.x,y=p.y+(p.prone?.25:p.duck||p.down?.7:1.15)-o.y,z=p.z-o.z,d=Math.hypot(x,y,z)
+     if(d<1.5||d>far)continue
+     const off=Math.acos(Math.min(1,(x*f.x+y*f.y+z*f.z)/d))
+     if(off<least&&sim.ray(o,{x:x/d,y:y/d,z:z/d},d)>=d-.5){least=off;best={x,y,z,d,off}}
+   }
+   return best
+ }
+ // Standing at a buy station.
+ const shop=()=>{const p=sim.position();return !falling&&!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach)}
  combat.engage({
    remote:link?key=>link.act(key):null,
+   mark,shop,
+   recall:()=>match?.recall(me())||null,
    fired:(d)=>link?.fire(d),
-   cast(o,d,far){
+   cast(o,d,far,gun){
      const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{}),q:p}))
-     const hit=strikeZone(list,o,d,far)
+     const hit=strikeZone(list,o,d,far,gun.cone)
      return hit&&{distance:hit.distance,point:new T.Vector3(o.x+d.x*hit.distance,o.y+d.y*hit.distance,o.z+d.z*hit.distance),apply(){
        if(!match)return false
        const {q}=hit.p
-       if(!match.hit(q,hit.head?68:34,me()))return false
+       if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me()))return false
        notify(q.hp<=0?'Eliminated '+q.id+' · '+me().kills:hit.head?'Headshot':'Hit')
        return true
      }}
@@ -144,6 +225,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function announce(){
    const {zone}=state,now=zone.moving?zone.phase+.5:zone.phase
    if(now!==phase){if(phase>=0)notify(zone.moving?'The ring is closing':'Next ring marked in white');phase=now}
+   const falling=(state.drops||[]).filter(d=>!d.done).length
+   if(falling>announced)notify('Supply drop incoming · red marker on the map')
+   announced=falling
  }
  function tick(vehicle){
    if(link){
@@ -156,17 +240,23 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        if(here&&!cars.mine)continue
        const k=Math.hypot(t.x-v.x,t.z-v.z)>8?1:.22
        v.x+=(t.x-v.x)*k;v.y+=(t.y-v.y)*k;v.z+=(t.z-v.z)*k;v.speed=t.speed
-       v.yaw+=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k;v.wheel+=t.speed/60/.35
+       const turn=Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw))*k
+       v.yaw+=turn;v.wheel+=t.speed/60/.35
+       // Somebody else's helicopter leans the way it is seen to move.
+       if(v.fly){v.slope+=(-.26*t.speed/v.top-v.slope)*.08;v.bank+=(Math.max(-.34,Math.min(.34,turn*14))-v.bank)*.1}
      }
      cars.refresh();sim.doors();supplies();announce();return
    }
+   // A helicopter left in the air comes down whether or not anybody watches.
+   cars.drift()
    if(++run%3)return
    const p=sim.position(),speed=previous?Math.min(40,20*Math.hypot(p.x-previous.x,p.z-previous.z)):0,s=combat.state
    previous=p
    if(me().hp>0){
-     match.sync(mine,{x:p.x,y:p.y-(sim.crouched()?.635:.885),z:p.z,air:falling,boarded,speed,duck:sim.crouched(),ride:vehicle||null,armor:s.armor,bag:s.bag,yaw:input.yaw()+Math.PI})
+     match.sync(mine,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,boarded,speed,duck:sim.crouched(),prone:sim.prone(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1]],gun:s.held(),yaw:input.yaw()+Math.PI})
      // A crash can also end the match for the driver.
-     if(s.eliminated){const v=cars.current;match.down(mine);if(v)cars.release()}
+     // Knocked down in a helicopter, the pilot stays in the seat.
+     if(s.eliminated){const v=cars.current;match.down(mine);if(v&&cars.current===v&&(s.eliminated||!v.fly))cars.release()}
      else me().hp=s.hp
    }
    match.step()
@@ -177,7 +267,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
  function make(){
    const body=skins.make(),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1')}
+   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1'),sling:body.model.skeleton.getBoneByName('spine')}
    pool.push(slot);return slot
  }
  const back=new T.Vector3(),arm=cameraDistance()
@@ -198,6 +288,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    watched=living[(living.indexOf(current)+1)%living.length]
  }
  function draw(dt,show,avatar){
+   greens.update(camera.position)
    root.visible=show
    if(!show||!state.players.length)return
    clock+=dt
@@ -215,7 +306,17 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      avatar.visible=false
      boardingHeading??=input.yaw()
      aircraft?.camera(camera,boardingHeading-input.yaw())
-   }
+     if(opening>0){
+       // The opening shot: from high over the middle of the map, looking at
+       // the aircraft, easing into the usual view from behind it.
+       opening=Math.max(0,opening-dt)
+       const k=Math.min(1,opening/1.2),s=k*k*(3-2*k)
+       back.copy(camera.position)
+       const high={x:state.zone.x+60*Math.cos(opening*.25),z:state.zone.z+60*Math.sin(opening*.25)}
+       camera.position.set(back.x+(high.x-back.x)*s,back.y+70*s,back.z+(high.z-back.z)*s);camera.lookAt(back.x,back.y-10,back.z)
+       if(!opening)$('opening').classList.remove('on')
+     }
+   }else if(opening){opening=0;$('opening').classList.remove('on')}
    const mate=spectate()
    const ride=mate?.ride&&cars.cars.find(v=>v.crew.includes(mate.id))
    let close=false
@@ -238,7 +339,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      // near touchdown and guard the whole lens against neighbouring walls.
      const air=mate.air?Math.min(1,Math.max(0,(q.y-grid.ground(q.x,q.z))/9)):0
      if(mate.chute)camera.rotation.x=Math.max(-.3,camera.rotation.x)
-     camera.position.set(q.x,q.y+(mate.duck?1:1.7)+.5*air,q.z)
+     camera.position.set(q.x,q.y+(mate.prone||mate.down?.6:mate.duck?1:1.7)+.5*air,q.z)
      back.set(.5,.7-.7*air,4+3.6*air).applyQuaternion(camera.quaternion)
      const n=back.length()
      back.normalize()
@@ -261,7 +362,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
-     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&ride?.kind==='Bike')
+     p.shown=p.hp>0&&Math.hypot(q.x-at.x,q.z-at.z)<220&&frustum.intersectsSphere(sphere)&&(!p.ride||p===mate&&(ride?.kind==='Bike'||ride?.float))
      if(p.team===self.team&&p.hp>0&&p!==mate){
        const m=badges[b]??=(()=>{const c=badge.clone();root.add(c);return c})()
        b++;m.visible=true
@@ -275,7 +376,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
      slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)
    }
-   weapons.begin()
+   for(const id in arms)arms[id].begin()
    for(const p of state.players)if(p.shown){
      let slot=shown.get(p)
      if(!slot){
@@ -283,7 +384,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        slot.p=p;shown.set(p,slot);slot.body.reset()
        slot.body.outfit(p.team===self.team?'Coast':'Dune')
      }
-     const {body,chute,hand}=slot,q=p.view
+     const {body,chute,hand,sling}=slot,q=p.view
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
        ride.model.rider(body.rig)
@@ -291,24 +392,134 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        chute.visible=false
        continue
      }
-     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck,p.air||p.heal?null:0,false,p.chute)
+     // Somebody who is down lies where they fell.
+     const lying=p.down||p.prone&&!p.air
+     body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down?2:lying?1:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air)weapons.add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
+     const other=stowed(p)
+     if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
    }
-   weapons.end()
+   for(const id in arms)arms[id].end()
+   for(const [i,m] of thrown.entries()){
+     const g=state.bombs?.[i]
+     m.visible=!!g
+     if(g)m.position.set(g.x,g.y,g.z)
+   }
+   for(const [i,{box,silk,beam}] of parcels.entries()){
+     const d=state.drops?.[i]
+     box.visible=!!d;silk.visible=!!d&&!d.done;beam.visible=!!d?.done
+     if(!d)continue
+     box.position.set(d.x,d.y,d.z);silk.position.set(d.x,d.y-1.2,d.z)
+   }
+   for(const [i,m] of bursts.entries()){
+     const g=state.blasts?.[i],age=g?(flightClock-g.t)/20:1
+     m.visible=!!g&&age>=0&&age<.55
+     if(!m.visible)continue
+     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(g.kind?.6+age*5:1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
+     m.material.color.setHex(g.kind?0xffffff:0xffb45e)
+   }
+   if(stalls.length<(state.shops?.length||0))openShops()
+   let puff=0
+   for(const c of state.clouds||[]){
+     const k=Math.min(1,(flightClock-c.t)/24)*Math.min(1,Math.max(0,(c.until-flightClock)/40))
+     if(k>0)for(const [x,y,z,r] of puffs)haze.setMatrixAt(puff++,puffAt.makeScale(r*k,r*k*.8,r*k).setPosition(c.x+x*k,c.y+y*k,c.z+z*k))
+   }
+   if(puff||haze.count)haze.instanceMatrix.needsUpdate=true
+   haze.count=puff
+   // A flash grenade whites out the screen of anyone near who can see it,
+   // most of all when they face it.
+   for(const g of state.blasts||[]){
+     if(g.kind!=='flash'||g.t<=lastFlash)continue
+     const d=toward.set(g.x,g.y+.6,g.z).sub(camera.position).length()
+     if(d<flashRadius&&(!grid||d<2||grid.sight({x:g.x,y:g.y+.4,z:g.z},camera.position,state.doors))){
+       const facing=toward.normalize().dot(camera.getWorldDirection(back))
+       dazzle=Math.max(dazzle,(1-d/flashRadius*.6)*(facing>.2?1:.4))
+     }
+   }
+   lastFlash=Math.max(lastFlash,...(state.blasts||[]).map(g=>g.t))
+   if(dazzle>0||$('dazzle').style.opacity!=='0'){
+     dazzle=Math.max(0,dazzle-dt/3)
+     $('dazzle').style.opacity=String(Math.min(1,dazzle*1.6).toFixed(2)).replace(/^0\.00$/,'0')
+   }
    hud(at,mate,self)
    return mate
  }
+ // Squad news and the list of recent eliminations.
+ let newsAt=0
+ const fallen=new Set()
+ function news(self){
+   for(const p of state.players)if(p.team===self.team&&p.id!==mine){
+     if(p.down&&p.hp>0){if(!fallen.has(p.id)){fallen.add(p.id);notify(p.id+' is down · stand beside them to revive')}}
+     else fallen.delete(p.id)
+   }
+   const recent=state.events.filter(e=>state.t-e.t<140).slice(0,4)
+   for(const e of recent)if(e.t>newsAt&&e.id!==mine){
+     const q=state.players.find(p=>p.id===e.id)
+     if(q?.team===self.team)notify(e.id+' was eliminated by '+e.by)
+   }
+   newsAt=Math.max(newsAt,state.events[0]?.t??0)
+   const squad=id=>state.players.find(p=>p.id===id)?.team===self.team
+   const text=recent.map(e=>(squad(e.by)||squad(e.id)?'▸ ':'')+e.by+' ✕ '+e.id).join('\n'),el=$('kills')
+   if(el.textContent!==text)el.textContent=text
+ }
+ // A red arc on the side the shot came from.
+ let lastHp=100,arcAt=0
+ function struck(at,self,watching){
+   const el=$('hurtFrom')
+   if(!watching&&self.hp<lastHp&&self.hp>0){
+     const from=bearing(at,camera.rotation.y,state.players.filter(p=>p.team!==self.team&&p.hp>0&&!p.hidden&&p.shot&&state.t-p.shot.t<=6))
+     if(from!==null){el.style.transform='rotate('+from.toFixed(3)+'rad)';el.classList.add('on');arcAt=state.t}
+   }
+   if(arcAt&&(state.t-arcAt>10||state.t<arcAt)){el.classList.remove('on');arcAt=0}
+   lastHp=watching?lastHp:self.hp
+ }
+ // The scoreboard: squads in order of eliminations, then each member's count
+ // and whether they stand, are down or are out.
+ let scoresAt=-100
+ function scores(self){
+   const el=$('scores')
+   if(el.hidden){scoresAt=-100;return}
+   if(Math.abs(state.t-scoresAt)<10)return
+   scoresAt=state.t
+   const teams=new Map()
+   for(const p of state.players){
+     const t=teams.get(p.team)||{team:p.team,kills:0,list:[]}
+     t.kills+=p.kills;t.list.push(p);teams.set(p.team,t)
+   }
+   const squads=state.players.some(p=>p!==self&&p.team===self.team)
+   const rows=[...teams.values()].sort((a,b)=>(state.places[a.team]||0)-(state.places[b.team]||0)||b.kills-a.kills||a.team-b.team).map(t=>{
+     const place=state.places[t.team],ours=t.team===self.team
+     const who=t.list.map(p=>p.id+(squads?' '+p.kills:'')+(p.hp<=0?' ✕':p.down?' ↓':'')).join('   ')
+     return (ours?'▸ ':'  ')+(place?'#'+place:'   ').padEnd(4)+(squads?('Squad '+(t.team+1)).padEnd(10):'')+String(t.kills).padStart(2)+'   '+who
+   })
+   el.textContent='SCOREBOARD · '+state.alive+' alive\n'+(squads?'      Squad     Kills   Members\n':'      Kills   Player\n')+rows.join('\n')
+ }
+ // Bot voice lines: a caption, and the device's own voice when asked.
+ const voices=chatter(),mouth=speaker()
+ let saidAt=-1e9
+ function talk(at,self){
+   const el=$('say'),mode=$('chatter').value
+   if(mode==='off'){if(el.textContent)el.textContent='';return}
+   const line=voices.hear(state.players,self,at,state.t)
+   if(line){
+     el.textContent=line.id+': '+line.text;el.classList.toggle('foe',!line.mate);saidAt=state.t
+     // Spoken only with the game's sound on, and never louder than it.
+     if(mode==='voice')mouth.say(line,+$('fieldVolume').value/100)
+   }else if(el.textContent&&state.t-saidAt>56)el.textContent=''
+ }
  function hud(at,mate,self){
+   news(self);struck(at,self,!!mate);scores(self);talk(at,self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
-   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
+   const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
+   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
    const offline=link&&$('roomError').dataset.offline
    const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')
    squadStatus(summary+'\n'+line,state.players,self,mate)
    $('hud').classList.toggle('danger',!mate&&!falling&&d>0)
  }
- $('matchStatus').hidden=false;$('hud').classList.add('fight')
+ $('matchStatus').hidden=false;$('hud').classList.add('fight');$('kills').textContent='';$('hurtFrom').classList.remove('on')
  return {
    clearance(p){
      const mate=spectate()
@@ -317,6 +528,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
    },
    get boarded(){return boarded},set boarded(v){if(boarded&&!v)faceFlight();boarded=v},get falling(){return falling},set falling(v){falling=v},flags,state,me,fall,tick,draw,spectate,nextMate,link,
    mates:()=>state.players.filter(p=>p.team===me()?.team&&p.id!==mine&&p.hp>0),
+   mark,shop,
+   toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
+   slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
      if(!place)return null
@@ -326,12 +540,13 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg){
        {won:false,place,kills:self.kills,title:'Eliminated',text:'#'+place+' of '+field+(squads?' squads':'')+' in '+site.place.name+' · '+kills+(lastHit&&state.events.find(e=>e.id===mine)?.by===lastHit.id?' · by '+lastHit.id:'')}
    },
    close(){
-     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger')
-     scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
+     $('matchStatus').hidden=true;$('hud').classList.remove('fight','danger');$('hurtFrom').classList.remove('on');$('dazzle').style.opacity='0';$('opening').classList.remove('on');$('scores').hidden=true
+     $('say').textContent='';mouth.stop()
+     greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
-     skins.dispose();weapons.dispose()
-     for(const o of [edge,trails,badge,...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+     skins.dispose();for(const id in arms)arms[id].dispose()
+     for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
 }

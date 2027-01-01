@@ -1,19 +1,28 @@
+import {order,stowed} from './arsenal.js'
+import {throws} from './loadout.js'
+import {pack} from './lift.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
+// The eighth element of a vehicle's row names what is not a road vehicle.
+const craft=[,'Boat','Helicopter']
 // Capture one synchronous publication. Shared values and rows are wire
 // data, never live player records. Do not cache across match ticks.
 export function snapshotBatch(state){
  const {t,alive,teams,winner,events,lootVersion}=state,z=state.zone
  const zone={x:z.x,z:z.z,r:z.r,phase:z.phase,moving:z.moving,until:Number.isFinite(z.until)?z.until:null,to:z.to}
- const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew])
- const doors=state.doors.map(d=>+!!d.open)
+ const vehicles=state.vehicles.map(v=>[cm(v.x),cm(v.y),cm(v.z),Math.round(v.yaw*1e3),cm(v.speed),v.hp,v.crew,...(v.float?[1]:v.fly?[2]:[])])
+ const doors=state.doors.map(pack)
+ const code=b=>Math.max(0,throws.indexOf(b.kind))
+ const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),...(b.kind?[code(b)]:[])]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t,...(b.kind?[code(b)]:[])])
+ const clouds=(state.clouds||[]).map(c=>[cm(c.x),cm(c.y),cm(c.z),c.t,c.until])
+ const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done])
  let loot
  const rows=state.players.map(p=>{
    let hidden,rival,mate
    const pack=hp=>{
-     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)
+     const bits=(p.hp>0?1:0)+(p.air?2:0)+(p.chute?4:0)+(p.duck?8:0)+(p.heal||p.healing?16:0)+(p.ride?32:0)+(p.bot?64:0)+(p.boarded?128:0)+(p.down?256:0)+Math.max(0,order.indexOf(p.gun))*512+(p.prone?4096:0)+Math.max(0,order.indexOf(stowed(p)))*8192
      const shot=p.shot&&t-p.shot.t<=3?[cm(p.shot.x),cm(p.shot.y),cm(p.shot.z),p.shot.t]:0
-     return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot]
+     return [p.id,p.team,bits,p.kills,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),cm(p.speed),hp,shot,...(p.rescue?[p.rescue]:[])]
    }
    return (me,eyes)=>{
      if(p.team===me.team)return mate??=pack(p.hp)
@@ -24,15 +33,17 @@ export function snapshotBatch(state){
  })
  return (viewer,extra,seenLoot)=>{
    const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
-   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,lootVersion,
-     loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),me:extra}
+   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
+     loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),
+     // Buy stations never move; they go out with the loot list.
+     ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),me:extra}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
  return snapshotBatch(state)(viewer,extra,lootVersion)
 }
 export function blankState(){
- return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
+ return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],clouds:[],drops:[],shops:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
 }
 // Merge into one long-lived state so view objects survive between snapshots.
 export function restore(state,s,id){
@@ -40,20 +51,25 @@ export function restore(state,s,id){
  state.t=s.t;state.alive=s.alive;state.teams=s.teams;state.winner=s.winner;state.events=s.events
  Object.assign(state.zone,s.zone,{until:s.zone.until??Infinity})
  for(const [n,row] of s.players.entries()){
-   const [who,team,bits,kills,x,y,z,yaw,speed,hp,shot]=row
+   const [who,team,bits,kills,x,y,z,yaw,speed,hp,shot,rescue]=row
    const p=state.players[n]??={id:who,n,x:0,y:-1000,z:0}
    Object.assign(p,{id:who,team,kills})
    if(bits<0){Object.assign(p,{hidden:true,hp:1,shot:null});continue}
    if(p.hidden){p.hidden=false;delete p.view}
-   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),
+   Object.assign(p,{hp:bits&1?(hp||1):0,air:!!(bits&2),chute:!!(bits&4),duck:!!(bits&8),heal:+!!(bits&16),ride:!!(bits&32),bot:!!(bits&64),boarded:!!(bits&128),down:+!!(bits&256),prone:!!(bits&4096),back:order[bits>>13&7]||null,rescue:rescue||0,gun:order[bits>>9&7]||'carbine',
      x:x/100,y:y/100,z:z/100,yaw:yaw/100,speed:speed/100})
    if(shot&&p.shot?.t!==shot[3])p.shot={x:shot[0]/100,y:shot[1]/100,z:shot[2]/100,t:shot[3]}
    else if(!shot)p.shot=null
  }
  state.doors=s.doors
- state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew}))
+ state.bombs=(s.bombs||[]).map(([x,y,z,k])=>({x:x/100,y:y/100,z:z/100,...(k?{kind:throws[k]}:{})}))
+ state.blasts=(s.blasts||[]).map(([x,y,z,t,k])=>({x:x/100,y:y/100,z:z/100,t,...(k?{kind:throws[k]}:{})}))
+ state.clouds=(s.clouds||[]).map(([x,y,z,t,until])=>({x:x/100,y:y/100,z:z/100,t,until}))
+ state.drops=(s.drops||[]).map(([x,y,z,done])=>({x:x/100,y:y/100,z:z/100,done}))
+ state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{})}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place
+ if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  if(s.loot){
    const old=new Map(state.loot.map(c=>[c.id,c]))
    state.loot=s.loot.map(([key,x,y,z])=>old.get(key)||{id:key,x:x/100,y:y/100,z:z/100,stock:{ammo:1}})

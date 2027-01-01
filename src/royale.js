@@ -3,23 +3,45 @@
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
+import {guns,damage,fill,knife} from './arsenal.js'
+import {limits,bounty} from './loadout.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
  {wait:20,shrink:20,r:22,damage:7},{wait:15,shrink:25,r:0,damage:12}
 ]
+// Large maps run eight stages over about a quarter of an hour.
+export const longRings=[
+ {wait:60,shrink:45,r:215,damage:1},{wait:45,shrink:38,r:150,damage:1},{wait:38,shrink:32,r:100,damage:2},{wait:32,shrink:28,r:62,damage:3},
+ {wait:26,shrink:24,r:36,damage:5},{wait:20,shrink:20,r:18,damage:8},{wait:15,shrink:18,r:7,damage:11},{wait:12,shrink:20,r:0,damage:14}
+]
+export const smokeRadius=5.5,smokeTicks=20*15,flashRadius=14
 export const names=['Rami','Nour','Karim','Yara','Ziad','Maya','Fadi','Rana','Tarek','Lama','Jad','Hala','Samir','Dana','Walid','Rita','Omar','Joelle','Hadi','Carla','Bilal','Mira','Elie','Sara','Nabil','Tala','Marwan','Zeina','Ghassan']
 const levels=[{think:14,range:48,aim:.22,wait:22,react:24},{think:10,range:62,aim:.32,wait:16,react:15},{think:7,range:78,aim:.44,wait:12,react:9}]
 export const total=c=>Object.values(c.stock).reduce((a,b)=>a+b,0)
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Somebody in a helicopter is as far away as they are high.
+const span=(a,b)=>b.ride?.fly?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):flat(a,b)
+// What the cases and the bots carry besides the carbine everybody starts with.
+const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
+const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,
- see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n)}){
- let serial=seed,crateId=0
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
+ see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
+ let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
+ // A second sequence for newer rules, so the first keeps its old course.
+ const extra=()=>((other=Math.imul(other,1664525)+1013904223>>>0)/4294967296)
+ // Later additions roll on their own sequence too, so earlier loot keeps its place.
+ let third=(seed^0x51ed270b)>>>0
+ const more=()=>((third=Math.imul(third,1664525)+1013904223>>>0)/4294967296)
+ let fourth=(seed^0x2f6b1c35)>>>0
+ const later=()=>((fourth=Math.imul(fourth,1664525)+1013904223>>>0)/4294967296)
+ let fifth=(seed^0x7a1c9e55)>>>0
+ const wear=()=>((fifth=Math.imul(fifth,1664525)+1013904223>>>0)/4294967296),tier=()=>{const r=wear();return r<.55?1:r<.88?2:3}
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
- const loot=[],players=[],stages=rings.map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
+ const loot=[],players=[],stages=(long?longRings:rings).map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
  function crate(x,z,stock,y=field.ground(x,z),node){loot.push({id:++crateId,x,y,z,stock,...(node?{node}:{})});state.lootVersion++}
  function supplies(){
    const stock={ammo:24+24*Math.floor(random()*3)}
@@ -27,6 +49,24 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(random()<.5)stock.med=1+Math.floor(random()*2)
    if(random()<.24)stock.optic=1
    if(random()<.24)stock.grip=1
+   if(extra()<.4){
+     const id=finds[Math.floor(extra()*finds.length)],kind=guns[id].ammo
+     stock[id]=1
+     if(kind!=='ammo')stock[kind]=fill[kind]
+   }
+   if(extra()<.16)stock.heavy=(stock.heavy||0)+10
+   if(extra()<.16)stock.shell=(stock.shell||0)+8
+   if(extra()<.22)stock.helmet=1
+   if(extra()<.28)stock.frag=1+Math.floor(extra()*2)
+   if(extra()<.1)stock.scope=1
+   if(more()<.5)stock.bandage=1+Math.floor(more()*3)
+   if(more()<.22)stock.drink=1
+   if(later()<.16)stock.clip=1
+   if(wear()<.15)stock.vest=tier()
+   if(wear()<.15)stock.pack=tier()
+   if(wear()<.16)stock.smoke=1
+   if(wear()<.13)stock.flash=1
+   if(wear()<.4)stock.cash=50*(1+Math.floor(wear()*4))
    return stock
  }
  function within(c,r){
@@ -37,7 +77,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    return field.center(field.closest(c.x,c.z))
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
- const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],clouds:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -65,7 +105,27 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const angle=random()*Math.PI*2,top=field.ground(spot.x,spot.z)+150+random()*45,k=i-humans.length
    players.push({id:names[k%names.length]+(k<names.length?'':' '+(1+Math.floor(k/names.length))),n:i,team,bot:true,...spot,y:top,top,land:spot,
      follow:mate&&!mate.bot?mate:null,lean:{x:60*Math.cos(angle),z:60*Math.sin(angle)},
-     hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null})
+     hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null,
+     gun:extra()<.5?'carbine':finds[Math.floor(extra()*finds.length)],helmet:extra()<.3,frag:extra()<.3?1:0})
+ }
+ // Each small house holds a richer case. They are added last and rolled on
+ // the newest sequence, so earlier loot and every landing keep their course.
+ for(const h of (field.houses||[]).slice(0,40)){
+   const id=finds[Math.floor(wear()*finds.length)],stock={ammo:48,[id]:1,cash:100+50*Math.floor(wear()*5)}
+   if(guns[id].ammo!=='ammo')stock[guns[id].ammo]=fill[guns[id].ammo]
+   if(wear()<.6)stock.med=1
+   if(wear()<.6)stock.plate=1+Math.floor(wear()*2)
+   if(wear()<.45)stock.vest=tier()
+   if(wear()<.45)stock.pack=tier()
+   if(wear()<.4)stock.helmet=1
+   if(wear()<.35)stock[wear()<.5?'smoke':'flash']=1
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true})
+ }
+ // Buy stations stand on open ground, well apart, inside the first circle.
+ state.shops=[]
+ for(let tries=0;state.shops.length<Math.max(2,Math.round(4*scale))&&tries<600;tries++){
+   const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
+   if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
  }
  function plan(){
    const r=stages[zone.phase].r
@@ -77,6 +137,17 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    to??={x:zone.x,z:zone.z}
    zone.from={x:zone.x,z:zone.z,r:zone.r};zone.to={x:to.x,z:to.z,r}
+   // From the second circle on, a supply drop comes down inside the next one.
+   if(zone.phase&&r>=20*scale){
+     let at=null
+     for(let i=0;i<80&&!at;i++){
+       const p=field.center(field.open[Math.floor(extra()*field.open.length)])
+       if(flat(p,zone.to)<=r*.75)at=p
+     }
+     at??=field.center(field.closest(to.x,to.z))
+     const land=field.ground(at.x,at.z)
+     state.drops.push({id:++crateId,x:at.x,z:at.z,y:land+150,land,t:state.t,done:0})
+   }
  }
  if(plane){
    const at=flightAt(plane,0)
@@ -99,14 +170,28 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function fall(q,by){
    q.hp=0;q.shot=null
    if(by)by.kills++
+   // An elimination pays the person who made it.
+   if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
    state.alive--;event(by?.id||'Zone',q.id)
+   // Gear lost from a boat sinks where no bot could fetch it. From a
+   // helicopter it falls to the nearest open ground.
+   const sunk=!!q.ride?.float,aloft=!!q.ride?.fly
    leave(q)
-   if(!q.air){
-     const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0}
+   if(aloft){const spot=field.center(field.closest(q.x,q.z));Object.assign(q,spot,{y:field.ground(spot.x,spot.z)})}
+   if(!q.air&&!sunk){
+     const gear=q.bag?{...q.bag}:{ammo:48,med:q.med,plate:q.armor>20?1:0,helmet:+!!q.helmet,frag:q.frag}
+     // Weapons other than the common carbine stay where their owner fell.
+     for(const id of q.guns||[q.gun])if(guns[id]&&id!=='carbine'){
+       gear[id]=1
+       if(q.bot&&guns[id].ammo!=='ammo')gear[guns[id].ammo]=fill[guns[id].ammo]
+     }
      for(const k of Object.keys(gear))if(!gear[k])delete gear[k]
      if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
    }
    if(q.bot)q.route=[]
+   q.down=0;q.rescue=0
+   // Nobody is left standing to help: the squad's downed members are out too.
+   if(!players.some(p=>p.team===q.team&&p.hp>0&&!p.down))for(const m of players)if(m.team===q.team&&m.hp>0)return fall(m,get(m.downBy)||by)
    if(players.some(p=>p.team===q.team&&p.hp>0))return
    state.places[q.team]=state.teams--
    if(state.teams===1){
@@ -114,24 +199,53 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      state.places[last.team]=1;state.winner=last.team
    }else if(!players.some(p=>!p.bot&&players.some(m=>m.team===p.team&&m.hp>0)))state.winner=humans.length?-1:null
  }
- function wound(q,n,by){
+ // In a squad the first fall is a knockdown while a mate still stands.
+ function drop(q,by){
+   if(q.down)return fall(q,by&&by!==q?by:get(q.downBy)||by)
+   if(size<2||!players.some(m=>m!==q&&m.team===q.team&&m.hp>0&&!m.down))return fall(q,by)
+   // Someone knocked down in a helicopter stays in their seat while it comes down.
+   if(!q.ride?.fly)leave(q)
+   Object.assign(q,{down:1,downBy:by&&by!==q?by.id:null,rescue:0,hp:100,shot:null,heal:0,route:[],target:null,want:null,speed:0})
+   if(!q.bot)knock(q,by)
+ }
+ function wound(q,n,by,cause){
    if(q.hp<=0||q.air||state.winner!==null||by&&by!==q&&by.team===q.team)return false
    if(!q.bot){
-     q.hp=hurt(q,n,by)
-     if(q.hp<=0)fall(q,by)
+     q.hp=hurt(q,n,by,cause)
+     if(q.hp<=0)drop(q,by)
      return true
    }
-   const shield=by?Math.min(q.armor,Math.ceil(n*.65)):0
+   const shield=by&&!q.down?Math.min(q.armor,Math.ceil(n*.65)):0
    q.armor-=shield;q.hp=Math.max(0,q.hp-n+shield)
    if(by){q.heal=0;if(by!==q.target){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
-   if(!q.hp)fall(q,by)
+   if(!q.hp)drop(q,by)
    return true
  }
- const eye=p=>({x:p.x,y:p.y+(p.duck?1.05:1.5),z:p.z})
+ // A downed player bleeds, and gets up when a mate stays close for six seconds.
+ function tend(){
+   for(const q of players){
+     if(!q.down||q.hp<=0)continue
+     const mate=players.find(m=>m!==q&&m.team===q.team&&m.hp>0&&!m.down&&!m.air&&!m.ride&&flat(m,q)<2.4&&Math.abs(m.y-q.y)<2&&(m.speed||0)<1.5&&!(m.shot&&state.t-m.shot.t<12))
+     q.rescue=mate?q.rescue+1:0
+     if(q.rescue>=TICK*6){
+       Object.assign(q,{down:0,rescue:0,hp:30,downBy:null,next:state.t+10})
+       if(!q.bot)rise(q)
+     }else if(!mate&&state.t%TICK===0)wound(q,4,null,'bleed')
+     if(state.winner!==null)return
+   }
+ }
+ const eye=p=>({x:p.x,y:p.y+(p.prone?.4:p.duck?1.05:1.5),z:p.z})
+ // Smoke hides whoever is behind or inside it from a bot.
+ const veiled=(p,q)=>state.clouds.some(c=>{
+   const ax=q.x-p.x,az=q.z-p.z,n=ax*ax+az*az,k=n?Math.max(0,Math.min(1,((c.x-p.x)*ax+(c.z-p.z)*az)/n)):0
+   return Math.hypot(p.x+ax*k-c.x,p.z+az*k-c.z)<smokeRadius
+ })
  function visible(p,q){
    if(q.hp<=0||q.air||q.team===p.team)return false
-   const range=level.range*(q.duck?.6:q.ride?1.4:1)
-   if(flat(p,q)>range)return false
+   if(state.clouds.length&&veiled(p,q))return false
+   // A person who runs is noticed from farther away than one who treads softly.
+   const range=level.range*(q.prone?.45:q.duck?.6:q.ride?1.4:1)*(q.bot?1:q.speed>5.5?1.25:q.speed>2.8?1.1:1)
+   if(span(p,q)>range)return false
    return q.bot?field.sight(eye(p),eye(q),doors):see(p,q)
  }
  const inside=(p,c,margin=0)=>c.r>0&&flat(p,c)<=c.r-margin
@@ -150,7 +264,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       if(v.hp>0&&!v.float&&!v.fly&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }
@@ -164,6 +278,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const q={x:v.x+Math.cos(v.yaw)*side*(v.w/2+.9),z:v.z-Math.sin(v.yaw)*side*(v.w/2+.9)}
      if(field.walkable(q.x,q.z)){Object.assign(p,q);return}
    }
+   // Nobody is left standing in the sea beside a boat.
+   if(v.float)Object.assign(p,field.center(field.closest(v.x,v.z)))
  }
  function board(p){
    const v=p.want
@@ -176,7 +292,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    const nearby=[]
    for(const q of players)if(q.team!==p.team&&q.hp>0&&!q.air){
      const d=flat(p,q)
-     if(d<level.range*1.4)nearby.push([d,q])
+     // Somebody already down can wait until the standing rivals are dealt with.
+     if(d<level.range*1.4)nearby.push([d+(q.down?45:0),q])
    }
    nearby.sort((a,b)=>a[0]-b[0])
    const seen=p.alert&&visible(p,p.alert)?p.alert:nearby.slice(0,3).find(([,q])=>visible(p,q))?.[1]||null
@@ -191,8 +308,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(p.target&&!outside&&flat(p,p.target)<level.range*.8||!p.route.length)hop(p)
      if(p.ride)return
    }
-   // Take a free seat when the squad leader waits in a vehicle.
-   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
+   // Take a free seat when the squad leader waits in a vehicle. Bots keep out of helicopters.
+   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
    if(lift){
      const n=lift.crew.indexOf(null)
      if(n>0&&lift.hp>0){lift.crew[n]=p.id;p.ride=lift;p.route=[];p.want=null;p.heal=0;return}
@@ -225,6 +342,13 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      }
      return
    }
+   // Help a downed squad mate before anything else that can wait.
+   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&flat(p,q)<60)
+   if(hurtMate){
+     if(flat(p,hurtMate)>1.8){if(!p.route.length||p.goal!==hurtMate)travel(p,hurtMate)}
+     else p.route=[]
+     return
+   }
    if(p.hp<60&&p.med&&!p.heal&&!p.want){p.heal=TICK*3;if(!p.node)p.route=[];return}
    if(p.heal)return
    // Stay with the squad. People lead when they are alive.
@@ -237,7 +361,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
      const d=flat(p,c)
-     if(d<gap&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
+     if(d<gap&&!c.house&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
    }
    if(best)travel(p,best)
    else if(!chief||chief===p||p.node)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
@@ -245,10 +369,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function search(p){
    for(let i=loot.length-1;i>=0;i--){
      const c=loot[i]
-     if(flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
+     // Bots stay out of the small houses.
+     if(c.house||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
      const before=total(c)
      if(c.stock.plate&&p.armor<=50){c.stock.plate--;p.armor+=50}
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
+     if(c.stock.helmet&&!p.helmet){c.stock.helmet--;p.helmet=true}
+     if(c.stock.frag&&p.frag<2){c.stock.frag--;p.frag++}
+     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>rank[p.gun])
+     if(better){c.stock[better]--;c.stock[p.gun]=(c.stock[p.gun]||0)+1;p.gun=better}
+     for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
      if(!total(c))loot.splice(i,1)
      if(total(c)!==before)state.lootVersion++
    }
@@ -256,14 +386,23 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function shoot(p){
    const q=p.target
    if(!q||p.heal||p.wait||p.ride||state.t-p.since<level.react||!visible(p,q))return
-   p.wait=level.wait+Math.floor(random()*level.wait*.6)
-   const d=flat(p,q)
-   const chance=level.aim*Math.max(.18,1.2-d/85)*(q.speed>5?.6:q.speed>1?.8:1)*(q.duck?.8:1)*(p.speed>1?.75:1)
+   const g=guns[p.gun],d=span(p,q)
+   if(d>g.far)return
+   // Lob a grenade at somebody who holds still behind something.
+   if(p.frag&&d>9&&d<27&&!p.node&&extra()<.05){
+     p.frag--;p.wait=level.wait*2
+     const n=Math.hypot(q.x-p.x,q.z-p.z)||1,k=.55+d/60
+     toss(p,{x:p.x,y:p.y+1.5,z:p.z},{x:(q.x-p.x)/n*k,y:.62,z:(q.z-p.z)/n*k})
+     return
+   }
+   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*pace[p.gun])
+   const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.prone?.6:q.duck?.8:1)*(p.speed>1?.75:1)
    const hit=random()<chance,off=hit?0:1.1
-   p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
+   p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.prone?.25:q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
    if(!hit)return
-   const damage=10+Math.floor(random()*7)
-   wound(q,q.ride?Math.ceil(damage/2):damage,p)
+   // Bots land a share of what the weapon does in a person's hands.
+   const dealt=Math.max(1,Math.round((10+Math.floor(random()*7))*damage(g,d)/34))
+   wound(q,q.ride?Math.ceil(dealt/2):dealt,p)
  }
  function steer(p){
    const v=p.ride
@@ -274,7 +413,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(q){
      const d=flat(v,q),yaw=Math.atan2(v.x-q.x,v.z-q.z),turn=Math.atan2(Math.sin(yaw-v.yaw),Math.cos(yaw-v.yaw))
      // Stop short of another vehicle rather than driving through it.
-     if(vehicles.some(w=>w!==v&&flat(v,w)<5.5&&(w.x-v.x)*-Math.sin(yaw)+(w.z-v.z)*-Math.cos(yaw)>0)){hop(p);return}
+     // A helicopter overhead is not in the way.
+     if(vehicles.some(w=>w!==v&&flat(v,w)<5.5&&(!w.fly||Math.abs(w.y-v.y)<4)&&(w.x-v.x)*-Math.sin(yaw)+(w.z-v.z)*-Math.cos(yaw)>0)){hop(p);return}
      v.yaw+=Math.max(-.16,Math.min(.16,turn))
      const wish=Math.abs(turn)>.5?4:p.route.length===1&&d<14?5:13
      v.speed+=Math.max(-.9,Math.min(.45,wish-v.speed))
@@ -363,6 +503,82 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(zone.phase===stages.length-1){zone.until=Infinity;return}
    zone.phase++;zone.until=state.t+Math.round(stages[zone.phase].wait*TICK);plan()
  }
+ // A drop sinks under its canopy and opens as the best case of the match.
+ function deliver(){
+   for(let i=state.drops.length-1;i>=0;i--){
+     const d=state.drops[i]
+     if(d.done){if(state.t-d.done>TICK*90)state.drops.splice(i,1);continue}
+     d.y=Math.max(d.land,d.y-6/TICK)
+     if(d.y>d.land)continue
+     d.done=state.t
+     const prize=extra()<.5?'sniper':'lmg'
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
+     state.lootVersion++
+   }
+ }
+ // Grenades fly at the match rate: gravity, a dull bounce, then the blast.
+ // A squad mate who is out comes back under a canopy beside the one who
+ // paid. Only bots return this way.
+ function recall(p){
+   const q=players.find(q=>q!==p&&q.team===p.team&&q.hp<=0&&q.bot)
+   if(!q||p.hp<=0||p.down||p.air||state.winner!==null)return null
+   const spot=field.center(field.closest(p.x+3,p.z+3)),base=field.ground(spot.x,spot.z)
+   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
+   state.alive++
+   return q
+ }
+ // The nearest rival within a knife's reach, in front of `p` along `d`.
+ function slash(p,d){
+   const n=Math.hypot(d.x,d.z)||1
+   let best=null,near=knife.reach
+   for(const q of players){
+     if(q===p||q.team===p.team||q.hp<=0||q.air||Math.abs(q.y-p.y)>1.6)continue
+     const x=q.x-p.x,z=q.z-p.z,h=Math.hypot(x,z)
+     if(h<near&&(h<.5||(x*d.x+z*d.z)/(h*n)>.6)){best=q;near=h}
+   }
+   if(best)wound(best,knife.dmg,p,'knife')
+   return best
+ }
+ function toss(p,o,d,kind='frag'){
+   state.bombs.push({id:++bombId,x:o.x,y:o.y,z:o.z,vx:d.x*17,vy:d.y*17+3,vz:d.z*17,fuse:kind==='frag'?TICK*3:TICK*1.6,by:p.id,...(kind==='frag'?{}:{kind})})
+ }
+ function burst(b){
+   const by=get(b.by),at={x:b.x,y:b.y+.4,z:b.z}
+   if(b.kind==='smoke'){
+     // A cloud stands for a quarter of a minute. At most six at once.
+     state.clouds.push({x:b.x,y:b.y,z:b.z,t:state.t,until:state.t+smokeTicks})
+     if(state.clouds.length>6)state.clouds.shift()
+     return
+   }
+   state.blasts.unshift({x:b.x,y:b.y,z:b.z,t:state.t,...(b.kind?{kind:b.kind}:{})});state.blasts.length=Math.min(4,state.blasts.length)
+   if(b.kind==='flash'){
+     // Bots that can see the flash hold their fire for three seconds. People
+     // are dazzled on their own screens.
+     for(const q of players)if(q.bot&&q.hp>0&&!q.air&&Math.hypot(q.x-b.x,q.z-b.z)<flashRadius&&field.sight(at,eye(q),doors))q.wait=Math.max(q.wait||0,TICK*3)
+     return
+   }
+   for(const q of players){
+     if(q.hp<=0||q.air)continue
+     const d=Math.hypot(q.x-b.x,q.y+1-b.y,q.z-b.z)
+     if(d<9&&(d<2||field.sight(at,eye(q),doors)))wound(q,Math.round(120*(1-d/9)**1.1),by)
+     if(state.winner!==null)return
+   }
+ }
+ function bombs(){
+   for(let i=state.bombs.length-1;i>=0;i--){
+     const b=state.bombs[i]
+     b.vy-=15/TICK
+     const x=b.x+b.vx/TICK,z=b.z+b.vz/TICK
+     // Walls send it back. It cannot be thrown over a building.
+     if(field.walkable(x,z)||b.y>field.ground(x,z)+14){b.x=x;b.z=z}
+     else{b.vx*=-.35;b.vz*=-.35}
+     b.y+=b.vy/TICK
+     const floor=field.ground(b.x,b.z)+.12
+     if(b.y<=floor){b.y=floor;b.vy=b.vy<-2?-b.vy*.3:0;b.vx*=.55;b.vz*=.55}
+     if(--b.fuse>0)continue
+     state.bombs.splice(i,1);burst(b)
+   }
+ }
  const trail=[]
  function step(){
    if(state.winner!==null)return
@@ -370,7 +586,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    for(let i=0;i<players.length&&state.winner===null;i++){
      // Rotate the order so no bot always plans or fires first.
      const p=players[(i+state.t)%players.length]
-     if(!p.bot||p.hp<=0)continue
+     if(!p.bot||p.hp<=0||p.down)continue
      if(p.wait)p.wait--
      move(p)
      if(p.air)continue
@@ -378,7 +594,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      shoot(p)
    }
    impacts()
-   if(state.t%TICK===0){
+   if(size>1&&state.winner===null)tend()
+   if(state.bombs.length&&state.winner===null)bombs()
+   if(state.clouds.length&&state.clouds[0].until<=state.t)state.clouds.shift()
+   if(state.drops.length)deliver()
+   if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.
      for(const p of players)if(p.hp>0&&!p.air&&!inside(p,zone))wound(p,n,null)
@@ -388,20 +608,21 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(trail.length>40)trail.shift()
  }
  const get=id=>players.find(p=>p.id===id)
- return {state,step,random,get,leave,
+ return {state,step,random,get,leave,toss,slash,recall,
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)
-     return players.flatMap((q,i)=>q.team===p.team||q.hp<=0||q.air?[]:past?[{q,air:false,hp:q.hp,duck:q.duck,x:past.at[i][0],y:past.at[i][1],z:past.at[i][2]}]:[{q,air:false,hp:q.hp,duck:q.duck,x:q.x,y:q.y,z:q.z}])
+     return players.flatMap((q,i)=>q.team===p.team||q.hp<=0||q.air?[]:past?[{q,air:false,hp:q.hp,duck:q.duck,prone:q.prone,yaw:q.yaw,x:past.at[i][0],y:past.at[i][1],z:past.at[i][2]}]:[{q,air:false,hp:q.hp,duck:q.duck,prone:q.prone,yaw:q.yaw,x:q.x,y:q.y,z:q.z}])
    },
    sync(id,data){const p=get(id);if(p.hp>0)Object.assign(p,data)},
-   down(id,by=null){const p=get(id);if(p?.hp>0&&state.winner===null)fall(p,by)},
+   down(id,by=null){const p=get(id);if(p?.hp>0&&state.winner===null)drop(p,by)},
    // A person who leaves hands their place to a bot.
    release(id){
      const p=get(id)
      if(!p||p.bot)return
      leave(p)
-     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false})
+     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false,
+       gun:p.guns?.find(id=>guns[id])||'carbine',helmet:!!p.bag?.helmet,frag:0})
      const spot=field.center(field.closest(p.x,p.z))
      if(p.air)Object.assign(p,{top:Math.max(p.y,field.ground(spot.x,spot.z)+3),land:spot,lean:{x:0,z:0}})
      else if(p.hp>0)Object.assign(p,spot,{y:field.ground(spot.x,spot.z)})
@@ -412,15 +633,19 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
 }
 // Three spheres approximate the figure. The head takes double damage.
 const upright=[[1.66,.2,true],[1.15,.36,false],[.45,.34,false]],low=[[1.12,.2,true],[.7,.36,false],[.35,.34,false]]
-export function strikeZone(players,o,d,limit){
+// Lying down: height, radius, head, and distance along the way the player faces.
+const lying=[[.32,.2,true,.78],[.27,.32,false,.3],[.24,.3,false,-.2],[.2,.26,false,-.65]]
+export function strikeZone(players,o,d,limit,cone=0){
  let best=null
  for(const p of players){
    if(p.hp<=0||p.air)continue
-   for(const [h,r,head] of p.duck?low:upright){
-     const x=p.x-o.x,y=p.y+h-o.y,z=p.z-o.z,t=x*d.x+y*d.y+z*d.z
-     const miss=x*x+y*y+z*z-t*t
-     if(t<=0||miss>r*r)continue
-     const at=t-Math.sqrt(r*r-miss)
+   const sx=p.prone?Math.sin(p.yaw||0):0,sz=p.prone?Math.cos(p.yaw||0):0
+   for(const [h,r,head,along=0] of p.prone?lying:p.duck?low:upright){
+     const x=p.x+sx*along-o.x,y=p.y+h-o.y,z=p.z+sz*along-o.z,t=x*d.x+y*d.y+z*d.z
+     // A spreading pattern is a cone: the figure grows with distance.
+     const miss=x*x+y*y+z*z-t*t,w=r+Math.max(0,t)*cone
+     if(t<=0||miss>w*w)continue
+     const at=t-Math.sqrt(w*w-miss)
      if(at>0&&at<limit){limit=at;best={p,distance:at,head}}
    }
  }

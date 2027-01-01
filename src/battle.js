@@ -5,7 +5,7 @@ import {effects} from './effects.js'
 import {practice} from './practice.js'
 import {arena} from './arena.js'
 import {mapPainter} from './radar.js'
-import {match,objectiveMode,liveMode} from './round.js'
+import {match,liveMode,sabotage,usable} from './round.js'
 import {rooms} from './rooms.js'
 import {hosted} from './deploy.js'
 import {frameWindow} from './performance.js'
@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id)
 function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
 export function battle(scene,camera,render,restore,touch,fail){
  const view=arena(scene,camera),record=practice()
- const frameRate=frameWindow(),reloadButton=$('arenaReload'),micButton=$('micLive'),voiceOpt=$('voiceOpt')
+ const frameRate=frameWindow(),reloadButton=$('arenaReload'),useButton=$('arenaUse'),micButton=$('micLive'),voiceOpt=$('voiceOpt')
  let session,state,id,net,raf,previous,acc=0,seed=961,ping,frameTime=0,prior,replayFrame=0
  const coach=callouts($('coach'),$('caption'),$('coachStatus'),undefined,$('cueVolume'))
  const audio=effects($('battleVolume'),$('volumeReadout'))
@@ -53,7 +53,29 @@ export function battle(scene,camera,render,restore,touch,fail){
  function draw(now){
    try{frame(now)}catch(error){fail(error)}
  }
+ // Sabotage: side, round wins and round, then what to do right now. Both
+ // lines stay within 27 characters so they clear the map on a narrow phone.
+ function showSabotage(p){
+   const s=state.sabotage,c=s.charge,attacking=p.team===s.attackers,site='AB'[c.site]
+   const ready=!s.pause&&state.winner===null&&usable(s,p),stem=c.planted?'Defus':'Plant',label=c.planted?'Defuse':stem
+   const percent=Math.floor(s.progress*100/(c.planted?sabotage.defuse:sabotage.plant))+'%'
+   const order=s.by===p.id?stem+'ing '+percent:
+     s.by?s.by+' '+stem.toLowerCase()+'ing '+percent:
+     ready?(touch()?'Hold '+label:'Hold E to '+label.toLowerCase()):
+     c.planted?(attacking?'Guard site ':'Defuse at ')+site:
+     attacking?(c.carrier===p.id?'Plant at A or B':c.carrier?c.carrier+' has the charge':'Recover the charge'):
+     c.carrier?'Defend A and B':'Charge dropped'
+   const action=s.pause||state.winner!==null?(s.last.team===p.team?'Round won · ':'Round lost · ')+
+     {defused:'charge defused',detonated:'detonation',eliminated:'elimination',time:'time ran out'}[s.last.how]:
+     order+' · '+(c.planted&&!s.by?'Fuse ':'')+Math.ceil(s.clock/20)+'s'
+   text('roundStatus',(attacking?'Attack ':'Defend ')+state.scores[p.team]+' – '+state.scores[1-p.team]+' · Round '+s.round+'\n'+action)
+   const hidden=!ready||!touch()
+   if(useButton.hidden!==hidden)useButton.hidden=hidden
+   if(!hidden)text('arenaUse',label)
+ }
  function showRound(p,royale){
+   if(state.sabotage)return showSabotage(p)
+   if(!useButton.hidden)useButton.hidden=true
    let alive=0
    if(royale)for(const q of state.players)if(q.hp)alive++
    const zone=state.t<120?'Closing in '+Math.ceil((120-state.t)/20)+'s':'Ring '+Math.ceil(state.radius)+' m'
@@ -83,7 +105,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    const weather=render(dt,frameRate.sample(now))
    audio.update(state,p,weather.rain);coach.update(state,p);radar(state,p,ping)
    showRound(p,royale)
-   text('ammo',!p.hp?royale?'Spectating':'Respawning':p.hp+' HP  /  '+(p.reload?'Reloading':p.ammo+' rounds'))
+   text('ammo',!p.hp?royale||state.sabotage?'Spectating':'Respawning':p.hp+' HP  /  '+(p.reload?'Reloading':p.ammo+' rounds'))
    // Reassigning these reflected attributes sends mutations even when set.
    const reloadHidden=!!p.y||!p.hp||!touch(),reloadDisabled=!!p.reload||p.ammo===24
    if(reloadButton.hidden!==reloadHidden)reloadButton.hidden=reloadHidden
@@ -100,7 +122,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    $('combatHUD').classList.toggle('danger',!!(p.hp&&royale&&Math.hypot(p.x,p.z)>state.radius))
    $('ammo').classList.toggle('hit',!!(p.shot?.hit&&state.t-p.shot.t<=4))
    const event=state.events[0]
-   text('feed',$('roomError').dataset.offline?'Reconnecting…':ping?ping.from+' pinged':event&&state.t-event.t<55?event.by+' → '+event.id:'')
+   text('feed',$('roomError').dataset.offline?'Reconnecting…':ping?ping.from+' pinged':event&&state.t-event.t<55?event.note||event.by+' → '+event.id:'')
    if(state.winner!==null)return finish()
    raf=requestAnimationFrame(draw)
  }
@@ -108,7 +130,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    const p=me()
    const title=state.winner<0?'Draw':p.team===state.winner?'Victory':'Defeat'
    if(award&&session){state.replay=session.replay();record.finish(state)}
-   panel(title+' · '+p.kills+(p.kills===1?' kill':' kills'),!award&&state.replay?'watchReplay':'headline')
+   panel(title+(state.sabotage?' '+state.scores[p.team]+' – '+state.scores[1-p.team]:'')+' · '+p.kills+(p.kills===1?' kill':' kills'),!award&&state.replay?'watchReplay':'headline')
  }
  $('watchReplay').onclick=()=>{
    const clip=state?.replay
@@ -116,7 +138,7 @@ export function battle(scene,camera,render,restore,touch,fail){
    const frames=clip.frames,first=frames[0].t,last=frames.at(-1).t
    let start,index=0,previous
    $('panel').hidden=true;$('combatHUD').hidden=false
-   $('movePad').hidden=$('arenaReload').hidden=$('micLive').hidden=$('signal').hidden=true
+   $('movePad').hidden=$('arenaReload').hidden=$('arenaUse').hidden=$('micLive').hidden=$('signal').hidden=true
    $('zoneMap').hidden=$('ammo').hidden=$('shoot').hidden=true
    text('roundStatus','Final elimination')
    text('feed',clip.by+' → '+clip.victim)

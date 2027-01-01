@@ -16,7 +16,7 @@
 <button id="royale" class="primary" hidden disabled>District battle · 20 players →</button>
 <button id="online" hidden>Play online · squads and rooms</button>
 <p id="districtRecord" hidden></p>
-<div id="royaleOptions" hidden><label>Squad size<select id="royaleSquad"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option></select></label>
+<div id="royaleOptions" hidden><label>Squad size<select id="royaleSquad"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option><option value="5">Squad of 5</option></select></label>
 <label>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label></div>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="battle" disabled>Rooftop battle · Bots & rooms</button>
@@ -34,13 +34,13 @@
 <section id="lobby" hidden>
 <div class="tag arena">BEIRUT / ROOFTOPS</div>
 <h2 id="headline" tabindex="-1">Last squad standing</h2>
-<p class="arena" id="rules">WASD / stick · J / Fire auto-aim · Click / tap to aim and fire · R reload · Space chute · Stay inside the ring.</p>
+<p class="arena" id="rules">WASD / stick · J / Fire auto-aim · Click / tap to aim and fire · R reload · Space chute · Stay inside the ring. Sabotage: hold E / Plant / controller A to plant or defuse.</p>
 <label class="arena">Match effects <input id="battleVolume" type="range" min="0" max="100" step="5" value="0"><b id="volumeReadout">Off</b></label>
 <label class="arena">Lebanese cues<select id="coach"><option value="off">Off</option><option value="text">Captions</option><option value="voice">Local voice + captions</option></select></label><label class="arena">Callout volume<input id="cueVolume" type="range" min="0" max="100" value="65"></label><p class="arena" id="coachStatus"></p>
 <button id="resumeSolo" class="primary" hidden>Resume round</button>
 <button id="watchReplay" class="arena" hidden>Watch final elimination</button>
 <div id="createOptions">
-<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option></select></label>
+<label class="arena">Mode<select id="format"><option>Royale</option><option value="TDM">Team deathmatch</option><option value="FFA">Free for all</option><option>Control</option><option>Circuit</option><option>Relay</option><option>Sabotage</option></select></label>
 <label>Squad size<select id="squad"><option>1</option><option>2</option><option>3</option><option>4</option><option class="arena">5</option></select></label>
 <label>Bot skill<select id="skill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
 <button id="solo" class="primary arena">Drop with bots →</button>
@@ -112,13 +112,19 @@
 <label>Touch size<select id="touchSize"><option>Standard</option><option>Compact</option><option>Large</option></select></label>
 <label>Touch contrast<select id="touchContrast"><option>Standard</option><option>Strong</option></select></label>
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
+<label>Crosshair colour<select id="crossColour"><option>White</option><option>Green</option><option>Yellow</option><option>Cyan</option><option>Pink</option></select></label>
+<label>Crosshair size<select id="crossSize"><option>Standard</option><option>Small</option><option>Large</option></select></label>
+<label>Bot voices<select id="chatter"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
+<label>Touch aim help<input id="aimHelp" type="checkbox" checked></label>
+<label>Touch auto fire<input id="autoFire" type="checkbox"></label>
 <label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>
-<p>V camera · C crouch · Q vault · F collect · B pack · 1–5 drop while open · E doors</p>
+<p>V camera · C crouch, or slide at a sprint · X lie down · Q vault · F collect · B pack · 1–5 drop while open · E doors</p>
 <p>Click or hold J to fire · R reload · Z optic · G armor · H heal. Training drones return fire after a hit.</p>
 <p>Districts only · T ride or exit · W/S accelerate or reverse · A/D steer · Space brake · N seat · X recover at parking</p>
+<p>Helicopter in battles · T board or leave · W/S forward or back · A/D turn · Space up · Shift or C down</p>
 <button id="defaults">Restore defaults</button>
 <button id="back" class="primary">Done</button>
 </section>
@@ -127,14 +133,15 @@
 <div id="combatHUD" hidden>
 <div id="roundStatus" tabindex="-1"></div><div id="feed"></div><div id="caption" dir="rtl" lang="ar-LB"></div>
 <button id="roundPause">Pause</button><button id="micLive" hidden>Mic on · Stop</button><button id="signal" hidden>Ping</button>
-<canvas id="zoneMap" width="280" height="328" aria-label="Arena map. White arrow is you, mint diamonds are allies, orange dots are rivals. The red area is outside the ring."></canvas>
-<div id="movePad"><i></i></div><button id="arenaReload" hidden>Reload</button><button id="shoot">Fire</button>
+<canvas id="zoneMap" width="280" height="328" aria-label="Arena map. White arrow is you, mint diamonds are allies, orange dots are rivals. The red area is outside the ring. In Sabotage, rings A and B are the sites and the gold square is the charge."></canvas>
+<div id="movePad"><i></i></div><button id="arenaReload" hidden>Reload</button><button id="arenaUse" hidden>Plant</button><button id="shoot">Fire</button>
 <div id="ammo"></div>
 </div>
 <div id="hud" hidden>
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up. Orange is you. The fan shows camera direction. Red is unsafe. Follow blue to safety and white toward the next ring. Mint arrows mark distant allies."></canvas>
 <output id="address" hidden></output>
 <div id="matchStatus" hidden role="status"></div>
+<div id="kills" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="hurtFrom" aria-hidden="true"></div><div id="dazzle" aria-hidden="true" style="opacity:0"></div><div id="opening" aria-hidden="true"></div><pre id="scores" hidden aria-label="Scoreboard"></pre>
 <button id="use" hidden>Open</button>
 <div id="playUI" hidden>
 <div id="vitals"><strong id="rounds"></strong><small id="health"></small></div>
@@ -152,11 +159,14 @@
 </div>
 <dialog id="pack" hidden aria-label="Field pack">
 <div class="packBar"><div><strong>FIELD PACK</strong><div id="packHealth"></div></div>
+<div id="guns"><div id="gunDrop" title="Drag a weapon here to leave it on the ground. Drag one weapon onto the other to change their places.">Drop</div></div>
 <button class="primary" data-do="pack" id="packDone" autofocus>Done</button></div>
-<div class="packLabel">Select an item or press 1–5 to drop</div>
+<div id="shop" hidden><div class="packLabel">Buy station</div><div id="shopList"></div></div>
+<div class="packLabel">Select an item or press its number to drop</div>
 <div id="slots"></div><div class="packUse">
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
-<button data-do="view">View</button><button data-do="ride" id="ride">Ride</button></div></dialog>
+<button data-do="cycle">Swap</button><button data-do="knife">Knife</button><button data-do="frag">Frag</button><button data-do="smoke">Smoke</button><button data-do="flash">Flash</button><button data-do="prone">Prone</button><button data-do="scores">Scores</button>
+<button data-do="view">View</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button></div></dialog>
 </div>
 <button id="bail" hidden>Jump from aircraft · Space</button>
 <button id="watchNext" hidden>Next teammate · Y</button>

@@ -1321,6 +1321,11 @@
     }
   },
   "18": {
+    "combatExpansion": {
+      "build": "b86c2dee13ed9488",
+      "evidence": "evidence/combat-expansion.md",
+      "scope": "Six weapons, two slots, helmet, 4× scope, extended magazine and grenades shared by the range, bots and the room server; prone, crawl, sprint slide, free-fall dive and parachute cut owned by the shared controller; a pistol slot, knife, smoke and flash grenades, vest and backpack levels, quiet walking and a weapon row in the bag. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
     "tracerUploadVisuals": {
       "build": "42faf45935b575cd",
       "evidence": "evidence/tracer-upload-range.md",
@@ -1343,6 +1348,11 @@
     }
   },
   "19": {
+    "combatExpansion": {
+      "build": "b86c2dee13ed9488",
+      "evidence": "evidence/combat-expansion.md",
+      "scope": "Weapon and gear loot, bandages, energy drinks and supply drops; cash, buy stations and small houses with a case inside. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
     "state": "verified",
     "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
@@ -1362,6 +1372,11 @@
     }
   },
   "20": {
+    "combatExpansion": {
+      "build": "b86c2dee13ed9488",
+      "evidence": "evidence/combat-expansion.md",
+      "scope": "Fourth vehicle type, a four-seat pickup, with kinds in one order shared by browser and server; boats on coastal maps, a helicopter and a goods lift on the furnished building. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
     "state": "verified",
     "build": "3636a6549e6d8199",
     "evidence": "evidence/gameplay.md",
@@ -1386,6 +1401,11 @@
     }
   },
   "21": {
+    "combatExpansion": {
+      "build": "b86c2dee13ed9488",
+      "evidence": "evidence/combat-expansion.md",
+      "scope": "Bots carry and upgrade weapons, throw grenades and revive downed squad mates. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
     "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",
@@ -1450,6 +1470,11 @@
     }
   },
   "22": {
+    "combatExpansion": {
+      "build": "b86c2dee13ed9488",
+      "evidence": "evidence/combat-expansion.md",
+      "scope": "Squad knockdown and revive decided by the match, eight ring stages and 100 offline players on large maps; offline squads of five, bot buy-back and the Sabotage plant-and-defuse format. Online rooms keep 40 and no load tier was rerun. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
     "state": "implemented",
     "build": "416ab087fb1383a2",
     "evidence": "evidence/room-audio.md",

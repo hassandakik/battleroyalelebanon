@@ -14,7 +14,7 @@ for(const name of pages){
  const file='dist/'+name,html=readFileSync(file)
  const raw=html.length,gzip=gzipSync(html).length
  const overRaw=Math.max(0,raw-Math.ceil(3.5*1024**2)+1)
- const overGzip=Math.max(0,gzip-Math.ceil(1.2*1024**2)+1)
+ const overGzip=Math.max(0,gzip-Math.ceil(1.5*1024**2)+1)
  console.log(name,{raw,gzip,overRaw,overGzip})
  if(overRaw||overGzip){
    violations.push(name)

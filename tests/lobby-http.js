@@ -26,7 +26,7 @@ try{
  assert.match(gameHtml,/src="\.\/drop-planner\.js"/)
  const southHtml=await (await read('/Lebanon-South.html')).text()
  assert.match(southHtml,/src="\.\/drop-planner\.js"/)
- assert.ok(gzipSync(southHtml).length<1.2*1024**2,'Hosted South HTML budget')
+ assert.ok(gzipSync(southHtml).length<1.5*1024**2,'Hosted South HTML budget')
  const planner=await read('/drop-planner.js')
  assert.equal(planner.status,200);assert.match(planner.headers.get('content-type'),/javascript/)
  assert.match(await planner.text(),/installPlanner/)

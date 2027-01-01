@@ -1,5 +1,6 @@
 import * as R from '@dimforge/rapier3d-compat'
 import {roofShapes} from './roof-shape.js'
+import {travel,meets,calls} from './lift.js'
 export const step=1/60
 export const ready=R.init()
 export function advance(accumulator,seconds,update){
@@ -52,11 +53,14 @@ export function simulation(boxes,bounds=null,level={}){
   }
   const entrance=d=>{
     const [x,y,z,w,h,depth]=d.shape
-    const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y,z))
+    const collider=world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,depth/2).setTranslation(x,y+(d.lift?.at||0),z))
+    // A lift deck is always solid. It moves instead of opening.
+    if(d.lift)return {d,collider,at:d.lift.at}
     if(d.open){collider.setEnabled(false);if(d.mesh)d.mesh.visible=false}
     return {d,collider}
   }
   const doors=(level.doors||[]).map(entrance)
+  let lifts=doors.filter(e=>e.d.lift)
   const spawn={x:0,y:1,z:8}
   const body=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,1,8))
   const capsule=world.createCollider(R.ColliderDesc.capsule(.55,.32),body)
@@ -66,8 +70,10 @@ export function simulation(boxes,bounds=null,level={}){
   controller.setMinSlopeSlideAngle(Math.PI/4)
   controller.enableSnapToGround(.14)
   controller.enableAutostep(.25,.18,false)
-  let vertical=0,ground=false,duck=false,path=[]
+  let vertical=0,ground=false,duck=false,flat=false,path=[],slide=null,heading={x:0,z:0}
   const identity={x:0,y:0,z:0,w:1},standing=new R.Capsule(.55,.32)
+  // Standing, crouched and prone. `duck` is true for both low postures.
+  const heights=[.55,.30,.03],shapes=[standing,new R.Capsule(.30,.32),new R.Capsule(.03,.32)],slideTicks=45
   const free=p=>!world.intersectionWithShape(p,identity,standing,undefined,undefined,capsule)
   // Sweep a small near-plane guard through the live world. A centre
   // ray alone misses grazing contacts by the side of the lens.
@@ -84,22 +90,55 @@ export function simulation(boxes,bounds=null,level={}){
     return hit?.timeOfImpact??Infinity
   }
   function teleport(p){
+    // A body put somewhere by a correction is no longer where the lifts
+    // last met it. They take their shared height afresh on the next pass.
+    for(const e of lifts){e.d.lift.led=false;e.loose=true}
     body.setTranslation(p,true);body.setNextKinematicTranslation(p)
-    vertical=buffer=grace=0;ground=false;stepWorld()
+    vertical=buffer=grace=0;ground=false;slide=null;stepWorld()
   }
   function stance(next){
-    if(next===duck)return true
+    next=+next
+    const now=flat?2:+duck
+    if(next===now)return true
     const p=body.translation()
-    p.y+=next?-.25:.25
-    if(!next&&!free(p))return false
-    capsule.setHalfHeight(next?.30:.55)
+    p.y+=heights[next]-heights[now]
+    // Getting up needs room for the taller shape. Test it a little higher, so
+    // feet pressed into a slope at the map edge do not count as a ceiling.
+    if(next<now&&world.intersectionWithShape({x:p.x,y:p.y+.05,z:p.z},identity,shapes[next],undefined,undefined,capsule))return false
+    capsule.setHalfHeight(heights[next])
     body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
-    duck=next;return true
+    duck=next>0;flat=next===2;slide=null;return true
   }
   let buffer=0,grace=0
+  // Where the feet are and how tall the body stands, for a lift deck.
+  function sole(){
+    const p=body.translation(),half=heights[flat?2:+duck]
+    return {x:p.x,y:p.y-half-.335,z:p.z,tall:2*half+.67}
+  }
+  // Bring a deck to its shared height. Whoever stands on it goes with it,
+  // and it waits here rather than pass through a body that is in its way.
+  function carry(e,force=false){
+    const {d}=e,to=d.lift.at,[x,y,z,,h]=d.shape,top=y+to+h/2,loose=e.loose
+    e.loose=false
+    // After a correction, feet left in the deck's surface are put back on it.
+    const q=loose?sole():null,seat=q&&q.y!==top&&Math.abs(q.y-top)<.3&&meets(d,to,{...q,y:top})?top-q.y:0
+    if(to!==e.at||seat){
+      const how=force||loose?null:meets(d,e.at,sole(),to-e.at),up=how==='ride'?to-e.at:seat
+      if(how!=='block'){
+        e.collider.setTranslation({x,y:y+to,z})
+        if(up){
+          const p=body.translation();p.y+=up
+          body.setTranslation(p,true);body.setNextKinematicTranslation(p)
+        }
+        e.at=to;stepWorld()
+      }
+    }
+    if(d.mesh)d.mesh.position.y=y+e.at
+  }
   function nearby(){
     const p=body.translation()
     return doors.find(({d})=>{
+      if(d.lift)return calls(d,sole())
       const [x,y,z]=d.shape
       return Math.abs(p.y-y)<1.35&&Math.hypot(p.x-x,p.z-z)<2.4
     })
@@ -142,12 +181,13 @@ export function simulation(boxes,bounds=null,level={}){
       world.forEachCollider(c=>{if(c!==capsule&&c.handle!==capsule.handle)c.setTranslation(moved(c.translation()))})
       const p=moved(body.translation());body.setTranslation(p,true);body.setNextKinematicTranslation(p);stepWorld()
     },
-    addDoors(list){for(const d of list)doors.push(entrance(d))},
+    addDoors(list){for(const d of list)doors.push(entrance(d));lifts=doors.filter(e=>e.d.lift)},
     removeDoors(list){
       const retired=new Set(list)
       for(let i=doors.length-1;i>=0;i--)if(retired.has(doors[i].d)){
         world.removeCollider(doors[i].collider,true);doors.splice(i,1)
       }
+      lifts=doors.filter(e=>e.d.lift)
       stepWorld()
     },
     counts:()=>({tiles:terrain.size,props:active.size,colliders:world.colliders.len()}),
@@ -186,8 +226,20 @@ export function simulation(boxes,bounds=null,level={}){
       if(!duck&&!free(q))return false
       body.setTranslation(q,true);body.setNextKinematicTranslation(q);stepWorld();return true
     },
-    crouched:()=>duck,vaulting:()=>path.length>0,
-    crouch(next){return !path.length&&stance(next)},
+    crouched:()=>duck,vaulting:()=>path.length>0,prone:()=>flat,sliding:()=>!!slide,
+    // `run` is set for the player's own Crouch press: at a sprint it starts a slide.
+    crouch(next,run=false){
+      if(path.length)return false
+      const fast=Math.hypot(heading.x,heading.z)
+      if(next&&run&&!duck&&ground&&fast>6.5&&stance(1)){slide={x:heading.x/fast,z:heading.z/fast,t:slideTicks};return true}
+      return stance(next?1:0)
+    },
+    // Lie down, or get up as far as the headroom allows.
+    lie(next){
+      if(path.length||next&&!ground)return false
+      return next?stance(2):stance(0)||stance(1)
+    },
+    stance(level){return !path.length&&stance(level)},
     vault(yaw){
       if(!ground||duck||path.length)return false
       const p=body.translation(),dir={x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
@@ -217,11 +269,14 @@ export function simulation(boxes,bounds=null,level={}){
     },
     nearby:()=>nearby()?.d,
     // Doors can also be moved by bots and other players.
-    doors(){for(const e of doors)if(e.collider.isEnabled()!==!e.d.open)setDoor(e,!!e.d.open)},
+    doors(){for(const e of doors)if(e.d.lift)carry(e);else if(e.collider.isEnabled()!==!e.d.open)setDoor(e,!!e.d.open)},
+    // True while the player stands on a lift deck.
+    aboard(){if(!lifts.length)return false;const p=sole();return lifts.some(e=>meets(e.d,e.at,p)==='ride')},
     interact(){
       const entry=nearby()
       if(!entry)return false
       const {d}=entry,p=body.translation()
+      if(d.lift){d.open=!d.open;return true}
       const [x,,z,w,,depth]=d.shape
       if(d.open&&Math.abs(p.x-x)<w/2+.36&&Math.abs(p.z-z)<depth/2+.36)return false
       setDoor(entry,!d.open)
@@ -243,14 +298,34 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];if(duck){duck=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.lift){door.d.open=false;door.d.lift.at=0;carry(door,true)}else if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
+      // Offline and while predicting, the player's own steps move the lifts.
+      // The room server moves them once for everyone instead.
+      if(lifts.length&&!level.hosted)for(const e of lifts){
+        const l=e.d.lift
+        if(l.at!==(e.d.open?l.rise:0))travel(e.d,step,[sole()])
+        l.led=true;carry(e)
+      }
       if(path.length){
         const q=path.shift()
         if(free(q)){teleport(q);return}
         path=[]
       }
-      if(duck){jump=false;const scale=Math.max(1,Math.hypot(x,z)/2.3);x/=scale;z/=scale}
+      const asked=Math.hypot(x,z)
+      heading={x,z}
+      // Jump gets a prone player up instead of leaving the ground.
+      if(flat&&jump){stance(0)||stance(1);jump=false}
+      if(slide){
+        // A slide carries the sprint forward and fades to a crouched walk.
+        const v=3+7.5*slide.t/slideTicks
+        x=slide.x*v;z=slide.z*v;jump=false
+        if(!--slide.t||!ground&&slide.t<slideTicks-6)slide=null
+      }else if(duck){
+        // Crawling is slow; holding Run crawls a little faster.
+        jump=false
+        const scale=Math.max(1,asked/(flat?asked>6?1.7:1.1:2.3));x/=scale;z/=scale
+      }
       // Retain a tap through landing and tolerate a single short ledge step.
       buffer=jump?.14:Math.max(0,buffer-step)
       grace=ground?.08:Math.max(0,grace-step)

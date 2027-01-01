@@ -1152,6 +1152,24 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - [ ] L4 South Lebanon as one connected, streamed map at real size with its twelve districts in place, free travel and 40-player matches around each town, offline and online. Local landmarks are still open.
 - [ ] L5 All of Lebanon, verified for local software play on the modeled terrain. The [connected national build](GEOGRAPHY.md) has all 27 starts, nationwide terrain, a road index and free travel. The browser requests the 2,758,290-byte compressed index only on national selection, then streams scenery and collision tiles locally. Matches cover 2 km squares. All 27 starts completed seeded matches. The 794 km sampled round trip found collision ground at 16,587 probes. This does not certify every road or phone performance. See [the national checks](evidence/windows-vps.md).
 
+### Combat expansion: weapons, knockdown and 100-player battles · 2026-12-31
+
+- Started from live `fbd54ea` on branch `claude/eager-pasteur-fhgr9e`. Build `8a27c965bc3d0935` adds six weapons in two slots, helmet, 4× scope, grenades, bandages and energy drinks; squad knockdown and revive decided by the match; 100 offline players, eight ring stages and supply drops on the large maps; a pickup truck; a kill feed, hit direction arc, per-weapon models and tones, ground cover and controller support. Online rooms keep 40 players on large maps.
+- Both offline packages meet the original limits. South has 974 gzip bytes of headroom. A second independent install was not built.
+- 373 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phases 18–22 gain scoped records and stay open or scoped to their original builds: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Prone, sliding and interiors are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
+
+### Movement and gear follow-up · 2027-01-01
+
+- Started from live `1723c89`. Build `24ef0b102c3825ea` adds prone, crawling and sprint slides owned by the shared character controller and followed by the room server; free-fall dives and cutting the parachute; the second gun drawn on the back; an extended magazine; crosshair colour and size settings; and a touch layout editor that moves and resizes the on-screen buttons.
+- The owner raised the offline gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31. South is 1,259,779 gzip bytes, 1,488 over the old limit.
+- 387 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run. Interiors, pistol and knife slots, smoke grenades, armor levels and buy stations are not built. [Changes, results and reproduction](evidence/combat-expansion.md).
+
+### Parity follow-up: gear, money, houses, Sabotage, boats, lifts and install · 2027-01-01
+
+- Started from live `210127d`. Build `b86c2dee13ed9488` adds a crawl pose, quiet walking with audible footsteps and offline squads of five; a pistol slot, knife, smoke and flash grenades, and vest and backpack levels; cash, buy stations and bot buy-back; small houses with loot inside; a scoreboard, touch aim help and auto fire, a weapon row in the bag, an opening shot and bot voice lines; Sabotage, a plant-and-defuse Rooftop format; boats with wadeable shallows on coastal maps; a goods lift on the furnished building; a flyable helicopter; and a manifest and service worker that let the hosted static site be installed as an app.
+- Both offline packages meet the limits (3.5 MiB raw, 1.5 MiB gzip): South is 1,273,795 gzip bytes.
+- 465 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2 (most browser suites and the soak one `main` merge earlier, as the evidence file lists). Phase records keep their scope: WebGPU, Safari, physical devices, real controllers, real installs and every online load tier are not run. Hosted public multiplayer with a server list, ranked play with sign-in and realistic character models are not built; the first two need an owner decision on a public backend. [Changes, results and reproduction](evidence/combat-expansion.md).
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.

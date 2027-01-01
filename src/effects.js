@@ -1,8 +1,9 @@
 import {sight} from './round.js'
+import {guns} from './arsenal.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42}[kind]
+ const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42,blast:1.1}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -23,6 +24,7 @@ export function sample(kind,rate){
      kind==='splash'?(.52*noise+.18*low)*Math.exp(-u*5)+.17*thud*Math.exp(-u*11):
      kind==='fire'?noise*.52*Math.exp(-u*39)+(.72*low+.32*thud)*Math.exp(-u*6):
      kind==='hit'?(noise-low)*.56*Math.exp(-u*9):
+     kind==='blast'?(1.5*low+.8*Math.sin(2*Math.PI*t*(74-40*u)))*Math.exp(-u*5)+noise*.7*Math.exp(-u*22):
      (.42*thud+.56*low+.09*noise)*Math.exp(-u*6)
    out[i]=Math.tanh(x)*Math.min(1,i/12,(out.length-i-1)/30)
  }
@@ -33,9 +35,24 @@ export function gunfire(players,since,camera){
  const heard=[],c=camera.position,yaw=camera.rotation.y
  for(const q of players)if(q.shot&&q.shot.t>since){
    const dx=q.x-c.x,dz=q.z-c.z,h=Math.hypot(dx,dz),d=Math.hypot(h,(q.y??0)-(c.y??0))
-   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1/(1+d*.045)})
+   if(d<200)heard.push({kind:'fire',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1/(1+d*.045),rate:guns[q.gun]?.tone||1})
  }
  return heard.sort((a,b)=>b.level-a.level).slice(0,4)
+}
+// How far another player's footsteps carry: running 26 m, walking 11 m, and
+// nothing when slow, crouched, prone, down or riding.
+export const earshot=q=>!(q.hp>0)||q.air||q.ride||q.down||q.prone||q.boarded?0:q.speed>5.5?26:q.speed>2.8&&!q.duck?11:0
+export function footsteps(strides,players,self,camera,dt){
+ const heard=[],c=camera.position,yaw=camera.rotation.y
+ for(const q of players){
+   if(q===self)continue
+   const reach=earshot(q),dx=q.x-c.x,dz=q.z-c.z,h=Math.hypot(dx,dz)
+   if(!reach||h>=reach){strides.delete(q.id);continue}
+   const walked=(strides.get(q.id)||0)+q.speed*dt
+   if(walked>=1.5)heard.push({kind:'step',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1.6*(1-h/reach)})
+   strides.set(q.id,walked%1.5)
+ }
+ return heard.sort((a,b)=>b.level-a.level).slice(0,3)
 }
 export function direction(me,q){
  const dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)
@@ -43,13 +60,14 @@ export function direction(me,q){
 }
 export function cues(last=-1){
  const steps=new Map()
+ let fused=false
  return (s,me)=>{
    if(s.t===last)return []
    const events=[]
    const elapsed=Math.min(5,Math.max(0,s.t-last))/20
    for(const q of s.players){
      if(q.shot&&q.shot.t>last&&s.t-q.shot.t<=3){
-       events.push({kind:'fire',...direction(me,q)})
+       events.push({kind:'fire',...direction(me,q),rate:guns[q.gun]?.tone||1})
        if(me===q&&q.shot.hit)events.push({kind:'hit',pan:0,level:.75})
      }
      const previous=steps.get(q.id)
@@ -65,6 +83,14 @@ export function cues(last=-1){
        distance%=1.45
      }
      steps.set(q.id,{y:q.y,distance,hp:q.hp,reload:q.reload})
+   }
+   // A planted charge ticks faster as its fuse runs down, then thuds.
+   const plot=s.sabotage
+   if(plot){
+     const lit=plot.charge.planted&&!plot.pause&&s.winner===null,beat=plot.clock<100?5:plot.clock<240?10:20
+     if(lit&&(!fused||Math.floor(s.t/beat)>Math.floor(last/beat)))events.push({kind:fused?'hit':'charge',...direction(me,plot.charge)})
+     else if(fused&&!lit&&plot.last?.how==='detonated')events.push({kind:'land',pan:0,level:1})
+     fused=lit
    }
    last=s.t
    return events.sort((a,b)=>b.level-a.level).slice(0,12)
@@ -104,7 +130,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute','blast']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -126,10 +152,11 @@ export function effects(slider,notice){
    windGain.gain.setTargetAtTime(windLevel,context.currentTime,.1)
    for(const event of events(s,p))play(event,rain)
  }
- function play({kind,pan,level},rain=0){
+ function play({kind,pan,level,rate=1},rain=0){
      if(sources.size>=24)return
      const voice=context.createBufferSource(),gain=context.createGain(),stereo=context.createStereoPanner()
      voice.buffer=buffers[kind==='step'&&rain>.35?'splash':kind]
+     voice.playbackRate.value=rate
      gain.gain.value=level*(kind==='step'?.36:1)
      stereo.pan.value=pan
      voice.connect(gain).connect(stereo).connect(bus)
@@ -137,18 +164,26 @@ export function effects(slider,notice){
      sources.add(voice);voice.start()
  }
  const charging=new Set()
- function explore(dt,speed,grounded,combat,vehicle,rain,camera,fight,flight){
+ const strides=new Map()
+ function explore(dt,speed,grounded,combat,vehicle,rain,camera,fight,flight,self){
    if(!wind||!active)return
    if(fight){
      if(fight.t<volley)volley=0
      for(const shot of gunfire(fight.players,Math.max(volley,fight.t-3),camera))play(shot)
+     for(const b of fight.blasts||[])if(b.t>Math.max(volley,fight.t-3)&&camera){
+       const dx=b.x-camera.position.x,dz=b.z-camera.position.z,h=Math.hypot(dx,dz),yaw=camera.rotation.y
+       play({kind:'blast',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1.6/(1+h*.03)})
+     }
      volley=fight.t
+     if(camera)for(const step of footsteps(strides,fight.players,self,camera,dt))play(step,rain)
    }
-   driving=loop('engine',driving,vehicle?(vehicle.kind==='Bike'?.22:.28):0,
+   // A helicopter is heard by its rotor, while it has a pilot or is in the air.
+   const rotor=vehicle?.fly&&(vehicle.crew?.[0]||vehicle.aloft)
+   driving=loop('engine',driving,vehicle&&!vehicle.fly?(vehicle.kind==='Bike'?.22:.28):0,
      (vehicle?.kind==='Bike'?1.5:.85)+Math.min(2,Math.abs(vehicle?.speed||0)/12))
    // Use only the locally viewed subject's insertion state, never a hidden rival.
    const next=flight?.boarded?'board':flight?.falling?(flight.chute?'chute':'fall'):null
-   propeller=loop('prop',propeller,next==='board'?.52:0)
+   propeller=loop('prop',propeller,next==='board'?.52:rotor?.4:0,rotor?1.35+Math.abs(vehicle.speed)/70+(vehicle.lift||0)/40:1)
    if(next==='chute'&&stage==='fall')play({kind:'chute',pan:0,level:.7})
    stage=next
    // Camera-relative warning as the ring starts contracting. Do not
@@ -168,7 +203,7 @@ export function effects(slider,notice){
    }
    const state=combat.state
    const t=(field?.t??0)+dt*20
-   const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,
+   const player={id:'range',x:0,z:0,hurtPan,hp:state.hp,reload:state.reload,gun:state.held?.(),
      y:!grounded&&!vehicle?1:0,speed:vehicle||next?0:speed}
    if(field&&state.shots>field.shots)player.shot={t,hit:combat.hit>0}
    field={t,shots:state.shots}

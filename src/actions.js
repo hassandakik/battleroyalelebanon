@@ -1,29 +1,34 @@
-import {drawSight,normalFov,opticFov} from './sight.js'
+import * as T from 'three/webgpu'
+import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
 import {lockMouse} from './recovery.js'
-import {names} from './loadout.js'
+import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
+import {guns,order} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
-import {walk} from './drill.js'
+import {walk,crawl} from './drill.js'
 import {load} from './link.js'
-import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {unpack} from './lift.js'
+import {arranger} from './arrange.js'
+import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
 const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
- const fire=new Set(),brakes=new Set()
+ // `sinks` holds what is pressed to bring a helicopter down.
+ const fire=new Set(),brakes=new Set(),sinks=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
-   fire.clear();brakes.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
+   fire.clear();brakes.clear();sinks.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=message=>{notice=54;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -40,8 +45,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
  stream?.(sim.position())
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
- let fight=null
- const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated
+ let fight=null,placed=false
+ const layout=arranger(notify)
+ const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
  const pack=$('pack'),done=$('packDone'),trigger=$('trigger'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
  function setPack(open,resume=true){
@@ -74,13 +80,33 @@ export function actions(level,sim,input,camera,active,touch,quality){
  pack.oncancel=e=>{e.preventDefault();closeInventory()}
  const act=key=>{
    if(!enabled())return
-   if(pack.open&&!['pack','heal','plate','aim','view','ride'].includes(key))return
+   if(key==='layout'){if(pack.open)setPack(false,false);layout.start();notify('Drag a button to move it');return}
+   if(combat.state.down&&!['pack','view'].includes(key))return
+   // X recovers a vehicle from its seat and lies down on foot.
+   if(key==='recover'&&!driving())key='prone'
+   if(key==='slot0'||key==='slot1'||key==='slot2'){
+     if(pack.open||combat.state.slot===+key.at(-1))return
+     key='slot:'+key.at(-1)
+   }
+   // The wheel and the ammunition readout go round both weapons and the pistol.
+   if(key==='cycle'){
+     const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
+     key='slot:'+next
+   }
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key))return
+   // On a touch screen the scoreboard stays up until it is tapped.
+   if(key==='scores'){
+     if(!fight)return
+     setPack(false);$('scores').classList.add('tap');$('scores').hidden=false
+     return
+   }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
    // The room server performs the same action on its own copy.
-   if(fight?.link&&['ride','recover','seat','vault','crouch','reload','heal','plate'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
+   if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
      release();setPack(false)
-     if(driving())cars.exit()
+     // Out of a helicopter in the air the rider falls and may open the canopy.
+     if(driving()){if(cars.exit(!!fight)==='jump'){fight.falling=true;fight.flags.chute=false;fight.flags.wait=0}}
      else {cars.enter();if(driving())input.face(driving().yaw)}
      return
    }
@@ -92,9 +118,32 @@ export function actions(level,sim,input,camera,active,touch,quality){
      view.dispatchEvent(new Event('change'))
    }
    if(key==='pack')return setPack(!pack.open)
-   if(key==='take')combat.pickup()
+   if(key==='knife'){
+     if(!fight)return notify('The knife is for battle')
+     if(!combat.state.slash())return
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(fight.link){fight.link.fire(d);fight.link.act('knife')}
+     else fight.slash(d)
+     return
+   }
+   if(throws.includes(key)){
+     if(!fight)return notify('Grenades are issued in battle')
+     if(!combat.state.bag[key])return notify('No '+names[key].toLowerCase()+'s')
+     setPack(false)
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(!combat.state.toss(key))return
+     if(fight.link){fight.link.fire(d);fight.link.act(key)}
+     else fight.toss(d,key)
+     return
+   }
+   // At a buy station with nothing to collect, the same key opens the shop.
+   if(key==='take'){
+     if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     combat.pickup()
+   }
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
-   if(key==='crouch'&&!sim.crouch(!sim.crouched()))notify('No headroom')
+   if(key==='crouch'&&!(sim.prone()?sim.stance(1):sim.crouch(!sim.crouched(),true)))notify('No headroom')
+   if(key==='prone'&&!driving()&&!sim.lie(!sim.prone()))notify(sim.prone()?'No headroom':'Stand on the ground first')
    combat.state.action(key)
  }
  for(const b of document.querySelectorAll('[data-do]')){
@@ -115,6 +164,52 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(!usable&&document.activeElement===button)done.focus()
    button.disabled=!usable
  }
+ // The three weapon slots. A press takes that weapon in hand; dragging one
+ // main weapon onto the other exchanges their places, and dragging one onto
+ // the drop area leaves it on the ground.
+ let drag=null,dragged=false
+ const chips=[0,1,2].map(n=>{
+   const b=document.createElement('button')
+   b.className='gun';b.dataset.slot=n
+   b.onpointerdown=e=>{
+     if(!enabled()||!pack.open||driving())return
+     drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}
+     b.setPointerCapture?.(e.pointerId)
+   }
+   b.onpointermove=e=>{
+     if(drag?.id!==e.pointerId)return
+     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+     if(Math.hypot(dx,dy)>8)drag.moved=true
+     if(drag.moved)b.style.translate=dx+'px '+dy+'px'
+   }
+   b.onpointerup=e=>{
+     if(drag?.id!==e.pointerId)return
+     const moved=drag.moved
+     drag=null;b.style.translate=''
+     if(!moved)return
+     dragged=true
+     const to=document.elementsFromPoint(e.clientX,e.clientY).find(el=>el!==b&&(el.classList.contains('gun')||el.id==='gunDrop'))
+     if(!to||n===2)return
+     if(to.id==='gunDrop')combat.shed(n)
+     else if(+to.dataset.slot<2)act('reorder')
+   }
+   b.onpointercancel=()=>{drag=null;b.style.translate=''}
+   b.onclick=()=>{
+     // The click that ends a drag is not a selection.
+     if(dragged){dragged=false;return}
+     if(enabled()&&pack.open&&!driving())act('slot:'+n)
+   }
+   $('gunDrop').before(b)
+   return b
+ })
+ // What a buy station sells, shown at the top of the pack while standing at one.
+ const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
+ for(const ware of wares){
+   const b=document.createElement('button')
+   b.textContent=ware.name+'  $'+ware.price
+   b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
+   $('shopList').append(b);ware.b=b
+ }
  for(const [item,name] of Object.entries(names)){
    const b=document.createElement('button')
    b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
@@ -128,8 +223,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // Chromium can cancel a dialog on a modified Escape too. Handle the
    // modal's Escape here so it closes only for a fresh, plain press.
    if(pack.open&&e.code==='Escape')e.preventDefault()
-   if(shortcut(e)){fire.delete('key');releaseBrakeKeys();keyTap=false;return}
+   if(shortcut(e)){fire.delete('key');releaseBrakeKeys();sinks.clear();keyTap=false;return}
+   if(sinkKeys.includes(e.code)&&enabled()&&driving()?.fly&&pack.hidden)sinks.add(e.code)
    if(e.code==='KeyY'&&!e.repeat&&active()&&!next.hidden){fight?.nextMate();return}
+   // Hold Tab for the scoreboard.
+   if(e.code==='Tab'&&!pack.open&&fight&&active()){e.preventDefault();$('scores').classList.remove('tap');$('scores').hidden=false;return}
    if(pack.open&&plainEscape(e)){
      if(!e.repeat)closeInventory()
      return
@@ -154,12 +252,19 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(e.repeat)return
    if(keys[e.code])act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
-   if(!$('pack').hidden&&/^Digit[1-5]$/.test(e.code))slots[+e.code.at(-1)-1].b.click()
+   if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');brakes.delete(e.code)})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='Tab'&&!$('scores').classList.contains('tap'))$('scores').hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
+ // In a helicopter the Jump button reads Down and works while it is held.
+ const lower=$('jump')
+ lower.addEventListener('pointerdown',e=>{if(!e.button&&enabled()&&driving()?.fly&&pack.hidden)sinks.add('p'+e.pointerId)})
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>sinks.delete('p'+e.pointerId))
+ $('scores').onclick=()=>{$('scores').hidden=true}
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
+ canvas.addEventListener('wheel',e=>{if(enabled()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('cycle')},{passive:true})
+ $('rounds').onclick=()=>act('cycle')
  canvas.addEventListener('mousedown',e=>{
    if(!enabled()||e.sourceCapabilities?.firesTouchEvents)return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
@@ -222,6 +327,23 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('message').textContent=''
    stream?.(sim.position())
  }
+ // Controller buttons. The right trigger fires or brakes while it is held.
+ const padKeys={1:'crouch',2:'reload',3:'swap',4:'frag',5:'take',6:'aim',8:'pack',9:'prone',11:'vault',12:'heal',13:'plate',14:'ride',15:'seat'}
+ let padHeld=0
+ function pad(){
+   const p=enabled()?gamepad():null
+   let bits=0
+   if(p)for(const i in padKeys)if(p.buttons[i]?.pressed){
+     bits|=1<<i
+     if(!(padHeld&1<<i))act(padKeys[i])
+   }
+   padHeld=bits
+   const pull=!!p?.buttons[7]?.pressed&&pack.hidden
+   if(pull&&driving())brakes.add('pad');else brakes.delete('pad')
+   // The left trigger brings a helicopter down.
+   if(p?.buttons[6]?.pressed&&pack.hidden&&driving()?.fly)sinks.add('pad');else sinks.delete('pad')
+   if(pull&&!driving())fire.add('pad');else fire.delete('pad')
+ }
  // Call after sim.reset(). A later reset() returns to free exploration.
  function begin(cfg){
    reset();level.fixed=true
@@ -233,11 +355,12 @@ export function actions(level,sim,input,camera,active,touch,quality){
    combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
+     if(lastStep)pad()
      const link=fight?.link,brake=brakes.size>0||(brakeTap||pointerBrakeTap)&&lastStep
      if(link?.offline)return
      if(link){
        link.reconcile({sim,cars,combat,fight,notify})
-       for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())level.doors[i].open=!!open
+       for(const [i,open] of link.state.doors.entries())if(link.doorsSettled())unpack(level.doors[i],open,link.state.t)
      }
      if(combat.state.eliminated||fight?.result()){
        release()
@@ -250,16 +373,32 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const v=driving(),c=input.sample()
      if(fight?.falling)fight.fall(c)
      else if(v){
-       cars.tick(-c.b,c.a,brake,combat.state)
+       // Run has no meaning in a seat. In a helicopter its place in the
+       // command carries Down, so the room server needs nothing new.
+       if(v.fly)c.run=sinks.size>0
+       cars.tick(-c.b,c.a,brake,combat.state,c.run)
        input.follow(v.yaw)
-     }else walk(sim,c)
+     }else walk(sim,combat.state.down?crawl(c):c)
      stream?.(sim.position())
      // A new press belongs to the current instant, never to earlier catch-up ticks.
-     const firing=(tap||keyTap?lastStep:fire.size>0)&&$('pack').hidden
+     // On a touch screen the aim can ease toward a rival near the crosshair,
+     // and the weapon can fire by itself once the aim is on one.
+     let auto=false
+     if(fight?.mark&&!v&&!fight.falling&&touch()&&$('pack').hidden&&!combat.state.down&&($('aimHelp').checked||$('autoFire').checked)){
+       const t=fight.mark(combat.state.gun().far)
+       if(t){
+         if($('aimHelp').checked&&t.off>.004){
+           const turn=Math.atan2(-t.x,-t.z)-camera.rotation.y
+           input.nudge(Math.atan2(Math.sin(turn),Math.cos(turn))*.05,(Math.asin(t.y/t.d)-camera.rotation.x)*.05)
+         }
+         auto=$('autoFire').checked&&t.off<Math.max(.01,.32/t.d)
+       }
+     }
+     const firing=((tap||keyTap?lastStep:fire.size>0)||auto)&&$('pack').hidden
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
-       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,falling:fight.falling,duck:sim.crouched(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
+       link.record(c,firing,brake,{x:p.x,y:p.y,z:p.z,lift:sim.aboard(),falling:fight.falling,duck:sim.crouched(),prone:sim.prone(),ride:car?[cars.cars.indexOf(car),cars.mine]:null,
          car:car&&{x:car.x,y:car.y,z:car.z,yaw:car.yaw,speed:car.speed},load:load(combat.state)})
      }
      fight?.tick(v)
@@ -272,7 +411,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?opticFov:normalFov
+     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?scopeFov:opticFov:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
@@ -297,35 +436,57 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
-     if(!v)drawSight($('reticle'),combat,fov===opticFov)
+     if(!v)drawSight($('reticle'),combat,fov!==normalFov)
      const mobile=touch()
+     hide($('bagLayout'),!mobile)
+     // Hidden buttons were skipped when the saved layout was applied.
+     if(mobile&&!placed){placed=true;layout.apply()}
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
-     hide($('zoom'),!mobile||air||!!v||!s.bag.optic||!$('pack').hidden)
+     hide($('zoom'),!mobile||air||!!v||s.zoom()<2||!$('pack').hidden)
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
      }
-     hide($('jump'),!!v)
+     hide($('jump'),!!v&&!v.fly)
+     write($('jump'),v?.fly?'Down':'Jump')
      hide($('footActions'),!!v)
      hide($('wheelActions'),!v)
      hide($('ride'),!cars)
-     hide($('quickRide'),!cars||(!v&&!cars.nearby()))
-     write($('quickRide'),(v?'Exit':'Ride')+(mobile?'':' · T'))
-     write(trigger,v?'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.crouched()?' · Crouched':''))
-     write($('rounds'),v?(mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag.ammo+(s.reload?' · Reload…':s.heal?' · Heal…':(s.bag.optic?'   2×':'')+(s.bag.grip?'   GRIP':'')))
-     const near=!v&&!air&&combat.nearby()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):sim.crouched()?'Crouched':'')
+     const beside=!v&&cars?.nearby()
+     hide($('quickRide'),!cars||(!v&&!beside))
+     write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
+     write(trigger,v?v.fly?'Up':'Brake':'Fire')
+     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
+     write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
+     const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
+     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
-         write(b,(i+1)+'   '+name+' × '+s.bag[item])
+         hide(b,i>4&&!s.bag[item])
+         write(b,(i<10?(i+1)%10+'   ':'')+name+(levelled.includes(item)?' · level ':' × ')+s.bag[item])
        })
-       available(heal,!s.heal&&!s.reload&&s.hp<100&&s.bag.med)
-       available(plate,!s.heal&&!s.reload&&s.armor<=50&&s.bag.plate)
-       available($('bagZoom'),s.bag.optic)
-       write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor)
+       available(heal,!s.heal&&!s.reload&&s.remedy())
+       available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
+       available($('bagZoom'),s.zoom()>1)
+       for(const [n,b] of chips.entries()){
+         const id=n===2?'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
+         available(b,!!id)
+         write(b,(n===2?'4':n+1)+'  '+(id?guns[id].name+'  '+rounds:'Empty'))
+         const held=String(s.slot===n)
+         if(b.getAttribute('aria-pressed')!==held)b.setAttribute('aria-pressed',held)
+       }
+       hide(pack.querySelector('[data-do="scores"]'),!fight)
+       const buying=!!fight?.shop?.()
+       hide($('shop'),!buying)
+       if(buying)for(const {b,price} of wares)available(b,s.bag.cash>=price)
+       for(const kind of throws){
+         const b=pack.querySelector('[data-do="'+kind+'"]')
+         available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
+       }
+       hide(pack.querySelector('[data-do="knife"]'),!fight)
+       write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor+(fight?'   /   $'+s.bag.cash:''))
      }
    }
  }

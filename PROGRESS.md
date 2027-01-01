@@ -45,6 +45,10 @@ All rows ran headless on the real GPU. Node 24 unit suite: 329 of 329.
 
 Voice used a synthetic tone, not a real microphone. Phone rows are emulated layouts, not phones.
 
+## Combat expansion · Linux container, software WebGL 2 · build b86c2dee13ed9488
+
+Branch `claude/eager-pasteur-fhgr9e`, pull request 12. Node 24.24.0: 465 of 465 unit tests, release and package checks, two 72,000-tick soaks; most browser suites and the soaks ran one `main` merge earlier, as the evidence file lists. On top of the earlier weapons, knockdown, prone and touch editor work it now has a crawl pose, quiet walking and footsteps, squads of five, a pistol slot, knife, smoke and flash grenades, vest and backpack levels, cash and buy stations, houses with loot, a scoreboard, touch aim help and auto fire, a weapon row in the bag, an opening shot, bot voice lines, the Sabotage format, boats, a goods lift, a helicopter and install as an app. Chromium suites passed: escape-input, play, bag, bag-weapons, touch-layout, touch-arrange, field-layout (1,296), field-input, district-battle (also SQUAD=5 and AREA=101), district-online, paused-squad, spectator, national-browser, south-browser, vehicle-models, arena-input, arena-layout, sabotage-http, sabotage-browser, lobby-http, lobby-browser, install-browser, lobby-prefetch. None of this ran on the MacBook, WebGPU, Safari or a phone. See [evidence/combat-expansion.md](evidence/combat-expansion.md).
+
 ## Cannot pass here
 
 - mouse-chord.js and bag.js: automated Chrome refuses pointer lock, even on a blank page. The drag-to-look path is covered.
@@ -58,5 +62,7 @@ See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close
 
 1. Physical iPhone and Android checks. Not tested.
 2. Safari frame rate with Low Power Mode off; Downtown WebGL 2 at High (49.6 FPS).
-3. South package has 41 bytes left under its cap.
+3. The owner raised the offline page gzip limit from 1.2 MiB to 1.5 MiB on 2026-12-31 for the combat expansion.
+5. Combat expansion on real hardware: frame rate with 100 players and ground cover, a real controller, WebGPU and Safari.
+6. Online rooms still field 40 on large maps. Raising that needs the load tiers rerun.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.

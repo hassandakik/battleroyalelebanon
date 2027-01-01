@@ -50,10 +50,16 @@ export function bindMovementStick(pad,active,move,center){
   addEventListener('pointerup',release)
   return release
 }
+// The first connected controller with the standard layout, or null.
+export function gamepad(){
+  for(const p of globalThis.navigator?.getGamepads?.()||[])if(p?.connected&&p.mapping==='standard')return p
+  return null
+}
+export const deadzone=v=>Math.abs(v)<.18?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*.18)/.82))
 export function controls(canvas,active,sensitivity){
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
-  let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false
-  let guide=false,sprint=false,mouseDrag=false
+  let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false,quiet=false
+  let guide=false,sprint=false,mouseDrag=false,padJump=false
   const heading=()=>Math.round(yaw*1e4)/1e4
   function look(dx,dy){
     const k=.00055*sensitivity()
@@ -71,6 +77,8 @@ export function controls(canvas,active,sensitivity){
     if(e.repeat)return
     keys.add(e.code)
     if(e.code==='Space')keyJump=true
+    // L switches between a normal walk and a quiet one at half speed.
+    if(e.code==='KeyL')quiet=!quiet
   })
   addEventListener('keyup',e=>keys.delete(e.code))
   let freshLock=false
@@ -140,6 +148,8 @@ export function controls(canvas,active,sensitivity){
       keys.clear();keyJump=false;clearPointers()
       if(reset){yaw=pitch=0;guide=false}
     },
+    // A small correction to where the player looks, for aim help.
+    nudge(turn,lift){yaw+=turn;pitch=Math.max(-1.45,Math.min(1.45,pitch+lift))},
     orient(camera,descent){
       if(guide&&descent!==undefined)pitch=-.19-.64*descent
       camera.rotation.set(pitch,yaw,0,'YXZ')
@@ -147,11 +157,25 @@ export function controls(canvas,active,sensitivity){
     // Rounded so a command survives transport exactly.
     sample(){
       const round=v=>Math.round(Math.max(-1,Math.min(1,v))*100)/100
-      const a=round(x+keys.has('KeyD')-keys.has('KeyA')),b=round(z+keys.has('KeyS')-keys.has('KeyW'))
-      const command={a,b,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint,yaw:heading(),jump:jump||keyJump}
+      // Left stick moves, right stick looks, A jumps, a full push or L3 runs.
+      const pad=active()?gamepad():null
+      let px=0,pz=0,padRun=false
+      if(pad){
+        px=deadzone(pad.axes[0]||0);pz=deadzone(pad.axes[1]||0)
+        const rx=deadzone(pad.axes[2]||0),ry=deadzone(pad.axes[3]||0)
+        if(rx||ry)look(rx*Math.abs(rx)*46,ry*Math.abs(ry)*30)
+        padRun=!!pad.buttons[10]?.pressed||Math.hypot(px,pz)>.95
+        const held=!!pad.buttons[0]?.pressed
+        if(held&&!padJump)jump=true
+        padJump=held
+      }
+      const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint||padRun,soft=quiet&&!run?.5:1
+      const a=round(x+px+(keys.has('KeyD')-keys.has('KeyA'))*soft),b=round(z+pz+(keys.has('KeyS')-keys.has('KeyW'))*soft)
+      const command={a,b,run,yaw:heading(),jump:jump||keyJump}
       jump=keyJump=false
       return command
     },
-    update(sim){walk(sim,this.sample())}
+    update(sim){walk(sim,this.sample())},
+    quiet:()=>quiet
   }
 }

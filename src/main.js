@@ -23,7 +23,10 @@ import {lookScale,normalFov} from './sight.js'
 import {controls,plainEscape} from './input.js'
 import {launchIntent,roomCode} from './lobby-routes.js'
 import {preset} from './quality.js'
-import {dropView,dropMist} from './drill.js'
+import {dropView,dropMist,posture,feet,eyes} from './drill.js'
+import {arranger} from './arrange.js'
+// Put moved touch buttons in their saved places before anything is shown.
+arranger()
 
 const $=id=>document.getElementById(id)
 const capture=samples()
@@ -119,6 +122,8 @@ function configure(){
 }
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
+  for(const d of fight?.state.drops||[])list.push({x:d.x,z:d.z,color:'#ff5a3c',r:9})
+  for(const s of fight?.state.shops||[])list.push({x:s.x,z:s.z,color:'#4dff88',r:6})
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
 }
@@ -127,7 +132,7 @@ function render(dt=0,speed=0){
   avatar.rig.visible=false
   if(playing||paused){
     const p=sim.position()
-    camera.position.set(p.x,p.y+(sim.crouched()?.38:.68),p.z)
+    camera.position.set(p.x,p.y+eyes[posture(sim)],p.z)
     let chuteView=0
     if(test)camera.rotation.set(scripted.pitch,scripted.yaw,0,'YXZ')
     else{
@@ -142,11 +147,12 @@ function render(dt=0,speed=0){
     if(!test)camera.rotation.x+=game.combat.state.kick
     const support=sim.support()
     position=p
-    avatar.rig.position.set(p.x,support?.height??p.y-(sim.crouched()?.635:.885),p.z)
+    avatar.rig.position.set(p.x,support?.height??p.y-feet[posture(sim)],p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
-    avatar.pose(dt,speed,!sim.grounded(),forward,side,support?.normal,sim.clearance(),sim.crouched(),test||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute)
+    const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
+    avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
-    if(game.driving()?.kind==='Bike'){
+    if(game.driving()?.kind==='Bike'||game.driving()?.float){
       const bike=game.driving()
       avatar.rig.visible=true
       bike.model.rider(avatar.rig)
@@ -165,7 +171,7 @@ function render(dt=0,speed=0){
   if(playing&&!test){
     const fight=game.fight()
     const flight=mate?{boarded:mate.boarded,falling:mate.air,chute:mate.chute}:fight&&{boarded:fight.boarded,falling:fight.falling,chute:fight.flags.chute}
-    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight)
+    fieldAudio.explore(dt,speed,sim.grounded(),game.combat,game.driving(),climate.rain,camera,match,flight,game.fight()?.me())
   }
   submitFrame()
 }
@@ -380,7 +386,7 @@ async function boot(){
     await loadingStage('Building terrain…')
     provide(data);level=country(data,area-(area>=national?national:connected))
     performance.mark('brl-town')
-    $('royale').textContent='Big battle · 40 players →'
+    $('royale').textContent='Big battle · 100 players →'
   }else level=area<0?city():prepare(district(area),area)
   scene=level.scene
   avatar=actor(level.solids);scene.add(avatar.rig)

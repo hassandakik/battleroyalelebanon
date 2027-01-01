@@ -23,8 +23,9 @@ test('national fleet shares immutable mesh buffers and keeps independent wheel p
  console.log({vehicles:cars.cars.length,meshes:meshes.length,geometries:geometries.size,materials:materials.size,bytes})
  assert.equal(cars.cars.length,55)
  assert.equal(new Set(meshes).size,meshes.length)
- assert.ok(geometries.size<=6&&materials.size<=6,'fleet duplicates immutable model buffers')
- const home=cars.cars[0],other=cars.cars[3]
+ // Two shared buffers for each of the four vehicle types.
+ assert.ok(geometries.size<=8&&materials.size<=8,'fleet duplicates immutable model buffers')
+ const home=cars.cars[0],other=cars.cars[4]
  assert.equal(home.kind,other.kind)
  assert.equal(home.model.root.children[0].geometry,other.model.root.children[0].geometry)
  assert.notEqual(home.model.root,other.model.root)
