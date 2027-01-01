@@ -186,7 +186,9 @@ test('later weapons, muzzle devices and the scoreboard numbers travel in the sna
  assert.deepEqual([view.players[2].assists,view.players[2].dealt,view.players[2].downs],[2,345,1])
  assert.equal(view.players[0].cash,650);assert.equal(view.players[2].cash,undefined,'a rival squad keeps its cash to itself')
  // Between the seconds the numbers are left out.
- m.state.t=7;const s=snapshot(m.state,'A',{});assert.equal(s.stats,undefined);assert.equal(s.purse,undefined)
+ m.state.t+=7;const s=snapshot(m.state,'A',{});assert.equal(s.stats,undefined);assert.equal(s.purse,undefined)
+ // A tick that was skipped only delays them.
+ m.state.t+=14;assert.ok(snapshot(m.state,'A',{}).stats);m.state.t+=1;assert.equal(snapshot(m.state,'A',{}).stats,undefined)
  // An older page reads the low bits and still gets a weapon it knows.
  const bits=snapshot(m.state,'A',{}).players[0][2]
  assert.ok(order[bits>>9&7]!==undefined)
