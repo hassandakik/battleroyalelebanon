@@ -90,6 +90,36 @@ test('prediction matches the server through the drop, walking, jumping and firin
  assert.ok(c.combat.state.mag<24||c.combat.state.reload||at.hp<=0)
  c.close();game.close()
 })
+test('letting go of the canopy and opening a new one is played by the room exactly as the browser predicts it',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ // Jump opens at tick 40, lets go at 100, opens again at 160 and lets go at
+ // 220; low down the canopy then opens by itself.
+ const presses=[40,100,160,220],mine=[],rooms=[]
+ let n=0,landed=0,worst=0
+ for(let i=0;i<700&&!landed;i++){
+   step(b=>{
+     if(!b.fight.falling){landed||=n;return b.tick()}
+     n++
+     b.tick({b:-1,yaw:.4,jump:presses.includes(n)})
+     if(mine.at(-1)!==b.fight.flags.chute)mine.push(b.fight.flags.chute)
+   })
+   const me=game.report('P1').me
+   if(me.falling&&rooms.at(-1)!==me.chute)rooms.push(me.chute)
+   // Never far from where the room has the person, at 200 ms each way.
+   if(i>8&&me.falling){const p=c.sim.position();worst=Math.max(worst,Math.hypot(p.x-me.at[0],p.z-me.at[2]))}
+ }
+ assert.ok(landed>240,'landed after the last press: '+landed)
+ assert.deepEqual(mine,[false,true,false,true,false,true],'open, let go, open, let go, opened low down')
+ assert.deepEqual(rooms,mine,'the room saw the same canopy at every turn')
+ for(let i=0;i<20;i++)step(b=>b.tick())
+ const at=game.report('P1').me,p=c.sim.position()
+ assert.ok(!at.falling&&at.chute&&c.fight.flags.chute,'both have the person down under the last canopy')
+ assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05,'in the same place')
+ assert.ok(worst<4,'and the glide agreed all the way down: '+worst)
+ const jumps=c.errors.filter(e=>e>.05).length
+ assert.ok(jumps<=2,'visible corrections '+jumps)
+ c.close();game.close()
+})
 test('packet loss and a long stall recover to the server position',()=>{
  let n=0,down=false
  const game=districtGame({ids:['P1'],teams:[0],size:1,area:4,seed:9}),c=browser(4,'P1',game.report('P1'))

@@ -108,9 +108,12 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 @media(max-height:540px) and (min-width:510px){
  #pack{width:min(540px,96%);padding:10px}
  #slots{grid-template-columns:repeat(2,1fr)}
- .packUse{grid-template-columns:repeat(9,1fr);margin-top:6px}
- .packUse:has(:is(#ride,#bagLayout)[hidden]){grid-template-columns:repeat(8,1fr)}
- .packUse:has(#ride[hidden]):has(#bagLayout[hidden]){grid-template-columns:repeat(7,1fr)}
+ /* Seven entries are always there; Ride, Move and Map come and go. */
+ .packUse{grid-template-columns:repeat(10,1fr);margin-top:6px}
+ #hud #pack .packUse:not(:has(:is(#ride,#bagLayout,#bagMap)[hidden])) button{font-size:12px;padding-left:0;padding-right:0}
+ .packUse:has(:is(#ride,#bagLayout,#bagMap)[hidden]){grid-template-columns:repeat(9,1fr)}
+ .packUse:is(:has(#ride[hidden]):has(#bagLayout[hidden]),:has(#ride[hidden]):has(#bagMap[hidden]),:has(#bagLayout[hidden]):has(#bagMap[hidden])){grid-template-columns:repeat(8,1fr)}
+ .packUse:has(#ride[hidden]):has(#bagLayout[hidden]):has(#bagMap[hidden]){grid-template-columns:repeat(7,1fr)}
  .packLabel{margin:6px 0}
 }
 #lobby{padding:20px;background:#081521ef;border-radius:12px;width:min(450px,100%)}
@@ -480,3 +483,22 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 /* Quick calls to the squad, after the other bag buttons and marked as orders. */
 #hud #pack .packUse .call{border-color:#ffbd84;color:#ffe3bb}
 @media(max-height:540px) and (min-width:510px){.packUse:has(#ride[hidden]):has(#bagLayout[hidden]):has(.call:not([hidden])){grid-template-columns:repeat(8,1fr)}}
+/* The big map covers the game while it is open; the game goes on underneath. */
+#radar{pointer-events:auto;cursor:pointer}
+#bigMap{position:fixed;inset:0;z-index:5;pointer-events:auto;touch-action:none;background:#07131bf2}
+#bigMapView{cursor:crosshair;outline:none}
+#bigMapView:focus-visible{outline:2px solid #ffe3bb;outline-offset:-2px}
+#bigMapBar{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px}
+#hud #bigMapBar button{position:static;width:auto;margin:0;min-width:46px;min-height:46px;padding:8px 12px;text-align:center;background:#152333f2}
+#bigMapNote{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));margin:0;width:max-content;max-width:min(92%,660px);padding:5px 10px;background:#081119e6;border-radius:5px;font:700 12px/1.4 monospace;text-align:center;color:#fff;pointer-events:none}
+@media(max-height:430px){#bigMapNote{font-size:11px;padding:3px 8px}#hud #bigMapBar button{padding:6px 10px}}
+/* How far the squad marker is, drawn where it stands in the world. */
+#markerTag{position:absolute;left:0;top:0;padding:1px 6px;border-radius:9px;background:#0b1520c4;border:1px solid #ff62d2;color:#ffd9f4;font:700 12px/1.4 monospace;white-space:nowrap;pointer-events:none}
+/* The touch check: one cross at a time on a plain screen. */
+#touchTest{position:fixed;inset:0;z-index:20;background:#07131b;touch-action:none;user-select:none}
+#touchTestText{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));margin:0;padding:0 12px;text-align:center;font:700 15px/1.4 system-ui,Arial,sans-serif;color:#fff;pointer-events:none}
+#touchCross{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;background:linear-gradient(#ffd080,#ffd080) 50% 50%/100% 2px no-repeat,linear-gradient(#ffd080,#ffd080) 50% 50%/2px 100% no-repeat}
+#touchCross::after{content:'';position:absolute;inset:18px;border:2px solid #ffd080;border-radius:50%}
+#touchTestBar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#touchTestBar button{width:auto;margin:0;min-height:46px;text-align:center}
+#settings #touchFixNote{margin:4px 0 10px}

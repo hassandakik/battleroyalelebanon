@@ -52,6 +52,12 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const driving=()=>cars?.current
  let fight=null,placed=false,gauged=null,warned=0
  const layout=arranger(notify)
+ // The big map, once the page has made it: open or close it, and mark the
+ // spot in view. While it is up nothing fires and the mouse moves its cursor.
+ let chart=null,spot=null
+ const charted=()=>!$('bigMap').hidden
+ // Laptops without a mouse: keys beside the arrows fire and aim.
+ const nearKeys=()=>$('keyLook').checked
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
  const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),lower=$('jump'),canvas=$('view').querySelector('canvas')
  let restoreLock=false,unlockPending=false
@@ -86,6 +92,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  const act=key=>{
    if(!enabled())return
    if(key==='layout'){if(pack.open)setPack(false,false);layout.start();notify('Drag a control or choose Position');return}
+   if(key==='map'){if(pack.open)setPack(false);chart?.();return}
    if(combat.state.down&&!['pack','view'].includes(key))return
    // X recovers a vehicle from its seat and lies down on foot.
    if(key==='recover'&&!driving())key='prone'
@@ -324,10 +331,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
    }
    if(e.repeat)return
    if(keys[e.code]&&!(pack.open&&keys[e.code].startsWith('call:')))act(keys[e.code])
-   if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
+   const near=nearKeys()&&!charted()
+   if(near&&e.code==='Period')act('aim')
+   if((e.code==='KeyJ'||near&&e.code==='Slash')&&!driving()&&$('pack').hidden){
+     // The slash would open a browser's quick find.
+     if(e.code==='Slash')e.preventDefault()
+     keyTap=true;fire.add('key')
+   }
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
- addEventListener('keyup',e=>{if(e.code==='KeyJ')fire.delete('key');if(e.code==='KeyO'&&!scores.classList.contains('tap'))scores.hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
+ addEventListener('keyup',e=>{if(e.code==='KeyJ'||e.code==='Slash')fire.delete('key');if(e.code==='KeyO'&&!scores.classList.contains('tap'))scores.hidden=true;brakes.delete(e.code);sinks.delete(e.code)})
  // In a helicopter the Jump button reads Down and works while it is held.
  function pressLower(e){
    if(e.button||!enabled()||!driving()?.fly||!pack.hidden)return
@@ -347,12 +360,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
  trigger.addEventListener('blur',releaseBrakeKeys)
  // Mouse events report every button change. Pointer events only
  // report the first press and last release of a multi-button chord.
- canvas.addEventListener('wheel',e=>{if(enabled()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('cycle')},{passive:true})
+ canvas.addEventListener('wheel',e=>{if(enabled()&&!charted()&&e.deltaY&&document.pointerLockElement===canvas&&!driving())act('cycle')},{passive:true})
  $('rounds').onclick=()=>act('cycle')
  canvas.addEventListener('mousedown',e=>{
-   if(!enabled()||e.sourceCapabilities?.firesTouchEvents)return
+   if(!enabled()||e.sourceCapabilities?.firesTouchEvents||charted())return
    if(e.button===0&&document.pointerLockElement===canvas&&!driving()&&$('pack').hidden){fire.add('mouse');tap=true}
    if(e.button===2)act('aim')
+   // The middle button marks the spot in view for the squad. Without this
+   // the browser would start its own scrolling.
+   if(e.button===1&&$('pack').hidden){e.preventDefault();spot?.()}
  })
  addEventListener('mouseup',e=>{if(e.button===0)fire.delete('mouse')})
  function endTrigger(cancel){
@@ -417,11 +433,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
  let padHeld=0
  function pad(p){
    let bits=0
+   // D-pad right is the map on foot and the seat in a vehicle; from a seat
+   // the map is D-pad up, which heals on foot. While the map is up it reads
+   // the controller itself.
+   const up=charted()
    if(p)for(const i in padKeys)if(p.buttons[i]?.pressed){
      bits|=1<<i
-     if(!(padHeld&1<<i))act(padKeys[i])
+     if(!(padHeld&1<<i)&&!up)act(+i===15&&!driving()||+i===12&&driving()?'map':padKeys[i])
    }
    padHeld=bits
+   if(up){fire.delete('pad');brakes.delete('pad');sinks.delete('pad');return}
    const pull=!!p?.buttons[7]?.pressed&&pack.hidden
    if(pull&&driving())brakes.add('pad');else brakes.delete('pad')
    // The left trigger brings a helicopter down.
@@ -435,7 +456,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
    stream?.(sim.position())
  }
  return {
-   notify,begin,opened:()=>fight?.link?.act('door'),fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
+   notify,begin,opened:()=>fight?.link?.act('door'),
+   // The page hands over how to open the map and how to mark the view.
+   charting(open,mark){chart=open;spot=mark},
+fighting:()=>!!fight,result:()=>fight?.result()||null,fight:()=>fight,
    combat,cars,clear,release,reset,driving,closeInventory,inventoryUnlock,
    tick(lastStep=true){
      if(notice&&!--notice)write($('message'),'')
@@ -475,7 +499,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      // On a touch screen the aim can ease toward a rival near the crosshair,
      // and the weapon can fire by itself once the aim is on one.
      let auto=false
-     if(canMove&&fight?.mark&&!v&&!fight.falling&&touch()&&!combat.state.down&&($('aimHelp').checked||$('autoFire').checked)){
+     if(canMove&&fight?.mark&&!v&&!fight.falling&&touch()&&!combat.state.down&&!charted()&&($('aimHelp').checked||$('autoFire').checked)){
        const t=fight.mark(combat.state.gun().far)
        if(t){
          if($('aimHelp').checked&&t.off>.004){
@@ -485,7 +509,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
          auto=$('autoFire').checked&&t.off<Math.max(.01,.32/t.d)
        }
      }
-     const firing=canMove&&((tap||keyTap?lastStep:fire.size>0)||auto)
+     const firing=canMove&&!charted()&&((tap||keyTap?lastStep:fire.size>0)||auto)
      combat.tick(camera,firing,!!v||!!fight?.falling)
      if(link){
        const p=sim.position(),car=cars.current
@@ -534,6 +558,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('scope'),!!v||air||third||fov===lens.normal||!s.aim||!combat.glass())
      const mobile=touch()
      hide($('bagLayout'),!mobile)
+     // The map's entry in the bag is for touch screens; keys and the controller have their own.
+     hide($('bagMap'),!mobile||!level.site)
      // Hidden buttons were skipped when the saved layout was applied.
      if(mobile&&!placed){placed=true;layout.apply()}
      hide($('actions'),!mobile)

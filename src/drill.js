@@ -55,6 +55,13 @@ export function glide(sim,ground,limit,inside,{a,b,yaw,jump,run},flags){
  sim.teleport(next)
  return false
 }
+// Whether a press of Jump would let go of the canopy now: only under it, high
+// enough that it does not open by itself, and not in the moment after a press.
+export function canCut(sim,ground,flags){
+ if(!flags.chute||flags.wait>0)return false
+ const p=sim.position(),reach=sim.ray(p,{x:0,y:-1,z:0},400)
+ return (Number.isFinite(reach)?reach:p.y-ground(p.x,p.z))>=drop.open
+}
 // Keep nearby terrain and walls solid without any drawing.
 export function residency(level,sim){
  let x=Infinity,z=Infinity

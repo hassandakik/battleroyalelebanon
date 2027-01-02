@@ -119,6 +119,9 @@
 <label>Touch size<select id="touchSize"><option>Standard</option><option>Compact</option><option>Large</option></select></label>
 <label>Touch contrast<select id="touchContrast"><option>Standard</option><option>Strong</option></select></label>
 <label>Look speed<input type="range" id="speed" min="1" max="10" value="5"></label>
+<label>Look speed through a sight<input type="range" id="aimSpeed" min="25" max="200" step="5" value="100"><b id="aimSpeedReadout">100%</b></label>
+<label>Trackpad play · arrows look<input id="keyLook" type="checkbox"></label>
+<label>Movement stick<select id="stickMode"><option>Stays in place</option><option>Follows the thumb</option></select></label>
 <label>Crosshair colour<select id="crossColour"><option>White</option><option>Green</option><option>Yellow</option><option>Cyan</option><option>Pink</option></select></label>
 <label>Crosshair size<select id="crossSize"><option>Standard</option><option>Small</option><option>Large</option></select></label>
 <label>Bot voices<select id="chatter"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
@@ -140,10 +143,17 @@
 <label>Touch button opacity<input type="range" id="touchOpacity" min="30" max="100" step="5" value="100"></label>
 <label>Touch free space, left edge<input type="range" id="edgeLeft" min="0" max="60" step="4" value="0"></label>
 <label>Touch free space, right edge<input type="range" id="edgeRight" min="0" max="60" step="4" value="0"></label>
+<input type="hidden" id="touchFixX" value="0"><input type="hidden" id="touchFixY" value="0">
+<button id="touchCheck" type="button">Touch check · tap a cross five times</button>
+<p id="touchFixNote" role="status"></p>
+<button id="touchFixReset" type="button" hidden>Remove touch correction</button>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>
 <p>V camera · C crouch, or slide at a sprint · X lie down · Q vault · F collect · B pack · 1–5 drop while open · E doors</p>
 <p>Click or hold J to fire · R reload · Z optic · G armor · H heal. Training drones return fire after a hit.</p>
+<p>Trackpad play · arrow keys look · / fires · . aims · the other keys stay as they are</p>
+<p>Districts and large maps · M or , opens the map · click, tap or Enter marks a spot for the squad, again on the marker removes it · middle mouse button marks what you look at · controller: D-pad right, or D-pad up from a seat</p>
+<p>Under the parachute · Space or Jump lets go of it above 45 m, and again opens a new one</p>
 <p>Districts only · T ride or exit · W/S accelerate or reverse · A/D steer · Space brake · N seat · X recover at parking</p>
 <p>Helicopter in battles · T board or leave · W/S forward or back · A/D turn · Space up · Shift or C down</p>
 <p>Light plane on the large maps · W throttle · S brake · A/D bank · Space up from 76 km/h · Shift or C down · T jump</p>
@@ -161,7 +171,7 @@
 </div>
 <div id="touchInsets" aria-hidden="true"><div></div><div></div></div>
 <div id="hud" hidden><div id="scope" aria-hidden="true" hidden></div>
-<canvas id="radar" hidden width="256" height="256" aria-label="District map, north up. Orange is you. The fan shows camera direction. Red is unsafe. Follow blue to safety and white toward the next ring. Mint arrows mark distant allies."></canvas>
+<canvas id="radar" hidden width="256" height="256" aria-label="District map, north up. Orange is you. The fan shows camera direction. Red is unsafe. Follow blue to safety and white toward the next ring. Mint arrows mark distant allies. Pink is the squad marker. Tap for the big map, or press M."></canvas>
 <output id="address" hidden></output>
 <div id="matchStatus" hidden role="status"></div>
 <div id="kills" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="hurtFrom" aria-hidden="true"></div><div id="dazzle" aria-hidden="true" style="opacity:0"></div><div id="opening" aria-hidden="true"></div><pre id="scores" hidden aria-label="Scoreboard"></pre>
@@ -192,7 +202,7 @@
 <div id="slots"></div><div class="packUse">
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
 <button data-do="cycle">Swap</button><button data-do="knife">Knife</button><button data-do="frag">Frag</button><button data-do="smoke">Smoke</button><button data-do="flash">Flash</button><button data-do="prone">Prone</button><button data-do="scores">Scores</button>
-<button data-do="view">View</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button>
+<button data-do="view">View</button><button data-do="map" id="bagMap" hidden>Map</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button>
 <button class="call" data-do="call:follow" aria-label="Squad call: follow me" title="Follow me · 7" hidden>Follow</button><button class="call" data-do="call:hold" aria-label="Squad call: hold here" title="Hold here · 8" hidden>Hold</button><button class="call" data-do="call:attack" aria-label="Squad call: attack where I look" title="Attack where I look · 9" hidden>Attack</button><button class="call" data-do="call:regroup" aria-label="Squad call: regroup on me" title="Regroup on me · 0" hidden>Regroup</button></div></dialog>
 </div>
 <button id="bail" hidden>Jump from aircraft · Space</button>
@@ -210,6 +220,12 @@
 <output id="metrics" hidden></output>
 <div id="testStatus" hidden role="status"></div>
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
+<div id="markerTag" hidden aria-hidden="true"></div>
+<div id="bigMap" hidden role="dialog" aria-label="Map of the play area">
+<canvas id="bigMapView" tabindex="0" aria-label="Map of the whole play area, north up. Orange arrow: you. Blue ring: safe area. White dashed ring: next safe area. Mint: squad mates. Pink diamond: squad marker. Arrow keys move a cursor, Enter marks the spot or removes the marker under it, plus and minus zoom, M or Escape closes."></canvas>
+<div id="bigMapBar"><button id="bigMapOut" type="button" aria-label="Zoom out">−</button><button id="bigMapIn" type="button" aria-label="Zoom in">+</button><button id="bigMapMark" type="button" aria-label="Mark at the cursor, or remove the marker there">Mark</button><button id="bigMapClose" type="button">Close</button></div>
+<p id="bigMapNote" role="status"></p>
+</div>
 </div>
 <div id="announce" role="status"></div>
 <div id="credit" hidden>© OpenStreetMap contributors · ODbL · Mapzen / USGS</div>

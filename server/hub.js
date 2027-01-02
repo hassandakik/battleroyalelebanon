@@ -1,6 +1,7 @@
 import {randomBytes,createHash} from 'node:crypto'
 import {match,objectiveMode} from '../src/round.js'
 import {RATED_MIN_SQUADS,LADDER_SKILL} from './rating.js'
+import {ordered} from '../src/marker.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
@@ -359,6 +360,10 @@ export function hub(accounts,district=null,now=Date.now,google=null){
      }else if(op==='pings'){
        const me=r.game?.state.players.find(x=>x.id===p.id&&x.hp)
        check(me,'Join a live round first');msg.x=me.x;msg.z=me.z
+       // Appended: the squad marker set on the map, or its removal. A plain
+       // ping still reads as before.
+       const squad=ordered(data)
+       check(squad!==false,'Invalid marker');Object.assign(msg,squad)
      }else{msg.body=say(data.body);check(msg.body)}
      for(const m of r.members.values()){
        if(!m[op]||!allowed(p,m)||m.mute.has(p.id)||op==='voice'&&m!==q)continue

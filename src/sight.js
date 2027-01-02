@@ -5,6 +5,9 @@ export const normalFov=70,opticFov=35,scopeFov=17.5,dotFov=50,longFov=11.7
 export const zoomFov=z=>z>4?longFov:z>2?scopeFov:z>=2?opticFov:z>1?dotFov:normalFov
 const half=fov=>Math.tan(fov*Math.PI/360)
 export const lookScale=(fov,base=normalFov)=>fov===base?1:half(fov)/half(base)
+// How fast the view turns: the player's look speed, and through a sight
+// their chosen share of it, over the narrowing the sight already gives.
+export const lookSpeed=(speed,sighted,fov,base=normalFov)=>fov===base?speed:speed*(Number.isFinite(sighted)?sighted:100)/100*lookScale(fov,base)
 // The chosen field of view, with the optic and the scope keeping the same
 // magnification over it that they have over the standard one.
 const degrees=t=>Math.atan(t)*360/Math.PI

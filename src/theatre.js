@@ -10,7 +10,7 @@ import {canopy} from './arena.js'
 import {drawTrails,rifleBatch,supply,kiosk,forecourt} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
-import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
+import {approach,drop,glide,canCut,landingHeight,posture,feet,chests} from './drill.js'
 import {lineup} from './lineup.js'
 import {atPump} from './fuel.js'
 import {royale,strikeZone,flashRadius} from './royale.js'
@@ -652,7 +652,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
-   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
+   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?!mate&&canCut(sim,grid.ground,flags)?'Parachute · Space / Jump lets go':'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
    const offline=link&&$('roomError').dataset.offline
    const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')
@@ -681,6 +681,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      const reach=kind==='attack'&&!falling?Math.min(120,sim.ray(o,d,120)):0
      return match.call(self,kind,{x:o.x+d.x*reach,z:o.z+d.z*reach})
    },
+   // The squad marker, offline: bot squad mates walk to it, or stop when it is
+   // taken away. In a room it travels with the pings instead.
+   spot(point){const self=me();return !!match&&!!self&&match.call(self,'go',point)},
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
