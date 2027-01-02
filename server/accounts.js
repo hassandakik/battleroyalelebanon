@@ -1,12 +1,14 @@
 import {battlePass} from './pass.js'
 import {moderation} from './moderation.js'
 import {ratings} from './rating.js'
+import {googleLinks} from './google.js'
 import {DatabaseSync} from 'node:sqlite'
 import {createPublicKey,verify,randomBytes} from 'node:crypto'
 
 // The server only stores public verification keys. Names are generated, and
 // the standings expose aggregate results without room or session identifiers.
-export function accounts(file=':memory:',clock=Date.now){
+// googlePepper: an optional operator secret mixed into stored Google identities.
+export function accounts(file=':memory:',clock=Date.now,{googlePepper=''}={}){
  const db=new DatabaseSync(file)
  db.exec(`
    PRAGMA foreign_keys=ON;
@@ -27,7 +29,7 @@ export function accounts(file=':memory:',clock=Date.now){
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
      room TEXT, created INTEGER, PRIMARY KEY(owner,target,room));
  `)
- const review=moderation(db,clock),pass=battlePass(db,clock),ladder=ratings(db,clock)
+ const review=moderation(db,clock),pass=battlePass(db,clock),ladder=ratings(db,clock),google=googleLinks(db,clock,googlePepper)
  const rank=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE played>0 ORDER BY xp DESC,wins DESC,id LIMIT 10')
  const one=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE id=?')
  const credit=db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?)')
@@ -56,6 +58,7 @@ export function accounts(file=':memory:',clock=Date.now){
  }
  return {
    ...review,
+   ...google,
    identify(pub,proof,nonce){
      prove(pub,proof,nonce)
      let row=owner(pub)

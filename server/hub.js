@@ -7,7 +7,8 @@ const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
 // The server list never holds more rows than this, whatever the room count.
 export const LIST_MAX=30
 // district supplies the online district matches: {known,start}.
-export function hub(accounts,district=null,now=Date.now){
+// google checks Google ID tokens (server/google.js); null leaves that sign-in off.
+export function hub(accounts,district=null,now=Date.now,google=null){
  const rooms=new Map(),sessions=new Map(),reports=[],links=new Map(),invites=new Map()
  let tick=0,serial=0,arrivals=0,board={until:0,rows:[]},leaders={until:0,top:[]}
  const featured=()=>district?.featured?.(now())
@@ -71,7 +72,7 @@ export function hub(accounts,district=null,now=Date.now){
  }
  function social(p){
    const data=accounts.profile(p.account)
-   return {...data,social:{visible:!!p.visible,canInvite:!!privateRoom(p.account),devices:accounts.linkStatus(p.account,p.pub),contacts:data.friends.filter(f=>f.accepted).map(f=>({id:f.id,online:visible(f.id)})),
+   return {...data,social:{...(google?{google:accounts.googleLinked(p.account)}:{}),visible:!!p.visible,canInvite:!!privateRoom(p.account),devices:accounts.linkStatus(p.account,p.pub),contacts:data.friends.filter(f=>f.accepted).map(f=>({id:f.id,online:visible(f.id)})),
      invitations:[...invites.values()].filter(i=>i.to===p.account&&invitationValid(i)).map(({id,from})=>({id,from}))}}
  }
  const hash=token=>createHash('sha256').update(token).digest('hex')
@@ -167,9 +168,45 @@ export function hub(accounts,district=null,now=Date.now){
      leaders.top=reply.top
      return reply
    }
-   if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite'].includes(op)){
+   if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite','googleChallenge','googleLink','googleRestore','googleUnlink'].includes(op)){
      check(accounts&&!r,'Leave the room first')
-     if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;return {id:p.id}}
+     if(op.startsWith('google')){
+       // Off unless the operator configured it; this refusal contacts nobody.
+       check(google,'Google sign-in is not configured')
+       if(op==='googleChallenge'){
+         check(tick>=(p.googleAt??0),'Slow down')
+         p.googleAt=tick+20
+         // One value for Google to sign into its token, and a sentence around
+         // it for this device's key to sign. Single use, five minutes.
+         const value=randomBytes(32).toString('hex')
+         p.google={value,nonce:'BRL google login v1 '+value,until:tick+6000}
+         return {nonce:p.google.nonce,google:value,clientId:google.clientId}
+       }
+       if(op==='googleUnlink'){
+         check(p.account,'Sign in first')
+         check(tick>=(p.linkAt??0),'Slow down');p.linkAt=tick+100
+         accounts.googleUnlink(p.account)
+         return social(p)
+       }
+       const pending=p.google
+       p.google=null
+       check(pending&&tick<pending.until,'Challenge expired')
+       const {sub}=google.verify(data.credential,pending.value)
+       if(op==='googleLink'){
+         check(p.account,'Sign in first')
+         accounts.googleLink(p.account,sub)
+         return social(p)
+       }
+       // A new device: the Google identity names the profile, and this
+       // device's own key is linked to it like any other trusted device.
+       check(!p.account,'Switch to guest before restoring a profile')
+       const owner=accounts.googleOwner(sub)
+       check(owner,'No profile is linked to this Google account')
+       p.account=accounts.attach(owner,data.pub,data.proof,pending.nonce)
+       p.pub=data.pub;p.checkedAt=tick+20
+       return social(p)
+     }
+     if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;p.google=null;return {id:p.id}}
      if(op==='challenge'){
        check(tick>=(p.loginAt??0),'Slow down')
        p.loginAt=tick+20

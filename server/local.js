@@ -10,9 +10,11 @@ import {accounts} from './accounts.js'
 import {hub} from './hub.js'
 import {pack} from '../src/wire.js'
 import {districts} from './district-host.js'
+import {googleFromEnv} from './google.js'
 // origin is the public https address when a trusted proxy fronts this server.
-export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null}={}){
- const ledger=accounts(file),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now),cache=new WeakMap(),encodedDuty=new WeakMap()
+// google is a verifier from server/google.js, or null: Google sign-in is off.
+export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='127.0.0.1',matches=6,measureDistrict=null,measureReplay=null,now=Date.now,clientHeader=null,google=null,googlePepper=''}={}){
+ const ledger=accounts(file,undefined,{googlePepper}),district=districts(matches,undefined,measureDistrict,measureReplay),game=hub(ledger,district,now,google),cache=new WeakMap(),encodedDuty=new WeakMap()
  const reuseDuty=process.env.BRL_ENCODE_DUTY==='1'
  let planner,extras
  try{planner=readFileSync(new URL('../dist/drop-planner.js',import.meta.url))}catch{}
@@ -53,7 +55,8 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
    if(req.method==='GET'&&path==='/drop-planner.js'&&planner)return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':planner.length}).end(planner)
    if(req.method==='GET'&&path==='/lobby-online.js'&&extras)return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':extras.length}).end(extras)
    if(req.method==='GET'&&path==='/lobby-status'){
-     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(game.presence()))
+     // The client ID is public by design. It is only named when configured.
+     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(google?{...game.presence(),google:google.clientId}:game.presence()))
    }
    if(req.method==='GET'&&path==='/'&&new URL(req.url,'http://localhost').searchParams.has('area')){
      return res.writeHead(302,{Location:'/Lebanon-Training.html'+new URL(req.url,'http://localhost').search}).end()
@@ -87,6 +90,9 @@ export function local(port=0,measure=()=>{},file=':memory:',{origin=null,bind='1
        chunks.push(chunk)
      }
      const command=JSON.parse((chunks.length===1?chunks[0]:Buffer.concat(chunks)).toString('utf8'))
+     // A Google token may be signed by a key not seen yet. Fetch it before the
+     // request is served; the check itself then needs no waiting.
+     if(google&&(command?.op==='googleLink'||command?.op==='googleRestore'))await google.ready(command.credential).catch(()=>{})
      // Service a due tick before applying new inputs from an HTTP burst.
      // A late packet must never steer an earlier simulation step.
      const received=performance.now()
@@ -160,6 +166,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  schedule()
  const home=process.env.BRL_DATA||join(homedir(),'.brl'),port=+(process.env.PORT||8080),origin=process.env.BRL_ORIGIN||null
  mkdirSync(home,{mode:0o700,recursive:true})
- local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6),clientHeader:process.env.BRL_CLIENT_HEADER?.toLowerCase()||null})
+ // Google sign-in stays off, and Google is never contacted, unless GOOGLE_CLIENT_ID is set.
+ local(port,undefined,join(home,'rooftop.sqlite'),{origin,bind:process.env.BRL_BIND||'127.0.0.1',matches:+(process.env.BRL_MATCHES||6),clientHeader:process.env.BRL_CLIENT_HEADER?.toLowerCase()||null,
+   google:googleFromEnv(process.env),googlePepper:process.env.BRL_GOOGLE_PEPPER||''})
    .once('listening',()=>console.log(origin?'Rooms for '+origin+' on port '+port:'Local rooftop rooms at http://127.0.0.1:'+port+'/'))
 }

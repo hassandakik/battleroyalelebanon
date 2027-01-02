@@ -3,6 +3,7 @@
 // here can run there.
 import {listed,listRow,rowText,enterKey} from './server-list.js'
 import {areaScope} from './lobby-routes.js'
+import {login} from './identity.js'
 const $=id=>document.getElementById(id)
 function make(tag,props={},...children){
  const node=Object.assign(document.createElement(tag),props)
@@ -76,6 +77,7 @@ export default function install(request,reset){
      const reply=await fetch('/lobby-status',{cache:'no-store'})
      const state=reply.ok?await reply.json():null
      people=Number.isInteger(state?.players)?state.players:0
+     offerGoogle(state?.google)
    }catch{people=0}
    if(people)load(false)
    else{paint([]);status.textContent='Nobody is in a room right now. Choose Online rooms to start one.'}
@@ -102,6 +104,8 @@ export default function install(request,reset){
    rankDetail.textContent=!signed?'Ranked results belong to a device profile. Guests play unranked.':
      (r.games?r.games+(r.games===1?' ranked match':' ranked matches')+' · last match '+signedNumber(r.last)+' · season best '+r.peak:'Play a ranked match to be placed')+' · Season '+(r.season+1)+' ends '+date(r.ends)+' UTC'
    if(board.open)leaders()
+   linked=!!data?.social?.google
+   paintGoogle()
  }
  rankFind.onclick=()=>{
    const area=+$('area').value
@@ -121,6 +125,75 @@ export default function install(request,reset){
    }catch{rankSelf.textContent='The leaderboard is unavailable.'}
  }
  board.ontoggle=()=>{if(board.open)leaders()}
+
+ // Google sign-in. Nothing below appears unless this room server names a
+ // client ID, and Google's own script is asked for only after the person
+ // presses the button: until then the page contacts no one but this server.
+ let clientId=null,linked=false,script=null,alive=0
+ const googleStart=make('button',{id:'googleStart',type:'button'}),googleSlot=make('div',{id:'googleSlot'}),googleUnlink=make('button',{id:'googleUnlink',type:'button',textContent:'Unlink Google account'})
+ const googleNote=make('p',{id:'googleNote',className:'hint'}),googleHint=make('p',{id:'googleHint',className:'hint'})
+ const googleBox=make('div',{id:'googleBox',className:'item',hidden:true},make('h3',{textContent:'Google sign-in'}),googleHint,googleStart,googleSlot,googleUnlink,googleNote)
+ googleNote.setAttribute('role','status')
+ function offerGoogle(id){
+   if(clientId||typeof id!=='string'||!/^[\w-]{6,120}\.apps\.googleusercontent\.com$/.test(id))return
+   clientId=id
+   $('deviceLink').before(googleBox)
+   paintGoogle()
+ }
+ function paintGoogle(){
+   googleBox.hidden=!clientId
+   googleStart.hidden=signed&&linked;googleUnlink.hidden=!(signed&&linked)
+   googleStart.textContent=signed?'Link a Google account':'Sign in with Google'
+   googleHint.textContent=signed?linked?'A Google account is linked. Sign in with it on a new device to bring this profile there.':
+     'Linking lets you bring this profile to another device. The server keeps a one-way code made from your Google account number, and no email address, name or picture.':
+     'Brings back a profile you linked to Google, and links this device to it. Pressing the button contacts Google.'
+ }
+ const library=()=>script??=new Promise((done,fail)=>{
+   const tag=make('script',{src:'https://accounts.google.com/gsi/client',async:true})
+   tag.onload=()=>globalThis.google?.accounts?.id?done():fail(Error())
+   tag.onerror=()=>{script=null;tag.remove();fail(Error())}
+   document.head.append(tag)
+ })
+ function rest(){clearInterval(alive);alive=0;googleSlot.replaceChildren()}
+ googleStart.onclick=async()=>{
+   googleStart.disabled=true;googleNote.textContent='Contacting Google…'
+   try{
+     await library()
+     const challenge=await ask({op:'googleChallenge'}),linking=signed
+     globalThis.google.accounts.id.initialize({client_id:clientId,nonce:challenge.google,auto_select:false,callback:reply=>finish(reply?.credential,challenge,linking)})
+     rest()
+     globalThis.google.accounts.id.renderButton(googleSlot,{type:'standard',theme:'filled_black',size:'large',text:linking?'continue_with':'signin_with'})
+     googleNote.textContent='Continue with the Google button below. This request lasts five minutes.'
+     // A guest's session would lapse while the Google window is open.
+     const until=performance.now()+300000
+     alive=setInterval(()=>{if(performance.now()>until){rest();googleNote.textContent='The request ran out. Start again.'}else ask({op:'poll'}).catch(()=>{})},10000)
+   }catch(error){googleNote.textContent=error.message==='Slow down'?'Wait a second and try again.':error.message==='Google sign-in is not configured'?error.message:'Google sign-in could not start.'}
+   finally{googleStart.disabled=false}
+ }
+ async function finish(credential,challenge,linking){
+   if(typeof credential!=='string')return
+   rest()
+   try{
+     if(linking){
+       standing(await ask({op:'googleLink',credential}))
+       googleNote.textContent='Google account linked.'
+     }else{
+       // This device's own key signs the same challenge and is linked to the
+       // profile, so from here on it signs in like any trusted device.
+       await login(data=>data.op==='challenge'?Promise.resolve({nonce:challenge.nonce}):ask({op:'googleRestore',credential,pub:data.pub,proof:data.proof}))
+       googleNote.textContent='Profile restored on this device.'
+       $('signIn').click()
+       // The lobby ignores the press while its own refresh is under way.
+       setTimeout(()=>{if(!$('signIn').hidden)$('signIn').click()},1500)
+     }
+   }catch(error){googleNote.textContent=error.message}
+ }
+ googleUnlink.onclick=async()=>{
+   googleUnlink.disabled=true
+   try{standing(await ask({op:'googleUnlink'}));googleNote.textContent='Google account unlinked.'}
+   catch(error){googleNote.textContent=error.message==='Slow down'?'Wait a few seconds and try again.':error.message}
+   finally{googleUnlink.disabled=false}
+ }
  standing(null)
  return standing
 }
