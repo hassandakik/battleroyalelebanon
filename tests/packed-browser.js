@@ -50,7 +50,19 @@ try{
      localStorage.setItem('brl.preferences.1',JSON.stringify({quality:'Low',period:'Noon'}))
    },legacy)
    await p.goto(pathToFileURL('dist/Lebanon-'+area+'.html').href)
-   await p.waitForSelector('#start:enabled')
+   try{await p.waitForSelector('#start:enabled')}catch(error){
+     // Preserve the original deadline, but distinguish a slow unpack or
+     // scene build from a renderer exception when reproducing a timeout.
+     const state=await Promise.race([p.evaluate(()=>({
+       start:document.querySelector('#start')?.textContent,
+       disabled:document.querySelector('#start')?.disabled,
+       info:document.querySelector('#info')?.textContent,
+       progress:window.progress?.slice(-5),
+       stages:window.sceneStages
+     })).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),3000))])
+     console.error('Offline startup failed',JSON.stringify({area,legacy,gpu,state,errors}))
+     throw error
+   }
    assert.match(await p.innerText('#info'),gpu?/WebGPU/:/WebGL 2/)
    assert.deepEqual(await p.evaluate(()=>Promise.all(window.fingerprints)),[expected])
    if(area==='South'){

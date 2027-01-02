@@ -2,12 +2,12 @@ import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunWrist=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
+const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
 const mountStart=new T.Vector3(),mountTarget=new T.Vector3(),mountCentre=new T.Vector3(),gloveOffset=new T.Vector3(),shoulderFrame=new T.Quaternion()
 
 // A match owns its immutable overhead skins; poses and skeletons remain
@@ -136,6 +136,7 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   outfit('Cedar')
   const weapon=new T.Object3D();weapon.name='Weapon anchor';weapon.userData.weaponAnchor=true;rig.add(weapon)
+  const sling=backMount(spine,.36,.334)
   let hands=weaponHands('carbine')
   const right=bones.find(b=>b.name==='glove1')
   let facing=1,lateral=0
@@ -254,18 +255,17 @@ export function actor(solids=[],overhead=false,skin=null){
       gunRigQ.multiplyQuaternions(hips.quaternion,spine.quaternion)
       gunSpine.copy(spine.position).applyQuaternion(hips.quaternion).add(hips.position)
       gunChest.set(0,.38,0).applyQuaternion(gunRigQ).add(gunSpine)
-      weaponOrigin(gunCentre,gunChest,.572,pitch,hands)
+      gunPalm.copy(head.position).applyQuaternion(neck.quaternion).add(neck.position).applyQuaternion(gunRigQ).add(gunSpine)
+      weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x)
       weapon.quaternion.setFromEuler(gunEuler.set(pitch,0,0))
       for(const {s,arm,elbow} of limbs){
         mountStart.copy(arm.position).applyQuaternion(gunRigQ).add(gunSpine)
         gunPalm.fromArray(hands[s>0?0:1]).applyQuaternion(weapon.quaternion).add(gunCentre)
-        gunWrist.copy(gunPalm)
-        for(let pass=0;pass<4;pass++){
-          const [upper,lower]=mountBend(mountStart,gunWrist,.302,.27,s*.55,-1,s>0?.25:-.1,true)
-          arm.quaternion.copy(gunRigQ).invert().multiply(upper)
-          elbow.quaternion.copy(upper).invert().multiply(lower)
-          gunWrist.copy(gunPalm).sub(gloveOffset.set(0,-.045,0).applyQuaternion(lower))
-        }
+        // The glove centre is another 45 mm along the forearm. Reach
+        // that point directly rather than iterating the wrist target.
+        const [upper,lower]=mountBend(mountStart,gunPalm,.302,.315,s*.55,-1,s>0?.25:-.1,true)
+        arm.quaternion.copy(gunRigQ).invert().multiply(upper)
+        elbow.quaternion.copy(upper).invert().multiply(lower)
       }
     }else weapon.quaternion.setFromEuler(gunEuler.set(lying?0:-.38,0,0))
     // Mount from the actual right palm, including the non-aiming poses.
@@ -280,7 +280,7 @@ export function actor(solids=[],overhead=false,skin=null){
     wasAir=false
     pose(0,0,false)
   }
-  return {rig,pose,model,outfit,reset,weapon,hold(id){hands=weaponHands(id)}}
+  return {rig,pose,model,outfit,reset,weapon,sling,hold(id){hands=weaponHands(id)}}
 }
 
 export function chase(solids,cast=null){

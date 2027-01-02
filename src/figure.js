@@ -1,5 +1,5 @@
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -117,6 +117,13 @@ export function troupe(cast,images=[]){
      inverses.push(new T.Matrix4().compose(p.fromArray(a.bind,b*7),q.fromArray(a.bind,b*7+3),one).invert())
    }
    const hip=rest[B.pelvis].y,thigh=rest[B.shinR].length(),shin=rest[B.footR].length()
+   // Measure the central rear torso from the actual bind mesh once per
+   // avatar. Some outfits have a thick rucksack and others have a vest.
+   let backDepth=0
+   for(let i=0;i<a.verts;i++){
+     p.fromArray(a.position,i*3).applyMatrix4(inverses[B.ribs])
+     if(Math.abs(p.x)<.15&&Math.abs(p.y)<.16)backDepth=Math.max(backDepth,p.z)
+   }
    const variants=new Map()
    function variant(name){
      let g=variants.get(name)
@@ -139,7 +146,7 @@ export function troupe(cast,images=[]){
      variants.set(name,g)
      return g
    }
-   return {name:a.name,material,map,rest,inverses,variant,variants,base,scale:hip/reference,
+   return {name:a.name,material,map,rest,inverses,variant,variants,base,backDepth,scale:hip/reference,
      hip,thigh,shin,ankle:hip-thigh-shin,sole:hip-thigh-shin+rest[B.toeR].y,upper:rest[B.foreR].length(),fore:rest[B.handR].length()}
  })
  return {
@@ -170,9 +177,9 @@ function figure(kind,clips,solids){
  model.bind(new T.Skeleton(bones,kind.inverses),new T.Matrix4())
  model.castShadow=model.receiveShadow=true;model.frustumCulled=false
  // The game asks for these by the soldier's bone names.
- const grip=new T.Object3D(),sling=new T.Object3D(),anchors={glove1:grip,spine:sling}
+ const grip=new T.Object3D(),sling=backMount(bones[B.ribs],.035,kind.backDepth+.018),anchors={glove1:grip}
  grip.name='Weapon anchor';grip.userData.weaponAnchor=true
- rig.add(grip);bones[B.spine].add(sling)
+ rig.add(grip)
  for(const {s,foot} of limbs){
    const sole=new T.Object3D()
    sole.position.y=.093-kind.ankle;bones[foot].add(sole);anchors['boot'+s]=sole
@@ -219,14 +226,24 @@ function figure(kind,clips,solids){
  // The same for a turn given in the figure's frame.
  const aim=(i,q,w)=>bend(i,qb.copy(world[up[i]]).invert().multiply(q),w)
  const rest=new T.Quaternion()
+ // Treat a held palm as the end of the forearm plus the actual offset
+ // in the glove. Solve this combined segment directly: iterating a
+ // wrist target can oscillate when the grip is close to the shoulder.
+ const heldFore=limbs.map(({s})=>{
+   const roll=s>0?0:-.5
+   const fromElbow=new T.Vector3(-s*.028,-.08,0).applyQuaternion(turn(0,roll,0))
+   fromElbow.y-=kind.fore
+   const length=fromElbow.length()
+   return {roll,length,correction:new T.Quaternion().setFromUnitVectors(fromElbow.normalize(),new T.Vector3(0,-1,0))}
+ })
  // Two-bone reach: shoulder to wrist, elbow toward the pole. Needs solve().
- function reach(limb,target,pole,roll=0){
+ function reach(limb,target,pole,roll=0,palmSegment=null){
    // The caller may use the same scratch vector as the direction below.
    vc.copy(pole)
-   const S=point[limb.arm],d=vb.copy(target).sub(S),far=(kind.upper+kind.fore)*.995
-   const length=Math.min(far,Math.max(.08,d.length()))
+   const S=point[limb.arm],d=vb.copy(target).sub(S),fore=palmSegment?.length??kind.fore,far=(kind.upper+fore)*.995
+   const length=Math.min(far,Math.max(.08,palmSegment?Math.abs(kind.upper-fore)+.001:0,d.length()))
    d.normalize()
-   const a=(kind.upper*kind.upper-kind.fore*kind.fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
+   const a=(kind.upper*kind.upper-fore*fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
    vc.addScaledVector(d,-vc.dot(d))
    if(vc.lengthSq()<1e-8){
      // Even a target parallel to the bend pole needs a stable hinge.
@@ -242,7 +259,9 @@ function figure(kind,clips,solids){
    Y.copy(u).negate();Z.crossVectors(X,Y)
    aim(limb.arm,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
    Y.copy(f).negate();Z.crossVectors(X,Y)
-   aim(limb.fore,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
+   qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z))
+   if(palmSegment)qc.multiply(palmSegment.correction)
+   aim(limb.fore,qc,1)
    bend(limb.hand,turn(0,roll,0),1)
  }
  // Place the ankle above the contact surface, with its boot flat in
@@ -447,18 +466,14 @@ function figure(kind,clips,solids){
      local[B.head].multiply(turn(p*.62,.22*ready,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands)
+     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x)
      const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
-       // Wrist from palm: refine as the hand turns with the forearm.
-       wrist.copy(palm)
-       for(let pass=0;pass<4;pass++){
-         if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
-         reach(limb,wrist,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),own?0:-.5)
-       }
+       const segment=heldFore[own?1:0]
+       reach(limb,palm,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),segment.roll,segment)
        settle(limb,ready)
      }
    }
@@ -481,5 +496,5 @@ function figure(kind,clips,solids){
    fresh=true
  }
  reset()
- return {rig,pose,model,outfit,reset,weapon:grip,hold(id){hands=weaponHands(id)},figure:true}
+ return {rig,pose,model,outfit,reset,weapon:grip,sling,hold(id){hands=weaponHands(id)},figure:true}
 }

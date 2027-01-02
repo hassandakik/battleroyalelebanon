@@ -331,13 +331,18 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "4a0b0cdfc4b15185",
-    "evidence": "evidence/weapon-contact.md",
+    "build": "ff23ddf1b2ce494d",
+    "evidence": "evidence/slung-weapon-fit.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
       "Both standalone pages pass the current approved production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "priorWeaponContactPackage": {
+      "build": "4a0b0cdfc4b15185",
+      "evidence": "evidence/weapon-contact.md",
+      "scope": "Earlier independent matching offline builds and current approved package limits."
+    },
     "grazingPavementBuild": {
       "build": "2fb007f2ce260c39",
       "evidence": "evidence/pavement-grazing-filter.md",
@@ -477,6 +482,16 @@
       "checks": [
         "Two independent clean offline builds match byte for byte",
         "Both standalone pages pass original production budgets",
+        "Pinned dependency metadata and exact payload reconstruction checks passed"
+      ]
+    },
+    "priorHeldClearancePackage": {
+      "state": "verified",
+      "build": "52709e3b7f1a5842",
+      "evidence": "evidence/weapon-clearance-motion.md",
+      "checks": [
+        "Two independent clean offline builds match byte for byte",
+        "Both standalone pages pass the current approved production budgets",
         "Pinned dependency metadata and exact payload reconstruction checks passed"
       ]
     }
@@ -1275,13 +1290,23 @@
   },
   "10": {
     "state": "implemented",
-    "build": "4a0b0cdfc4b15185",
-    "evidence": "evidence/weapon-contact.md",
+    "build": "ff23ddf1b2ce494d",
+    "evidence": "evidence/slung-weapon-fit.md",
     "checks": [
-      "10,240 ready-pose samples across all 16 weapons and eight rig paths",
-      "Software WebGL 2 and WebGPU close contact and arena resource checks passed",
-      "Full dynamic body/garment/weapon intersection review and physical-device qualification remain open"
+      "12,672 sampled motion and spare weapon poses across twelve long guns and eight operator rigs contain zero sampled skinned vertices deeper than 2 mm inside any actual weapon component",
+      "One instanced retention-loop batch follows the spare and clears on reuse; third-person local and network-disclosed remote spares share the animated torso mount",
+      "Full held equipment, clothing, animation and physical-device/human acceptance remain open"
     ],
+    "priorWeaponContact": {
+      "state": "implemented",
+      "build": "4a0b0cdfc4b15185",
+      "evidence": "evidence/weapon-contact.md",
+      "checks": [
+        "10,240 ready-pose samples across all 16 weapons and eight rig paths",
+        "Software WebGL 2 and WebGPU close contact and arena resource checks passed",
+        "Full dynamic body/garment/weapon intersection review and physical-device qualification remain open"
+      ]
+    },
     "priorRealisticPalms": {
       "build": "a6684466bca29673",
       "evidence": "evidence/realistic-rider-contact.md",
@@ -1315,6 +1340,17 @@
         "36 fallback contacts with built-in full and pooled models",
         "Both software renderer paths and the Downtown first-frame ride checks passed",
         "Physical-device and complete clothing and animation review remain open"
+      ]
+    },
+    "priorHeldClearance": {
+      "state": "implemented",
+      "build": "52709e3b7f1a5842",
+      "evidence": "evidence/weapon-clearance-motion.md",
+      "checks": [
+        "7,392 motion samples across eight rig paths show zero sampled carbine head/neck vertex penetrations deeper than 2 mm",
+        "All 10,240 ready-pose samples across all 16 weapons pass the unchanged palm contact bounds",
+        "Integrated software WebGL 2 and WebGPU close contact views passed; full character, rider and arena resource checks on the pre-integration build remain separately scoped",
+        "Complete garment, weapon, attachments and slung-prop intersection review, human art acceptance and physical-device qualification remain open"
       ]
     }
   },
