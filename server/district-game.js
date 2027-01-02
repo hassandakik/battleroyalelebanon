@@ -18,6 +18,7 @@ import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
 import {layout,setup,sabotage3d} from '../src/sabotage3d.js'
+import {known as timed,layout as arena,setup as seats,skirmish} from '../src/skirmish.js'
 import {threadTime,cpuSince} from './thread-time.js'
 import {terrainColliders} from './terrain-colliders.js'
 import {physicsProfile} from './physics-profile.js'
@@ -39,18 +40,20 @@ export function terrain(area){
  cache.delete(area);cache.set(area,entry)
  return entry
 }
-export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false,plant=false}){
+export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false,plant=false,bout='',minutes}){
  const {level:base,grid}=terrain(area)
  const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
  const level={...base,terrainCollider:terrainPool?.descriptor,hosted:true,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
  // Sabotage 3D has its own ground, no vehicles and no aircraft.
  const rounds=plant?layout(grid,seed):null
+ // Free for all and Team deathmatch: one circle, spawn points and cases, and nothing to ride or fly.
+ const ring=!rounds&&timed(bout)?arena(grid,seed,count):null
  // Road vehicles come first and take their kinds in parking order.
- const {spots,pumps}=rounds?{spots:[],pumps:[]}:lineup(level,grid,seed,random),vehicles=spots.map((p,i)=>crewed(p.kind||kinds[i%kinds.length],p.x,p.y,p.z,p.yaw,p.body))
+ const {spots,pumps}=rounds||ring?{spots:[],pumps:[]}:lineup(level,grid,seed,random),vehicles=spots.map((p,i)=>crewed(p.kind||kinds[i%kinds.length],p.x,p.y,p.z,p.yaw,p.body))
  const people=new Map(),probe=profilePhysics?physicsProfile():null,lifts=level.doors.filter(d=>d.lift)
- const plane=transport&&!rounds?flight(level,grid,seed):null
- const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,pumps,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),...(rounds?setup:{}),
+ const plane=transport&&!rounds&&!ring?flight(level,grid,seed):null
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,pumps,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),...(rounds?setup:{}),...(ring?seats(count):{}),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
    knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise(),out:q=>people.get(q.id)?.out()})
  const turn=random()*Math.PI*2
@@ -58,11 +61,16 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    // Squads start side by side. Rival squads are spread around the first circle.
    const a=turn+p.team*Math.PI*2/Math.ceil(ids.length/size),mates=ids.filter(id=>match.get(id).team===p.team).indexOf(p.id)
    const at=approach(level,a),x=at.x+mates*4,z=at.z
+   enlist(p.id,plane?flightAt(plane,0):{x,y:grid.ground(x,z)+drop.height,z})
+ }
+ // One person's own physics world and the soldier the room moves in it.
+ function enlist(id,start){
    const own=level.guard?{...level,limit:level.guard()}:level
    const sim=simulation(own.solids,own.bounds,own)
-   people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,plane,field:grid,start:plane?flightAt(plane,0):{x,y:grid.ground(x,z)+drop.height,z}}))
+   people.set(id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id,vehicles,plane,field:grid,start}))
  }
  if(rounds)sabotage3d(match,rounds,{field:grid,seed,muster:(p,at,fresh,cash)=>people.get(p.id)?.muster(at,fresh,cash),hold:(p,at)=>people.get(p.id)?.hold(at)})
+ const referee=ring?skirmish(match,ring,{field:grid,seed,mode:bout,minutes,muster:(p,at)=>people.get(p.id)?.revive(at)}):null
  return {
    state:match.state,area,people,
    step(profile){
@@ -98,6 +106,15 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
      return Object.fromEntries([...people].map(([id,p])=>[id,report(id,p.report(),loot(id))]))
    },
    release(id){match.release(id);people.get(id)?.close();people.delete(id)},
+   // A match with respawns takes a late arrival in a bot's place. Answers the team, or null when nobody can be seated.
+   seat:referee?()=>match.state.winner===null&&!!referee.seat():undefined,
+   admit(id){
+     const p=referee&&match.state.winner===null&&!people.has(id)?referee.seat(id):null
+     if(!p)return null
+     enlist(id,{x:p.x,y:grid.ground(p.x,p.z)+1,z:p.z})
+     referee.admit(p,id)
+     return p.team
+   },
    close(){try{for(const p of people.values())p.close()}finally{people.clear();terrainPool?.close()}}
  }
 }

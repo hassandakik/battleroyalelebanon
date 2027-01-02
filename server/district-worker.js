@@ -23,12 +23,14 @@ function shutdown(){
  if(observer)observer.disconnect()
  try{game.close()}finally{parentPort.close()}
 }
+// Everybody the host hears about: those who started, and whoever arrived late.
+const ids=[...workerData.ids]
 // Squad places go to the host only when one more squad has been placed.
 let placed=-1
 const publish=(start,profile)=>{
  const packing=profile&&performance.now(),packCpu=profile&&threadTime()
  const frame={winner:game.state.winner,t:game.state.t,teams:game.state.teams,
-   players:workerData.ids.map(id=>{const p=game.state.players.find(q=>q.id===id);return {id,team:p.team,x:p.x,z:p.z,hp:p.hp,kills:p.kills,bot:p.bot}}),
+   players:ids.flatMap(id=>{const p=game.state.players.find(q=>q.id===id);return p?[{id,team:p.team,x:p.x,z:p.z,hp:p.hp,kills:p.kills,bot:p.bot}]:[]}),
    reports:game.reports(id=>loot[id])}
  const places=game.state.places,count=places?Object.keys(places).length:placed
  if(count!==placed){placed=count;frame.places={...places}}
@@ -56,6 +58,7 @@ function receive([op,id,data]){
    }else{game.step();publish()}
  }
  else if(op==='release'){game.release(id);capture?.release(id)}
+ else if(op==='admit'){if(game.admit(id)!==null){capture?.admit();if(!ids.includes(id))ids.push(id)}}
  else{
    const start=observer&&performance.now()
    loot[id]=data.loot;game.receive(id,data);capture?.receive(id,data)

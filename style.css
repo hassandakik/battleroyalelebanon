@@ -54,6 +54,9 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #settings select{min-height:44px}
 #back{position:sticky;bottom:0;box-shadow:0 -6px 14px #091520bd}
 #summary{font:13px monospace;color:#ffd6ba;margin:10px 0}
+#finalTable{font:12px/1.45 monospace;color:#ffe3bb;margin:8px 0;padding:8px 10px;background:#0a1929cc;border-radius:6px;white-space:pre;overflow:auto;max-width:100%}
+/* On the lowest phone screens the final table and the rematch button under it share one screen, and the two sides' scoreboard needs no scrolling. */
+@media (max-height:340px){#finalTable{font-size:11px;line-height:1.3;margin:4px 0;padding:6px 8px}#scores.compact{font-size:11px;line-height:1.35;padding:8px 12px}}
 #turn{margin:0 0 10px;padding:8px 12px;border-left:3px solid #ff743d;background:#0b1622d9;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#turn[hidden]{display:none}#turn button{width:auto;min-height:44px;margin:0;padding:0 16px}
 #pause{min-width:46px;text-align:center;min-height:46px;right:max(5%,env(safe-area-inset-right));top:max(4%,env(safe-area-inset-top))}
 :focus-visible{outline:3px solid white;outline-offset:2px}

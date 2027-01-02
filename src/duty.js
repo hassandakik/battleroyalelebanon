@@ -4,6 +4,7 @@ import {scanned} from './royale.js'
 import {pack} from './lift.js'
 import {calls} from './calls.js'
 import {wire,unwire} from './sabotage3d.js'
+import {wire as boutWire,unwire as boutUnwire} from './skirmish.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 function tail(v){
@@ -42,7 +43,8 @@ export function snapshotBatch(state){
  // scoreboard, and each squad's cash for its own members.
  // A skipped tick only delays them: the match remembers when they last went out.
  // Every publication of that tick carries them.
- const due=state.statsAt===t||!(t-state.statsAt<20)
+ // A match on the clock also sends them once it is over, so that the final table is the same for everybody.
+ const due=state.statsAt===t||!(t-state.statsAt<20)||state.bout?.phase==='over'
  if(due)state.statsAt=t
  const stats=due?state.players.map(p=>[p.assists||0,p.dealt||0,p.downs||0,p.deaths||0]):null,purses=new Map()
  const purse=team=>{
@@ -79,7 +81,9 @@ export function snapshotBatch(state){
      ...(seenLoot!==lootVersion&&state.pumps?.length?{pumps:state.pumps.map(s=>[cm(s.x),cm(s.y),cm(s.z),Math.round(s.yaw*1e3)])}:{}),
      ...(stats?{stats,purse:purse(me.team)}:{}),
      // Sabotage 3D appends its sites, charge, round and score.
-     ...(state.plant?{plant:wire(state,me)}:{}),me:extra,...call}
+     ...(state.plant?{plant:wire(state,me)}:{}),
+     // Free for all and Team deathmatch append the clock, the points and who waits or is protected.
+     ...(state.bout?{bout:boutWire(state,me)}:{}),me:extra,...call}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
@@ -117,6 +121,7 @@ export function restore(state,s,id){
  if(s.call&&calls[s.call[1]])(state.calls??={})[me.team]={by:s.call[0],kind:calls[s.call[1]],t:s.call[2],x:s.call[3]/100,z:s.call[4]/100,until:Infinity}
  else if(state.calls)delete state.calls[me.team]
  if(s.plant)state.plant=unwire(s.plant)
+ if(s.bout)state.bout=boutUnwire(s.bout,s.t)
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  if(s.stats)for(const [n,[assists,dealt,downs,deaths]] of s.stats.entries())if(state.players[n])Object.assign(state.players[n],{assists,dealt,downs,deaths})
  if(s.purse)for(const [n,cash] of s.purse)if(state.players[n])state.players[n].cash=cash

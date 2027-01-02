@@ -2,6 +2,7 @@ import {randomBytes,createHash} from 'node:crypto'
 import {match,objectiveMode} from '../src/round.js'
 import {RATED_MIN_SQUADS,LADDER_SKILL} from './rating.js'
 import {ordered} from '../src/marker.js'
+import {known as timed,rules as boutRules} from '../src/skirmish.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
@@ -88,8 +89,8 @@ export function hub(accounts,district=null,now=Date.now,google=null){
        if(!r.public&&!r.listed)continue
        const running=!!r.game&&r.game.state.winner===null
        const kind=r.public?r.game&&r.mode!=='District'?'live':'queue':'room'
-       rows.push({r,open:r.game?r.public&&!r.ranked&&!!r.game.seat?.()&&r.members.size<r.cap:r.members.size<r.cap,row:{kind,...(r.public?{}:{code:r.code}),mode:r.mode,size:r.size,cap:r.cap,
-         ...(r.mode==='District'?{area:r.area,skill:r.skill,transport:!!r.transport,...(r.plant?{plant:true}:{}),...(r.ladder?{ladder:true}:{})}:{}),
+       rows.push({r,open:r.game?(r.public||!!r.bout)&&!r.ranked&&!!r.game.seat?.()&&r.members.size<r.cap:r.members.size<r.cap,row:{kind,...(r.public?{}:{code:r.code}),mode:r.mode,size:r.size,cap:r.cap,
+         ...(r.mode==='District'?{area:r.area,skill:r.skill,transport:!!r.transport,...(r.plant?{plant:true}:{}),...(r.bout?{bout:r.bout,minutes:r.minutes}:{}),...(r.ladder?{ladder:true}:{})}:{}),
          people:r.members.size,state:running?'running':r.game?'over':'lobby',age:Math.floor((tick-r.created)/20)}})
      }
      rows.sort((a,b)=>b.open-a.open||b.row.people-a.row.people||a.row.age-b.row.age)
@@ -98,18 +99,23 @@ export function hub(accounts,district=null,now=Date.now,google=null){
    const seen=board.rows.filter(({r})=>rooms.get(r.code)===r&&eligible(p,r))
    return {rooms:seen.slice(0,LIST_MAX).map(({row,open})=>({...row,open})),more:seen.length>LIST_MAX}
  }
+ // A running Free for all or Team deathmatch still has a bot's place to give.
+ const late=r=>!!r.bout&&!!r.game&&r.game.state.winner===null&&!!r.game.seat?.()
  function join(p,r){
-   check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
+   check(r&&(!r.game||late(r))&&r.members.size<r.cap,'Room unavailable')
    check(eligible(p,r),'Room restricted')
    leave(p);r.members.set(p.id,p);p.room=r;p.team=null
+   // The match seats the newcomer. A district thread names their side with its next report.
+   if(r.game){p.input={};p.last=-100;p.team=r.game.admit(p.id)??null}
  }
  function start(r){
    if(r.rated&&r.game)conclude(r)
    const people=[...r.members.values()]
    const ids=people.map(p=>p.id)
-   const count=r.plant?10:r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
-   // Sabotage 3D: the first five people play together, the next five against them.
-   const teams=people.map((p,i)=>r.plant?+(i>=5):r.mode==='TDM'?i%2:Math.floor(i/r.size))
+   const count=r.plant||r.bout?10:r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
+   // Sabotage 3D and Team deathmatch: the first five people play together, the next five against them.
+   // In a Free for all everybody is alone.
+   const teams=people.map((p,i)=>r.bout==='FFA3D'?i:r.plant||r.bout?+(i>=5):r.mode==='TDM'?i%2:Math.floor(i/r.size))
    if(r.mode==='TDM'||r.mode==='Sabotage'||objectiveMode(r.mode)){
      // Keep invited parties together when assigning the two teams.
      people.sort((a,b)=>Number(b.party)-Number(a.party))
@@ -117,7 +123,7 @@ export function hub(accounts,district=null,now=Date.now,google=null){
      teams.splice(0,teams.length,...people.map((_,i)=>i<Math.ceil(count/2)?0:1))
      for(let i=people.length;i<count;i++)teams.push(i<Math.ceil(count/2)?0:1)
    }
-   const game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,transport:r.transport,...(r.plant?{plant:true}:{}),seed:++serial}):
+   const game=r.mode==='District'?district.start({ids,teams,count,size:r.size,area:r.area,skill:r.skill,transport:r.transport,...(r.plant?{plant:true}:{}),...(r.bout?{bout:r.bout,minutes:r.minutes}:{}),seed:++serial}):
      match({ids,teams,count,mode:r.mode,size:r.size,seed:++serial})
    r.game?.close?.()
    r.round=code()
@@ -300,12 +306,13 @@ export function hub(accounts,district=null,now=Date.now,google=null){
        check(room&&!room.public,'Unknown invite')
        check(!room.transport||data.transport===true,'Update the game to join this flight')
        check(!room.plant||data.plant===true,'Update the game to join this room')
+       check(!room.bout||data.bout===true,'Update the game to join this room')
        join(p,room);p.party=!!data.party
      }else{
        const {mode,size,cap}=data,live=mode==='District',ladder=data.ladder===true
        check(data.featured===undefined||data.featured===true&&live&&op==='queue'&&district?.featured,'Invalid featured queue')
        // Ranked: a public battle royale queue for signed-in profiles, nothing else.
-       check(data.ladder===undefined||ladder&&live&&op==='queue'&&accounts&&data.plant===undefined&&data.featured===undefined,'Invalid ranked queue')
+       check(data.ladder===undefined||ladder&&live&&op==='queue'&&accounts&&data.plant===undefined&&data.bout===undefined&&data.featured===undefined,'Invalid ranked queue')
        check(!ladder||p.account,'Sign in with your device profile to play ranked')
        check(!ladder||cap>=size*RATED_MIN_SQUADS,'Invalid ranked queue')
        const area=live?(data.featured?featured().area:data.area):undefined,skill=live?ladder?LADDER_SKILL:data.skill??1:undefined
@@ -315,9 +322,12 @@ export function hub(accounts,district=null,now=Date.now,google=null){
        const open=op==='queue',transport=live&&data.transport===true,plant=live&&data.plant===true
        // A Sabotage 3D room: one of the 27 districts, ten places, no aircraft.
        check(data.plant===undefined||plant&&size===1&&cap===10&&area<100&&!transport&&!data.featured,'Invalid Sabotage 3D room')
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.ladder===ladder&&!!x.transport===transport&&!!x.plant===plant&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
+       // Free for all or Team deathmatch on the clock: ten places on one of the 27 districts, no aircraft, never ranked.
+       const bout=data.bout,minutes=bout===undefined?undefined:data.minutes
+       check(bout===undefined||live&&timed(bout)&&boutRules.minutes.includes(minutes)&&size===1&&cap===10&&area<100&&!transport&&!plant&&!data.featured,'Invalid deathmatch room')
+       let room=open&&[...rooms.values()].find(x=>x.public&&(!x.game||late(x))&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.ladder===ladder&&!!x.transport===transport&&!!x.plant===plant&&x.bout===bout&&x.minutes===minutes&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),...(ladder?{ladder}:{}),host:p.id,public:open,created:tick,members:new Map(),bans:new Set(),excluded:new Set()}
+         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),...(bout?{bout,minutes}:{}),...(ladder?{ladder}:{}),host:p.id,public:open,created:tick,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open
@@ -338,6 +348,8 @@ export function hub(accounts,district=null,now=Date.now,google=null){
      start(r)
    }else if(op==='poll'){
      const c=data.input
+     // A late arrival's side, once the match has named it.
+     if(r?.game&&p.team==null)p.team=r.game.state.players.find(x=>x.id===p.id)?.team??null
      if(data.duty&&r?.game?.receive&&data.round===r.round)r.game.receive(p.id,data.duty)
      if(r?.game&&c&&data.round===r.round&&Number.isSafeInteger(data.seq)&&data.seq>p.seq){
        check([c.dx,c.dz,c.yaw].every(Number.isFinite))
@@ -406,7 +418,7 @@ export function hub(accounts,district=null,now=Date.now,google=null){
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
    const duty=room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined)
-   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),...(room.listed&&!room.public?{listed:true}:{}),
+   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),...(room.bout?{bout:room.bout,minutes:room.minutes}:{}),...(room.listed&&!room.public?{listed:true}:{}),
      ...(room.ladder?{ladder:true,rated:!!room.rated,rank:room.results?.get(p.account)}:{}),
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,
        ...(p.account&&m.account&&p!==m?accounts.friendship(p.account,m.account):{friend:p.friends.has(m.id),ask:p.asks.has(m.id)}),

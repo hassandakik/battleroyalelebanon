@@ -7,6 +7,7 @@ import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
 import {called} from './calls.js'
 import {buying,refit} from './sabotage3d.js'
+import {kit} from './skirmish.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
  let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false,using=false
@@ -216,6 +217,11 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});stream(sim.position())
    },
    hold(at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
+   // Free for all and Team deathmatch: on their feet at a spawn point with the starting kit.
+   revive(at){
+     kit(state);falling=boarded=using=false;flags.chute=false
+     sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});stream(sim.position())
+   },
    hurt(n,by,cause){
      const hp=state.hp
      if(by)state.hurt(n)

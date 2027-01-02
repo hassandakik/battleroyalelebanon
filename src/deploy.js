@@ -7,6 +7,7 @@ import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
 import {mode as roundsMode,title as roundsTitle} from './sabotage3d.js'
 import {order,heard} from './marker.js'
+import {modes as bouts} from './skirmish.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'
 export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
@@ -43,12 +44,14 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  document.body.classList.add('district')
  $('servers').hidden=false;$('localInfo').hidden=true
  const plant=()=>area<connected&&$('royaleMode').value===roundsMode
+ // Free for all or Team deathmatch, when one of them is chosen in the Battle list.
+ const bout=()=>area<connected&&bouts[$('royaleMode').value]?$('royaleMode').value:''
  function panel(title,focus='headline'){
    $('panel').hidden=false;$('home').hidden=true;$('lobby').hidden=false
-   $('headline').textContent=plant()&&title.startsWith('District rooms')?roundsTitle+' rooms · '+placeOf(area).name:title;$('panel').scrollTop=0
-   $('squad').disabled=plant()
+   $('headline').textContent=title.startsWith('District rooms')&&(plant()||bout())?(plant()?roundsTitle:bouts[bout()].title)+' rooms · '+placeOf(area).name:title;$('panel').scrollTop=0
+   $('squad').disabled=plant()||!!bout()
    // Ranked play is battle royale only.
-   $('rankedQueue').hidden=plant()
+   $('rankedQueue').hidden=plant()||!!bout()
    const on=net.connected()
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()
@@ -58,7 +61,9 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  }
  const title='District rooms · '+(area<connected?'':area>=200?'Lebanon · ':'South Lebanon · ')+placeOf(area).name
  // A room for Sabotage 3D holds ten people on two teams and fills with bots.
+ // So does one for Free for all or Team deathmatch, for as many minutes as the host chose.
  const settings=()=>plant()?{mode:'District',size:1,cap:10,area,plant:true,skill:$('skill').selectedIndex}:
+   bout()?{mode:'District',size:1,cap:10,area,bout:bout(),minutes:+$('royaleClock').value,skill:$('skill').selectedIndex}:
    {mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,transport:true,skill:$('skill').selectedIndex}
  const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{
    // A ping may carry the squad marker: set on the map, or taken away.

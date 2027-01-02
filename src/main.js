@@ -35,6 +35,7 @@ import {bigMap} from './bigmap.js'
 import {extent,toggle,lookReach,sight,markerColor} from './marker.js'
 import {touchCheck} from './touchfix.js'
 import {follows} from './stick.js'
+import {modes as bouts} from './skirmish.js'
 // Put moved touch buttons in their saved places before anything is shown.
 const touchLayout=arranger()
 
@@ -357,9 +358,11 @@ function draw(now){
       return
     }
     menu(false)
-    if(linked){online.finished(result.title+' · '+result.text);return}
+    if(linked){online.finished(result.title+' · '+result.text);finalTable(result.table,true);return}
     $('summary').textContent=result.title+' · '+result.text;$('summary').hidden=false
-    $('royale').textContent='Play again →';$('royale').focus()
+    finalTable(result.table)
+    $('royale').textContent=result.table?'Rematch →':'Play again →';$('royale').focus()
+    if(result.table)$('finalTable').scrollIntoView({block:'start'})
     return
   }
   if(!test&&game.combat.state.eliminated&&!game.fighting()){menu();return}
@@ -382,11 +385,20 @@ function draw(now){
 }
 let loop,seed=Date.now()>>>0,recorded=null
 const ending=finale(),calm=matchMedia('(prefers-reduced-motion: reduce)')
-// Sabotage 3D is chosen beside the squad size, on the 27 districts.
-const rounds=()=>area<connected&&$('royaleMode').value===roundsMode?roundsMode:''
+// Sabotage 3D, Free for all and Team deathmatch are chosen beside the squad size, on the 27 districts.
+const rounds=()=>area<connected&&($('royaleMode').value===roundsMode||bouts[$('royaleMode').value])?$('royaleMode').value:''
+// The final table of a match on points: under the result offline, under the headline of a room.
+function finalTable(text,room){
+  const el=$('finalTable')
+  el.hidden=!text
+  if(!text)return
+  el.textContent=text
+  // A room shows it under its headline. Offline it stands over the button that starts the rematch.
+  if(room)$('headline').after(el);else $('royale').before(el)
+}
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
-  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,mode:rounds(),...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
+  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,mode:rounds(),minutes:+$('royaleClock').value,...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
   enter()
 }
 // The first match would freeze for about a second while its shaders compile.
@@ -430,7 +442,7 @@ function pausedUpdate(){
   const result=game.result()
   if(result){
     menu(false)
-    online.finished(result.title+' · '+result.text)
+    online.finished(result.title+' · '+result.text);finalTable(result.table,true)
     return
   }
   const mate=game.fight().spectate(),label=mate?'Watch '+mate.id:'Return to battle'
@@ -444,6 +456,7 @@ function menu(pause=true,complete=false){
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
+  finalTable()
   $('online').hidden=pause||!online
   $('battle').hidden=pause||area>=0
   $('royale').hidden=$('royaleOptions').hidden=pause||area<0
@@ -628,17 +641,21 @@ async function boot(){
   $('start').onclick=enter
   $('royale').hidden=$('royaleOptions').hidden=area<0
   $('royale').disabled=false;$('royale').onclick=royale
-  const battleLabel=$('royale').textContent
+  const battleLabel=$('royale').textContent,battleHint=$('hint').textContent
   $('royaleMode').parentElement.hidden=area>=connected
-  if(new URLSearchParams(location.search).get('mode')===roundsMode)$('royaleMode').value=roundsMode
-  ;($('royaleMode').onchange=()=>{
-    $('royale').textContent=rounds()?roundsTitle+' · 5 v 5 →':battleLabel
+  const asked=new URLSearchParams(location.search).get('mode')
+  if(asked===roundsMode||bouts[asked])$('royaleMode').value=asked
+  ;($('royaleMode').onchange=$('royaleClock').onchange=()=>{
+    const timed=bouts[rounds()]
+    $('royale').textContent=timed?timed.title+' · '+$('royaleClock').value+' min →':rounds()?roundsTitle+' · 5 v 5 →':battleLabel
     $('royaleSquad').disabled=!!rounds()
+    $('royaleClockLabel').hidden=!timed
+    $('hint').textContent=timed?'Most points when the clock ends · You come back after every fall · F takes supplies from the cases · O shows the table':battleHint
   })()
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
-  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},release(){input.clear();game.clear()},notify:text=>game.notify(text)})
+  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){finalTable();if(game.fight()?.link||playing)menu(false)},release(){input.clear();game.clear()},notify:text=>game.notify(text)})
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
   const intent=launchIntent(location.search,area)

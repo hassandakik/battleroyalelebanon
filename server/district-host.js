@@ -83,7 +83,16 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
        if(!compact){compact={...r,loot:undefined};knownLoot.set(r,compact)}
        return compact
      },
-     release(id){forwarded.delete(id);delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])}
+     release(id){forwarded.delete(id);delete reports[id];const p=state.players.find(q=>q.id===id);if(p)p.bot=true;if(open)worker.postMessage(['release',id])},
+     // A match with respawns seats a late arrival in a bot's place; the thread answers with their first report.
+     ...(cfg.bout?{
+       seat:()=>ready&&open&&state.winner===null&&state.players.filter(p=>!p.bot).length<(cfg.count||20),
+       admit(id){
+         const p=state.players.find(q=>q.id===id)
+         if(p)p.bot=false;else state.players.push({id,team:null,hp:0,kills:0,bot:false})
+         worker.postMessage(['admit',id])
+       }
+     }:{})
    }
  }}
 }

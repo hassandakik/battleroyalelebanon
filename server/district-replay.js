@@ -5,9 +5,9 @@ export const replayDigest=reports=>createHash('sha256').update(JSON.stringify(re
 export const replayLimits=Object.freeze({steps:1800,events:30000,commands:180000})
 const numeric=n=>Number.isSafeInteger(n)?n:null
 export function districtCapture(cfg,limits=replayLimits){
- const {ids,teams,size,area,seed,count=20,skill=1,transport=false,plant=false}=cfg
+ const {ids,teams,size,area,seed,count=20,skill=1,transport=false,plant=false,bout='',minutes}=cfg
  if(!ids.every(id=>/^P[1-9][0-9]*$/.test(id)))throw Error('Replay capture requires generated player IDs')
- const config={ids,teams,size,area,seed,count,skill,...(transport?{transport}:{}),...(plant?{plant}:{})}
+ const config={ids,teams,size,area,seed,count,skill,...(transport?{transport}:{}),...(plant?{plant}:{}),...(bout?{bout,minutes}:{})}
  let events=[],eventCount=0,commandCount=0,steps=0,overflow=false
  const add=(event,commands=0)=>{
    if(overflow)return
@@ -26,6 +26,8 @@ export function districtCapture(cfg,limits=replayLimits){
      add(['orders',index,{commands,view:numeric(data.view),loot:numeric(data.loot)}],commands.length)
    },
    release(id){const index=ids.indexOf(id);if(index>=0)add(['release',index])},
+   // A late arrival in a match with respawns is not part of a recording: the capture ends there.
+   admit(){events=[];overflow=true},
    step(t,reports){
      if(++steps>limits.steps)overflow=true
      if(overflow){events=[];return {type:'overflow'}}

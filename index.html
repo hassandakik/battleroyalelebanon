@@ -20,11 +20,13 @@
 <div id="royaleOptions" hidden><label>Squad size<select id="royaleSquad"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option><option value="5">Squad of 5</option></select></label>
 <label>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
 <label id="royaleCrowdLabel" hidden>Players<select id="royaleCrowd"><option value="100">100 players</option><option value="150">150 players</option></select></label>
-<label>Battle<select id="royaleMode"><option value="">Battle royale</option><option value="Sabotage3D">Sabotage 3D · 5 v 5 rounds</option></select></label></div>
+<label>Battle<select id="royaleMode"><option value="">Battle royale</option><option value="Sabotage3D">Sabotage 3D · 5 v 5 rounds</option><option value="FFA3D">Free for all · 10 players</option><option value="TDM3D">Team deathmatch · 5 v 5</option></select></label>
+<label id="royaleClockLabel" hidden>Match length<select id="royaleClock"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="8">8 minutes</option></select></label></div>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="battle" disabled>Rooftop battle · Bots & rooms</button>
 <button id="fallback" hidden>Try WebGL 2</button>
 <p id="summary" hidden></p>
+<pre id="finalTable" hidden aria-label="Final table"></pre>
 <button id="export" hidden>Save performance report</button>
 <button id="south" hidden>South Lebanon · one connected map →</button>
 <button id="explore" disabled>Lebanon districts →</button>
