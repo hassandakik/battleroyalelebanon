@@ -1,9 +1,12 @@
 import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
+import {mountBend} from './mount.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+
+const mountStart=new T.Vector3(),mountTarget=new T.Vector3(),mountCentre=new T.Vector3(),gloveOffset=new T.Vector3(),shoulderFrame=new T.Quaternion()
 
 // A match owns its immutable overhead skins; poses and skeletons remain
 // per-body. Only the palettes actually requested allocate geometry.
@@ -132,7 +135,7 @@ export function actor(solids=[],overhead=false,skin=null){
   outfit('Cedar')
   let facing=1,lateral=0
   let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
-  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0){
+  function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,ride=null){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
     // Ease a reversal through neutral instead of teleporting a planted foot.
@@ -155,9 +158,17 @@ export function actor(solids=[],overhead=false,skin=null){
     hips.position.y=.897-(crouch?.29:0)-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
     spine.rotation.x=-.045-(crouch?.58:0)-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
-    head.rotation.y=-spine.rotation.y
+    head.rotation.set(0,-spine.rotation.y,0)
     const hipHeight=hips.position.y
     alignSupport(rig,hips,spine,jumping?null:normal)
+    if(riding&&ride){
+      hips.position.set(0,ride.seat[0]+.12,ride.seat[1])
+      hips.quaternion.identity()
+      spine.rotation.set(-.62,0,0);head.rotation.set(.3,0,0)
+      // Shoulder frame is relative to the rig; the chassis yaw and tilt
+      // are already carried by motorModel.rider().
+      shoulderFrame.copy(spine.quaternion)
+    }
     for(const {s,leg,knee,arm,elbow,foot} of limbs){
       const phase=s*Math.sin(stride)
       leg.position.x=s*(.105+.056*Math.abs(side)*walk)
@@ -168,15 +179,14 @@ export function actor(solids=[],overhead=false,skin=null){
         const {rise,dx,dz}=bootClearance(solids,rig,leg.position.x+target.x,target.z)
         if(rise||dx||dz)target=legTarget(angle,hipHeight,pace,forward,side,metresPerRad,rise,dx,dz)
       }
-      leg.rotation.z=target.roll*(1-floating)
-      leg.rotation.x=T.MathUtils.lerp(target.hip,s===1?.95:.25,floating)
-      knee.rotation.x=T.MathUtils.lerp(target.knee,-.96,floating)
-      foot.rotation.x=T.MathUtils.lerp(target.ankle,-.08,floating)
+      leg.rotation.set(T.MathUtils.lerp(target.hip,s===1?.95:.25,floating),0,target.roll*(1-floating))
+      knee.rotation.set(T.MathUtils.lerp(target.knee,-.96,floating),0,0)
+      foot.rotation.set(T.MathUtils.lerp(target.ankle,-.08,floating),0,0)
       arm.rotation.x=-.62*phase*walk-.16*pace+.18*air
       arm.rotation.z=s*(.15+.13*pace+.29*air)
       foot.rotation.order="XYZ"
       foot.rotation.z=-leg.rotation.z
-      elbow.rotation.x=.29+.78*pace+.4*air
+      elbow.rotation.set(.29+.78*pace+.4*air,0,0)
       arm.rotation.y=0
       if(pitch!==null){
         arm.rotation.x=(s>0?.53:1.14)-spine.rotation.x+pitch
@@ -197,6 +207,28 @@ export function actor(solids=[],overhead=false,skin=null){
         arm.rotation.set(1.76,0,0);elbow.rotation.x=.4
         leg.rotation.set(1.18,0,s*.26);knee.rotation.x=-1.54
         foot.rotation.set(.36,0,0)
+      }
+      if(riding&&ride){
+        const f=ride.feet
+        leg.position.x=s*.105
+        mountStart.copy(hips.position).add(leg.position)
+        mountTarget.set(s*f[0],f[1]+.093,f[2]+.055)
+        const [thigh,shin]=mountBend(mountStart,mountTarget,.41,.395,s*.95,0,-1)
+        leg.quaternion.copy(thigh)
+        knee.quaternion.copy(thigh).invert().multiply(shin)
+        foot.quaternion.copy(shin).invert()
+        // Reach for the centre of the palm rather than the wrist. Repeat
+        // the two-bone solve after accounting for the glove's local offset.
+        const g=ride.grip
+        mountCentre.set(s*g[0],g[1],g[2])
+        mountStart.copy(arm.position).applyQuaternion(shoulderFrame).add(spine.position).add(hips.position)
+        mountTarget.copy(mountCentre)
+        for(let pass=0;pass<4;pass++){
+          const [upper,lower]=mountBend(mountStart,mountTarget,.302,.27,s*.5,-1,.2,true)
+          arm.quaternion.copy(shoulderFrame).invert().multiply(upper)
+          elbow.quaternion.copy(upper).invert().multiply(lower)
+          mountTarget.copy(mountCentre).sub(gloveOffset.set(0,-.045,0).applyQuaternion(lower))
+        }
       }
       if(lying){
         // Face down on the elbows (1), or slumped (2). Opposite arm and leg

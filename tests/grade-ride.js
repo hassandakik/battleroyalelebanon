@@ -45,13 +45,16 @@ try{
        if(!game.driving()||window.firstRide)return
        const {camera,avatar}=driver(),root=v.model.root,eye=camera.position
        const seat=root.localToWorld(eye.clone().set(0,.28,0))
-       const palms=[]
-       if(avatar.figure)for(const [s,side] of [[-1,'L'],[1,'R']]){
-         const hand=avatar.model.skeleton.getBoneByName('hand'+side)
-         const palm=hand.localToWorld(eye.clone().set(-s*.028,-.08,0))
+       const palms=[],soles=[]
+       for(const [s,side] of [[-1,'L'],[1,'R']]){
+         const hand=avatar.model.skeleton.getBoneByName(avatar.figure?'hand'+side:'glove'+s)
+         const palm=hand.localToWorld(avatar.figure?eye.clone().set(-s*.028,-.08,0):eye.clone().set(0,-.045,0))
          palms.push(palm.distanceTo(root.localToWorld(eye.clone().set(s*.31,1.11,-.5))))
+         const boot=avatar.model.skeleton.getBoneByName(avatar.figure?'foot'+side:'boot'+s)
+         const sole=boot.localToWorld(avatar.figure?eye.clone().set(0,-.105,-.065):eye.clone().set(0,-.093,-.055))
+         soles.push(sole.distanceTo(root.localToWorld(eye.clone().set(s*.32,.49,.06))))
        }
-       window.firstRide={kind:game.driving().kind,visible:avatar.rig.visible,palms,
+       window.firstRide={kind:game.driving().kind,visible:avatar.rig.visible,palms,soles,
          pitch:root.rotation.x,gap:avatar.rig.position.distanceTo(seat),
          angle:avatar.rig.quaternion.angleTo(root.quaternion),clearance:eye.y-ground(eye.x,eye.z)}
      }
@@ -65,7 +68,7 @@ try{
    await page.screenshot({path:join(process.env.OUT||tmpdir(),'ride-'+direction+'-'+gpu+'.jpg')})
    assert.ok(sample.pitch*direction>.14&&sample.clearance>2)
    assert.ok(sample.gap<1e-6&&sample.angle<1e-6)
-   if(figure){assert.equal(sample.palms.length,2);assert.ok(Math.max(...sample.palms)<.01)}
+   assert.equal(sample.palms.length,2);assert.ok(Math.max(...sample.palms)<.01);assert.equal(sample.soles.length,2);assert.ok(Math.max(...sample.soles)<.01)
    await page.keyboard.press('t')
    await page.waitForFunction(()=>!driver().game.driving()&&driver().sim.grounded())
    assert.ok(await page.evaluate(()=>{

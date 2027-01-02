@@ -1,5 +1,10 @@
 {
   "01": {
+    "seatedContactPackage": {
+      "build": "1fd659733177739d",
+      "evidence": "evidence/realistic-rider-footrests.md",
+      "scope": "Two independent pinned installs produced byte-identical dist and passed the approved package integrity and byte limits. All eight standalone software renderer/decompression combinations passed sequentially."
+    },
     "realisticRiderPackage": {
       "build": "a6684466bca29673",
       "evidence": "evidence/realistic-rider-contact.md",
@@ -1255,13 +1260,19 @@
   },
   "10": {
     "state": "implemented",
-    "build": "a6684466bca29673",
-    "evidence": "evidence/realistic-rider-contact.md",
+    "build": "1fd659733177739d",
+    "evidence": "evidence/realistic-rider-footrests.md",
     "checks": [
-      "Both software renderer paths draw the realistic riders",
-      "108 palm contact samples",
+      "108 realistic sole and 108 palm samples across six figures",
+      "36 fallback contacts with built-in full and pooled models",
+      "Both software renderer paths and the Downtown first-frame ride checks passed",
       "Physical-device and complete clothing and animation review remain open"
     ],
+    "priorRealisticPalms": {
+      "build": "a6684466bca29673",
+      "evidence": "evidence/realistic-rider-contact.md",
+      "scope": "Initial realistic rider palm contact and WebGPU RGBA vertex alignment."
+    },
     "priorBuiltIn": {
       "state": "verified",
       "build": "1142297b18e5321c",

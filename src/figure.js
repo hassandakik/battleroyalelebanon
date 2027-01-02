@@ -1,3 +1,4 @@
+import {mountBend} from './mount.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -245,6 +246,14 @@ function figure(kind,clips,solids){
    aim(limb.fore,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
    bend(limb.hand,turn(0,roll,0),1)
  }
+ // Place the ankle above the contact surface, with its boot flat in
+ // the chassis frame. The knee bends forward and out past the bodywork.
+ function plant(limb,feet,w){
+   const {s,thigh,shin,foot,toe}=limb,S=point[thigh]
+   const [upper,lower]=mountBend(S,vb.set(s*feet[0],feet[1]+.105,feet[2]+.065),kind.thigh,kind.shin,s*.95,0,-1)
+   aim(thigh,upper,w);aim(shin,lower,w)
+   aim(foot,qa.identity(),w);bend(toe,qa.identity(),w)
+ }
  const keep=limb=>{kept[0].copy(local[limb.arm]);kept[1].copy(local[limb.fore]);kept[2].copy(local[limb.hand])}
  // Ease from the kept arm toward the one just reached.
  function settle(limb,w){
@@ -271,7 +280,7 @@ function figure(kind,clips,solids){
  let moving=0,duck=0,flat=0,saddle=0,ready=0,hurt=0,fresh=true
  // Each figure idles out of step with its neighbours.
  const offset=Math.random()
- function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,rideGrip=null){
+ function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,ride=null){
    clock+=dt
    // The first pose after a reset, and a pose with no time step, take
    // their stance at once.
@@ -372,10 +381,10 @@ function figure(kind,clips,solids){
    }
    if(saddle){
      // Seated, leaning to the bars. The game places the rig on the saddle.
-     root.lerp(va.set(0,kind.hip-.29,0),saddle)
-     bend(B.pelvis,turn(-.12,0,0),saddle)
-     bend(B.spine,turn(-.2,0,0),saddle);bend(B.chest,turn(-.18,0,0),saddle);bend(B.ribs,turn(-.13,0,0),saddle)
-     bend(B.neck,turn(.25,0,0),saddle);bend(B.head,turn(.3,0,0),saddle)
+     root.lerp(va.set(0,ride?ride.seat[0]+.055:kind.hip-.29,ride?ride.seat[1]:0),saddle)
+     bend(B.pelvis,turn(ride?-.22:-.12,0,0),saddle)
+     bend(B.spine,turn(ride?-.32:-.2,0,0),saddle);bend(B.chest,turn(ride?-.25:-.18,0,0),saddle);bend(B.ribs,turn(-.13,0,0),saddle)
+     bend(B.neck,turn(ride?.37:.25,0,0),saddle);bend(B.head,turn(ride?.45:.3,0,0),saddle)
      for(const limb of limbs){
        const {s}=limb
        aim(limb.thigh,turn(1.18,0,s*.26,'ZXY'),saddle)
@@ -384,10 +393,12 @@ function figure(kind,clips,solids){
        bend(limb.collar,rest,saddle)
      }
      solve()
+     if(ride)for(const limb of limbs)plant(limb,ride.feet,saddle)
      for(const limb of limbs){
        keep(limb)
-       if(rideGrip){
-         palm.set(limb.s*rideGrip[0],rideGrip[1],rideGrip[2])
+       if(ride){
+         const grip=ride.grip
+         palm.set(limb.s*grip[0],grip[1],grip[2])
          wrist.copy(palm)
          for(let pass=0;pass<4;pass++){
            if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))

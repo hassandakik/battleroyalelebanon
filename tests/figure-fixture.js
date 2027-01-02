@@ -42,20 +42,20 @@ export async function stage(gpu){
      body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun==='pistol'?'pistol':'rifle');body.reset()
      body.rig.position.set(cell.x||0,cell.y||0,cell.z||0);body.rig.rotation.y=cell.yaw||0
      scene.add(body.rig);cleared.push(body.rig)
-     let grip
+     let ridePose
      // ride: seated on a vehicle the way the game seats its rider.
      if(cell.ride){
        const v=vehicle(cell.ride,cell.x||0,cell.ride==='Boat'?.35:.42,cell.z||0,cell.yaw||0)
        v.bank=cell.bank||0;v.slope=cell.slope||0
        const model=motorModel(v,null)
        model.draw();model.root.updateMatrixWorld(true)
-       grip=model.rider(body.rig)
+       ridePose=model.rider(body.rig)
        body.vehicle=model
        body.rig.updateMatrixWorld(true)
        scene.add(model.root);cleared.push(model.root)
      }
      for(let i=0;i<(cell.steps||1);i++)body.pose(...cell.args)
-     if(cell.ride)body.pose(0,0,false,1,0,null,0,true,null,true,false,0,grip)
+     if(cell.ride)body.pose(0,0,false,1,0,null,0,true,null,true,false,0,ridePose)
      if(cell.gun){
        const weapon=rifle(true,cell.gun===true?'carbine':cell.gun).root
        const pitch=cell.own?cell.args[8]||0:0
@@ -70,17 +70,21 @@ export async function stage(gpu){
    // Give the compositor a fresh frame after pipeline creation on WebGPU.
    if(gpu)await new Promise(resolve=>requestAnimationFrame(()=>{renderer.render(scene,camera);resolve()}))
    const {triangles,drawCalls:calls}=renderer.info.render
-   const palms=[]
-   for(const body of bodies)if(body.figure&&body.vehicle){
-     const target={Bike:[.31,1.11,-.5],Quad:[.4,1.2,-.46],Boat:[.12,.93,.6]}[body.cell.ride]
+   const palms=[],soles=[]
+   for(const body of bodies)if(body.vehicle){
+     const support={Bike:[.32,.49,.06],Quad:[.39,.575,.1],Boat:[.42,.46,.76]}[body.cell.ride]
+     const target={Bike:[.31,1.11,-.5],Quad:[.4,1.2,-.46],Boat:[.12,1.05,.6]}[body.cell.ride]
      for(const [s,side] of [[-1,'L'],[1,'R']]){
-       const hand=body.model.skeleton.getBoneByName('hand'+side)
-       const palm=hand.localToWorld(new T.Vector3(-s*.028,-.08,0))
+       const hand=body.model.skeleton.getBoneByName(body.figure?'hand'+side:'glove'+s)
+       const palm=hand.localToWorld(body.figure?new T.Vector3(-s*.028,-.08,0):new T.Vector3(0,-.045,0))
        const p=body.vehicle.root.localToWorld(new T.Vector3(s*target[0],target[1],target[2]))
        palms.push(palm.distanceTo(p))
+       const boot=body.model.skeleton.getBoneByName(body.figure?'foot'+side:'boot'+s)
+       const sole=boot.localToWorld(body.figure?new T.Vector3(0,-.105,-.065):new T.Vector3(0,-.093,-.055))
+       soles.push(sole.distanceTo(body.vehicle.root.localToWorld(new T.Vector3(s*support[0],support[1],support[2]))))
      }
    }
-   return {palms,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
+   return {palms,soles,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
  }
  // Milliseconds a frame for the cells last shot, posed afresh each frame.
  window.pace=async frames=>{

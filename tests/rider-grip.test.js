@@ -10,7 +10,7 @@ import {vehicle} from '../src/motor.js'
 import {motorModel} from '../src/models.js'
 
 const cast=troupe(await decodeCast(readFileSync('public/cast.bin')))
-const grips={Bike:[.31,1.11,-.5],Quad:[.4,1.2,-.46],Boat:[.12,.93,.6]}
+const grips={Bike:[.31,1.11,-.5],Quad:[.4,1.2,-.46],Boat:[.12,1.05,.6]}
 test('realistic riders keep both palms on the actual vehicle grips',()=>{
  let worst=0,lowest=0
  for(const [kind,[x,y,z]] of Object.entries(grips)){
@@ -21,8 +21,8 @@ test('realistic riders keep both palms on the actual vehicle grips',()=>{
        // Enter the seat from a running, aiming pose, as render() does.
        body.pose(1/60,5,false,1,0,null,1,false,.2)
        Object.assign(v,{yaw,slope,bank});model.draw()
-       const grip=model.rider(body.rig)
-       body.pose(0,0,false,1,0,null,0,true,null,true,false,0,grip)
+       const ridePose=model.rider(body.rig)
+       body.pose(0,0,false,1,0,null,0,true,null,true,false,0,ridePose)
        body.rig.updateMatrixWorld(true);model.root.updateMatrixWorld(true)
        for(const [s,side] of [[-1,'L'],[1,'R']]){
          const bone=name=>body.model.skeleton.getBoneByName(name+side)

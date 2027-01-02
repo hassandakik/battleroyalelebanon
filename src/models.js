@@ -25,6 +25,13 @@ function builder(){
   return {part,finish}
 }
 const rubber=0x151c23,steel=0x687785,glass=0x25455b,ivory=0xffe6ad
+// Visible saddle/bench and foot support surfaces, in chassis metres. The
+// same footrest centres drive the rendered geometry and seated pose.
+const mounts={
+  Bike:{seat:[.972,.16],feet:[.32,.49,.06],grip:[.31,1.11,-.5]},
+  Quad:{seat:[1,.2],feet:[.39,.575,.1],grip:[.4,1.2,-.46]},
+  Boat:{seat:[.87,1.25],feet:[.42,.46,.76],grip:[.12,1.05,.6]}
+}
 // An open launch with a covered foredeck, two thwarts and an outboard.
 // The keel is at the origin and still water stands a quarter metre up.
 function boatTemplate(){
@@ -41,16 +48,17 @@ function boatTemplate(){
     part(s*1.035,.5,.8,.02,.12,4,stripe)
     part(s*.98,.81,.8,.15,.05,4.04,cap)
     for(const z of [0,1.9])part(s*1.08,.5,z,.1,.32,.16,0xf08a2c)
-    part(s*.6,.55,1.25,.08,.2,.3,hull)
+    part(s*.6,.63,1.25,.08,.34,.3,hull)
     part(s*.6,.55,-.35,.08,.2,.3,hull)
   }
   part(0,.815,2.78,2.1,.05,.12,cap)
-  for(const z of [1.25,-.35])part(0,.67,z,1.86,.06,.38,wood)
+  part(0,mounts.Boat.seat[0]-.03,mounts.Boat.seat[1],1.86,.06,.38,wood)
+  part(0,.67,-.35,1.86,.06,.38,wood)
   // A small helm ahead of the rear thwart.
   part(0,.72,.42,.62,.56,.32,hull)
   part(0,1.02,.42,.66,.05,.36,cap)
   part(0,1.16,.3,.6,.26,.04,glass,-.32)
-  part(0,.93,.6,.3,.05,.3,rubber,1.1,true)
+  part(0,1.05,.6,.3,.05,.3,rubber,1.1,true)
   part(0,.3,2.79,.5,.1,.04,0xf93725)
   const root=new T.Group(),motor=builder()
   root.add(finish())
@@ -174,7 +182,7 @@ function motorTemplate(v){
       part(s*.45,.78,.64,.34,.06,.7,paint,-.1)
       part(s*.16,1.0,-.58,.05,.46,.05,steel,.38)
       part(s*.4,1.2,-.46,.12,.09,.09,rubber)
-      part(s*.3,.55,.1,.12,.05,.5,steel)
+      part(s*mounts.Quad.feet[0],mounts.Quad.feet[1]-.025,mounts.Quad.feet[2],.26,.05,.5,steel)
       part(s*.45,.75,1.01,.2,.1,.04,0xf93725)
     }
   }else if(bike){
@@ -189,6 +197,8 @@ function motorTemplate(v){
     for(const s of [-1,1]){
       part(.14*s,.69,-.59,.06,.77,.06,steel,.28)
       part(.16*s,.46,.35,.08,.08,.94,rubber,.2)
+      part(s*mounts.Bike.feet[0],mounts.Bike.feet[1]-.025,mounts.Bike.feet[2],.23,.05,.18,rubber)
+      part(s*.245,.435,.06,.15,.065,.08,steel)
       part(.24*s,.52,.6,.09,.12,.57,steel,-.18)
     }
   }else{
@@ -309,8 +319,10 @@ export function motorModel(v,ground,cache){
   const bike=v.kind==='Bike',hull=!!v.float,air=!!v.fly,track=v.w*.46,axle=v.l*(bike?.33:.324)
   // How fast the rotors turn, from rest to full, and where it last stood.
   const seatY=hull?.14:v.kind==='Quad'?.34:.28,seatZ=hull?1.12:v.kind==='Quad'?.12:0
-  // Palm centres on the actual handlebars/helm, in the seated rig frame.
-  const riderGrip=hull?[.12,.93-seatY,.6-seatZ]:v.kind==='Quad'?[.4,1.2-seatY,-.46-seatZ]:[.31,1.11-seatY,-.5-seatZ]
+  // Actual contacts in the seated rig frame, not simulation coordinates.
+  const mount=mounts[v.kind]||mounts.Bike
+  const relative=([x,y,z])=>[x,y-seatY,z-seatZ]
+  const riderPose={grip:relative(mount.grip),feet:relative(mount.feet),seat:[mount.seat[0]-seatY,mount.seat[1]-seatZ]}
   let spin=0,lastX,lastY,lastZ
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
@@ -342,7 +354,7 @@ export function motorModel(v,ground,cache){
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
     rig.position.set(0,seatY,seatZ).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
-    return riderGrip
+    return riderPose
   },draw(){
     // A hull lies level on the water and only turns its outboard.
     if(ground&&!hull&&!air&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()
