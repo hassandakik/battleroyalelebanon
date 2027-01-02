@@ -1,5 +1,6 @@
 import {battlePass} from './pass.js'
 import {moderation} from './moderation.js'
+import {ratings} from './rating.js'
 import {DatabaseSync} from 'node:sqlite'
 import {createPublicKey,verify,randomBytes} from 'node:crypto'
 
@@ -26,7 +27,7 @@ export function accounts(file=':memory:',clock=Date.now){
      owner INTEGER REFERENCES players(id), target INTEGER REFERENCES players(id),
      room TEXT, created INTEGER, PRIMARY KEY(owner,target,room));
  `)
- const review=moderation(db,clock),pass=battlePass(db,clock)
+ const review=moderation(db,clock),pass=battlePass(db,clock),ladder=ratings(db,clock)
  const rank=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE played>0 ORDER BY xp DESC,wins DESC,id LIMIT 10')
  const one=db.prepare('SELECT id,played,wins,kills,xp FROM players WHERE id=?')
  const credit=db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?)')
@@ -88,7 +89,12 @@ export function accounts(file=':memory:',clock=Date.now){
      if(original.get(pub)?.id!==id)throw Error('Use the original device to remove linked devices')
      db.prepare('UPDATE device_keys SET revoked=1 WHERE player=?').run(id)
    },
-   profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id),friends:friendList.all(id).map(row=>({...row}))}},
+   profile(id){return {self:one.get(id),top:rank.all(),pass:pass.view(id),ranked:ladder.view(id),friends:friendList.all(id).map(row=>({...row}))}},
+   // Ranked play: see rating.js. Results reach it from the hub's own matches only.
+   prune(){review.prune();ladder.prune()},
+   rate:ladder.begin,
+   rated:ladder.settle,
+   leaderboard:ladder.leaderboard,
    equip:pass.equip,
    outfit:pass.outfit,
    blocked:(a,b)=>!!(a&&b&&(banned.get(a,b)||banned.get(b,a))),

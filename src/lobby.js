@@ -6,6 +6,7 @@ import {lobbyStatus,launchAddress,roomCode,areaScope,deployment} from './lobby-r
 import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id),paintProfile=profileUI()
+let extras
 function meter(parent,label,value,max){
  const bar=document.createElement('progress')
  bar.max=max;bar.value=Math.min(value,max);bar.setAttribute('aria-label',label)
@@ -13,6 +14,7 @@ function meter(parent,label,value,max){
 }
 function profile(data){
  paintProfile(data)
+ extras?.then(paint=>paint?.(data))
  $('linkSource').hidden=!data?.self;$('linkTarget').hidden=!!data?.self
  if(!data?.pass){clearLink();$('friendContacts').replaceChildren();$('friendInvites').replaceChildren();$('friendPresence').checked=false;return}
  const pass=data.pass
@@ -240,7 +242,7 @@ function paintSocial(data){
    ['Accept',()=>socialAction('acceptInvite',{invite:i.id})],['Decline',()=>socialAction('declineInvite',{invite:i.id})]])))
 }
 
-let first=true,extras
+let first=true
 async function refresh(){
  if(checking||document.hidden)return
  checking=true

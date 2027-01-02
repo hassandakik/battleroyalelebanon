@@ -14,7 +14,14 @@ function redirect(area,session){
 // mission carries district matches: {area,outgoing,receive,move}.
 export function rooms(settings,command,receive,disconnected,signal,mission=null,connection=()=>{}){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
- const pending=[],profile=profileUI()
+ const pending=[],paintProfile=profileUI()
+ // The profile as before, with the ranked standing the room server keeps.
+ function profile(data){
+   paintProfile(data)
+   const ranked=data?.ranked
+   $('rankLine').hidden=!ranked
+   if(ranked)show('rankLine','Ranked · '+ranked.tier+(ranked.games?' · '+ranked.rating+' · '+ranked.games+' played':' · play a ranked match to be placed'))
+ }
  let over,tick=0,loading=false,signed=false,connectionEpoch=0,closed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
@@ -22,7 +29,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;loading=false;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
-   $('members').hidden=true;$('listRow').hidden=true;$('listRoom').checked=false;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
+   $('members').hidden=true;$('listRow').hidden=$('rankNote').hidden=true;$('listRoom').checked=false;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
    $('signal').hidden=true;show('reports','');show('roomError','')
  }
  async function post(data,attempt=0){
@@ -137,7 +144,11 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':''):r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':''):r.mode)+' · '+(r.ladder?'Ranked queue':r.public?'Public queue':'Invite '+code))
+   // The room server decides whether a match counts and what it changed.
+   $('rankNote').hidden=!r.ladder||!(r.rank||r.duty||r.loading)
+   if(r.ladder)show('rankNote',r.rank?'Ranked result · squad placed '+r.rank.place+' of '+r.rank.squads+' · '+(r.rank.change<0?'−'+-r.rank.change:'+'+r.rank.change)+' · now '+r.rank.rating+' '+r.rank.tier:
+     r.rated?'Ranked match · leaving counts as your squad going out':'This match is not ranked')
    $('queueWait').hidden=!r.waiting
    // Only the host of an invite room can put it in the server list.
    $('listRow').hidden=r.public||r.host!==id
@@ -225,6 +236,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
  $('queue').onclick=()=>send('queue',settings())
  if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
+ if(mission)$('rankedQueue').onclick=()=>send('queue',{...settings(),ladder:true})
  $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true,plant:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')
