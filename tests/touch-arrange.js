@@ -76,10 +76,11 @@ try{
  await page.waitForFunction(()=>document.querySelector('#jump').style.translate==='')
  const bar=await box('#arrangeBar')
  assert.ok(bar.x>=8&&bar.x+bar.width<=312,JSON.stringify(bar))
- const targets=await page.locator('#arrangeBar button').evaluateAll(buttons=>buttons.map(button=>{
+ const targets=await page.locator('#arrangeBar button:visible').evaluateAll(buttons=>buttons.map(button=>{
    const {left,right,width,height}=button.getBoundingClientRect()
    return {left,right,width,height}
  }))
+ assert.equal(targets.length,5)
  assert.ok(targets.every(({left,right,width,height})=>left>=8&&right<=312&&width>=44&&height>=44),JSON.stringify(targets))
  if(process.env.REVIEW_DIR)await page.screenshot({path:`${process.env.REVIEW_DIR}/${gpu?'gpu':'gl'}-portrait.png`})
  await touch('touchEnd')

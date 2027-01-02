@@ -1,5 +1,20 @@
 {
   "01": {
+    "touchOverlapPackage": {
+      "build": "38c1d0ba21e43973",
+      "evidence": "evidence/touch-overlap.md",
+      "scope": "Independent pinned rebuild and standalone package integrity within the checked-in budgets."
+    },
+    "touchSafeAreaPackage": {
+      "build": "1bf52ffb58f88057",
+      "evidence": "evidence/touch-safe-area.md",
+      "scope": "Byte-identical independent pinned rebuild and standalone package integrity within the checked-in budgets."
+    },
+    "keyboardPlacementPackage": {
+      "build": "0f05ac26a5599694",
+      "evidence": "evidence/touch-layout-keyboard.md",
+      "scope": "Byte-identical independent rebuild and package integrity within the checked-in budgets."
+    },
     "editorInputPackage": {
       "build": "8d3966e6e38aac4d",
       "evidence": "evidence/touch-editor-input.md",
@@ -760,6 +775,21 @@
     }
   },
   "05": {
+    "touchOverlap": {
+      "build": "38c1d0ba21e43973",
+      "evidence": "evidence/touch-overlap.md",
+      "scope": "Packaged software checks for separated custom touch targets, legacy layout recovery, drag and scale changes, and rotation. Physical input and assistive-technology acceptance remain open."
+    },
+    "touchSafeArea": {
+      "build": "1bf52ffb58f88057",
+      "evidence": "evidence/touch-safe-area.md",
+      "scope": "Emulated CSS safe-area insets, legacy placement, drag and keyboard edge clamping, reflow and restored scale. Custom overlap and physical input and assistive-technology acceptance remain open."
+    },
+    "keyboardPlacement": {
+      "build": "0f05ac26a5599694",
+      "evidence": "evidence/touch-layout-keyboard.md",
+      "scope": "Packaged software WebGL 2 and WebGPU checks for keyboard selection and positioning, viewport clamping, and compact toolbar and readout fit. Physical input, safe-area and assistive-technology acceptance remain open."
+    },
     "editorInput": {
       "build": "8d3966e6e38aac4d",
       "evidence": "evidence/touch-editor-input.md",

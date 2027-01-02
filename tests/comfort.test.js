@@ -73,11 +73,13 @@ test('invert look flips only the vertical axis, for the mouse and the controller
 })
 test('a moved button stays out of the free space kept at either edge',()=>{
  const r={left:700,right:780,top:300,bottom:380,width:80,height:80}
- assert.deepEqual(keep(r,500,0,800,400,0,0),[20,0])
- assert.deepEqual(keep(r,500,0,800,400,30,40),[-20,0],'the right strip holds it 40 px in')
- assert.deepEqual(keep(r,-5000,0,800,400,30,40),[-670,0],'the left strip holds it 30 px in')
- assert.deepEqual(keep(r,-50,-40,800,400,30,40),[-50,-40],'a place clear of both strips is kept exactly')
- assert.deepEqual(keep({left:10,right:790,top:0,bottom:40,width:780,height:40},30,5,800,400,30,40),[0,5],'too wide for what is left: not moved sideways')
+ // The strips join the display's own safe areas: left, top, right, bottom.
+ const strips=[30,0,40,0]
+ assert.deepEqual(keep(r,500,0,800,400,[0,0,0,0]),[20,0])
+ assert.deepEqual(keep(r,500,0,800,400,strips),[-20,0],'the right strip holds it 40 px in')
+ assert.deepEqual(keep(r,-5000,0,800,400,strips),[-670,0],'the left strip holds it 30 px in')
+ assert.deepEqual(keep(r,-50,-40,800,400,strips),[-50,-40],'a place clear of both strips is kept exactly')
+ assert.deepEqual(keep({left:10,right:790,top:0,bottom:40,width:780,height:40},30,5,800,400,strips),[-5,5],'too wide for what is left: centred between the strips')
  // The setting is capped so a small phone keeps room for both thumbs.
  assert.equal(edge('60',1000),60);assert.equal(edge(60,844),844*.07);assert.equal(edge(60,320),320*.04);assert.equal(edge(60,480),480*.04);assert.equal(edge(undefined,400),0);assert.equal(edge(-8,400),0)
  assert.equal(edge(60,844,390),844*.07);assert.equal(edge(60,640,360),26);assert.equal(edge(60,480,300),0);assert.equal(edge(8,640,360),8)
