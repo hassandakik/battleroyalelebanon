@@ -22,6 +22,24 @@ function fit(delta,min,max){
 export function keep(r,dx,dy,w,h,[left,top,right,bottom]=[0,0,0,0]){
  return [fit(dx,left-r.left,w-right-r.right),fit(dy,top-r.top,h-bottom-r.bottom)]
 }
+export function clearOffset(r,dx,dy,w,h,insets,occupied){
+ const [x,y]=keep(r,dx,dy,w,h,insets)
+ const clear=(a,b)=>!occupied.some(box=>r.left+a<box.right&&r.right+a>box.left&&r.top+b<box.bottom&&r.bottom+b>box.top)
+ if(clear(x,y))return [x,y]
+ // The nearest free point lies beside an obstacle on at least one axis.
+ const xs=[x],ys=[y]
+ for(const box of occupied){
+   xs.push(box.left-r.right-1,box.right-r.left+1)
+   ys.push(box.top-r.bottom-1,box.bottom-r.top+1)
+ }
+ let best=null,score=Infinity
+ for(const a of xs)for(const b of ys){
+   const [cx,cy]=keep(r,a,b,w,h,insets)
+   const distance=(cx-x)**2+(cy-y)**2
+   if(distance<score&&clear(cx,cy)){best=[cx,cy];score=distance}
+ }
+ return best
+}
 // One editor for the page; each new game only replaces where its notes go.
 let one=null
 export function arranger(notify=()=>{}){
@@ -32,6 +50,9 @@ export function arranger(notify=()=>{}){
 function editor(){
  const $=id=>document.getElementById(id),notify=text=>self.notify?.(text)
  const root=document.documentElement
+ const elements=Object.fromEntries(movable.map(id=>[id,$(id)]))
+ const fixed=['pause','use','mark','bail','watchNext'].map($)
+ const priority=['actions',...movable.filter(id=>id!=='actions')]
  // Measure opposing inset pairs separately so a cutout can switch sides
  // while the viewport and the total safe width stay the same.
  const insetProbes=[...$('touchInsets').children]
@@ -39,26 +60,42 @@ function editor(){
    const {width,height}=el.getBoundingClientRect()
    return [width,height]
  })
- let insets=measure(),layout=stored(),layer=null,picked=null,drag=null
- function place(id,e=layout[id]){
-   const el=$(id)
-   if(!el)return
+ let insets=measure(),layout=stored(),positions={},layer=null,picked=null,drag=null
+ const boxes=els=>els.map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
+ function place(id,e,occupied=boxes([...fixed,...movable.filter(key=>key!==id).map(key=>elements[key])])){
+   const el=elements[id]
    const w=root.clientWidth,h=root.clientHeight
-   if(!e||!w||!h){el.style.translate=el.style.scale='';return}
-   if(!el.offsetWidth){el.style.translate='';return}
-   el.style.translate='0px 0px';el.style.scale=String(e[2])
+   if(!w||!h||!el.offsetWidth)return
+   const {style}=el
+   const {translate,scale}=style
+   style.translate='0px 0px';style.scale=String(e[2])
    let r=el.getBoundingClientRect()
    const [left,top,right,bottom]=insets
    const fitScale=Math.min((w-left-right)/r.width,(h-top-bottom)/r.height)
    if(fitScale>0&&fitScale<1){
-     el.style.scale=String(e[2]*fitScale)
+     style.scale=String(e[2]*fitScale)
      r=el.getBoundingClientRect()
    }
-   const [x,y]=keep(r,e[0]*w,e[1]*h,w,h,insets)
-   el.style.translate=x+'px '+y+'px'
-   return [x/w,y/h,e[2]]
+   const offset=clearOffset(r,e[0]*w,e[1]*h,w,h,insets,occupied)
+   if(!offset){style.translate=translate;style.scale=scale;return}
+   const [x,y]=offset
+   style.translate=x+'px '+y+'px'
+   return positions[id]=[x/w,y/h,e[2]]
  }
- const apply=()=>movable.forEach(id=>place(id))
+ function defaults(){
+   positions={}
+   for(const el of Object.values(elements))el.style.translate=el.style.scale=''
+ }
+ function apply(){
+   defaults()
+   const occupied=boxes([...fixed,...movable.filter(id=>!layout[id]).map(id=>elements[id])])
+   for(const id of priority){
+     const el=elements[id]
+     if(!layout[id]||!el.offsetWidth)continue
+     if(!place(id,layout[id],occupied)){defaults();return}
+     occupied.push(el.getBoundingClientRect())
+   }
+ }
  function save(){
    try{Object.keys(layout).length?localStorage.setItem(KEY,JSON.stringify(layout)):localStorage.removeItem(KEY)}catch{}
  }
@@ -69,7 +106,7 @@ function editor(){
    const choice=$('arrangeControl')
    if(choice){
      choice.value=id||''
-     if(!$('arrangePosition').hidden)report(id&&place(id))
+     if(!$('arrangePosition').hidden)report(positions[id])
    }
  }
  function report(offset){
@@ -85,7 +122,7 @@ function editor(){
  function move(dx,dy){
    const w=root.clientWidth,h=root.clientHeight
    if(!picked||!w||!h)return
-   const [x,y,size]=place(picked)||[0,0,1]
+   const [x,y,size]=positions[picked]||[0,0,1]
    const next=place(picked,[x+dx/w,y+dy/h,size])
    if(!next)return
    if(next[0]!==x||next[1]!==y){layout[picked]=next;save()}
@@ -101,9 +138,11 @@ function editor(){
  }
  function resize(step){
    if(!picked)return notify('Choose a control or drag it first')
-   const e=layout[picked]??=[0,0,1]
-   e[2]=Math.round(Math.max(sizes[0],Math.min(sizes[1],e[2]+step))*10)/10
-   const offset=place(picked);save()
+   const [x,y,size]=positions[picked]||[0,0,1]
+   const scale=Math.round(Math.max(sizes[0],Math.min(sizes[1],size+step))*10)/10
+   const offset=place(picked,[x,y,scale])
+   if(!offset)return
+   layout[picked]=offset;save()
    if(!$('arrangePosition').hidden)report(offset)
  }
  function endDrag(commit=false){
@@ -111,14 +150,15 @@ function editor(){
    const {id,pointer,preview}=drag
    drag=null
    if(commit&&preview){layout[id]=preview;save()}
-   else if(preview)place(id)
-   if(!$('arrangePosition').hidden)report(place(id))
+   else if(preview)apply()
+   if(!$('arrangePosition').hidden)report(positions[id])
    if(layer.hasPointerCapture(pointer))layer.releasePointerCapture(pointer)
  }
  function stop(){
    if(!layer)return
    endDrag();pick(null);layer.close();layer.remove();layer=null
    document.body.classList.remove('arranging')
+   apply()
  }
  function start(){
    if(layer)return
@@ -174,7 +214,7 @@ function editor(){
      if(id||position.hidden)pick(id)
      if(!id)return
      // Start from the position visible after clamping to this orientation.
-     const [fx,fy,s]=layout[id]?place(id):[0,0,1]
+     const [fx,fy,s]=positions[id]||[0,0,1]
      drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,fx,fy,s,preview:null}
      layer.setPointerCapture(e.pointerId);e.preventDefault()
    }
@@ -183,7 +223,8 @@ function editor(){
      if((e.pointerType==='mouse'||e.pointerType==='pen')&&!(e.buttons&1)){endDrag();return}
      const w=root.clientWidth,h=root.clientHeight
      if(!w||!h)return
-     drag.preview=place(drag.id,[drag.fx+(e.clientX-drag.x)/w,drag.fy+(e.clientY-drag.y)/h,drag.s])
+     const next=place(drag.id,[drag.fx+(e.clientX-drag.x)/w,drag.fy+(e.clientY-drag.y)/h,drag.s])
+     if(next)drag.preview=next
    }
    layer.onpointerup=e=>{if(drag?.pointer===e.pointerId)endDrag(e.button===0)}
    layer.onpointercancel=layer.onlostpointercapture=e=>{
@@ -193,15 +234,15 @@ function editor(){
  function reflow(next){
    insets=next
    endDrag();apply()
-   if(layer&&!$('arrangePosition').hidden)report(picked&&place(picked))
+   if(layer&&!$('arrangePosition').hidden)report(positions[picked])
  }
  addEventListener('resize',()=>reflow(measure()))
- const observer=new ResizeObserver(entries=>{
+ const observer=new ResizeObserver(()=>{
    const next=measure()
    if(next.some((value,i)=>value!==insets[i]))reflow(next)
-   else for(const {target} of entries)if(layout[target.id]&&drag?.id!==target.id)place(target.id)
+   else if(!drag&&Object.keys(layout).length)apply()
  })
- for(const el of [...insetProbes,...movable.map($)])observer.observe(el)
+ for(const el of [...insetProbes,...fixed,...Object.values(elements)])observer.observe(el)
  apply()
  const self={start,stop,apply,active:()=>!!layer,notify:null}
  return self

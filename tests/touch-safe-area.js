@@ -91,9 +91,17 @@ try{
  await page.getByRole('button',{name:'Done',exact:true}).tap()
  await page.setViewportSize({width:320,height:568})
  await setInsets({left:14,right:12,top:44,bottom:24})
- await waitAt('bottom',24)
+ // The action row occupies the bottom edge on this narrow screen.
+ await page.waitForFunction(()=>{
+   const jump=document.querySelector('#jump').getBoundingClientRect()
+   const actions=document.querySelector('#actions')
+   const row=actions.getBoundingClientRect()
+   const overlap=Math.min(jump.right,row.right)-Math.max(jump.left,row.left)>.05&&
+     Math.min(jump.bottom,row.bottom)-Math.max(jump.top,row.top)>.05
+   return Number(actions.style.scale)>0&&Number(actions.style.scale)<1.5&&!overlap
+ })
  const portrait=await geometry()
- assert.ok(portrait.left>=13.95&&portrait.right<=308.05&&portrait.top>=43.95)
+ assert.ok(portrait.left>=13.95&&portrait.right<=308.05&&portrait.top>=43.95&&portrait.bottom<=544.05)
  const actions=await page.locator('#actions').evaluate(el=>el.getBoundingClientRect().toJSON())
  assert.ok(actions.left>=13.95&&actions.right<=308.05,JSON.stringify(actions))
  assert.ok(await actionScale()<1.5,'the oversized action row fits the current safe width')

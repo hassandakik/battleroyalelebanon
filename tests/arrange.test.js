@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {stored,keep,movable,sizes} from '../src/arrange.js'
+import {stored,keep,clearOffset,movable,sizes} from '../src/arrange.js'
 
 const store=text=>({getItem:()=>text})
 test('a saved touch layout keeps only known buttons with sane offsets and sizes',()=>{
@@ -26,4 +26,12 @@ test('safe-area bounds clamp both axes and keep oversized or exact-fit controls 
  assert.deepEqual(keep(r,-5000,-5000,800,400,insets),[-664,-282])
  assert.deepEqual(keep({left:0,right:722,top:0,bottom:361},-100,100,800,400,insets),[36,18])
  assert.deepEqual(keep({left:0,right:820,top:0,bottom:450},-100,100,800,400,insets),[-13,-26.5])
+})
+test('custom touch targets choose the nearest clear offset inside the safe area',()=>{
+ const r={left:10,right:50,top:10,bottom:50},near={left:50,right:100,top:10,bottom:50}
+ const screen=[0,0,0,0]
+ assert.deepEqual(clearOffset(r,0,0,160,120,screen,[near]),[0,0])
+ assert.deepEqual(clearOffset(r,20,0,160,120,screen,[near]),[-1,0])
+ assert.deepEqual(clearOffset(r,20,0,160,120,[15,10,0,0],[near]),[20,41])
+ assert.equal(clearOffset(r,20,0,80,60,screen,[{left:0,right:80,top:0,bottom:60}]),null)
 })

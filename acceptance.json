@@ -1,5 +1,10 @@
 {
   "01": {
+    "touchOverlapPackage": {
+      "build": "38c1d0ba21e43973",
+      "evidence": "evidence/touch-overlap.md",
+      "scope": "Independent pinned rebuild and standalone package integrity within the checked-in budgets."
+    },
     "touchSafeAreaPackage": {
       "build": "1bf52ffb58f88057",
       "evidence": "evidence/touch-safe-area.md",
@@ -770,6 +775,11 @@
     }
   },
   "05": {
+    "touchOverlap": {
+      "build": "38c1d0ba21e43973",
+      "evidence": "evidence/touch-overlap.md",
+      "scope": "Packaged software checks for separated custom touch targets, legacy layout recovery, drag and scale changes, and rotation. Physical input and assistive-technology acceptance remain open."
+    },
     "touchSafeArea": {
       "build": "1bf52ffb58f88057",
       "evidence": "evidence/touch-safe-area.md",

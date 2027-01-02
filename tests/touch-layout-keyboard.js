@@ -74,12 +74,18 @@ try{
  assert.ok(await page.locator('#trigger.picked').count())
  assert.equal((await output.innerText()).trim(),'Default position')
 
+ // The optic sits directly above Fire in this viewport. Stop at its edge
+ // on the way up, then check a full eight-pixel step back into open space.
  await activate('Move left')
+ const optic=await box('zoom')
  await activate('Move up','Enter')
+ const stopped=await box('trigger')
+ assert.ok(near(stopped.x,fire.x-8)&&near(stopped.y,optic.y+optic.height+1),JSON.stringify({stopped,optic}))
+ await activate('Move down')
  const moved=await box('trigger')
- assert.ok(near(moved.x,fire.x-8)&&near(moved.y,fire.y-8))
+ assert.ok(near(moved.x,stopped.x)&&near(moved.y,stopped.y+8))
  assert.deepEqual(await box('jump'),jump)
- assert.equal((await output.innerText()).trim(),'Left 8 pixels · Up 8 pixels')
+ assert.equal((await output.innerText()).trim(),`Left 8 pixels · Down ${Math.round(moved.y-fire.y)} pixels`)
  await activate('Larger')
  const larger=await box('trigger')
  assert.ok(near(larger.width,fire.width*1.1))

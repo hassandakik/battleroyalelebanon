@@ -10,6 +10,12 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 57bc7ef6bd4e1c42; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
 
+### Keep custom touch targets reachable · 2027-01-02
+
+- Started from live `d574c47` with Windows ancestor `2b98a32`. Build `38c1d0ba21e43973` moves a custom control into nearby clear space within the safe area when it would cover another touch target. The packaged parent reproduced Jump covering Loot and Reload in portrait. Legacy saved positions are reapplied during rotation without rewriting preferences.
+- Both offline packages reproduced byte for byte within the checked-in budgets. South is 1,276,124 bytes gzip, 17,833 above the historical 1.2 MiB target. [Reproduction and results](evidence/touch-overlap.md).
+- Phase 05 stays open for physical input, safe areas and assistive technology. Next, review Dawn and Night shadow and ambient-occlusion transitions on the streamed map for Phase 06.
+
 ### Fit custom touch controls inside safe areas · 2027-01-02
 
 - Started from live `258907a` with Windows ancestor `2b98a32`. Build `1bf52ffb58f88057` keeps saved, dragged and keyboard-moved controls in the usable viewport. Rotation and changes to the insets reapply saved positions. An oversized control fits temporarily and returns to its chosen size when space returns.
