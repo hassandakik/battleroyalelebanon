@@ -1,5 +1,20 @@
 {
   "01": {
+    "connectedRoadPackage": {
+      "build": "527505fcf3e544cc",
+      "evidence": "evidence/connected-road-paint.md",
+      "scope": "Pinned standalone builds and package integrity within the checked-in budgets."
+    },
+    "terrainJoinPackage": {
+      "build": "13e3f0fceddd9f49",
+      "evidence": "evidence/wet-terrain-joins.md",
+      "scope": "Pinned standalone builds and package integrity within the checked-in budgets."
+    },
+    "streamedGroundPackage": {
+      "build": "c62c42ab95c67ca5",
+      "evidence": "evidence/streamed-ground-exposure.md",
+      "scope": "Independent pinned builds, standalone integrity and checked-in package budgets."
+    },
     "touchOverlapPackage": {
       "build": "38c1d0ba21e43973",
       "evidence": "evidence/touch-overlap.md",
@@ -1039,6 +1054,21 @@
     }
   },
   "06": {
+    "connectedRoadPaint": {
+      "build": "527505fcf3e544cc",
+      "evidence": "evidence/connected-road-paint.md",
+      "scope": "Paired wet drives through the Sidon join on South and national maps in software WebGL 2 and WebGPU. Physical lighting and frame timing remain open."
+    },
+    "wetTerrainJoins": {
+      "build": "13e3f0fceddd9f49",
+      "evidence": "evidence/wet-terrain-joins.md",
+      "scope": "Matched district and countryside normals, with paired wet and clear grazing views on software WebGL 2 and WebGPU. Physical lighting and frame timing remain open."
+    },
+    "streamedGroundExposure": {
+      "build": "c62c42ab95c67ca5",
+      "evidence": "evidence/streamed-ground-exposure.md",
+      "scope": "Paired Dawn and Night contact shading and origin shifts on both software renderers. Physical visual and frame timing checks remain open."
+    },
     "fixedSolarLight": {
       "build": "f460b0186c334077",
       "evidence": "evidence/fixed-solar-light.md",

@@ -16,7 +16,7 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
  // top-level site record is new; render/physics resources are independent.
  const scene=new T.Scene(),site=planned?{...planned}:plan(places[index])
  const {origin,place,clear,ground,landmarks}=site
- const tileset=tiles(ground),mat=draw?land(scene,site,tileset,dusk):null
+ const tileset=tiles(ground,draw&&(site.shadingHeight||ground)),mat=draw?land(scene,site,tileset,dusk):null
  const kit=draw?scenery(scene,dusk):collisionScenery(),{solids,doors,box,sign}=kit
  const palette=palettes[place.style],ridge=['ridge','valley'].includes(place.style)
  building(kit,palette)

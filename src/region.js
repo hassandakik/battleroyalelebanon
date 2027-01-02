@@ -9,6 +9,7 @@ import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
+import {bakeGroundExposure,groundExposureTexture,terrainNormal,terrainTint,paintConnectedRoads} from './land.js'
 import {scenery,collisionScenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
@@ -269,16 +270,28 @@ export function country(data,start,draw=true){
    if(sample(u,v,y)<waterline-.6)return false
    return Math.hypot(sample(u+1,v)-sample(u-1,v),sample(u,v+1)-sample(u,v-1))<1.6
  }
+ function roadIdsAround(x,z,r){
+   const ids=new Set()
+   for(let i=Math.floor((x-r)/size);i<=Math.floor((x+r)/size);i++)
+     for(let j=Math.floor((z-r)/size);j<=Math.floor((z+r)/size);j++)for(const id of data.roadIds(i,j))ids.add(id)
+   return Array.from(ids)
+ }
  const site={place:{...home.place,name:home.place.name},origin:{x:0,z:0},base,ground,landmarks:[],link:0,region:data,where:()=>origin,
    get segments(){
-     // Roads of the match area around the starting town.
-     const list=new Set()
-     for(let i=Math.floor((home.x-reach)/size);i<=Math.floor((home.x+reach)/size);i++)
-       for(let j=Math.floor((home.z-reach)/size);j<=Math.floor((home.z+reach)/size);j++)for(const id of data.roadIds(i,j))list.add(id)
-     return Array.from(list,data.segment).map(s=>({...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}))
+     return roadIdsAround(home.x,home.z,reach).map(id=>{
+       const s=data.segment(id)
+       return {...s,a:{x:s.a.x-home.x,z:s.a.z-home.z},b:{x:s.b.x-home.x,z:s.b.z-home.z}}
+     })
    }}
  function town(t){
-   const level=prepare(district(t.id,dusk,draw,t.site),-1)
+   const shadingHeight=(x,z)=>sample(t.x+x,t.z+z)
+   const borderTint=(x,z)=>terrainTint(t.x+x,t.z+z,shadingHeight(x,z)+base)
+   const paintRoads=g=>{
+     g.translate(-t.x,-t.z)
+     // The tile buckets preserve source order. Restore it over their union.
+     paintConnectedRoads(g,data,roadIdsAround(t.x,t.z,edge).sort((a,b)=>a-b))
+   }
+   const level=prepare(district(t.id,dusk,draw,{...t.site,shadingHeight,borderTint,paintRoads}),-1)
    const dx=t.x-origin.x,dy=t.site.base-base,dz=t.z-origin.z
    for(const b of level.solids){b[0]+=dx;b[1]+=dy;b[2]+=dz}
    for(const d of level.doors){d.shape[0]+=dx;d.shape[1]+=dy;d.shape[2]+=dz}
@@ -369,7 +382,8 @@ export function country(data,start,draw=true){
      const slot=pool.pop()||(()=>{
        const canvas=document.createElement('canvas');canvas.width=canvas.height=512
        const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-       const mat=new T.MeshStandardNodeMaterial({map,roughness:.96});addGround(mat);return {canvas,map,mat}
+       const aoMap=groundExposureTexture(size/2)
+       const mat=new T.MeshStandardNodeMaterial({map,aoMap,roughness:.96});addGround(mat);return {canvas,map,mat}
      })()
      const g=slot.canvas.getContext('2d')
      g.setTransform(1,0,0,1,0,0);g.setLineDash([])
@@ -377,43 +391,15 @@ export function country(data,start,draw=true){
      let pixel=0
      for(let v=0;v<=32;v++)for(let u=0;u<=32;u++){
        const h=vertices[(v*65+u)*6+1]+base,x=i*size+u*8,z=j*size+v*8
-       const t=Math.max(0,Math.min(1,h/900))
-       const patch=Math.sin(x*.042+Math.cos(z*.055))+Math.cos(z*.031+x*.019)+Math.sin(h*.32)
-       const green=Math.max(0,Math.min(1,(patch+.6)*.48))
-       const k=4*Math.sin(x*.13-z*.15)+Math.max(0,1-h/8)*22
-       const color=h<-.43?0xc4e1d8:h<-.04?0xab906d:h<.4?(patch>.2?0xc4ab80:0xb69b72):
-         Math.round(187-46*t-34*green+k)<<16|Math.round(169-26*t-10*green+k)<<8|Math.round(137-46*t-30*green+k)
+       const color=terrainTint(x,z,h)
        rgba[pixel++]=color>>16;rgba[pixel++]=color>>8&255;rgba[pixel++]=color&255;rgba[pixel++]=255
      }
      tones.putImageData(palette,0,0)
      g.drawImage(tint,.5,.5,32,32,0,0,512,512)
      g.fillStyle=flecks
      g.fillRect(0,0,512,512)
-     g.setTransform(2,0,0,2,-i*size*2,-j*size*2);g.lineCap='round'
-     const ids=data.roadIds(i,j),roads=Array.from(ids,data.segment)
-     // Lay every verge first so crossings stay open. Markings use the
-     // same texture and therefore add no scene meshes or draw calls.
-     for(let pass=0;pass<2;pass++)for(const {a,b,type,width} of roads){
-       g.lineWidth=pass?width:width+2
-       g.strokeStyle=pass?(type===8?'#a69780':'#353a3d'):'#d5c6af'
-       g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
-     }
-     g.strokeStyle='#a39f92';g.lineWidth=.22
-     g.beginPath()
-     for(const {a,b,type,width} of roads)if(type<=2){
-       const x=b.x-a.x,z=b.z-a.z,k=(width/2-.65)/(Math.hypot(x,z)||1)
-       g.moveTo(a.x-z*k,a.z+x*k);g.lineTo(b.x-z*k,b.z+x*k)
-       g.moveTo(a.x+z*k,a.z-x*k);g.lineTo(b.x+z*k,b.z-x*k)
-     }
-     g.stroke()
-     g.lineCap='butt';g.lineWidth=.32;g.strokeStyle='#ffdd97';g.setLineDash([3,4])
-     for(let k=0;k<roads.length;k++){
-       const {a,b,type}=roads[k]
-       if(type>4)continue
-       g.lineDashOffset=data.dashOffset(ids[k])
-       g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
-     }
-     g.lineDashOffset=0
+     g.setTransform(2,0,0,2,-i*size*2,-j*size*2)
+     paintConnectedRoads(g,data,data.roadIds(i,j))
      slot.map.needsUpdate=true
      return slot
    }
@@ -421,17 +407,13 @@ export function country(data,start,draw=true){
    // a seam, even before a neighbouring terrain tile has streamed in.
    function normals({i,j},vertices){
      const out=new Float32Array(vertices.length)
-     function write(k,x,z){
-       const inv=1/Math.sqrt(x*x+64+z*z)
-       out[k-1]=x*inv;out[k]=8*inv;out[k+1]=z*inv
-     }
      for(let v=1;v<64;v++)for(let u=1,k=195*v+4;u<64;u++,k+=3){
-       write(k,vertices[k-3]-vertices[k+3],vertices[k-195]-vertices[k+195])
+       terrainNormal(out,k-1,vertices[k-3]-vertices[k+3],vertices[k-195]-vertices[k+195])
      }
      const h=(u,v)=>u<0||v<0||u>64||v>64?
        sample(i*size+4*u,j*size+4*v):vertices[(65*v+u)*3+1]
      function edge(u,v){
-       write((65*v+u)*3+1,h(u-1,v)-h(u+1,v),h(u,v-1)-h(u,v+1))
+       terrainNormal(out,(65*v+u)*3,h(u-1,v)-h(u+1,v),h(u,v-1)-h(u,v+1))
      }
      for(let n=0;n<=64;n++){edge(n,0);edge(n,64)}
      for(let n=1;n<64;n++){edge(0,n);edge(64,n)}
@@ -442,6 +424,8 @@ export function country(data,start,draw=true){
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
+     // Bake in tile coordinates so shading follows the ground when the origin moves.
+     bakeGroundExposure(slot.mat.aoMap,solids,(x,z)=>lift(i*size+x,j*size+z),0,size,size)
      kit.finish()
      const shading=normals(tile,bed)
      const mesh=new T.Mesh(new T.BufferGeometry(),slot.mat);mesh.receiveShadow=true;root.add(mesh)

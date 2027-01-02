@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {country,fetchRegion} from '../src/region.js'
 import {fleet} from '../src/fleet.js'
+import {drive,overlaps,vehicle} from '../src/motor.js'
 import {district} from '../src/district.js'
 import {prepare,streamer} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
@@ -68,6 +69,103 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
      return {...frame,origin:[site.where().x,site.where().z],
        sunZ:(sun.position.z-sun.target.position.z)/70}
+   }
+   let farmhouse,exposure,previousTerrain
+   window.streamedExposure=async ({period,ao=true,reload=false})=>{
+     const travel=(wx,wz)=>{
+       const o=site.where(),x=wx-o.x,z=wz-o.z
+       sim.teleport({x,y:level.ground(x,z)+1,z})
+       for(let n=0;n<60;n++)stream(sim.position(),'High')
+     }
+     if(!farmhouse){
+       const home=site.where(),wx=home.x+700,wz=home.z+220
+       travel(wx,wz)
+       const o=site.where()
+       const house=level.solids.filter(([x,y,z,w,h,d,,roof])=>!roof&&w>=10&&w<=13&&h>=11.25&&d===10&&
+         site.region.spots.every(t=>Math.max(Math.abs(x+o.x-t.x),Math.abs(z+o.z-t.z))>268))
+         .sort((a,b)=>Math.hypot(a[0]+o.x-wx,a[2]+o.z-wz)-Math.hypot(b[0]+o.x-wx,b[2]+o.z-wz))[0]
+       if(!house)throw Error('Streamed farmhouse unavailable')
+       farmhouse=[house[0]+o.x,house[2]+o.z]
+     }
+     const [wx,wz]=farmhouse
+     let reloaded=false
+     if(reload){
+       const away=site.region.spots[8]
+       travel(away.x,away.z+12)
+       reloaded=previousTerrain?.parent===null&&Math.hypot(wx-site.where().x,wz-site.where().z)>6000
+     }
+     travel(wx,wz)
+     const o=site.where(),x=wx-o.x,z=wz-o.z
+     const terrain=scene.children.find(c=>c.isGroup&&x>=c.position.x&&x<c.position.x+256&&z>=c.position.z&&z<c.position.z+256&&
+       c.children.some(m=>m.isMesh&&roof.grounds.has(m.material)))
+     previousTerrain=terrain
+     const map=terrain?.children.find(m=>roof.grounds.has(m.material))?.material.aoMap
+     const mask=map?.image.data
+     if(mask)exposure??=mask.slice()
+     const sameExposure=mask?.every((value,i)=>value===exposure[i])??false
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye:[x+4,level.ground(x+4,z+11)+2.3,z+11],
+       target:[x,level.ground(x,z+5)+.6,z+5],tier:'High',period,ao,shadow:false,contact:false})
+     const {drawCalls:calls,triangles}=renderer.info.render
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,farmhouse,reloaded,sameExposure,maskBytes:mask?.byteLength??0,calls,triangles}
+   }
+   window.roadJoin=async ({ticks=0,weather='Rain',sample=false})=>{
+     const {region}=site,t=region.spots[all?9:0],o=site.where(),id=all?610018:13783
+     const {a,b}=region.segment(id)
+     const along=new T.Vector2(b.x-a.x,b.z-a.z),length=along.length()
+     along.normalize()
+     const cross=(t.z-256-a.z)/along.y
+     const x=a.x+cross*along.x-o.x,z=t.z-256-o.z
+     const point=(d,lane=0)=>[x+along.x*d+along.y*lane,z+along.y*d-along.x*lane]
+     const [startX,startZ]=point(-15,1.65)
+     const v=vehicle('Car',startX,level.ground(startX,startZ),startZ,Math.atan2(-along.x,-along.y))
+     v.seat=0;v.speed=18
+     for(let n=0;n<70;n++)stream(v,'High')
+     for(let n=0;n<ticks;n++){
+       drive(v,1,0,false,level.ground,p=>!level.canExit(p.x,p.z)||solids.some(b=>overlaps(p,b)))
+       stream(v,'High')
+     }
+     const eye=[v.x,v.y+2.6,v.z],look=point((v.x-x)*along.x+(v.z-z)*along.y+17,1.2)
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye,target:[look[0],level.ground(...look)+.5,look[1]],
+       period:'Sunset',tier:'High',weather,contact:false})
+     const {drawCalls:calls,triangles}=renderer.info.render
+     let errors
+     if(sample){
+       const surfaces=[]
+       scene.traverse(obj=>{if(obj.isMesh&&roof.grounds.has(obj.material))surfaces.push(obj)})
+       const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3()
+       errors={before:0,after:0,checked:0}
+       for(let d=-14;d<=14;d+=.25){
+         // Exclude anti-aliased stripe endpoints and the geometric seam.
+         const phase=(cross+d+region.dashOffset(id))%7
+         if(cross+d<0||cross+d>length||Math.abs(d)<.4||Math.min(phase,Math.abs(phase-3),7-phase)<.7)continue
+         const [px,pz]=point(d,0)
+         ray.set(origin.set(px,level.ground(px,pz)+5,pz),down)
+         const hit=ray.intersectObjects(surfaces,false)[0]
+         if(!hit)throw Error('Missing ground under the road')
+         const canvas=hit.object.material.map.image
+         const cx=Math.floor(hit.uv.x*canvas.width),cz=Math.floor((1-hit.uv.y)*canvas.height)
+         const rgba=canvas.getContext('2d').getImageData(cx,cz,1,1).data
+         const stripe=rgba[0]>=103&&rgba[0]-rgba[2]>27
+         if(stripe!==(phase<3))errors[d<0?'before':'after']++
+         errors.checked++
+       }
+     }
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,errors,calls,triangles,speed:v.speed,hp:v.hp,signed:(v.x-x)*along.x+(v.z-z)*along.y}
+   }
+   window.wetSeam=async ({edge,offset=0,weather='Rain',shadow=true})=>{
+     const x=edge,z=edge===128?178:184
+     for(let n=0;n<70;n++)stream({x,z},'High')
+     const eyeX=x+offset,eyeZ=z+8
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye:[eyeX,level.ground(eyeX,eyeZ)+1.7,eyeZ],
+       target:[x,level.ground(x,z)+.25,z],tier:'High',period:'Sunset',weather,shadow,contact:false})
+     const {drawCalls:calls,triangles}=renderer.info.render
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,calls,triangles}
    }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
