@@ -31,6 +31,13 @@ try{
  assert.equal(planner.status,200);assert.match(planner.headers.get('content-type'),/javascript/)
  assert.match(await planner.text(),/installPlanner/)
  assert.equal((await fetch(base+'/drop-planner.js',{headers:{Origin:'https://not-this-server.test'}})).status,403)
+ // The server list and ranked standing arrive after the first screen.
+ const extras=await read('/lobby-online.js'),extrasText=await extras.text()
+ assert.equal(extras.status,200);assert.match(extras.headers.get('content-type'),/javascript/)
+ assert.match(extrasText,/serverList/)
+ assert.ok(gzipSync(extrasText).length<10*1024,'Lobby extras budget')
+ assert.equal((await fetch(base+'/lobby-online.js',{headers:{Origin:'https://not-this-server.test'}})).status,403)
+ assert.ok(!/<script[^>]*src=/.test(html),'The lobby page itself names no script file')
  const redirect=await fetch(base+'/?area=212',{redirect:'manual'})
  assert.equal(redirect.status,302);assert.equal(redirect.headers.get('location'),'/Lebanon-Training.html?area=212')
  assert.equal((await fetch(base+'/lobby-status',{headers:{Origin:'https://not-this-server.test'}})).status,403)

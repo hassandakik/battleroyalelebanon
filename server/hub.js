@@ -3,10 +3,12 @@ import {match,objectiveMode} from '../src/round.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
+// The server list never holds more rows than this, whatever the room count.
+export const LIST_MAX=30
 // district supplies the online district matches: {known,start}.
 export function hub(accounts,district=null,now=Date.now){
  const rooms=new Map(),sessions=new Map(),reports=[],links=new Map(),invites=new Map()
- let tick=0,serial=0,arrivals=0
+ let tick=0,serial=0,arrivals=0,board={until:0,rows:[]}
  const featured=()=>district?.featured?.(now())
  function leave(p){
    const r=p.room
@@ -44,6 +46,26 @@ export function hub(accounts,district=null,now=Date.now){
  }
  const hash=token=>createHash('sha256').update(token).digest('hex')
  function cancelLink(p){for(const [digest,row] of links)if(row.issuer===p)links.delete(digest)}
+ // What a stranger may see: open queues and rooms whose host asked to be
+ // listed. Invite rooms never appear, and no row names a person or a session.
+ function list(p){
+   check(tick>=(p.listAt??0),'Slow down');p.listAt=tick+20
+   if(tick>=board.until){
+     const rows=[]
+     for(const r of rooms.values()){
+       if(!r.public&&!r.listed)continue
+       const running=!!r.game&&r.game.state.winner===null
+       const kind=r.public?r.game&&r.mode!=='District'?'live':'queue':'room'
+       rows.push({r,open:r.game?r.public&&!r.ranked&&!!r.game.seat?.()&&r.members.size<r.cap:r.members.size<r.cap,row:{kind,...(r.public?{}:{code:r.code}),mode:r.mode,size:r.size,cap:r.cap,
+         ...(r.mode==='District'?{area:r.area,skill:r.skill,transport:!!r.transport,...(r.plant?{plant:true}:{})}:{}),
+         people:r.members.size,state:running?'running':r.game?'over':'lobby',age:Math.floor((tick-r.created)/20)}})
+     }
+     rows.sort((a,b)=>b.open-a.open||b.row.people-a.row.people||a.row.age-b.row.age)
+     board={until:tick+10,rows}
+   }
+   const seen=board.rows.filter(({r})=>rooms.get(r.code)===r&&eligible(p,r))
+   return {rooms:seen.slice(0,LIST_MAX).map(({row,open})=>({...row,open})),more:seen.length>LIST_MAX}
+ }
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
    check(eligible(p,r),'Room restricted')
@@ -101,6 +123,7 @@ export function hub(accounts,district=null,now=Date.now){
    check(++p.actions<=40,'Slow down')
    if(op==='voice')check(++p.signals<=12,'Slow down')
    p.seen=tick
+   if(op==='list')return list(p)
    if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite'].includes(op)){
      check(accounts&&!r,'Leave the room first')
      if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;return {id:p.id}}
@@ -209,7 +232,7 @@ export function hub(accounts,district=null,now=Date.now){
        check(data.plant===undefined||plant&&size===1&&cap===10&&area<100&&!transport&&!data.featured,'Invalid Sabotage 3D room')
        let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.transport===transport&&!!x.plant===plant&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
+         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),host:p.id,public:open,created:tick,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open
@@ -218,6 +241,11 @@ export function hub(accounts,district=null,now=Date.now){
      check(r&&r.host===p.id&&!r.game&&!r.public&&r.members.size<=r.size&&r.mode!=='FFA','Party must fit a single squad')
      r.public=true
      for(const m of r.members.values())m.party=true
+   }else if(op==='listing'){
+     // Only the host of an invite room decides whether strangers may find it.
+     check(r&&r.host===p.id&&!r.public&&typeof data.listed==='boolean','Only the host of a private room can list it')
+     check(tick>=(p.listingAt??0),'Slow down');p.listingAt=tick+20
+     r.listed=data.listed
    }else if(op==='leave')leave(p)
    else if(op==='start'){
      check(r&&p.id===r.host&&(!r.game||r.game.state.winner!==null),'Only the host can start a new match')
@@ -286,7 +314,7 @@ export function hub(accounts,district=null,now=Date.now){
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
    const duty=room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined)
-   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),
+   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),...(room.listed&&!room.public?{listed:true}:{}),
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,
        ...(p.account&&m.account&&p!==m?accounts.friendship(p.account,m.account):{friend:p.friends.has(m.id),ask:p.asks.has(m.id)}),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),

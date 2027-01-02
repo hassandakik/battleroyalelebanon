@@ -10,6 +10,8 @@ export function lobbyPage(build,game='game.html'){
 // new worker with a new cache. It must sit at the site root to cover it.
 export const workerScript=build=>bundle('src/sw.js',{format:'iife',define:{__BUILD__:JSON.stringify(build)}})
 export const installScript=()=>bundle('src/install.js',{format:'esm'})
+// The lobby's online extras. Only a room server's page ever imports them.
+export const onlineScript=()=>bundle('src/lobby-online.js',{format:'esm'})
 export function installLobby(build){
  const page=readFileSync('dist/index.html','utf8'),engine=page.match(/<script type="module" crossorigin src="\.\/(assets\/[\w-]+\.js)">/)?.[1]
  if(!engine)throw Error('Engine asset missing')
@@ -17,4 +19,5 @@ export function installLobby(build){
  writeFileSync('dist/game.html',page.replace('</body>','<script type="module" src="./drop-planner.js"></script></body>'))
  writeFileSync('dist/index.html',lobbyPage(build).replace('<body','<body data-engine="'+entry(engine)+'" data-south="'+entry('south.bin')+'" data-national="'+entry('lebanon.bin')+'"'))
  writeFileSync('dist/sw.js',workerScript(build));writeFileSync('dist/install.js',installScript())
+ writeFileSync('dist/lobby-online.js',onlineScript())
 }

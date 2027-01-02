@@ -240,7 +240,7 @@ function paintSocial(data){
    ['Accept',()=>socialAction('acceptInvite',{invite:i.id})],['Decline',()=>socialAction('declineInvite',{invite:i.id})]])))
 }
 
-let first=true
+let first=true,extras
 async function refresh(){
  if(checking||document.hidden)return
  checking=true
@@ -250,6 +250,9 @@ async function refresh(){
    const status=lobbyStatus(await res.json())
    if(!status)throw Error()
    live=true;$('presence').dataset.live='yes'
+   // The server list, ranked standing and other online extras: a separate
+   // file that only a page sent by a room server ever asks for.
+   if(!extras&&document.querySelector('[name=rooms]').content==='on')extras=import(new URL('lobby-online.js',location.href).href).then(m=>m.default(request,()=>key=null),()=>{})
    $('presence').textContent=status.players+' players in rooms · '+status.waiting+' waiting · '+status.active+' live matches'
    $('availability').textContent='Choose Online rooms to find a match or create a private room.'
    if(first&&wantsProfile())await account('identify')
