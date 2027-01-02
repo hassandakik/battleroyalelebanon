@@ -442,7 +442,7 @@ function fittings(root,{reach,mag,butt,long=0,side=false}){
     // its middle. `eye` is the height of that middle over the weapon.
     eye,
     holo:piece(part=>{
-      const z=side?-.1:.024
+      const z=side?-.13:.024
       part(0,eye-.042,z,.074,.016,.1,rubber)
       for(const s of [-1,1])part(.034*s,eye,z+.006,.008,.07,.06,rubber)
       part(0,eye+.039,z+.006,.076,.008,.06,rubber);part(0,eye-.055,z-.034,.05,.014,.04,steel)
