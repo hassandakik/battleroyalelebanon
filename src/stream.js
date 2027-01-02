@@ -167,7 +167,9 @@ export function showcase(scene,level,children=scene.children.slice()){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.BufferAttribute(t.vertices,3))
       g.setAttribute('uv',new T.BufferAttribute(t.uv,2))
-      g.setIndex(new T.BufferAttribute(t.indices,1));g.computeVertexNormals()
+      g.setIndex(new T.BufferAttribute(t.indices,1))
+      if(t.normals)g.setAttribute('normal',new T.BufferAttribute(t.normals(),3))
+      else g.computeVertexNormals()
       t.mesh=new T.Mesh(g,t.material);t.mesh.receiveShadow=true
       t.mesh.position.set(t.ox||0,t.oy||0,t.oz||0)
       scene.add(t.mesh);active.add(t)

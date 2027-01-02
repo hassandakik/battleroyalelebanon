@@ -109,6 +109,17 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
      return {...frame,farmhouse,reloaded,sameExposure,maskBytes:mask?.byteLength??0,calls,triangles}
    }
+   window.wetSeam=async ({edge,offset=0,weather='Rain',shadow=true})=>{
+     const x=edge,z=edge===128?178:184
+     for(let n=0;n<70;n++)stream({x,z},'High')
+     const eyeX=x+offset,eyeZ=z+8
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye:[eyeX,level.ground(eyeX,eyeZ)+1.7,eyeZ],
+       target:[x,level.ground(x,z)+.25,z],tier:'High',period:'Sunset',weather,shadow,contact:false})
+     const {drawCalls:calls,triangles}=renderer.info.render
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,calls,triangles}
+   }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
      const t=site.region.spots[town],o=site.where()

@@ -162,3 +162,44 @@ for(const [town,x,z] of [[1,-760,56],[8,-828,32]]){
    assert.ok(physics>10000&&land>5000&&submerged>5000&&joins>500)
  })
 }
+
+test('district ground normals agree inside towns and at countryside joins after recentering',t=>{
+ globalThis.document={createElement:canvasStub}
+ t.after(()=>delete globalThis.document)
+ const level=country(data,0),sim=simulation(level.solids,level.bounds,level)
+ t.after(()=>sim.dispose())
+ const stream=level.viewer(sim)
+ for(const town of [data.spots[0],data.spots[8]]){
+   const before={...level.site.where()},x=town.x-before.x+235,z=town.z-before.z+180
+   sim.teleport({x,z,y:level.ground(x,z)+2})
+   for(let i=0;i<70;i++)stream(sim.position(),'High')
+   const origin=level.site.where()
+   if(town!==data.spots[0])assert.notDeepEqual(origin,before)
+   const samples=new Map(),stats={district:{matches:0,peak:0},join:{matches:0,peak:0}}
+   level.scene.traverse(mesh=>{
+     if(!mesh.isMesh||!level.roof.grounds.has(mesh.material))return
+     const {position,normal}=mesh.geometry.attributes
+     const district=position.count===33*33,stride=33
+     const offset=district?mesh.position:mesh.parent.position
+     for(const k of new Set(mesh.geometry.index.array)){
+       const x=position.getX(k)+offset.x+origin.x-town.x,z=position.getZ(k)+offset.z+origin.z-town.z
+       const boundary=Math.max(Math.abs(x),Math.abs(z))
+       if(boundary>256||boundary<16)continue
+       if(district&&k%stride!==0&&k%stride!==stride-1&&k>=stride&&k<stride*(stride-1))continue
+       const normalAt=[normal.getX(k),normal.getY(k),normal.getZ(k)]
+       const key=x+','+z,previous=samples.get(key)
+       if(!previous)samples.set(key,{district,normal:normalAt})
+       else if(district||previous.district){
+         const s=district===previous.district?stats.district:stats.join
+         s.matches++
+         s.peak=Math.max(s.peak,Math.hypot(...normalAt.map((v,j)=>v-previous.normal[j])))
+       }
+     }
+   })
+   console.log(town.place.name,stats)
+   for(const s of Object.values(stats)){
+     assert.ok(s.matches>100)
+     assert.equal(s.peak,0)
+   }
+ }
+})

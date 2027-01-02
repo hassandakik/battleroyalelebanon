@@ -35,6 +35,7 @@ try{
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const streamedExposure=process.argv.includes('--streamed-ground-ao')
+ const wetSeam=process.argv.includes('--wet-seam')
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
  const dryShop=process.argv.includes('--shop-floor')
@@ -43,7 +44,7 @@ try{
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure||wetSeam?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -194,6 +195,39 @@ try{
    assert.ok(center>4&&Math.abs(center-inner)<1,'interior shadow lost contrast')
    assert.ok(outer<center*.9&&outer>center*.5&&nearEdge<outer&&nearEdge>center*.1,'outer band must fade gradually')
    assert.ok(Math.abs(boundary)<1&&Math.abs(outside)<1,'edge must blend into the unshadowed street')
+   assert.deepEqual(errors,[])
+ }else if(wetSeam){
+   const draw=async (label,options)=>{
+     const state=await page.evaluate(o=>window.wetSeam(o),options)
+     const shot=await page.screenshot({path:out+'/wet-seam-'+label+'.png'})
+     assert.equal(state.rain,options.weather==='Clear'?0:1)
+     assert.ok(state.calls>0&&shot.length>5000)
+     return {state,shot}
+   }
+   const seamContrast=shot=>page.evaluate(async bytes=>{
+     const img=new Image();img.src='data:image/png;base64,'+bytes;await img.decode()
+     const canvas=document.createElement('canvas');canvas.width=480;canvas.height=300
+     const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0)
+     const data=ctx.getImageData(239,177,2,106).data,jumps=[]
+     for(let i=0;i<data.length;i+=8)
+       jumps.push(Math.abs(data[i]-data[i+4])+Math.abs(data[i+1]-data[i+5])+Math.abs(data[i+2]-data[i+6]))
+     return jumps.sort((a,b)=>a-b)[jumps.length/2]
+   },shot.toString('base64'))
+   for(const edge of [128,256]){
+     const clear=await draw(edge+'-clear',{edge,weather:'Clear'})
+     const rain=await draw(edge+'-rain',{edge})
+     const wetPixels=await difference(clear.shot,rain.shot)
+     assert.ok(wetPixels>800)
+     const unshadowed=await draw(edge+'-rain-no-shadow',{edge,shadow:false})
+     assert.ok(unshadowed.state.calls<rain.state.calls)
+     for(const offset of [-1.5,1.5])await draw(edge+'-rain-'+offset,{edge,offset})
+     const restored=await draw(edge+'-returned',{edge})
+     assert.ok(rain.shot.equals(restored.shot),'returning to a fixed wet view changed the frame')
+     assert.equal(restored.state.textures,rain.state.textures)
+     const seam=edge===256?await Promise.all([clear,rain].map(({shot})=>seamContrast(shot))):null
+     console.log({edge,wetPixels,seam,calls:rain.state.calls,triangles:rain.state.triangles,textures:rain.state.textures})
+     if(seam)assert.ok(seam.every(v=>v<=14),'countryside must meet the town without a sharp colour edge')
+   }
    assert.deepEqual(errors,[])
  }else if(streamedExposure){
    const draw=async (name,options)=>{

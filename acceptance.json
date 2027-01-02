@@ -1,5 +1,10 @@
 {
   "01": {
+    "terrainJoinPackage": {
+      "build": "13e3f0fceddd9f49",
+      "evidence": "evidence/wet-terrain-joins.md",
+      "scope": "Pinned standalone builds and package integrity within the checked-in budgets."
+    },
     "streamedGroundPackage": {
       "build": "c62c42ab95c67ca5",
       "evidence": "evidence/streamed-ground-exposure.md",
@@ -1044,6 +1049,11 @@
     }
   },
   "06": {
+    "wetTerrainJoins": {
+      "build": "13e3f0fceddd9f49",
+      "evidence": "evidence/wet-terrain-joins.md",
+      "scope": "Matched district and countryside normals, with paired wet and clear grazing views on software WebGL 2 and WebGPU. Physical lighting and frame timing remain open."
+    },
     "streamedGroundExposure": {
       "build": "c62c42ab95c67ca5",
       "evidence": "evidence/streamed-ground-exposure.md",
