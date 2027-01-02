@@ -35,7 +35,8 @@ try{
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const streamedExposure=process.argv.includes('--streamed-ground-ao')
- const roadJoin=process.argv.includes('--road-join'),nationalRoad=roadJoin&&process.argv.includes('--national')
+ const roadDusk=process.argv.includes('--road-dusk')
+ const roadJoin=process.argv.includes('--road-join')||roadDusk,nationalRoad=roadJoin&&process.argv.includes('--national')
  const wetSeam=process.argv.includes('--wet-seam')
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
@@ -47,7 +48,7 @@ try{
  const storm=process.argv.includes('--storm-descent')
  const area=roadJoin?(nationalRoad?-12:-3):headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure||wetSeam?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
- const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck'),nationalRoad])
+ const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')&&!roadDusk,nationalRoad])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
    const state=await page.evaluate(o=>window.inspectFrame(o),options)
@@ -197,6 +198,73 @@ try{
    assert.ok(outer<center*.9&&outer>center*.5&&nearEdge<outer&&nearEdge>center*.1,'outer band must fade gradually')
    assert.ok(Math.abs(boundary)<1&&Math.abs(outside)<1,'edge must blend into the unshadowed street')
    assert.deepEqual(errors,[])
+ }else if(roadDusk){
+   const results=[]
+   for(const weather of ['Clear','Rain'])for(const ticks of [0,80,145,205]){
+     const frames=[]
+     let state,ids
+     for(const [index,jitter] of [-.045,-.03,-.015,0,.015,.03,.045].entries()){
+       state=await page.evaluate(o=>window.roadJoin(o),{start:-55,ticks,tier:'Low',weather,jitter,probes:true})
+       assert.ok(state.hp===100&&state.speed>=18&&state.calls>0&&state.projected.length>=9)
+       assert.equal(state.rain,weather==='Clear'?0:1)
+       const next=state.projected.map(p=>p.d)
+       ids??=next
+       assert.deepEqual(next,ids,'subpixel sweep must compare the same world-space samples')
+       const shot=await page.screenshot({path:out+'/road-dusk-'+weather+'-'+ticks+'-'+index+'.png'})
+       assert.ok(shot.length>5000)
+       frames.push(await page.evaluate(async ({bytes,points})=>{
+         const img=new Image();img.src='data:image/png;base64,'+bytes;await img.decode()
+         const ctx=document.createElement('canvas').getContext('2d')
+         ctx.canvas.width=480;ctx.canvas.height=300;ctx.drawImage(img,0,0)
+         const {data}=ctx.getImageData(0,0,480,300)
+         const sample=([x,y])=>{
+           const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j
+           const at=(a,b)=>{const k=4*(b*480+a);return .2126*data[k]+.7152*data[k+1]+.0722*data[k+2]}
+           return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v
+         }
+         return points.map(({center,left,right})=>sample(center)-(sample(left)+sample(right))/2)
+       },{bytes:shot.toString('base64'),points:state.projected}))
+     }
+     const values=state.projected.map(({distance},i)=>{
+       const samples=frames.map(f=>f[i])
+       assert.ok(samples.every(Number.isFinite))
+       const mean=samples.reduce((a,b)=>a+b)/samples.length
+       return {distance,mean,range:Math.max(...samples)-Math.min(...samples)}
+     })
+     const summarize=values=>({count:values.length,contrast:values.reduce((n,p)=>n+p.mean,0)/values.length,
+       variation:values.reduce((n,p)=>n+p.range,0)/values.length})
+     const result={weather,ticks,signed:state.signed,speed:state.speed,calls:state.calls,triangles:state.triangles,
+       textures:state.textures,near:summarize(values.filter(p=>p.distance<20)),far:summarize(values.filter(p=>p.distance>=20))}
+     assert.ok(result.near.count>=3&&result.far.count>=3)
+     results.push(result);console.log(result)
+   }
+   assert.ok(results[0].signed< -54&&results[3].signed>25,'drive should cross the town boundary')
+   assert.deepEqual(errors,[])
+   writeFileSync(out+'/road-dusk.json',JSON.stringify(results,null,2))
+   // A contrast floor keeps the test from rewarding invisible paint.
+   // Normalized variation measures shimmer relative to useful contrast.
+   for(const r of results){
+     const clear=r.weather==='Clear'
+     assert.ok(r.near.contrast>=(clear?60:30),JSON.stringify(r))
+     assert.ok(r.far.contrast>=(clear?40:11),JSON.stringify(r))
+     for(const band of [r.near,r.far])assert.ok(band.variation<=6&&band.variation/band.contrast<=.13,JSON.stringify(r))
+   }
+   if(nationalRoad){
+     const route=[]
+     for(let i=0;i<7;i++){
+       const state=await page.evaluate(i=>i?window.roadDuskNext():window.roadDuskTravel(),i)
+       console.log('dusk route',state)
+       assert.ok(state.hp===100&&state.speed>=18&&state.offset<1.5&&state.calls>0)
+       assert.equal(state.rain,1)
+       assert.ok(!i||state.signed>route.at(-1).signed+35)
+       const shot=await page.screenshot({path:out+'/road-dusk-travel-'+i+'.png'})
+       assert.ok(shot.length>5000)
+       route.push(state)
+     }
+     assert.ok(route.at(-1).signed-route[0].signed>300)
+     writeFileSync(out+'/road-dusk-travel.json',JSON.stringify(route,null,2))
+     assert.deepEqual(errors,[])
+   }
  }else if(roadJoin){
    const draw=async (name,options)=>{
      const state=await page.evaluate(o=>window.roadJoin(o),options)

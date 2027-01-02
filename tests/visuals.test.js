@@ -396,3 +396,48 @@ test('storm visibility follows the parachute height after the camera has levelle
  }
  for(let h=0;h<=165;h++)assert.ok(Math.abs(density(h,'Clear')-(.0075-.003*dropView(h)))<1e-8)
 })
+
+test('connected arterial guides share world-space dash phase without repainting minor roads',async()=>{
+ const {paintConnectedRoads}=await import('../src/land.js')
+ const roads=[
+   {a:{x:10,z:13},b:{x:50,z:13},type:2,width:9},
+   {a:{x:50,z:13},b:{x:65,z:24},type:3,width:7},
+   {a:{x:65,z:24},b:{x:70,z:27},type:8,width:4}
+ ]
+ const strokes=[],offsets=[2.25,6.75,0]
+ const g={
+   lineDashOffset:0,
+   setLineDash(dash){this.dash=dash.slice()},
+   beginPath(){this.path=[]},
+   moveTo(x,z){this.path.push(['M',x,z])},
+   lineTo(x,z){this.path.push(['L',x,z])},
+   stroke(){strokes.push({width:this.lineWidth,style:this.strokeStyle,cap:this.lineCap,dash:this.dash.slice(),offset:this.lineDashOffset,path:this.path.slice()})}
+ }
+ paintConnectedRoads(g,{segment:i=>roads[i],dashOffset:i=>offsets[i]},[0,1,2])
+ const edges=strokes.filter(s=>s.style==='#a39f92')
+ assert.equal(edges.length,1)
+ assert.ok(edges[0].width>.22&&edges[0].width<.4)
+ assert.deepEqual(edges[0].path,[['M',10,16.85],['L',50,16.85],['M',10,9.15],['L',50,9.15]])
+ const dashes=strokes.filter(s=>s.style==='#ffdd97')
+ assert.equal(dashes.length,2,'no centre paint on the dirt track')
+ assert.ok(dashes[0].width>dashes[1].width&&dashes[0].width<=.5)
+ assert.equal(dashes[1].width,.32)
+ assert.deepEqual(dashes.map(s=>s.offset),offsets.slice(0,2))
+ for(const s of dashes){assert.equal(s.cap,'butt');assert.deepEqual(s.dash,[3,4])}
+ assert.deepEqual(g.dash,[]);assert.equal(g.lineDashOffset,0)
+})
+
+test('connected town and recycled terrain maps share the same mip sampler',async()=>{
+ const {terrainColorTexture}=await import('../src/land.js')
+ const canvas={width:512,height:512}
+ const connected=terrainColorTexture(canvas,true),local=terrainColorTexture(canvas)
+ for(const map of [connected,local]){
+   assert.equal(map.image,canvas)
+   assert.equal(map.colorSpace,T.SRGBColorSpace)
+   assert.equal(map.minFilter,T.LinearMipmapLinearFilter)
+   assert.equal(map.magFilter,T.LinearFilter)
+   assert.equal(map.generateMipmaps,true)
+ }
+ assert.equal(connected.anisotropy,8)
+ assert.equal(local.anisotropy,4)
+})

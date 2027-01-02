@@ -110,7 +110,7 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
      return {...frame,farmhouse,reloaded,sameExposure,maskBytes:mask?.byteLength??0,calls,triangles}
    }
-   window.roadJoin=async ({ticks=0,weather='Rain',sample=false})=>{
+   window.roadJoin=async ({ticks=0,weather='Rain',sample=false,start=-15,tier='High',jitter=0,probes=false})=>{
      const {region}=site,t=region.spots[all?9:0],o=site.where(),id=all?610018:13783
      const {a,b}=region.segment(id)
      const along=new T.Vector2(b.x-a.x,b.z-a.z),length=along.length()
@@ -118,18 +118,19 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      const cross=(t.z-256-a.z)/along.y
      const x=a.x+cross*along.x-o.x,z=t.z-256-o.z
      const point=(d,lane=0)=>[x+along.x*d+along.y*lane,z+along.y*d-along.x*lane]
-     const [startX,startZ]=point(-15,1.65)
+     const [startX,startZ]=point(start,1.65)
      const v=vehicle('Car',startX,level.ground(startX,startZ),startZ,Math.atan2(-along.x,-along.y))
      v.seat=0;v.speed=18
-     for(let n=0;n<70;n++)stream(v,'High')
+     for(let n=0;n<70;n++)stream(v,tier)
      for(let n=0;n<ticks;n++){
        drive(v,1,0,false,level.ground,p=>!level.canExit(p.x,p.z)||solids.some(b=>overlaps(p,b)))
-       stream(v,'High')
+       stream(v,tier)
      }
-     const eye=[v.x,v.y+2.6,v.z],look=point((v.x-x)*along.x+(v.z-z)*along.y+17,1.2)
+     const signed=(v.x-x)*along.x+(v.z-z)*along.y
+     const eye=[v.x+along.y*jitter,v.y+2.6,v.z-along.x*jitter],look=point(signed+17,1.2+jitter)
      renderer.info.reset()
      const frame=window.inspectFrame({eye,target:[look[0],level.ground(...look)+.5,look[1]],
-       period:'Sunset',tier:'High',weather,contact:false})
+       period:'Sunset',tier,weather,contact:false})
      const {drawCalls:calls,triangles}=renderer.info.render
      let errors
      if(sample){
@@ -153,8 +154,77 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
          errors.checked++
        }
      }
+     const projected=[]
+     if(probes){
+       // Follow the real paint, not pixels at a fixed screen coordinate:
+       // the same stripe and surrounding asphalt are compared as the camera moves.
+       const screen=(d,lane)=>{
+         const [px,pz]=point(d,lane)
+         const p=new T.Vector3(px,level.ground(px,pz)+.002,pz).project(camera)
+         return [(p.x+1)*240-.5,(1-p.y)*150-.5]
+       }
+       for(let d=1.5-cross-region.dashOffset(id);d<length-cross;d+=7){
+         const distance=d-signed
+         if(distance<6||distance>42)continue
+         for(const offset of [-.65,0,.65]){
+           const center=screen(d+offset,0),left=screen(d+offset,-1),right=screen(d+offset,1)
+           if([center,left,right].every(([u,v])=>u>=2&&u<477&&v>=2&&v<297))
+             projected.push({d:d+offset,distance:distance+offset,center,left,right})
+         }
+       }
+     }
      if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
-     return {...frame,errors,calls,triangles,speed:v.speed,hp:v.hp,signed:(v.x-x)*along.x+(v.z-z)*along.y}
+     return {...frame,errors,calls,triangles,speed:v.speed,hp:v.hp,signed,projected}
+   }
+   // Follow the next national segment after Sidon's boundary instead of
+   // extrapolating a straight road through the city. Keep the real motor
+   // and collision checks; gather independent checkpoints in one drive.
+   window.roadDuskTravel=async ({weather='Rain'}={})=>{
+     if(!all)throw Error('National route only')
+     const {region}=site,t=region.spots[9],o=site.where()
+     const segments=[610018,610019].map(id=>{
+       const {a,b}=region.segment(id),x=a.x-o.x,z=a.z-o.z,dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
+       return {x,z,dx:dx/length,dz:dz/length,length}
+     })
+     const [first,next]=segments
+     const cross=(t.z-256-o.z-first.z)/first.dz
+     const lane=1.65
+     const point=d=>{
+       const s=d<first.length?first:next
+       const u=d<first.length?d:d-first.length
+       return [s.x+s.dx*u+s.dz*lane,s.z+s.dz*u-s.dx*lane]
+     }
+     const progress=v=>{
+       const u=(v.x-first.x)*first.dx+(v.z-first.z)*first.dz
+       return u<first.length?u:first.length+(v.x-next.x)*next.dx+(v.z-next.z)*next.dz
+     }
+     const [x,z]=point(cross-55)
+     const v=vehicle('Car',x,level.ground(x,z),z,Math.atan2(-first.dx,-first.dz))
+     v.seat=0;v.speed=18
+     for(let n=0;n<70;n++)stream(v,'Low')
+     const checkpoints=[0,120,240,360,480,600,720],states=[]
+     // Let the test capture every checkpoint without restarting the drive.
+     let ticks=0
+     window.roadDuskNext=async ()=>{
+       const end=checkpoints[states.length]
+       if(end===undefined)throw Error('Route already complete')
+       for(;ticks<end;ticks++){
+         const target=point(progress(v)+15)
+         const wanted=Math.atan2(v.x-target[0],v.z-target[1])
+         const error=Math.atan2(Math.sin(wanted-v.yaw),Math.cos(wanted-v.yaw))
+         drive(v,1,Math.max(-1,Math.min(1,-2*error)),false,level.ground,p=>!level.canExit(p.x,p.z)||solids.some(b=>overlaps(p,b)))
+         stream(v,'Low')
+       }
+       const d=progress(v),look=point(d+17),onRoad=point(d)
+       renderer.info.reset()
+       const frame=window.inspectFrame({eye:[v.x,v.y+2.6,v.z],target:[look[0],level.ground(...look)+.5,look[1]],tier:'Low',period:'Sunset',weather,contact:false})
+       const {drawCalls:calls,triangles}=renderer.info.render
+       if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+       const state={...frame,ticks,speed:v.speed,hp:v.hp,signed:d-cross,offset:Math.hypot(v.x-onRoad[0],v.z-onRoad[1]),calls,triangles}
+       states.push(state)
+       return state
+     }
+     return window.roadDuskNext()
    }
    window.wetSeam=async ({edge,offset=0,weather='Rain',shadow=true})=>{
      const x=edge,z=edge===128?178:184

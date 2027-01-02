@@ -94,7 +94,10 @@ export function paintConnectedRoads(g,data,ids){
     g.strokeStyle=pass?(type===8?'#a69780':'#353a3d'):'#d5c6af'
     g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
   }
-  g.strokeStyle='#a39f92';g.lineWidth=.22
+  // A sub-texel stroke vanishes unevenly on the 2 px/m countryside
+  // raster. Give the edge guides and arterial paint a wider footprint
+  // while keeping their actual world-space phase and alignment.
+  g.strokeStyle='#a39f92';g.lineWidth=.30
   g.beginPath()
   for(const {a,b,type,width} of roads)if(type<=2){
     const x=b.x-a.x,z=b.z-a.z,k=(width/2-.65)/(Math.hypot(x,z)||1)
@@ -102,10 +105,13 @@ export function paintConnectedRoads(g,data,ids){
     g.moveTo(a.x+z*k,a.z-x*k);g.lineTo(b.x+z*k,b.z-x*k)
   }
   g.stroke()
-  g.lineCap='butt';g.lineWidth=.32;g.strokeStyle='#ffdd97';g.setLineDash([3,4])
+  g.lineCap='butt';g.strokeStyle='#ffdd97';g.setLineDash([3,4])
   for(let k=0;k<roads.length;k++){
     const {a,b,type}=roads[k]
     if(type>4)continue
+    // Major roads get the broader, high-visibility center paint;
+    // secondary streets retain the narrower original marking.
+    g.lineWidth=type<=2?.46:.32
     g.lineDashOffset=data.dashOffset(ids[k])
     g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
   }
@@ -178,10 +184,18 @@ export function mapCanvas(site,n=1536,atlas=false,pin=true){
   return canvas
 }
 export const groundWetExposure=new WeakMap()
-export function land(scene,site,geometry,dusk){
-  const map=new T.CanvasTexture(mapCanvas(site))
+export function terrainColorTexture(canvas,connected=false){
+  const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
+  // Connected arterials are often viewed at grazing angles in vehicles.
+  // Keep the same sampler for town and countryside, including recycled
+  // tiles (WebGPU creates the sampler when it first allocates the map).
+  // More along-road detail, without another map or render pass.
+  map.anisotropy=connected?8:4
+  return map
+}
+export function land(scene,site,geometry,dusk){
+  const map=terrainColorTexture(mapCanvas(site),!!site.paintRoads)
   const mat=new T.MeshStandardNodeMaterial({map,roughness:.96})
   // Local map coordinates keep the two storefront pools aligned even
   // when a district is translated to the opposite end of the route.

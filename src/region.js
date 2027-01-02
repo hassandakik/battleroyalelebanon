@@ -9,7 +9,7 @@ import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
-import {bakeGroundExposure,groundExposureTexture,terrainNormal,terrainTint,paintConnectedRoads,snowy,snowLine} from './land.js'
+import {bakeGroundExposure,groundExposureTexture,terrainNormal,terrainTint,paintConnectedRoads,terrainColorTexture,snowy,snowLine} from './land.js'
 import {scenery,collisionScenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
@@ -428,7 +428,7 @@ export function country(data,start,draw=true,bare=false){
      const from=white?drifts:pool
      const slot=from.pop()||(()=>{
        const canvas=document.createElement('canvas');canvas.width=canvas.height=512
-       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+       const map=terrainColorTexture(canvas,true)
        const aoMap=groundExposureTexture(size/2)
        const mat=new T.MeshStandardNodeMaterial({map,aoMap,roughness:.96})
        if(white){
