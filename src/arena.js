@@ -88,7 +88,7 @@ export function arena(scene,camera){
  function make(){
    const body=skins.make(),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,hand:body.model.skeleton.getBoneByName('glove1')}
+   const slot={body,chute,hand:body.weapon}
    pool.push(slot);return slot
  }
  function segment(mesh,p,x,z){
@@ -195,7 +195,7 @@ export function arena(scene,camera){
 
      chute.visible=!!p.chute
      chute.position.copy(body.rig.position)
-     if(!p.y)weapons.add(slot.hand,p.yaw+Math.PI)
+     if(!p.y)weapons.add(slot.hand)
    }
    weapons.end()
  }

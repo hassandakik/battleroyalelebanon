@@ -29,7 +29,7 @@ export async function crowd(gpu){
    const rigs=[],rifles=[]
    scene.traverse(o=>{
      if(o.isSkinnedMesh)rigs.push(o)
-     if(o.isMesh&&o.geometry.index?.count===324&&o.geometry.attributes.position.count===216&&o.material.metalness===.21)rifles.push(o)
+     if(o.isInstancedMesh&&o.name==='Match rifles'||o.isMesh&&o.geometry.index?.count===324&&o.geometry.attributes.position.count===216&&o.material.metalness===.21)rifles.push(o)
    })
    let calls=0,triangles=0,shadowCalls=0,shadowTriangles=0
    const hooks=rigs.map(o=>[o,o.onBeforeRender,o.onBeforeShadow])

@@ -4,10 +4,18 @@ import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
 const gpu=process.env.GPU==='1'
+// Allow the exact same acceptance assertions and timeouts to be repeated
+// in a fresh browser for one path when a software batch is timing-sensitive.
+const areaFilter=process.env.PACKED_AREA
+const decoderFilter=process.env.PACKED_DECODER
+assert.ok(!areaFilter||['Training','South'].includes(areaFilter),'PACKED_AREA')
+assert.ok(!decoderFilter||['native','fallback'].includes(decoderFilter),'PACKED_DECODER')
+const areas=areaFilter?[areaFilter]:['Training','South']
+const decoders=decoderFilter?[decoderFilter==='fallback']:[false,true]
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
  args:['--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])]})
 try{
- for(const legacy of [false,true])for(const area of ['Training','South']){
+ for(const legacy of decoders)for(const area of areas){
    const p=await browser.newPage({viewport:{width:720,height:440},offline:true})
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))

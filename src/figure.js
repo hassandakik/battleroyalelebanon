@@ -1,3 +1,5 @@
+import {mountBend} from './mount.js'
+import {weaponHands,weaponOrigin} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -28,9 +30,6 @@ export const looks={
 // Which figure the player's own Outfit setting picks.
 const chosen={Cedar:0,Coast:1,Dune:3,Orchard:2}
 export const ownFigure=(name,count)=>(chosen[name]??0)%count
-// Where the hands sit on a weapon, measured from the point the game draws
-// the weapon at: [right palm, left palm] as right, up and back in metres.
-const holds={rifle:[[0,-.078,.085],[0,-.046,-.215]],pistol:[[0,-.07,-.05],[-.02,-.085,-.045]]}
 
 // The pack arrives after the first screen: a separate file on the hosted
 // site, a block of text inside the single-file pages. Until it is here, and
@@ -122,15 +121,18 @@ export function troupe(cast,images=[]){
    function variant(name){
      let g=variants.get(name)
      if(g)return g
-     const look=looks[name]||looks.Cedar,band=new T.Color(look.band),colors=new Uint8Array(a.verts*3)
+     const look=looks[name]||looks.Cedar,band=new T.Color(look.band),colors=new Uint8Array(a.verts*4)
      for(let v=0;v<a.verts;v++){
+       // WebGPU vertex strides must be four-byte aligned. The opaque
+       // alpha also keeps normalized RGBA equivalent to RGB on WebGL.
+       colors[v*4+3]=255
        const t=a.tone[v]
-       if(t===255){colors[v*3]=band.r*255;colors[v*3+1]=band.g*255;colors[v*3+2]=band.b*255;continue}
-       for(let k=0;k<3;k++)colors[v*3+k]=255*(1+(look.cloth[k]-1)*t/200)
+       if(t===255){colors[v*4]=band.r*255;colors[v*4+1]=band.g*255;colors[v*4+2]=band.b*255;continue}
+       for(let k=0;k<3;k++)colors[v*4+k]=255*(1+(look.cloth[k]-1)*t/200)
      }
      g=new T.BufferGeometry()
      for(const key in base.attributes)g.setAttribute(key,base.attributes[key])
-     g.setAttribute('color',new T.BufferAttribute(colors,3,true))
+     g.setAttribute('color',new T.BufferAttribute(colors,4,true))
      g.setIndex(base.index)
      // Figures are placed by the match and never culled one by one.
      g.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.7)
@@ -169,6 +171,7 @@ function figure(kind,clips,solids){
  model.castShadow=model.receiveShadow=true;model.frustumCulled=false
  // The game asks for these by the soldier's bone names.
  const grip=new T.Object3D(),sling=new T.Object3D(),anchors={glove1:grip,spine:sling}
+ grip.name='Weapon anchor';grip.userData.weaponAnchor=true
  rig.add(grip);bones[B.spine].add(sling)
  for(const {s,foot} of limbs){
    const sole=new T.Object3D()
@@ -218,11 +221,20 @@ function figure(kind,clips,solids){
  const rest=new T.Quaternion()
  // Two-bone reach: shoulder to wrist, elbow toward the pole. Needs solve().
  function reach(limb,target,pole,roll=0){
+   // The caller may use the same scratch vector as the direction below.
+   vc.copy(pole)
    const S=point[limb.arm],d=vb.copy(target).sub(S),far=(kind.upper+kind.fore)*.995
    const length=Math.min(far,Math.max(.08,d.length()))
    d.normalize()
    const a=(kind.upper*kind.upper-kind.fore*kind.fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
-   vc.copy(pole).addScaledVector(d,-pole.dot(d)).normalize()
+   vc.addScaledVector(d,-vc.dot(d))
+   if(vc.lengthSq()<1e-8){
+     // Even a target parallel to the bend pole needs a stable hinge.
+     vc.set(0,1,0)
+     if(Math.abs(d.y)>.9)vc.set(1,0,0)
+     vc.addScaledVector(d,-vc.dot(d))
+   }
+   vc.normalize()
    const E=vd.copy(S).addScaledVector(d,a).addScaledVector(vc,h)
    const W=ve.copy(S).addScaledVector(d,length)
    const u=vf.copy(E).sub(S).normalize(),f=W.sub(E).normalize()
@@ -232,6 +244,14 @@ function figure(kind,clips,solids){
    Y.copy(f).negate();Z.crossVectors(X,Y)
    aim(limb.fore,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
    bend(limb.hand,turn(0,roll,0),1)
+ }
+ // Place the ankle above the contact surface, with its boot flat in
+ // the chassis frame. The knee bends forward and out past the bodywork.
+ function plant(limb,feet,w){
+   const {s,thigh,shin,foot,toe}=limb,S=point[thigh]
+   const [upper,lower]=mountBend(S,vb.set(s*feet[0],feet[1]+.105,feet[2]+.065),kind.thigh,kind.shin,s*.95,0,-1)
+   aim(thigh,upper,w);aim(shin,lower,w)
+   aim(foot,qa.identity(),w);bend(toe,qa.identity(),w)
  }
  const keep=limb=>{kept[0].copy(local[limb.arm]);kept[1].copy(local[limb.fore]);kept[2].copy(local[limb.hand])}
  // Ease from the kept arm toward the one just reached.
@@ -251,7 +271,7 @@ function figure(kind,clips,solids){
    model.geometry=kind.variant(name);selected=name
  }
  outfit('Cedar')
- let piece='rifle'
+ let hands=weaponHands('carbine')
  const walk=clips.walk,run=clips.run,sprint=clips.sprint,idle=clips.idle
  const speedOf=c=>c.stride*c.fps/c.frames
  const walkSpeed=speedOf(walk),runSpeed=speedOf(run),sprintSpeed=speedOf(sprint)
@@ -259,7 +279,7 @@ function figure(kind,clips,solids){
  let moving=0,duck=0,flat=0,saddle=0,ready=0,hurt=0,fresh=true
  // Each figure idles out of step with its neighbours.
  const offset=Math.random()
- function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0){
+ function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,ride=null){
    clock+=dt
    // The first pose after a reset, and a pose with no time step, take
    // their stance at once.
@@ -360,10 +380,10 @@ function figure(kind,clips,solids){
    }
    if(saddle){
      // Seated, leaning to the bars. The game places the rig on the saddle.
-     root.lerp(va.set(0,kind.hip-.29,0),saddle)
-     bend(B.pelvis,turn(-.12,0,0),saddle)
-     bend(B.spine,turn(-.2,0,0),saddle);bend(B.chest,turn(-.18,0,0),saddle);bend(B.ribs,turn(-.13,0,0),saddle)
-     bend(B.neck,turn(.25,0,0),saddle);bend(B.head,turn(.3,0,0),saddle)
+     root.lerp(va.set(0,ride?ride.seat[0]+.055:kind.hip-.29,ride?ride.seat[1]:0),saddle)
+     bend(B.pelvis,turn(ride?-.22:-.12,0,0),saddle)
+     bend(B.spine,turn(ride?-.32:-.2,0,0),saddle);bend(B.chest,turn(ride?-.25:-.18,0,0),saddle);bend(B.ribs,turn(-.13,0,0),saddle)
+     bend(B.neck,turn(ride?.37:.25,0,0),saddle);bend(B.head,turn(ride?.45:.3,0,0),saddle)
      for(const limb of limbs){
        const {s}=limb
        aim(limb.thigh,turn(1.18,0,s*.26,'ZXY'),saddle)
@@ -372,9 +392,18 @@ function figure(kind,clips,solids){
        bend(limb.collar,rest,saddle)
      }
      solve()
+     if(ride)for(const limb of limbs)plant(limb,ride.feet,saddle)
      for(const limb of limbs){
        keep(limb)
-       reach(limb,va.set(limb.s*.24,.875,-.78),vb.set(limb.s*.5,-1,.2))
+       if(ride){
+         const grip=ride.grip
+         palm.set(limb.s*grip[0],grip[1],grip[2])
+         wrist.copy(palm)
+         for(let pass=0;pass<4;pass++){
+           if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
+           reach(limb,wrist,va.set(limb.s*.5,-1,.2))
+         }
+       }else reach(limb,va.set(limb.s*.24,.875,-.78),vb.set(limb.s*.5,-1,.2))
        settle(limb,saddle)
      }
    }
@@ -414,20 +443,19 @@ function figure(kind,clips,solids){
      // Shoulder the weapon: the chest turns to it and both hands go to it.
      local[B.chest].multiply(turn(-p*.18,-.2*ready,0))
      local[B.ribs].multiply(turn(-p*.22,-.24*ready,0))
-     local[B.neck].multiply(turn(p*.18,.2*ready,0))
-     local[B.head].multiply(turn(p*.24,.22*ready,0))
+     local[B.neck].multiply(turn(p*.34,.2*ready,0))
+     local[B.head].multiply(turn(p*.62,.22*ready,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     const chest=point[B.ribs],far=.27*(kind.upper+kind.fore)/.557
-     held.set(.095,chest.y+.105-.05*c+far*sn,chest.z-.02-.05*sn-far*c)
-     const [right,left]=holds[piece]
+     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands)
+     const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
-       // Wrist from palm: twice, since the hand turns with the forearm.
+       // Wrist from palm: refine as the hand turns with the forearm.
        wrist.copy(palm)
-       for(let pass=0;pass<2;pass++){
+       for(let pass=0;pass<4;pass++){
          if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
          reach(limb,wrist,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),own?0:-.5)
        }
@@ -440,9 +468,10 @@ function figure(kind,clips,solids){
    solve()
    const hand=limbs[1].hand
    vb.set(-.028,-.08,0).applyQuaternion(world[hand]).add(point[hand])
-   vb.y-=.05
-   if(ready>0)grip.position.lerpVectors(vb,vc.set(held.x,held.y-.053*c-.03*sn,held.z-.053*sn+.03*c),ready)
-   else grip.position.copy(vb)
+   // Relative to the actual right palm even during stance changes: a
+   // weapon never detaches just because the body is blending into a pose.
+   grip.quaternion.copy(turn(p*ready+(lying?0:-.38)*(1-ready),0,0))
+   grip.position.copy(vb).sub(vc.fromArray(hands[0]).applyQuaternion(grip.quaternion))
  }
  function reset(){
    facing=1;lateral=0
@@ -452,5 +481,5 @@ function figure(kind,clips,solids){
    fresh=true
  }
  reset()
- return {rig,pose,model,outfit,reset,hold(kind){piece=kind==='pistol'?'pistol':'rifle'},figure:true}
+ return {rig,pose,model,outfit,reset,weapon:grip,hold(id){hands=weaponHands(id)},figure:true}
 }
