@@ -68,6 +68,8 @@ export function range(scene,sim,district,notify){
     scene.remove(c.object)
   }
   // A match replaces the practice drones and starter cases.
+  // Looking through telescopic glass: its own on a long rifle, or a 4× or 6× scope.
+  const glass=()=>state.zoom()>=4||!!state.gun()?.zoom
   function engage(target){
     foe=target
     for(const c of crates.slice(0,2))remove(c)
@@ -228,8 +230,10 @@ export function range(scene,sim,district,notify){
       else if(!visible&&o.parent)scene.remove(o)
     }
     const gun=armed(state.held())
-    gun.root.visible=enabled&&!unarmed&&!state.eliminated&&!sim.vaulting()
+    gun.root.visible=enabled&&!unarmed&&!state.eliminated&&!sim.vaulting()&&!(state.aim&&!third&&glass())
     gun.optic.visible=state.zoom()>1&&!state.gun().zoom;gun.grip.visible=!!state.bag.grip
+    const device=state.muzzle()
+    gun.can.visible=device===1&&!state.gun().quiet;gun.hider.visible=device===2
     gun.root.quaternion.copy(camera.quaternion)
     if(third){
       third.getWorldPosition(gun.root.position)
@@ -254,5 +258,5 @@ export function range(scene,sim,district,notify){
       shotPoints.needsUpdate=true
     }
   }
-  return {shift,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,shed,buy,tick,render,reset}
+  return {shift,glass,mark(){hit=7;blocked=0},get blocked(){return blocked},get state(){return state},get hit(){return hit},get score(){return score},targets,crates,get crateRevision(){return crateRevision},add,remove,engage,nearby,pickup,drop,shed,buy,tick,render,reset}
 }

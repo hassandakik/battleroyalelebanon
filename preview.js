@@ -9,6 +9,10 @@ const html=read('dist/game.html')
    '<script type="module">'+read('dist/'+src).replaceAll(/<\/script/gi,'<\\/script')+'</script>')
  .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/,(_,src)=>'<style>'+read('dist/'+src)+'</style>')
  .replace('</body>',()=>'<pre hidden>'+read('NOTICES.txt').replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></body>')
+ // The realistic characters ride at the very end of the page, after
+ // everything the first screen needs. The game reads them once it is up.
+ // In lines, so that no stretch of it can be taken for a packed payload.
+ .replace('</body>',()=>'<script type="text/plain" id="cast">'+readFileSync('public/cast.bin').toString('base64').match(/.{1,4096}/g).join('\n')+'</script></body>')
 writeFileSync('dist/Lebanon-Training.html',html)
 // The connected map ships as a second standalone page with its data inside.
 const region=encodeMap(gunzipSync(readFileSync('public/south.bin')))

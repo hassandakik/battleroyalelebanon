@@ -4,6 +4,7 @@ import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
 import {connected,national,known,placeOf,towns} from './region.js'
 import {mapCanvas} from './land.js'
+import {prompt} from './lift.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 // The South Lebanon page opens the connected map, Sidon first.
@@ -129,15 +130,20 @@ export function navigation(site,sim,active,opened=()=>{}){
         c.beginPath();c.moveTo(s.a.x,s.a.z);c.lineTo(s.b.x,s.b.z);c.stroke()
       }
   }
-  function regional(p,yaw,zone,marks,halfView,plane,o){
+  // With the map turned to the player's heading, the chart turns about them too.
+  const spin=yaw=>{g.translate(128,128);g.rotate(yaw);g.translate(-128,-128)}
+  function regional(p,yaw,zone,marks,halfView,plane,o,turned){
     const x=p.x+o.x,z=p.z+o.z
     if(!mid||Math.hypot(x-mid.x,z-mid.z)>380)chart(x,z)
     const {mx,mz,north,west}=site.region.head,town=site.nearest(p)
     const way=['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(town.dz,town.dx)/(Math.PI/4))+8)%8]
     const address=(town.d<300?town.place.name:town.place.name+' '+(town.d/1000).toFixed(1)+' km '+way)+' · '+(north-z/mz).toFixed(4)+' / '+(west+x/mx).toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
-    g.clearRect(0,0,256,256);g.drawImage(wide,(mid.x-x)/4-128,(mid.z-z)/4-128)
-    districtRadar(g,p,yaw,zone,marks,4,halfView,plane)
+    g.clearRect(0,0,256,256)
+    if(turned){g.save();spin(yaw)}
+    g.drawImage(wide,(mid.x-x)/4-128,(mid.z-z)/4-128)
+    if(turned)g.restore()
+    districtRadar(g,p,yaw,zone,marks,4,halfView,plane,turned)
   }
   const samePoint=(a,b)=>a?!!b&&a.x===b.x&&a.z===b.z:!b
   const sameCircle=(a,b)=>samePoint(a,b)&&a?.r===b?.r
@@ -145,8 +151,8 @@ export function navigation(site,sim,active,opened=()=>{}){
   return (p,camera,zone,marks=[],watching=false,plane,t)=>{
     const pin=window.brlPlan?.(base,site,p,zone,marks,plane,t)
     if(pin)marks.push(pin)
-    const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0])
-    const d=!watching&&sim.nearby(),state=d?(d.lift?d.open?'Lift down':'Lift up':d.open?'Close':'Open'):''
+    const yaw=camera.rotation.y,halfView=Math.atan(1/camera.projectionMatrix.elements[0]),turned=!!$('radarTurn')?.checked
+    const d=!watching&&sim.nearby(),state=d?(d.lift?prompt(d,sim.aboard()):d.open?'Close':'Open'):''
     const hint=state&&state+($('mobile').hidden?' · E':'')
     if(hint!==previous||use.textContent==='Step clear'&&!d){
       use.hidden=!state;use.textContent=hint||'';previous=hint
@@ -155,16 +161,16 @@ export function navigation(site,sim,active,opened=()=>{}){
     // The planner and doors update even when the displayed radar is unchanged.
     // Ignore sub-centimetre jitter only in exploration, outside a match.
     const quiet=!zone&&!plane&&!marks.length
-    if(last&&last.ox===origin.x&&last.oz===origin.z&&last.yaw===yaw&&last.halfView===halfView&&
+    if(last&&last.ox===origin.x&&last.oz===origin.z&&last.yaw===yaw&&last.halfView===halfView&&last.turned===turned&&
       (quiet?Math.abs(last.x-p.x)<.01&&Math.abs(last.z-p.z)<.01:samePoint(p,last))&&
       sameCircle(zone,last.zone)&&sameCircle(zone?.to,last.zone?.to)&&
       samePoint(plane?.start,last.start)&&samePoint(plane?.end,last.end)&&
       marks.length===last.marks.length&&marks.every((m,i)=>sameCircle(m,last.marks[i])&&m.color===last.marks[i].color))return
     // Match snapshots and the connected origin can both mutate in place.
-    last={x:p.x,z:p.z,ox:origin.x,oz:origin.z,yaw,halfView,
+    last={x:p.x,z:p.z,ox:origin.x,oz:origin.z,yaw,halfView,turned,
       zone:zone&&{...zone,to:zone.to&&{...zone.to}},start:plane&&{...plane.start},end:plane&&{...plane.end},
       marks:marks.map(m=>({...m}))}
-    if(site.region)return regional(p,yaw,zone,marks,halfView,plane,origin)
+    if(site.region)return regional(p,yaw,zone,marks,halfView,plane,origin,turned)
     const [lat,lon]=geographic(site.place,p.x+site.origin.x,p.z+site.origin.z)
     const west=route&&p.x-route.ox<-strip.width+256
     const region=route?(west?'Hamra':p.x-route.ox< -256?'Beirut': 'Downtown'):site.place.name
@@ -172,6 +178,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     if($('address').textContent!==address)$('address').textContent=address
     g.save()
     g.fillStyle='#172e32';g.fillRect(0,0,256,256)
+    if(turned)spin(yaw)
     if(route){
       const x=route.ox-p.x,z=route.oz-p.z
       g.translate(x/2,z/2)
@@ -182,6 +189,6 @@ export function navigation(site,sim,active,opened=()=>{}){
       g.drawImage(route.map,0,0,(strip.width-512)/2,256)
     }else g.drawImage(base,-p.x/2,-p.z/2)
     g.restore()
-    districtRadar(g,p,yaw,zone,marks,2,halfView,plane)
+    districtRadar(g,p,yaw,zone,marks,2,halfView,plane,turned)
   }
 }

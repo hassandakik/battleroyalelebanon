@@ -9,13 +9,29 @@ export const guns={
  sniper:{name:'Sniper rifle',ammo:'heavy',mag:5,cool:80,reload:170,dmg:92,head:2.6,near:150,far:330,least:.85,kick:.12,zoom:4,tone:0.52},
  lmg:{name:'Machine gun',ammo:'ammo',mag:75,cool:5,reload:230,dmg:29,head:1.8,near:45,far:140,least:.65,kick:.022,tone:0.9},
  // Everyone carries the pistol in its own holster. It is never found or dropped.
- pistol:{name:'Pistol',ammo:'ammo',mag:12,cool:11,reload:66,dmg:26,head:2,near:18,far:60,least:.5,kick:.034,tone:1.25,side:true}
+ pistol:{name:'Pistol',ammo:'ammo',mag:12,cool:11,reload:66,dmg:26,head:2,near:18,far:60,least:.5,kick:.034,tone:1.25,side:true},
+ // Later weapons borrow the shape of an earlier one (`look`) in their own colour.
+ assault:{name:'Assault rifle',ammo:'ammo',mag:30,cool:5,reload:110,dmg:31,head:2,near:45,far:130,least:.7,kick:.026,tone:.95,look:'carbine',tint:0x4b4f3a},
+ battle:{name:'Battle rifle',ammo:'heavy',mag:20,cool:8,reload:126,dmg:41,head:2,near:60,far:170,least:.75,kick:.044,tone:.78,look:'carbine',tint:0x5a4a32},
+ pdw:{name:'Compact SMG',ammo:'light',mag:40,cool:3,reload:90,dmg:18,head:1.7,near:12,far:60,least:.5,kick:.013,tone:1.55,look:'smg',tint:0x47505c},
+ auto12:{name:'Auto shotgun',ammo:'shell',mag:8,cool:20,reload:170,dmg:9,pellets:8,head:1.5,near:6,far:32,least:.12,cone:.042,kick:.075,tone:.68,look:'shotgun',tint:0x2f3336},
+ scout:{name:'Scout rifle',ammo:'heavy',mag:6,cool:52,reload:140,dmg:72,head:2.4,near:120,far:280,least:.85,kick:.09,zoom:2,tone:.6,look:'dmr',tint:0x6a5b3c},
+ bolt:{name:'Heavy sniper',ammo:'magnum',mag:4,cool:100,reload:190,dmg:118,head:2.5,near:180,far:400,least:.9,kick:.14,zoom:4,tone:.44,look:'sniper',tint:0x2c3330},
+ // Sidearms found in the field take the pistol's holster.
+ revolver:{name:'Revolver',ammo:'magnum',mag:6,cool:26,reload:120,dmg:58,head:2.2,near:22,far:80,least:.55,kick:.07,tone:.7,side:true,look:'pistol',tint:0x6b6f74},
+ burst:{name:'Machine pistol',ammo:'light',mag:20,cool:4,reload:78,dmg:17,head:1.8,near:10,far:45,least:.5,kick:.024,tone:1.5,side:true,look:'pistol',tint:0x3b4238},
+ hush:{name:'Quiet pistol',ammo:'light',mag:15,cool:10,reload:66,dmg:24,head:2,near:18,far:60,least:.5,kick:.03,tone:1.3,side:true,quiet:true,look:'pistol',tint:0x23272b}
 }
 // Wire and save order. Zero means an empty slot; append only.
-export const order=[null,'carbine','smg','shotgun','dmr','sniper','lmg','pistol']
+export const order=[null,'carbine','smg','shotgun','dmr','sniper','lmg','pistol','assault','battle','pdw','auto12','scout','bolt','revolver','burst','hush']
 // A knife reaches this far in front and does this much.
 export const knife={reach:2.3,dmg:55,cool:34}
-export const fill={ammo:48,shell:12,heavy:15}
+export const fill={ammo:48,shell:12,heavy:15,light:40,magnum:8}
+// What a muzzle device does: a suppressor hides the shot from rivals and a
+// flash hider hides its flash and steadies the weapon a little.
+export const muzzles=[null,'silencer','hider']
+// Beyond this many metres a bot that is hit cannot tell where from.
+export const unheard=[0,40,110]
 // A helmet takes a little over half of the extra a head shot would add.
 export function damage(gun,distance,head=false,helmet=false){
  const {near,far,least}=gun,fade=distance<=near?1:Math.max(least,1-(1-least)*(distance-near)/(far-near))

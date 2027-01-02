@@ -104,6 +104,21 @@ try{
  await b.waitForFunction(()=>!!window.receivedSpot,null,{timeout:10000,polling:50})
  console.log('Guest saw',await b.evaluate(()=>window.receivedSpot))
  await b.screenshot({path:out+'/online-land'+host+'.jpg'})
+ // A quick call goes through the room server to the squad mate.
+ await b.evaluate(()=>{
+   const message=document.querySelector('#message')
+   const observer=new MutationObserver(()=>{
+     if(/Follow me/.test(message.textContent)){
+       window.receivedCall=message.textContent
+       observer.disconnect()
+     }
+   })
+   observer.observe(message,{childList:true,subtree:true,characterData:true})
+ })
+ await a.keyboard.press('7')
+ await b.waitForFunction(()=>!!window.receivedCall,null,{timeout:10000,polling:50})
+ assert.equal(await b.evaluate(()=>window.receivedCall),'P1 · Follow me')
+ console.log('Guest saw',await b.evaluate(()=>window.receivedCall))
  // Pausing leaves the match running and lets the player return.
  await b.keyboard.press('Escape')
  await b.waitForSelector('#continue:visible');assert.equal(await b.textContent('#headline'),'Match continues')
@@ -120,7 +135,7 @@ try{
    await a.waitForSelector('#launch:visible',{timeout:400000});await a.click('#launch');await status(a,new RegExp(total+' alive'))
  }
  assert.deepEqual(errors,[])
- console.log('Online district match passed: invite to another town, squad drop, shot, ping, pause, leave')
+ console.log('Online district match passed: invite to another town, squad drop, shot, ping, quick call, pause, leave')
 }catch(e){console.log(errors);for(const [i,c] of browser.contexts().entries()){
  const p=c.pages()[0]
  console.log(await p.evaluate(()=>['roomError','matchStatus','headline'].map(id=>document.getElementById(id)?.textContent)))

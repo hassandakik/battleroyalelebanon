@@ -136,6 +136,18 @@ try{
  const again=await box('#trigger'),corner=await box('#jump')
  assert.ok(near(again.x,grown.x)&&near(again.y,grown.y)&&near(again.width,grown.width),JSON.stringify([grown,again]))
  assert.ok(near(corner.x,edge.x)&&near(corner.y,edge.y))
+ // Free space at the screen edges (Settings): an unmoved control shifts
+ // inward, a moved one is only held clear of the strip, and both go back to
+ // their places when the space is given up.
+ const setEdges=px=>page.evaluate(px=>{for(const id of ['edgeLeft','edgeRight']){const f=document.getElementById(id);f.value=px;f.dispatchEvent(new Event('change'))}},px)
+ const stick=await box('#stick'),strip=844*.07
+ await setEdges('60')
+ const held=await box('#jump'),inward=await box('#stick')
+ assert.ok(near(held.x+held.width,844-strip)&&near(held.y,corner.y),'the corner button leaves the right strip free '+JSON.stringify(held))
+ assert.ok(same(await box('#trigger'),again),'a button already clear of the strip keeps its place')
+ assert.ok(near(inward.x,stick.x+strip)&&near(inward.y,stick.y),'an unmoved control shifts inward '+JSON.stringify([stick,inward]))
+ await setEdges('0')
+ assert.ok(same(await box('#jump'),corner)&&same(await box('#stick'),stick)&&same(await box('#trigger'),again))
  // Reset restores the original places and clears the record.
  await page.tap('#footActions [data-do="pack"]');await page.locator('#pack').waitFor();await page.tap('#bagLayout')
  await page.tap('#arrangeBar [data-a="reset"]');await page.tap('#arrangeBar [data-a="done"]')

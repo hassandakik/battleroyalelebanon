@@ -66,3 +66,5 @@ See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close
 5. Combat expansion on real hardware: frame rate with 100 players and ground cover, a real controller, WebGPU and Safari.
 6. Online rooms still field 40 on large maps. Raising that needs the load tiers rerun.
 4. Public multiplayer needs a hosted room server and the owner's approval. Pages is static.
+7. The owner raised the offline page limits to 4 MiB raw and 2.75 MiB gzip on 2027-01-01 for the realistic characters.
+8. Second expansion on real hardware ([evidence](evidence/second-expansion.md)): frame rate with realistic characters and 150 players, the plane and quad on touch and a controller, music and device speech by ear, and a native reading of the Arabic lines.

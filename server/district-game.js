@@ -11,14 +11,13 @@ import {crewed,adrift} from '../src/fleet.js'
 import {kinds} from '../src/motor.js'
 import {soldier} from '../src/soldier.js'
 import {check} from '../src/orders.js'
-import {parking} from '../src/parking.js'
-import {moorings} from '../src/mooring.js'
-import {helipads} from '../src/helipad.js'
-import {travel} from '../src/lift.js'
+import {lineup} from '../src/lineup.js'
+import {travel,target} from '../src/lift.js'
 import {approach,drop} from '../src/drill.js'
 import {flight,flightAt} from '../src/insertion.js'
 import {snapshot,snapshotBatch} from '../src/duty.js'
 import {collisionWindow} from './collision-window.js'
+import {layout,setup,sabotage3d} from '../src/sabotage3d.js'
 import {threadTime,cpuSince} from './thread-time.js'
 import {terrainColliders} from './terrain-colliders.js'
 import {physicsProfile} from './physics-profile.js'
@@ -40,20 +39,20 @@ export function terrain(area){
  cache.delete(area);cache.set(area,entry)
  return entry
 }
-export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false}){
+export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profilePhysics=false,transport=false,plant=false}){
  const {level:base,grid}=terrain(area)
  const terrainPool=area>=connected&&process.env.BRL_TERRAIN_POOL==='1'?terrainColliders():null
  const level={...base,terrainCollider:terrainPool?.descriptor,hosted:true,doors:base.doors.map(d=>({shape:d.shape,axis:d.axis,open:false,...(d.lift?{lift:{...d.lift,at:0}}:{})}))}
  let s=seed;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
- const vehicles=[...parking(level.site,grid,random,level.vehicles||6).map((p,i)=>crewed(kinds[i%kinds.length],p.x,p.y,p.z,p.yaw)),
-   ...moorings(level,grid,seed).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw))]
- // Helicopters come last, on a sequence of their own.
- vehicles.push(...helipads(level,grid,seed,vehicles).map(p=>crewed(p.kind,p.x,p.y,p.z,p.yaw)))
+ // Sabotage 3D has its own ground, no vehicles and no aircraft.
+ const rounds=plant?layout(grid,seed):null
+ // Road vehicles come first and take their kinds in parking order.
+ const {spots,pumps}=rounds?{spots:[],pumps:[]}:lineup(level,grid,seed,random),vehicles=spots.map((p,i)=>crewed(p.kind||kinds[i%kinds.length],p.x,p.y,p.z,p.yaw,p.body))
  const people=new Map(),probe=profilePhysics?physicsProfile():null,lifts=level.doors.filter(d=>d.lift)
- const plane=transport?flight(level,grid,seed):null
- const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),
+ const plane=transport&&!rounds?flight(level,grid,seed):null
+ const match=royale({field:grid,count,crates:level.crates||70,scale:level.scale||1,long:!!level.long,size,skill,seed,plane,vehicles,pumps,doors:level.doors,humans:ids.map((id,i)=>({id,team:teams[i]})),...(rounds?setup:{}),
    see:(p,q)=>people.get(q.id)?.seen(p)??false,hurt:(q,n,by,cause)=>people.get(q.id).hurt(n,by,cause),
-   knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise()})
+   knock:q=>people.get(q.id)?.knock(),rise:q=>people.get(q.id)?.rise(),out:q=>people.get(q.id)?.out()})
  const turn=random()*Math.PI*2
  for(const p of match.state.players)if(!p.bot){
    // Squads start side by side. Rival squads are spread around the first circle.
@@ -63,12 +62,13 @@ export function districtGame({ids,teams,size,area,skill=1,seed,count=20,profileP
    const sim=simulation(own.solids,own.bounds,own)
    people.set(p.id,soldier({level:own,sim:probe?probe.simulation(sim):sim,match,id:p.id,vehicles,plane,field:grid,start:plane?flightAt(plane,0):{x,y:grid.ground(x,z)+drop.height,z}}))
  }
+ if(rounds)sabotage3d(match,rounds,{field:grid,seed,muster:(p,at,fresh,cash)=>people.get(p.id)?.muster(at,fresh,cash),hold:(p,at)=>people.get(p.id)?.hold(at)})
  return {
    state:match.state,area,people,
    step(profile){
      if(match.state.winner!==null)return
      // Lifts move once a tick for everyone and wait for anyone in the way.
-     for(const d of lifts)if(d.lift.at!==(d.open?d.lift.rise:0))travel(d,.05,match.state.players.filter(p=>p.hp>0&&!p.ride))
+     for(const d of lifts)if(d.lift.at!==target(d))travel(d,.05,match.state.players.filter(p=>p.hp>0&&!p.ride))
      // A helicopter left in the air comes down here, once for everyone.
      for(const v of vehicles)if(v.aloft)for(let i=0;i<3;i++)adrift(level,vehicles,v)
      if(!profile){for(const p of people.values())p.tick();match.step();return}

@@ -5,9 +5,11 @@ import {fleet} from './fleet.js'
 import {loadout,throws,goods,buyBack,shopReach} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
+import {called} from './calls.js'
+import {buying,refit} from './sabotage3d.js'
 export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  const state=loadout(),flags={chute:false},notes=[]
- let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false
+ let boarded=!!plane,falling=true,hits=0,noted=0,ack=0,queue=[],credit=0,idle=0,view=0,yaw=0,silent=false,using=false
  const note=text=>{notes.push([++noted,text]);if(notes.length>4)notes.shift()}
  const mate=other=>{const p=match.get(other);return p&&p.team===match.get(id).team}
  const cars=fleet(level,sim,note,{shared:vehicles,me:id,ally:mate}),stream=residency(level,sim),{ground}=level.site
@@ -45,7 +47,9 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
  // One purchase at a buy station. Exchanged gear is left at the feet.
  function purchase(what){
    const p=sim.position(),me=match.get(id)
-   if(!sim.grounded()||!(match.state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))return note('Move to a buy station')
+   // Sabotage 3D sells at one's own end while the buy clock runs, and needs no station.
+   if(match.state.plant){if(!buying(match.state.plant,me,p))return note('Buy at your end during buy time')}
+   else if(!sim.grounded()||!(match.state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))return note('Move to a buy station')
    if(what==='mate'){
      if(state.bag.cash<buyBack)return note('Not enough cash')
      const back=match.recall(me)
@@ -65,7 +69,20 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    for(const k of Object.keys(spill))c.stock[k]=(c.stock[k]||0)+spill[k]
    match.state.lootVersion++
  }
+ // A quick call to the squad. "Attack" points where the person looks.
+ function call(kind,c){
+   let point=null
+   if(kind==='attack'&&!falling){
+     const o=sim.position(),d=c.d?{x:c.d[0],y:c.d[1],z:c.d[2]}:{x:-Math.sin(yaw),y:0,z:-Math.cos(yaw)}
+     o.y+=.5
+     const reach=Math.min(120,sim.ray(o,d,120))
+     point={x:o.x+d.x*reach,z:o.z+d.z*reach}
+   }
+   match.call(match.get(id),kind,point)
+ }
  function act(key,c){
+   // Somebody who is down may still call for help.
+   if(called(key))return call(called(key),c)
    if(falling||state.down)return
    if(key==='ride'){
      // Out of a helicopter in the air the rider falls and may open the canopy.
@@ -100,7 +117,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    sim.teleport(exitAt(plane,match.state.t+1,field));stream(sim.position())
  }
  function apply(c){
-   yaw=c.y
+   yaw=c.y;using=!!(c.f&16)
    if(state.eliminated||match.state.winner!==null)return
    if(boarded){
      if(c.f&2)eject()
@@ -114,13 +131,13 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    stream(sim.position())
    state.tick()
    if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
-   const gun=state.gun()
+   const gun=state.gun(),device=state.muzzle()
    if(!state.fire()||!c.d)return
    const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
    o.y+=muzzles[posture(sim)]
    const limit=Math.min(gun.far,sim.ray(o,d,gun.far)),hit=strikeZone(match.rivals(me,Math.max(match.state.t-10,Math.min(match.state.t,view))),o,d,limit,gun.cone)
    const reach=hit?hit.distance:limit
-   me.shot={x:o.x+d.x*reach,y:o.y+d.y*reach,z:o.z+d.z*reach,t:match.state.t+1,hit:!!hit}
+   me.shot={x:o.x+d.x*reach,y:o.y+d.y*reach,z:o.z+d.z*reach,t:match.state.t+1,hit:!!hit,...(device?{m:device}:{})}
    if(!hit)return
    const {q}=hit.p
    if(!match.hit(q,damage(gun,hit.distance,hit.head,q.helmet||q.bag?.helmet),me))return
@@ -131,7 +148,8 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    if(person.hp<=0)return
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
-   match.sync(id,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,duck:sim.crouched(),prone:sim.prone(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1]],gun:state.held(),healing:!!state.heal})
+   if(match.state.plant)match.sync(id,{use:using&&!falling&&!cars.current})
+   match.sync(id,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,duck:sim.crouched(),prone:sim.prone(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1],...(order[state.sg]!=='pistol'?[order[state.sg]]:[])],gun:state.held(),muzzle:state.muzzle(),healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
    if(state.eliminated){
@@ -178,13 +196,21 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      note('You are down · stay near a squad mate')
    },
    rise(){state.rise(30);note('Back on your feet')},
+   // Eliminated for good: clear the private seat before the room publishes it.
+   out(){if(cars.current)cars.release()},
+   // Sabotage 3D: on their feet at their end for a new round, and kept there during buy time.
+   muster(at,fresh,cash){
+     refit(state,fresh,cash);falling=boarded=using=false;flags.chute=false
+     sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});stream(sim.position())
+   },
+   hold(at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
    hurt(n,by,cause){
      const hp=state.hp
      if(by)state.hurt(n)
      else{state.hp=Math.max(0,state.hp-n);if(!state.hp)state.eliminated=true}
-     // External damage runs between input ticks. Clear the private seat
-     // before the room publishes the elimination snapshot.
-     if(state.eliminated&&cars.current)cars.release()
+     // External damage runs between input ticks. A boat or a helicopter keeps
+     // its crew until the match has told a knockdown from an elimination: see out().
+     if(state.eliminated&&cars.current&&!cars.current.float&&!cars.current.fly)cars.release()
      if(cause!=='bleed')note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
      return state.hp
    },
@@ -192,7 +218,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      const p=sim.position(),v=cars.current
      return {ack,...(plane?{boarded}:{}),at:[p.x,p.y,p.z],falling,chute:flags.chute,duck:sim.crouched(),prone:sim.prone(),ride:v?[vehicles.indexOf(v),cars.mine]:null,
        car:v?[v.x,v.y,v.z,v.yaw,v.speed,v.steer,...(v.fly?[v.lift]:[])]:undefined,
-       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,side:state.side,main:state.main,bag:state.bag,hits,notes}
+       hp:state.hp,armor:state.armor,mag:state.mag,reload:state.reload,heal:state.heal,cure:state.cure,boost:state.boost,cool:state.cool,down:state.down,slot:state.slot,g0:state.g0,g1:state.g1,spare:state.spare,side:state.side,main:state.main,sg:state.sg,bag:state.bag,hits,notes}
    },
    close(){if(cars.current)cars.release();sim.dispose()}
  }

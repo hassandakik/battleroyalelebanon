@@ -24,11 +24,20 @@ try{
    })
    for(const [width,height] of [[360,410],[410,360],[375,667],[360,540],[320,480],[390,844],[375,812],[812,375],[740,360],[540,960],[540,720],[720,540],[1024,540],[1280,720],[667,375],[800,600],[600,800],[640,480],[480,320],[568,300],[1024,600],[320,568],[360,640],[390,760],[430,932],[480,700],[768,1024],[480,300],[568,320],[640,360],[760,390],[844,390],[896,414],[1024,768],[600,480],[667,500]]){
      await p.setViewportSize({width,height})
-     for(const size of (process.env.ALL_SIZES?["Standard","Compact","Large"]:["Standard"]))for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false])for(const rounds of ['24 / 96   2×   GRIP','23 / 144 · Reload…','24 / 144 · Heal…']){
+     // Each layout as it ships, then again with faded buttons and the largest
+     // free space at both screen edges (see the Touch settings).
+     const cases=[]
+     for(const size of (process.env.ALL_SIZES?["Standard","Compact","Large"]:["Standard"])){
+       for(const fight of [false,true])for(const stats of [false,true])for(const badges of fight?[false,true]:[false])for(const rounds of ['24 / 96   2×   GRIP','23 / 144 · Reload…','24 / 144 · Heal…'])cases.push({fight,stats,badges,rounds,size,edges:0})
+       for(const fight of [false,true])for(const stats of [false,true])cases.push({fight,stats,badges:fight,rounds:'23 / 144 · Reload…',size,edges:60})
+     }
+     for(const {fight,stats,badges,rounds,size,edges} of cases){
        count++
-       const issues=await p.evaluate(({inset,fight,stats,badges,rounds,size})=>{
+       const issues=await p.evaluate(({inset,fight,stats,badges,rounds,size,edges})=>{
          const el=id=>document.getElementById(id)
          el('touchSize').value=size
+         for(const side of ['left','right'])document.documentElement.style.setProperty('--free-'+side,edges+'px')
+         document.documentElement.style.setProperty('--touch-alpha',edges?'.3':'1')
          const x=inset&&innerWidth>innerHeight?36:0,y=inset&&!x?44:0,bottom=inset?21:0
          for(const [k,v] of Object.entries({left:x,right:x,top:y,bottom}))
            document.documentElement.style.setProperty('--test-'+k,v+'px')
@@ -77,14 +86,23 @@ try{
              if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)bad.push(label(node)+'/'+label(other))
            }
          }
+         // The thumbs' controls leave the asked strip free. A cutout counts toward it.
+         if(edges){
+           const strip=Math.max(0,Math.min(edges,innerHeight<=540?Math.min((innerWidth-536)/4,innerWidth*.07):innerWidth*(innerWidth>480?.07:.04)))
+           for(const id of ['stick','jump','trigger']){
+             const a=el(id).getBoundingClientRect()
+             if(a.left<Math.max(x,strip)-.5||a.right>innerWidth-Math.max(x,strip)+.5)bad.push('edge '+id)
+             if(getComputedStyle(el(id)).opacity!=='0.3')bad.push('opacity '+id)
+           }
+         }
          if(badges){
            const self={team:7}
            window.paintRoster('Solo',[self],self)
            if(el('matchStatus').textContent!=='Solo'||el('matchStatus').querySelector('b'))bad.push('stale roster')
          }
          return bad
-       },{inset,fight,stats,badges,rounds,size})
-       if(issues.length)errors.push([width,height,inset,size,fight,stats,badges,rounds,...issues])
+       },{inset,fight,stats,badges,rounds,size,edges})
+       if(issues.length)errors.push([width,height,inset,size,fight,stats,badges,rounds,edges?'edges':'',...issues])
      }
    }
  }

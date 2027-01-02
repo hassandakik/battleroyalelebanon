@@ -185,6 +185,9 @@ export function roofBox(kit,x,y,z,w,h,d,color,facade=false){
  kit.box(x,y,z,w,h,d,color)
  roofPart(kit,x,y,z,w,h,d,1,facade)
 }
+// A box that is only collided with: small buildings and landmarks draw
+// their own pieces and add them to the same shared mesh collider.
+export function solidPart(kit,x,y,z,w,h,d,facade=true){roofPart(kit,x,y,z,w,h,d,1,facade)}
 export function roofTank(kit,x,y,z,color){
  kit.cone(x,y,z,1.12,1.12,1.62,color)
  roofPart(kit,x,y,z,2.24,1.62,2.24,2)

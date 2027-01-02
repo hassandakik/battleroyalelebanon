@@ -1,6 +1,6 @@
 import * as R from '@dimforge/rapier3d-compat'
 import {roofShapes} from './roof-shape.js'
-import {travel,meets,calls} from './lift.js'
+import {travel,meets,calls,send,target} from './lift.js'
 export const step=1/60
 export const ready=R.init()
 export function advance(accumulator,seconds,update){
@@ -276,7 +276,7 @@ export function simulation(boxes,bounds=null,level={}){
       const entry=nearby()
       if(!entry)return false
       const {d}=entry,p=body.translation()
-      if(d.lift){d.open=!d.open;return true}
+      if(d.lift)return send(d,sole())
       const [x,,z,w,,depth]=d.shape
       if(d.open&&Math.abs(p.x-x)<w/2+.36&&Math.abs(p.z-z)<depth/2+.36)return false
       setDoor(entry,!d.open)
@@ -298,13 +298,13 @@ export function simulation(boxes,bounds=null,level={}){
       if(!hit||hit.normal.y<.7)return null
       return {height:p.y-hit.timeOfImpact,normal:hit.normal}
     },
-    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.lift){door.d.open=false;door.d.lift.at=0;carry(door,true)}else if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
+    reset(){level.recenter?.();level.resetDoors?.();path=[];slide=null;if(duck){duck=flat=false;capsule.setHalfHeight(.55)}for(const door of doors)if(door.d.lift){door.d.open=false;door.d.lift.at=0;if(door.d.lift.mid)door.d.lift.half=false;carry(door,true)}else if(door.d.open||!door.collider.isEnabled())setDoor(door,false);body.setTranslation(spawn,true);vertical=buffer=grace=0;ground=false;stepWorld()},
     tick(x,z,jump){
       // Offline and while predicting, the player's own steps move the lifts.
       // The room server moves them once for everyone instead.
       if(lifts.length&&!level.hosted)for(const e of lifts){
         const l=e.d.lift
-        if(l.at!==(e.d.open?l.rise:0))travel(e.d,step,[sole()])
+        if(l.at!==target(e.d))travel(e.d,step,[sole()])
         l.led=true;carry(e)
       }
       if(path.length){

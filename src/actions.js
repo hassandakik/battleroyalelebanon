@@ -1,10 +1,12 @@
 import * as T from 'three/webgpu'
-import {drawSight,normalFov,opticFov,scopeFov} from './sight.js'
+import {drawSight,normalFov,lenses} from './sight.js'
 import {lockMouse} from './recovery.js'
 import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
 import {guns,order} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
+import {low} from './fuel.js'
+import {label,stall,unstick} from './motor.js'
 import {streamer} from './stream.js'
 import {theatre} from './theatre.js'
 import {walk,crawl} from './drill.js'
@@ -15,7 +17,7 @@ import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,s
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife',Digit7:'call:follow',Digit8:'call:hold',Digit9:'call:attack',Digit0:'call:regroup'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -23,7 +25,7 @@ const hide=(el,hidden)=>{if(el.hidden!==hidden)el.hidden=hidden}
 export function actions(level,sim,input,camera,active,touch,quality){
  let tap=false,keyTap=false,brakeTap=false,pointerBrakeTap=false,notice=0,triggerId=null
  let weaponDrag=null
- // `sinks` holds what is pressed to bring a helicopter down.
+ // `sinks` holds what is pressed to bring a helicopter or a plane down.
  const fire=new Set(),brakes=new Set(),sinks=new Set(),lowerPointers=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
@@ -33,7 +35,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    layout.stop()
    fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
- const notify=message=>{notice=54;write($('message'),message)}
+ const notify=(message,hold=54)=>{notice=hold;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
  const bearings=combat.targets.map(()=>{
    const arrow=document.createElement('div')
@@ -42,13 +44,13 @@ export function actions(level,sim,input,camera,active,touch,quality){
    $('playUI').append(arrow)
    return arrow
  })
- let cars=null,drawn
+ let cars=null,drawn,wide=null,lens=lenses()
  const viewer=level.viewer?level.viewer(sim,(dx,dz)=>{cars?.shift(dx,dz);combat.shift(dx,dz)}):level.streaming?streamer(level,sim):null
  const stream=viewer&&(p=>viewer(p,drawn=quality()))
  stream?.(sim.position())
  cars=level.site?fleet(level,sim,notify):null
  const driving=()=>cars?.current
- let fight=null,placed=false
+ let fight=null,placed=false,gauged=null,warned=0
  const layout=arranger(notify)
  const enabled=()=>active()&&!document.hidden&&!combat.state.eliminated&&!layout?.active()
  const pack=$('pack'),done=$('packDone'),scores=$('scores'),trigger=$('trigger'),lower=$('jump'),canvas=$('view').querySelector('canvas')
@@ -96,7 +98,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
      key='slot:'+next
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key)&&!key.startsWith('call:'))return
    // On a touch screen the scoreboard stays up until it is tapped.
    if(key==='scores'){
      if(!fight)return
@@ -104,6 +106,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(fight?.boarded||fight?.falling&&!['pack','view'].includes(key))return
+   // A quick call to the squad. The room server hears it as an action.
+   if(key.startsWith('call:')){
+     if(!fight?.mates().length)return notify('Quick calls need a squad')
+     setPack(false)
+     const d=camera.getWorldDirection(new T.Vector3())
+     if(fight.link){fight.link.fire(d);fight.link.act(key)}
+     else fight.call(key.slice(5),d)
+     return
+   }
    // The room server performs the same action on its own copy.
    if(fight?.link&&['ride','recover','seat','vault','crouch','prone','reload','heal','plate','swap','sidearm','slot:0','slot:1','slot:2','reorder'].includes(key)&&(!driving()||['ride','recover','seat'].includes(key)))fight.link.act(key)
    if(key==='ride'&&cars){
@@ -142,6 +153,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // At a buy station with nothing to collect, the same key opens the shop.
    if(key==='take'){
      if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     if(fight?.busy?.()&&!combat.nearby())return
+     // With nothing to collect at a door or a lift it is Use, which a controller has no other button for.
+     if(!combat.nearby()&&!$('use').hidden)return $('use').click()
      combat.pickup()
    }
    if(key==='vault'&&!sim.vault(input.yaw()))notify('Face a low obstacle at arm’s length')
@@ -244,11 +258,23 @@ export function actions(level,sim,input,camera,active,touch,quality){
  })
  // What a buy station sells, shown at the top of the pack while standing at one.
  const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
- for(const ware of wares){
-   const b=document.createElement('button')
-   b.textContent=ware.name+'  $'+ware.price
-   b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
-   $('shopList').append(b);ware.b=b
+ // Shelves, in the order they are shown. Anything unlisted goes on the last one.
+ const shelves=[['Weapons',['smg','pdw','shotgun','auto12','assault','battle','lmg','dmr','scout','sniper','bolt']],['Sidearms',['burst','hush','revolver']],
+   ['Ammunition',['ammo','light','shell','heavy','magnum']],['Healing',['bandage','drink','pills','med','kit']],['Protection',['plate','helmet','vest','pack']],
+   ['Grenades',['frag','smoke','flash']],['Sights and fittings',['dot','optic','scope','scope6','grip','clip','hider','silencer']],['Squad',['mate']]]
+ const shelved=new Set(shelves.flatMap(s=>s[1]))
+ shelves.push(['More',wares.map(w=>w.id).filter(id=>!shelved.has(id))])
+ for(const [title,ids] of shelves){
+   const list=ids.map(id=>wares.find(w=>w.id===id)).filter(Boolean)
+   if(!list.length)continue
+   const h=document.createElement('div')
+   h.className='shelf';h.textContent=title;$('shopList').append(h)
+   for(const ware of list){
+     const b=document.createElement('button')
+     b.textContent=ware.name+'  $'+ware.price
+     b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
+     $('shopList').append(b);ware.b=b
+   }
  }
  for(const [item,name] of Object.entries(names)){
    const b=document.createElement('button')
@@ -297,7 +323,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      return
    }
    if(e.repeat)return
-   if(keys[e.code])act(keys[e.code])
+   if(keys[e.code]&&!(pack.open&&keys[e.code].startsWith('call:')))act(keys[e.code])
    if(e.code==='KeyJ'&&!driving()&&$('pack').hidden){keyTap=true;fire.add('key')}
    if(!$('pack').hidden&&/^Digit\d$/.test(e.code))slots[(+e.code.at(-1)+9)%10]?.b.click()
  })
@@ -405,7 +431,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
  // Call after sim.reset(). A later reset() returns to free exploration.
  function begin(cfg){
    reset();level.fixed=true
-   fight=theatre(level,sim,combat,cars,input,camera,notify,cfg)
+   fight=theatre(level,sim,combat,cars,input,camera,notify,cfg,quality)
    stream?.(sim.position())
  }
  return {
@@ -434,6 +460,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      const v=driving(),c=input.sample(canMove?controller:null)
      if(!canMove){c.a=c.b=0;c.run=c.jump=false}
+     // Sabotage 3D: Use held to plant or defuse goes out with the command.
+     if(fight?.hold)c.use=fight.hold(canMove&&!v)
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
@@ -474,7 +502,9 @@ export function actions(level,sim,input,camera,active,touch,quality){
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state
-     const fov=show&&!mate&&s.aim&&!v?s.zoom()>2?scopeFov:opticFov:normalFov
+     // The chosen field of view applies on foot, in a seat and while watching.
+     if(wide!==$('fov').value)lens=lenses(wide=$('fov').value)
+     const fov=show&&!mate&&s.aim&&!v?lens.at(s.zoom()):show?lens.normal:normalFov
      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
      const aboard=show&&!mate&&!s.eliminated&&fight?.boarded,air=!!fight?.falling&&!mate
      if(!aboard&&document.activeElement===bail)canvas.focus({preventScroll:true})
@@ -499,14 +529,17 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      if(v)cars.camera(camera,v,dt)
      hide($('reticle'),!!v||air)
-     if(!v)drawSight($('reticle'),combat,fov!==normalFov)
+     if(!v)drawSight($('reticle'),combat,fov!==lens.normal)
+     // Telescopic glass fills the view in first person; the weapon is not drawn behind it.
+     hide($('scope'),!!v||air||third||fov===lens.normal||!s.aim||!combat.glass())
      const mobile=touch()
      hide($('bagLayout'),!mobile)
      // Hidden buttons were skipped when the saved layout was applied.
      if(mobile&&!placed){placed=true;layout.apply()}
      hide($('actions'),!mobile)
      hide(trigger,!mobile||air)
-     hide($('zoom'),!mobile||air||!!v||s.zoom()<2||!$('pack').hidden)
+     hide($('zoom'),!mobile||air||!!v||s.zoom()<=1||!$('pack').hidden)
+     write($('zoom'),s.zoom()+'×')
      if($('zoom').getAttribute('aria-pressed')!==String(s.aim)){
        $('zoom').setAttribute('aria-pressed',String(s.aim))
        $('bagZoom').setAttribute('aria-pressed',String(s.aim))
@@ -520,10 +553,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
      hide($('quickRide'),!cars||(!v&&!beside))
      write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
      write(trigger,v?v.fly?'Up':'Brake':'Fire')
-     write($('health'),v?v.kind+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
-     write($('rounds'),v?(v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
+     write($('health'),v?label(v)+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.fuel===undefined?'':'Fuel '+Math.ceil(v.fuel)+'%   ·   ')+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
+     write($('rounds'),v?(v.wing?mobile?'Stick: throttle and turn · Up · Down':'W  Throttle    S  Brake    Space  Up    Shift  Down':v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
-     if(!notice)write($('message'),near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?'Helicopter · Fly':'T · Fly helicopter'):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     // The gauge speaks once as the tank runs low and again when it is dry.
+     const gauge=v?.fuel===undefined?0:v.fuel<=0?2:v.fuel<low?1:0
+     if(v!==gauged||gauge<warned){gauged=v;warned=0}
+     if(gauge>warned){warned=gauge;notify(gauge>1?'Out of fuel':'Low fuel · stop at a petrol station')}
+     const filling=v?.fuel<100&&Math.abs(v.speed)<1&&fight?.pump?.(v)
+     if(!notice)write($('message'),filling?'Refuelling · '+Math.ceil(v.fuel)+'%':v?.wing&&!v.seat&&v.aloft&&v.speed<stall?'Stall · throttle up':gauge>1?'Out of fuel':v?.wing&&!v.seat&&!v.aloft&&v.speed>=unstick?(mobile?'Up · Take off':'Space · Take off'):near?(mobile?'Loot nearby':'F · Collect supplies'):store?(fight?.hold?(mobile?'Buy time · Buy':'F · Buy'):mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?beside.kind+' · Fly':'T · Fly '+beside.kind.toLowerCase()):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])
@@ -534,7 +572,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
        available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)
        available($('bagZoom'),s.zoom()>1)
        for(const [n,b] of chips.entries()){
-         const id=n===2?'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
+         const id=n===2?order[s.sg]||'pistol':order[s['g'+n]],rounds=s.slot===n?s.mag:n===2||s.slot===2&&s.main===n?s.side:s.spare
          available(b,!!id)
          write(b,(n===2?'4':n+1)+'  '+(id?guns[id].name+'  '+rounds:'Empty'))
          const held=String(s.slot===n)
@@ -551,6 +589,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
          available(b,!!fight&&s.bag[kind]);hide(b,kind!=='frag'&&!s.bag[kind])
        }
        hide(pack.querySelector('[data-do="knife"]'),!fight)
+       const lone=!fight?.mates().length||fight.me()?.hp<=0
+       for(const b of pack.querySelectorAll('.call'))hide(b,lone)
        write($('packHealth'),s.heal?'Healing…':s.reload?'Reloading…':'HP '+s.hp+'   /   Armor '+s.armor+(fight?'   /   $'+s.bag.cash:''))
      }
    }

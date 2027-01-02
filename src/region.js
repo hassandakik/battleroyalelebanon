@@ -311,7 +311,7 @@ export function country(data,start,draw=true){
  // The combined door list grows as towns stream in. Keep each town’s list
  // separate or a remote door will be shifted twice when the origin moves.
  const first=town(home),level={site,ground,inside,scene:first.scene,solids:[...first.solids],doors:[...first.doors],tiles:[],streaming:true,area:(spots.length===towns.length?connected:national)+start,
-   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:100,crates:400,vehicles:24,boats:6,helis:4,long:true,home:true,sea,ashore,waterline,
+   bounds:{x:1e6,z:1e6},fall:-4000,half,cell:5,scale:4,count:100,crates:400,vehicles:24,boats:6,helis:4,quads:8,planes:2,long:true,home:true,sea,ashore,waterline,
    // The ground as it is drawn and collided with, seabed included.
    bed:(x,z)=>sample(x+origin.x,z+origin.z)}
  // Every wall of the match area, without drawing any of it.
@@ -355,7 +355,7 @@ export function country(data,start,draw=true){
  level.viewer=(sim,moved=()=>{})=>{
    const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
    const savedDoors=new Map()
-   level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors)d.open=false}
+   level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors){d.open=false;if(d.lift?.mid)d.lift.half=false}}
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
    level.roof.mat={set aoMapIntensity(v){for(const m of mats)m.aoMapIntensity=v},set roughness(v){for(const m of mats)m.roughness=v}}
    level.roof.grounds=mats

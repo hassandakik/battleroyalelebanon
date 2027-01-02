@@ -12,7 +12,7 @@ function compassPaths(){
   }
   return {rim,north,cardinal,minor}
 }
-export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane){
+export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane,turned=false){
   g.save()
   g.translate(128,128)
   const x=c=>(c.x-p.x)/scale,z=c=>(c.z-p.z)/scale
@@ -20,9 +20,11 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
     g.moveTo(x(c)+c.r/scale,z(c))
     g.arc(x(c),z(c),c.r/scale,0,turn)
   }
-  // North stays fixed. The sector reflects the horizontal lens angle,
-  // even when the optic or an aspect change modifies the projection.
-  const forward=-Math.PI/2-yaw
+  // North stays fixed, unless the map turns with the player: then the view
+  // points up and the compass, the rings and every mark turn about the centre.
+  // The sector reflects the horizontal lens angle, even when the optic or an
+  // aspect change modifies the projection.
+  const forward=turned?-Math.PI/2:-Math.PI/2-yaw
   g.save()
   g.beginPath();g.moveTo(0,0);g.arc(0,0,86,forward-halfView,forward+halfView)
   g.closePath()
@@ -31,14 +33,19 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
   // Disjoint ticks share paths by style. Draw the rim first so every
   // tick still blends over it and over the moving map.
   const {rim,north,cardinal,minor}=compass??=compassPaths()
+  if(turned)g.rotate(yaw)
   g.lineWidth=4;g.strokeStyle='#112a35';g.stroke(rim)
   g.lineWidth=2;g.strokeStyle='#fff9';g.stroke(minor)
   g.lineWidth=5;g.stroke(cardinal)
   g.strokeStyle='#ff862e';g.stroke(north)
   g.font='bold 24px sans-serif';g.textAlign='center'
   g.lineWidth=6;g.strokeStyle='#102332';g.fillStyle='#fff'
-  g.strokeText('N',0,-87);g.fillText('N',0,-87)
+  // The letter stays upright wherever north has turned to.
+  const nx=turned?95*Math.sin(yaw):0,ny=turned?8-95*Math.cos(yaw):-87
+  if(turned)g.rotate(-yaw)
+  g.strokeText('N',nx,ny);g.fillText('N',nx,ny)
   g.restore()
+  if(turned)g.rotate(yaw)
   if(zone){
     g.beginPath();g.rect(-128,-128,256,256);ring(zone)
     g.fillStyle='rgba(188,31,42,.35)';g.fill('evenodd')
@@ -77,6 +84,8 @@ export function districtRadar(g,p,yaw,zone,marks,scale,halfView=Math.PI/6,plane)
       g.moveTo(121,0);g.lineTo(102,10);g.lineTo(106,0);g.lineTo(102,-10);g.closePath()
     }else g.arc(u,v,m.r||7,0,turn)
     g.fill();g.stroke();g.restore()
+    // A lettered mark, such as a Sabotage 3D site.
+    if(m.text&&d<=111){g.fillStyle='#06212b';g.font='700 12px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(m.text,u,v+.5)}
   }
   g.rotate(-yaw);g.fillStyle='#ff7835';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath()
   g.moveTo(0,-15);g.lineTo(10,12);g.lineTo(0,7);g.lineTo(-10,12);g.closePath();g.fill();g.stroke()

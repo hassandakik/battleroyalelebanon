@@ -12,7 +12,7 @@ const kit=stock=>{const s=loadout();for(const [k,n] of Object.entries(stock))s.t
 
 test('Heal picks first aid when badly hurt, a bandage for a light wound and a drink to top up',()=>{
  for(const k of ['bandage','drink'])assert.ok(limits[k]>0&&names[k])
- assert.deepEqual(cures.slice(1).map(c=>c.item),['med','bandage','drink'])
+ assert.deepEqual(cures.slice(1,4).map(c=>c.item),['med','bandage','drink'])
  const s=kit({bandage:2,drink:1,med:1})
  assert.equal(s.remedy(),0,'nothing to do at full health')
  s.action('heal');assert.equal(s.heal,0)

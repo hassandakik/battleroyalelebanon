@@ -4,6 +4,7 @@ import {voice} from './voice.js'
 import {unpack} from './wire.js'
 import {placeOf} from './region.js'
 import {address} from './atlas.js'
+import {entry,enterKey} from './server-list.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 function redirect(area,session){
@@ -13,7 +14,14 @@ function redirect(area,session){
 // mission carries district matches: {area,outgoing,receive,move}.
 export function rooms(settings,command,receive,disconnected,signal,mission=null,connection=()=>{}){
  let key,id,code,roundId,seq=0,version='',roster=[],busy=false,last=0,round=null
- const pending=[],profile=profileUI()
+ const pending=[],paintProfile=profileUI()
+ // The profile as before, with the ranked standing the room server keeps.
+ function profile(data){
+   paintProfile(data)
+   const ranked=data?.ranked
+   $('rankLine').hidden=!ranked
+   if(ranked)show('rankLine','Ranked · '+ranked.tier+(ranked.games?' · '+ranked.rating+' · '+ranked.games+' played':' · play a ranked match to be placed'))
+ }
  let over,tick=0,loading=false,signed=false,connectionEpoch=0,closed=false
  const mic=voice(send,s=>show('voiceState',s))
  const prefs=()=>({text:$('chatOpt').checked,pings:$('pingOpt').checked,voice:$('voiceOpt').checked})
@@ -21,7 +29,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    mic.stop();delete $('roomError').dataset.offline;code=null;roundId=null;round=null;tick=0;loading=false;over=undefined;roster=[];version='';pending.length=0
    for(const field of ['voiceOpt','chatOpt','pingOpt'])$(field).checked=false
    $('log').replaceChildren();$('words').value='';$('chatBox').hidden=true
-   $('members').hidden=true;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
+   $('members').hidden=true;$('listRow').hidden=$('rankNote').hidden=true;$('listRoom').checked=false;$('createOptions').hidden=false;$('backBattle').hidden=false;$('queueWait').hidden=true
    $('signal').hidden=true;show('reports','');show('roomError','')
  }
  async function post(data,attempt=0){
@@ -136,8 +144,15 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-   show('roomCode',(r.mode==='District'?placeOf(r.area).name:r.mode)+' · '+(r.public?'Public queue':'Invite '+code))
+   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':''):r.mode)+' · '+(r.ladder?'Ranked queue':r.public?'Public queue':'Invite '+code))
+   // The room server decides whether a match counts and what it changed.
+   $('rankNote').hidden=!r.ladder||!(r.rank||r.duty||r.loading)
+   if(r.ladder)show('rankNote',r.rank?'Ranked result · squad placed '+r.rank.place+' of '+r.rank.squads+' · '+(r.rank.change<0?'−'+-r.rank.change:'+'+r.rank.change)+' · now '+r.rank.rating+' '+r.rank.tier:
+     r.rated?'Ranked match · leaving counts as your squad going out':'This match is not ranked')
    $('queueWait').hidden=!r.waiting
+   // Only the host of an invite room can put it in the server list.
+   $('listRow').hidden=r.public||r.host!==id
+   if(!pending.some(item=>item.op==='listing'))$('listRoom').checked=!!r.listed
    if(r.waiting)show('queueWait',r.waiting.need?'Waiting for '+r.waiting.need+' more player'+(r.waiting.need===1?'':'s'):r.waiting.busy?'Waiting for a free district server':r.waiting.seconds?'Starting in '+r.waiting.seconds+'s':'Preparing match…')
    const duel=r.game||r.duty
    over=duel?duel.winner:r.loading?null:undefined
@@ -207,6 +222,12 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
  }
  const timer=setInterval(pump,100),rapid=mission&&setInterval(volley,50)
  try{if(wantsProfile()&&!sessionStorage.getItem('brl.room.1'))send('identify')}catch{}
+ // A room picked in the lobby's server list: enter it once, on this map only.
+ try{
+   const chosen=entry(sessionStorage.getItem(enterKey),mission?mission.area:-1)
+   sessionStorage.removeItem(enterKey)
+   if(chosen&&!sessionStorage.getItem('brl.room.1'))send(chosen.op,chosen.data)
+ }catch{}
  $('signIn').onclick=()=>send('identify')
  $('signOut').onclick=()=>send('guest')
  $('passOutfit').onchange=()=>send('equip',{outfit:$('passOutfit').value})
@@ -215,9 +236,11 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
  $('queue').onclick=()=>send('queue',settings())
  if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
- $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true})
+ if(mission)$('rankedQueue').onclick=()=>send('queue',{...settings(),ladder:true})
+ $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true,plant:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')
+ $('listRoom').onchange=()=>send('listing',{listed:$('listRoom').checked})
  $('launch').onclick=()=>send('start')
  $('send').onsubmit=e=>{e.preventDefault();send('text',{body:$('words').value});$('words').value=''}
  $('signal').onclick=()=>send('pings')

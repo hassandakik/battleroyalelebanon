@@ -1,9 +1,9 @@
 import {cameraDistance} from './camera.js'
 import * as T from 'three/webgpu'
-import {vehicle,drive,fly,overlaps,support,skids,vehiclesOverlap,seat,exitPoint,resetVehicle,kinds,wheeled,draft,keel} from './motor.js'
+import {vehicle,drive,fly,overlaps,support,skids,vehiclesOverlap,seat,exitPoint,resetVehicle,kinds,wheeled,draft,keel,label} from './motor.js'
 import {surface} from './helipad.js'
 import {motorModel} from './models.js'
-export const crewed=(kind,x,y,z,yaw)=>{const v=vehicle(kind,x,y,z,yaw);v.crew=Array(v.seats).fill(null);return v}
+export const crewed=(kind,x,y,z,yaw,body)=>{const v=vehicle(kind,x,y,z,yaw,body);v.crew=Array(v.seats).fill(null);return v}
 const solids=(level,v)=>level.solidWindow?.vehicleAt?.(v)||level.solidWindow?.at(v)||level.solids
 // A wall, a closed door, another vehicle or the edge of the map in the way of
 // vehicle `v` at this pose. `self` is the vehicle the pose belongs to.
@@ -16,6 +16,8 @@ function barred(level,cars,v,self){
      const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
      if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return 'edge'
    }
+   // A plane looking ahead for the edge asks about nothing else.
+   if(v.probe)return false
  }else if(!v.float){
    const q=level.limit?level.limit({...v}):v,edge=(level.bounds?.x??222)-3
    if(q.x!==v.x||q.z!==v.z||!level.limit&&(Math.abs(v.x)>edge||Math.abs(v.z)>edge))return true
@@ -69,7 +71,8 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
  }
  function reset(){
    current=null;mine=-1
-   for(const v of cars){resetVehicle(v);v.crew.fill(null);sync(v)}
+   // Tanks are filled by the match that begins. Free roam has no gauge.
+   for(const v of cars){resetVehicle(v);delete v.fuel;v.crew.fill(null);sync(v)}
    view(sim.position())
  }
  if(shared)cars.forEach(sync);else reset()
@@ -79,13 +82,14 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(spots){
      // A spot may name its kind, as a mooring does. The others take the
      // wheeled kinds in parking order, exactly as the room server does, so
-     // both sides agree on every vehicle's size and seats.
+     // both sides agree on every vehicle's size and seats. A car spot may
+     // also name its body.
      const free=[...parked,...spare]
      let turn=0
      cars=spots.map(s=>{
-       const kind=s.kind||kinds[turn++%kinds.length],i=free.findIndex(v=>v.kind===kind)
+       const kind=s.kind||kinds[turn++%kinds.length],body=kind==='Car'&&s.body||0,i=free.findIndex(v=>v.kind===kind&&(v.body||0)===body)
        if(i>=0)return free.splice(i,1)[0]
-       const v=adopt(crewed(kind,0,0,0))
+       const v=adopt(crewed(kind,0,0,0,undefined,body))
        spare.push(v);return v
      })
    }else cars=parked
@@ -123,7 +127,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(!sim.crouch(false)||!seat(v,n))return
    current=v;mine=n;v.crew[n]=me;sync(v)
    sim.teleport({x:v.x,y:v.y+1,z:v.z})
-   notify(v.kind+(n?' · Passenger':v.fly?' · Pilot':' · Driver'))
+   notify(label(v)+(n?' · Passenger':v.fly?' · Pilot':' · Driver'))
  }
  function release(){
    const v=current
@@ -151,7 +155,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
      if(land&&!land(x,z))return null
      return sim.dismount(x,v.y,z)
    })
-   if(!p)return notify(v.float?'Bring the boat into the shallows':v.fly?'Land on level ground to get out':'Stop beside a clear exit')
+   if(!p)return notify(v.float?'Bring the boat into the shallows':v.wing?'Land and stop to get out':v.fly?'Land on level ground to get out':'Stop beside a clear exit')
    release();sim.teleport(p)
  }
  function recover(){
@@ -165,7 +169,7 @@ export function fleet(level,sim,notify,{shared=null,me='You',ally=()=>false}={})
    if(current){v.seat=mine;sim.teleport({x:v.x,y:v.y+1,z:v.z})}
    sync(v);notify('Vehicle recovered')
  }
- // In a helicopter Brake climbs and `lower` descends.
+ // In a helicopter or a plane Brake climbs and `lower` descends.
  function tick(throttle,steer,brake,state,lower=false){
    const v=current
    v.seat=mine

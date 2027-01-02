@@ -17,7 +17,9 @@
 <button id="online" hidden>Play online · squads and rooms</button>
 <p id="districtRecord" hidden></p>
 <div id="royaleOptions" hidden><label>Squad size<select id="royaleSquad"><option value="1">Solo</option><option value="2">Duo</option><option value="3">Trio</option><option value="4">Squad of 4</option><option value="5">Squad of 5</option></select></label>
-<label>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label></div>
+<label>Bot skill<select id="royaleSkill"><option>Easy</option><option selected>Regular</option><option>Veteran</option></select></label>
+<label id="royaleCrowdLabel" hidden>Players<select id="royaleCrowd"><option value="100">100 players</option><option value="150">150 players</option></select></label>
+<label>Battle<select id="royaleMode"><option value="">Battle royale</option><option value="Sabotage3D">Sabotage 3D · 5 v 5 rounds</option></select></label></div>
 <button id="start" class="primary" disabled>Loading engine…</button>
 <button id="battle" disabled>Rooftop battle · Bots & rooms</button>
 <button id="fallback" hidden>Try WebGL 2</button>
@@ -56,6 +58,7 @@
 <details id="accounts"><summary id="accountName">Guest · unranked</summary>
 <p id="accountStats"></p>
 <p>Anyone using this browser can access its profile. Link another device in the web lobby before clearing site data. Ranked results need profiles on opposing teams.</p>
+<p id="rankLine" hidden></p>
 <button id="signIn">Use device profile</button>
 <button id="signOut" hidden>Switch to guest</button>
 <details id="pass" hidden><summary>Daily missions &amp; free battle pass</summary>
@@ -63,7 +66,7 @@
 <label>Arena outfit<select id="passOutfit"></select></label><p id="outfitUnlocks"></p>
 </details>
 <p id="friends"></p><ol id="standings" aria-label="Local top ten"></ol></details>
-<button id="private">Create private room</button><button id="queue">Find match</button><button id="joinLive" class="arena" hidden>Join live match</button>
+<button id="private">Create private room</button><button id="queue">Find match</button><button id="rankedQueue" hidden>Find ranked match</button><button id="joinLive" class="arena" hidden>Join live match</button>
 <div id="featured" hidden><p id="featuredStatus">Checking featured deployment…</p><button id="featuredQueue" disabled>Find featured national match</button></div>
 <input id="invite" maxlength="10" aria-label="Room code" placeholder="Room code"><button id="join">Join by code</button>
 </div>
@@ -73,7 +76,9 @@
 <strong id="roomCode"></strong>
 <p id="who"></p>
 <p id="queueWait" hidden></p>
+<p id="rankNote" hidden></p>
 <button id="party" hidden>Queue together as a party</button>
+<label id="listRow" hidden>Show this room in the server list<input id="listRoom" type="checkbox"></label>
 <button class="primary" id="launch">Start round</button>
 <button id="continue" hidden>Return to battle</button>
 <label>Room chat<input id="chatOpt" type="checkbox"></label>
@@ -115,16 +120,31 @@
 <label>Crosshair colour<select id="crossColour"><option>White</option><option>Green</option><option>Yellow</option><option>Cyan</option><option>Pink</option></select></label>
 <label>Crosshair size<select id="crossSize"><option>Standard</option><option>Small</option><option>Large</option></select></label>
 <label>Bot voices<select id="chatter"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
+<label>Bots talk in<select id="chatterLang"><option value="en">English</option><option value="ar" lang="ar">عربي</option><option value="both">Both</option></select></label>
+<label>Bots swear<select id="botSwear"><option>On</option><option>Off</option></select></label>
 <label>Touch aim help<input id="aimHelp" type="checkbox" checked></label>
 <label>Touch auto fire<input id="autoFire" type="checkbox"></label>
 <label>Training and district sound<input id="fieldVolume" type="range" min="0" max="100" step="5" value="0"><b id="fieldReadout">Off</b></label>
+<label>Music<input id="musicVolume" type="range" min="0" max="100" step="5" value="0"><b id="musicReadout">Off</b></label>
+<label>Announcer<select id="announcer"><option value="text">Captions</option><option value="voice">Device voice + captions</option><option value="off">Off</option></select></label>
+<label>Announcer language<select id="announcerLang"><option value="en">English</option><option value="ar" lang="ar">عربي</option></select></label>
 <label>Performance display<input id="stats" type="checkbox"></label>
+<label>Field of view<input type="range" id="fov" min="60" max="100" step="5" value="70"><b id="fovReadout">70°</b></label>
+<label>Invert look up and down<input id="invertLook" type="checkbox"></label>
+<label>Ignore mouse acceleration<input id="rawMouse" type="checkbox"></label>
+<label>Radar turns with you<input id="radarTurn" type="checkbox"></label>
+<label>Blood<select id="blood"><option>On</option><option>Off</option></select></label>
+<label>Slow-motion finish<select id="slowFinish"><option>On</option><option>Off</option></select></label>
+<label>Touch button opacity<input type="range" id="touchOpacity" min="30" max="100" step="5" value="100"></label>
+<label>Touch free space, left edge<input type="range" id="edgeLeft" min="0" max="60" step="4" value="0"></label>
+<label>Touch free space, right edge<input type="range" id="edgeRight" min="0" max="60" step="4" value="0"></label>
 <p>WASD to move · Shift to sprint · Space to jump · Mouse to look · Esc to pause</p>
 <p>Touch the left pad to move. Drag anywhere else to look. Push the pad fully to sprint.</p>
 <p>V camera · C crouch, or slide at a sprint · X lie down · Q vault · F collect · B pack · 1–5 drop while open · E doors</p>
 <p>Click or hold J to fire · R reload · Z optic · G armor · H heal. Training drones return fire after a hit.</p>
 <p>Districts only · T ride or exit · W/S accelerate or reverse · A/D steer · Space brake · N seat · X recover at parking</p>
 <p>Helicopter in battles · T board or leave · W/S forward or back · A/D turn · Space up · Shift or C down</p>
+<p>Light plane on the large maps · W throttle · S brake · A/D bank · Space up from 76 km/h · Shift or C down · T jump</p>
 <button id="defaults">Restore defaults</button>
 <button id="back" class="primary">Done</button>
 </section>
@@ -138,7 +158,7 @@
 <div id="ammo"></div>
 </div>
 <div id="touchInsets" aria-hidden="true"><div></div><div></div></div>
-<div id="hud" hidden>
+<div id="hud" hidden><div id="scope" aria-hidden="true" hidden></div>
 <canvas id="radar" hidden width="256" height="256" aria-label="District map, north up. Orange is you. The fan shows camera direction. Red is unsafe. Follow blue to safety and white toward the next ring. Mint arrows mark distant allies."></canvas>
 <output id="address" hidden></output>
 <div id="matchStatus" hidden role="status"></div>
@@ -170,7 +190,8 @@
 <div id="slots"></div><div class="packUse">
 <button data-do="heal">Heal</button><button data-do="plate">Armor</button><button data-do="aim" id="bagZoom">Optic</button>
 <button data-do="cycle">Swap</button><button data-do="knife">Knife</button><button data-do="frag">Frag</button><button data-do="smoke">Smoke</button><button data-do="flash">Flash</button><button data-do="prone">Prone</button><button data-do="scores">Scores</button>
-<button data-do="view">View</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button></div></dialog>
+<button data-do="view">View</button><button data-do="layout" id="bagLayout" hidden>Move</button><button data-do="ride" id="ride">Ride</button>
+<button class="call" data-do="call:follow" aria-label="Squad call: follow me" title="Follow me · 7" hidden>Follow</button><button class="call" data-do="call:hold" aria-label="Squad call: hold here" title="Hold here · 8" hidden>Hold</button><button class="call" data-do="call:attack" aria-label="Squad call: attack where I look" title="Attack where I look · 9" hidden>Attack</button><button class="call" data-do="call:regroup" aria-label="Squad call: regroup on me" title="Regroup on me · 0" hidden>Regroup</button></div></dialog>
 </div>
 <button id="bail" hidden>Jump from aircraft · Space</button>
 <button id="watchNext" hidden>Next teammate · Y</button>
@@ -188,6 +209,7 @@
 <div id="testStatus" hidden role="status"></div>
 <div id="mobile" hidden><div id="stick"><i></i></div><button id="jump">Jump</button></div>
 </div>
+<div id="announce" role="status"></div>
 <div id="credit" hidden>© OpenStreetMap contributors · ODbL · Mapzen / USGS</div>
 <div id="brandIntro" hidden role="dialog" aria-label="Castavo presents LAST 961" aria-modal="true">
 <div class="intro-copy" aria-hidden="true">

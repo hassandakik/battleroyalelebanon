@@ -128,7 +128,12 @@ try{
  const deliverChat=await delayPoll()
  defeat(ally)
  assert.equal(room.game.state.winner,null)
- await headline('Eliminated · #10 of 10 squads')
+ // The place is the squads still standing plus this one: bots elsewhere on
+ // the map may already have finished a fight of their own.
+ const standing=new Set(room.game.state.players.filter(p=>p.hp>0).map(p=>p.team)).size
+ const lost='Eliminated · #'+(standing+1)+' of 10 squads'
+ assert.ok(standing>=8&&standing<=9,lost)
+ await headline(lost)
  await deliverChat()
  await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('See you next round'),null,{timeout:5000})
  assert.equal(await page.locator('#log div').count(),1)
@@ -143,7 +148,7 @@ try{
  defeat(rival)
  defeat(other)
  await page.waitForSelector('#launch:visible')
- await headline('Eliminated · #10 of 10 squads')
+ await headline(lost)
  // Use two complete human squads for a short, deterministic winning round.
  count=4
  await launch()

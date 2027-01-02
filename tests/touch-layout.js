@@ -15,11 +15,15 @@ try{
    document.querySelector('#panel').hidden=document.querySelector('#brandIntro').hidden=true
  })
  for(const [w,h] of [[320,568],[360,640],[390,760],[430,932],[768,1024],[412,915]]){
-   for(const [width,height] of [[w,h],[h,w]])for(const size of ["Standard","Compact","Large"]){
+   // Every size as it ships, then with faded buttons and the largest free
+   // space at both screen edges.
+   for(const [width,height] of [[w,h],[h,w]])for(const size of ["Standard","Compact","Large"])for(const edges of [0,60]){
      await page.setViewportSize({width,height})
-     const issues=await page.evaluate(size=>{
+     const issues=await page.evaluate(({size,edges})=>{
        document.getElementById("touchSize").value=size
        document.getElementById("touchContrast").value="Strong"
+       for(const side of ['left','right'])document.documentElement.style.setProperty('--free-'+side,edges+'px')
+       document.documentElement.style.setProperty('--touch-alpha',edges?'.3':'1')
        const errors=[]
        const list=Array.from(document.querySelectorAll('#zoom,#stick,#jump,#trigger,#footActions button,#pause,#quickRide,#use'))
        const rect=e=>e.getBoundingClientRect()
@@ -34,9 +38,17 @@ try{
              errors.push(name+' overlaps '+(other.id||other.textContent))
          }
        }
+       if(edges){
+         const strip=Math.max(0,Math.min(edges,innerHeight<=540?Math.min((innerWidth-536)/4,innerWidth*.07):innerWidth*(innerWidth>480?.07:.04)))
+         for(const id of ['stick','jump','trigger']){
+           const a=rect(document.getElementById(id))
+           if(a.left<strip-.5||a.right>innerWidth-strip+.5)errors.push(id+' in the free edge space')
+           if(getComputedStyle(document.getElementById(id)).opacity!=='0.3')errors.push(id+' is not faded')
+         }
+       }
        return errors
-     },size)
-     console.log(width,height,size,issues)
+     },{size,edges})
+     console.log(width,height,size,edges?'edges':'',issues)
      if(issues.length)process.exitCode=1
    }
  }

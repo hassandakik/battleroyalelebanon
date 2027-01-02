@@ -1,3 +1,8 @@
+// Metres from a point to the middle line of a road segment.
+export function roadGap(x,z,{a,b}){
+ const ux=b.x-a.x,uz=b.z-a.z,n=ux*ux+uz*uz,t=n?Math.max(0,Math.min(1,((x-a.x)*ux+(z-a.z)*uz)/n)):0
+ return Math.hypot(x-a.x-ux*t,z-a.z-uz*t)
+}
 // Road positions with room for a vehicle, spread across the match area.
 export function parking(site,grid,random,count){
  const list=[],roads=site.segments.filter(s=>!s.grade&&s.width>=5&&Math.hypot(s.a.x-s.b.x,s.a.z-s.b.z)>7)

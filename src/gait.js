@@ -1,7 +1,7 @@
 // Contact travel cancels world movement. During recovery the shoe
 // lifts and advances to the next strike with eased horizontal motion.
-export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25,rise=0,dx=0,dz=0){
-  const thigh=.41,shin=.395
+// The last three describe the leg: the built-in soldier's by default.
+export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25,rise=0,dx=0,dz=0,thigh=.41,shin=.395,ankleHeight=.093){
   const phase=angle%(2*Math.PI)-Math.PI
   const reach=.275*pace*(1-.68*Math.abs(side))
   const contact=reach/metresPerRad
@@ -9,7 +9,7 @@ export function legTarget(angle,hipHeight,pace,forward,side=0,metresPerRad=.25,r
   const distance=t===0?-phase*metresPerRad:-Math.sign(phase)*reach*Math.cos(t*Math.PI/2)
   const lift=.19*pace*Math.sin(t*Math.PI/2)
   const travel=distance*forward-dz,lateral=distance*side+dx
-  const vertical=hipHeight-.093-Math.max(lift,rise)
+  const vertical=hipHeight-ankleHeight-Math.max(lift,rise)
   const height=Math.hypot(vertical,lateral)
   const roll=Math.atan2(lateral,vertical)
   const length=Math.min(thigh+shin-.00001,Math.hypot(travel,height))

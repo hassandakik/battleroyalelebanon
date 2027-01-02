@@ -3,8 +3,10 @@
 // owned here, both offline and on the room server.
 import {chain,doorAt,lootNodes,nodes} from './indoors.js'
 import {flightAt,exitAt} from './insertion.js'
-import {guns,damage,fill,knife} from './arsenal.js'
+import {guns,damage,fill,knife,unheard} from './arsenal.js'
 import {limits,bounty} from './loadout.js'
+import {calls,callTicks} from './calls.js'
+import {fuelling,refuel} from './fuel.js'
 const TICK=20
 export const rings=[
  {wait:50,shrink:35,r:165,damage:1},{wait:35,shrink:30,r:95,damage:2},{wait:28,shrink:25,r:50,damage:4},
@@ -23,11 +25,19 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Somebody in a helicopter is as far away as they are high.
 const span=(a,b)=>b.ride?.fly?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):flat(a,b)
 // What the cases and the bots carry besides the carbine everybody starts with.
-const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3}
-const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85}
+const finds=['smg','smg','shotgun','shotgun','dmr','dmr','lmg','sniper'],rank={carbine:1,smg:1,shotgun:1,dmr:2,lmg:2,sniper:3,pdw:1,assault:2,auto12:2,battle:2,scout:2,bolt:3}
+const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85,pdw:.7,assault:.85,auto12:1.2,battle:1.1,scout:2.1,bolt:2.9}
+// Later weapons: what cases hold, what some bots start with, and what a bot buys.
+const recent=['assault','assault','pdw','pdw','auto12','battle','scout','burst','burst','hush','revolver','bolt'],issue=['assault','assault','pdw','auto12','battle','scout'],upgrades=['assault','battle','dmr','lmg']
+// A team mate who hurt the fallen within this long shares in the elimination.
+const assistTicks=TICK*15
+// The sidearm, for a mode that starts its bots without a main weapon, and
+// whether a bot knows how to use a weapon at all.
+pace.pistol=1.1;rank.pistol=0 // read in a sabotage round only
+export const fits=id=>id in pace&&id in rank
 // humans: [{id,team}] in squad order. Bots fill every other place.
-export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],doors=[],home=true,scale=1,plane=null,long=false,
- see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{}}){
+export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],pumps=[],doors=[],home=true,scale=1,plane=null,long=false,
+ see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{},out=()=>{}}){
  let serial=seed,crateId=0,other=seed^0x9e3779b9,bombId=0
  // A second sequence for newer rules, so the first keeps its old course.
  const extra=()=>((other=Math.imul(other,1664525)+1013904223>>>0)/4294967296)
@@ -38,7 +48,13 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const later=()=>((fourth=Math.imul(fourth,1664525)+1013904223>>>0)/4294967296)
  let fifth=(seed^0x7a1c9e55)>>>0
  const wear=()=>((fifth=Math.imul(fifth,1664525)+1013904223>>>0)/4294967296),tier=()=>{const r=wear();return r<.55?1:r<.88?2:3}
+ let sixth=(seed^0x3c6ef372)>>>0
+ const fresh=()=>((sixth=Math.imul(sixth,1664525)+1013904223>>>0)/4294967296)
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
+ // A mode with rounds (sabotage3d.js) can take over what an elimination means, what bots do and when nobody can be hurt.
+ let sabotage=null
+ // Such a mode pays its own bots for an elimination.
+ let bounties=true
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
  const loot=[],players=[],stages=(long?longRings:rings).map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
@@ -67,6 +83,19 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.16)stock.smoke=1
    if(wear()<.13)stock.flash=1
    if(wear()<.4)stock.cash=50*(1+Math.floor(wear()*4))
+   if(fresh()<.26){
+     const id=recent[Math.floor(fresh()*recent.length)],kind=guns[id].ammo
+     stock[id]=1
+     if(kind!=='ammo')stock[kind]=(stock[kind]||0)+fill[kind]
+   }
+   if(fresh()<.1)stock.light=(stock.light||0)+40
+   if(fresh()<.05)stock.magnum=(stock.magnum||0)+8
+   if(fresh()<.12)stock.pills=1
+   if(fresh()<.05)stock.kit=1
+   if(fresh()<.12)stock.dot=1
+   if(fresh()<.08)stock.hider=1
+   if(fresh()<.05)stock.silencer=1
+   if(fresh()<.03)stock.scope6=1
    return stock
  }
  function within(c,r){
@@ -78,6 +107,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  }
  const zone={x:0,z:0,r:310*scale,phase:0,moving:false,until:TICK*stages[0].wait+(plane?.until||0),from:null,to:null}
  const state={mode:'District',t:0,players,loot,lootVersion:0,vehicles,doors,zone,bombs:[],blasts:[],clouds:[],drops:[],alive:count,teams:Math.ceil(count/size),places:{},winner:null,events:[],stages,...(plane?{plane}:{})}
+ // The latest quick call of each squad, by team.
+ state.calls={}
  for(let tries=0;loot.length<crates&&tries<4000;tries++){
    const p=anywhere(),gap=tries<2000?20:8
    if(loot.some(c=>flat(c,p)<gap))continue
@@ -108,6 +139,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      hp:100,armor:0,med:1,air:true,chute:false,kills:0,yaw:angle,speed:0,shot:null,wait:30,route:[],next:i%level.think,heal:0,target:null,since:0,ride:null,node:null,
      gun:extra()<.5?'carbine':finds[Math.floor(extra()*finds.length)],helmet:extra()<.3,frag:extra()<.3?1:0})
  }
+ // Some bots carry a later weapon. Rolled after everything above.
+ for(const p of players)if(p.bot&&fresh()<.3)p.gun=issue[Math.floor(fresh()*issue.length)]
  // Each small house holds a richer case. They are added last and rolled on
  // the newest sequence, so earlier loot and every landing keep their course.
  for(const h of (field.houses||[]).slice(0,40)){
@@ -119,13 +152,38 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(wear()<.45)stock.pack=tier()
    if(wear()<.4)stock.helmet=1
    if(wear()<.35)stock[wear()<.5?'smoke':'flash']=1
-   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true})
+   if(fresh()<.45){
+     const extra=recent[Math.floor(fresh()*recent.length)]
+     stock[extra]=1
+     if(guns[extra].ammo!=='ammo')stock[guns[extra].ammo]=(stock[guns[extra].ammo]||0)+fill[guns[extra].ammo]
+   }
+   if(fresh()<.3)stock.kit=1
+   if(fresh()<.35)stock.pills=1+Math.floor(fresh()*2)
+   if(fresh()<.3)stock[fresh()<.5?'dot':'hider']=1
+   if(fresh()<.12)stock.silencer=1
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,house:true,...(h.gate?{den:h}:{})})
  }
  // Buy stations stand on open ground, well apart, inside the first circle.
  state.shops=[]
  for(let tries=0;state.shops.length<Math.max(2,Math.round(4*scale))&&tries<600;tries++){
    const p=field.center(field.open[Math.floor(wear()*field.open.length)]),far=Math.hypot(p.x,p.z)
    if(far>30&&far<240*scale&&!state.shops.some(s=>flat(s,p)<80*Math.sqrt(scale)))state.shops.push({x:p.x,y:field.ground(p.x,p.z),z:p.z})
+ }
+ // Petrol stations and what each tank holds. Bots drive without burning any.
+ state.pumps=pumps
+ fuelling(vehicles,seed)
+ // A case waits at the top of each landmark that can be climbed. These come
+ // after everything else and roll on a sequence of their own, so all of the
+ // above keeps its course. Bots do not climb, and leave them alone.
+ let seventh=(seed^0x1b873593)>>>0
+ const crown=()=>((seventh=Math.imul(seventh,1664525)+1013904223>>>0)/4294967296)
+ for(const h of (field.perches||[]).slice(0,8)){
+   const id=finds[Math.floor(crown()*finds.length)],stock={ammo:60,[id]:1,cash:150+50*Math.floor(crown()*5),plate:1+Math.floor(crown()*2)}
+   if(guns[id].ammo!=='ammo')stock[guns[id].ammo]=fill[guns[id].ammo]
+   if(crown()<.7)stock.med=1
+   if(crown()<.5)stock.scope=1
+   if(crown()<.5)stock[crown()<.5?'smoke':'frag']=1
+   loot.push({id:++crateId,x:h.x,y:h.y,z:h.z,stock,perch:true})
  }
  function plan(){
    const r=stages[zone.phase].r
@@ -170,8 +228,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  function fall(q,by){
    q.hp=0;q.shot=null
    if(by)by.kills++
-   // An elimination pays the person who made it.
+   // An elimination pays whoever made it, and counts for the mates who helped.
    if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
+   else if(by?.bot&&by!==q&&bounties)by.cash=(by.cash||0)+bounty
+   if(by&&by!==q&&q.marks)for(const m of players)if(m!==by&&m.team===by.team&&state.t-(q.marks[m.n]??-1e9)<=assistTicks)m.assists=(m.assists||0)+1
+   q.marks=null;q.deaths=(q.deaths||0)+1
    state.alive--;event(by?.id||'Zone',q.id)
    // Gear lost from a boat sinks where no bot could fetch it. From a
    // helicopter it falls to the nearest open ground.
@@ -186,10 +247,16 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
        if(q.bot&&guns[id].ammo!=='ammo')gear[guns[id].ammo]=fill[guns[id].ammo]
      }
      for(const k of Object.keys(gear))if(!gear[k])delete gear[k]
-     if(Object.keys(gear).length)crate(q.x,q.z,gear,q.y,q.node||undefined)
+     if(Object.keys(gear).length){
+       crate(q.x,q.z,gear,q.y,q.node||undefined)
+       // Gear left inside a small building is out of a bot's reach from the street.
+       if(indoors(q))loot.at(-1).house=true
+     }
    }
    if(q.bot)q.route=[]
+   else out(q)
    q.down=0;q.rescue=0
+   if(sabotage?.fell(q,by))return
    // Nobody is left standing to help: the squad's downed members are out too.
    if(!players.some(p=>p.team===q.team&&p.hp>0&&!p.down))for(const m of players)if(m.team===q.team&&m.hp>0)return fall(m,get(m.downBy)||by)
    if(players.some(p=>p.team===q.team&&p.hp>0))return
@@ -206,18 +273,26 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    // Someone knocked down in a helicopter stays in their seat while it comes down.
    if(!q.ride?.fly)leave(q)
    Object.assign(q,{down:1,downBy:by&&by!==q?by.id:null,rescue:0,hp:100,shot:null,heal:0,route:[],target:null,want:null,speed:0})
+   if(by&&by!==q)by.downs=(by.downs||0)+1
    if(!q.bot)knock(q,by)
  }
  function wound(q,n,by,cause){
+   if(sabotage?.spare(q,by))return false
    if(q.hp<=0||q.air||state.winner!==null||by&&by!==q&&by.team===q.team)return false
+   const before=q.hp
+   // What was taken counts for the one who took it.
+   const tally=()=>{if(by&&by!==q){by.dealt=(by.dealt||0)+Math.max(0,before-q.hp);(q.marks??={})[by.n]=state.t}}
    if(!q.bot){
      q.hp=hurt(q,n,by,cause)
+     tally()
      if(q.hp<=0)drop(q,by)
      return true
    }
    const shield=by&&!q.down?Math.min(q.armor,Math.ceil(n*.65)):0
    q.armor-=shield;q.hp=Math.max(0,q.hp-n+shield)
-   if(by){q.heal=0;if(by!==q.target){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
+   tally()
+   // A muzzle device keeps a distant shooter's place from whoever is hit.
+   if(by){q.heal=0;if(by!==q.target&&!(by.muzzle&&span(q,by)>unheard[by.muzzle])){q.alert=by;q.next=Math.min(q.next,state.t+4)}}
    if(!q.hp)drop(q,by)
    return true
  }
@@ -251,20 +326,36 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  const inside=(p,c,margin=0)=>c.r>0&&flat(p,c)<=c.r-margin
  let budget=0
  // Join outdoor paths with the fixed route through the furnished building.
+ // The way through a small building's doorway: its open cell outside (-1),
+ // the foot of the steps (0), the sill and on to the case. A bot keeps the
+ // building in `den` and the stretch it is on in `hop` until it is out again.
+ const stride=(h,i,out)=>({...(i<0?h.gate:h.way[i]),den:h,hop:i,...(out?{out}:{})})
+ const goIn=(h,from)=>{const list=[];for(let i=from+1;i<h.way.length;i++)list.push(stride(h,i));return list}
+ const goOut=p=>{const list=[];for(let i=p.hop;i>=-1;i--)list.push(stride(p.den,i,true));return list}
+ const indoors=q=>(field.houses||[]).some(h=>h.floor&&Math.abs(q.x-h.floor.x)<h.floor.w/2+.25&&Math.abs(q.z-h.floor.z)<h.floor.d/2+.25)
  function travel(p,goal){
    if(!goal||!budget)return
    budget--;p.goal=goal;p.want=null
+   // A bot inside a small building leaves as it came before it goes anywhere.
+   const exit=p.den?goOut(p):[],here=p.den?p.den.gate:p
    if(goal.node){
-     p.route=p.node?chain(p.node,goal.node):[...field.path(p,nodes.O),...chain('O',goal.node)]
+     p.route=p.node?chain(p.node,goal.node):[...exit,...field.path(here,nodes.O),...chain('O',goal.node)]
      return
    }
-   const start=p.node?nodes.O:p,out=p.node?chain(p.node,'O'):[]
+   if(goal.den&&(goal.house||goal.hop>0)){
+     // To a case or a squad mate indoors: as far as the cell before the doorway, then in.
+     const den=goal.den
+     p.route=p.den===den?goIn(den,p.hop):[...(p.node?chain(p.node,'O'):exit),...field.path(p.node?nodes.O:here,den.gate),...goIn(den,-2)]
+     return
+   }
+   const start=p.node?nodes.O:here,out=p.node?chain(p.node,'O'):exit
    if(p.ride){p.route=field.path(p,goal,true);if(!p.route.length)hop(p);return}
-   if(!p.node&&flat(p,goal)>95){
+   if(!p.node&&!p.den&&flat(p,goal)>95){
      let car=null,gap=45
      for(const v of vehicles){
        const d=flat(p,v)
-       if(v.hp>0&&!v.float&&!v.fly&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
+       // Bots take cars, bikes, trucks and pickups, and leave the rest alone.
+       if(v.hp>0&&!v.float&&!v.fly&&v.kind!=='Quad'&&d<gap&&!v.crew.some(Boolean)){car=v;gap=d}
      }
      if(car){p.want=car;p.route=field.path(p,car);if(!p.route.length||flat(p.route.at(-1),car)>4.5)p.want=null;else return}
    }
@@ -288,6 +379,44 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    v.crew[0]=p.id;p.ride=v;p.route=field.path(v,p.goal,true)
    if(!p.route.length)hop(p)
  }
+ // The call this bot answers to, if any: the latest one from a living person
+ // on its team. None of this runs, and no sequence is drawn from, in a match
+ // where nobody calls.
+ function bidding(p){
+   const c=state.calls[p.team]
+   if(!c||state.t>=c.until)return null
+   const by=players.find(q=>q.id===c.by)
+   return by&&by!==p&&!by.bot&&by.hp>0&&by.team===p.team?c:null
+ }
+ // Move as the call asks. True when the call decided this turn; false leaves
+ // the bot to its usual judgement. `safe` keeps every order inside the ring.
+ function obey(p,c,fighting,safe){
+   const by=players.find(q=>q.id===c.by),dest=c.kind==='hold'||c.kind==='attack'?c:by
+   if(by.air||!safe(dest))return false
+   const d=flat(p,dest)
+   if(c.kind==='attack'){
+     // Go there, then fight as usual; anybody met on the way is fought first.
+     if(fighting||d<=6)return false
+     if(!p.route.length||p.goal!==c)travel(p,c)
+     return true
+   }
+   if(c.kind==='hold'){
+     // Stand at the spot and shoot from it: no closing in, no sidestep.
+     if(d>2.5){if(!p.route.length||p.goal!==c)travel(p,c)}
+     else if(!p.node)p.route=[]
+     return true
+   }
+   const close=c.kind==='follow'?7:4
+   // Near enough to the caller, a fight is fought as usual.
+   if(fighting&&d<close*2)return false
+   if(d>close){
+     // Each bot keeps its own side of the caller.
+     if(!p.route.length||!p.goal||flat(p.goal,by)>close)travel(p,{x:by.x+Math.sin(p.n*2.4)*2.5,z:by.z+Math.cos(p.n*2.4)*2.5})
+     return true
+   }
+   if(c.kind==='regroup'&&!fighting){if(!p.node)p.route=[];return true}
+   return false
+ }
  function think(p){
    const nearby=[]
    for(const q of players)if(q.team!==p.team&&q.hp>0&&!q.air){
@@ -300,6 +429,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(p.alert&&!seen&&p.alert.hp>0&&!p.ride)p.yaw=Math.atan2(p.alert.x-p.x,p.alert.z-p.z)
    p.alert=null
    if(seen!==p.target){p.target=seen;p.since=state.t}
+   if(sabotage?.think(p,travel))return
    const {to}=zone,late=zone.moving||zone.until-state.t<TICK*18
    const outside=!inside(p,zone,2)||late&&!inside(p,to,Math.min(4,to.r/2))
    if(p.ride&&p.ride.crew[0]!==p.id)return
@@ -309,7 +439,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(p.ride)return
    }
    // Take a free seat when the squad leader waits in a vehicle. Bots keep out of helicopters.
-   const lift=!p.target&&!p.node&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
+   const lift=!p.target&&!p.node&&!p.den&&players.find(q=>q!==p&&q.team===p.team&&q.hp>0&&q.ride&&!q.ride.fly&&q.ride.crew[0]===q.id&&Math.abs(q.speed)<1.5&&flat(p,q)<9)?.ride
    if(lift){
      const n=lift.crew.indexOf(null)
      if(n>0&&lift.hp>0){lift.crew[n]=p.id;p.ride=lift;p.route=[];p.want=null;p.heal=0;return}
@@ -330,8 +460,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      }
      return
    }
+   const bid=size>1?bidding(p):null,safe=q=>inside(q,zone,2)&&(!late||inside(q,to,Math.min(4,to.r/2)))
    if(p.target){
      p.heal=0;p.want=null
+     if(bid&&obey(p,bid,true,safe))return
      const d=flat(p,p.target)
      // Close in, hold, then sidestep so a still player can still lose sight.
      if(d>level.range*.55){if(!p.route.length)travel(p,p.target)}
@@ -343,7 +475,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      return
    }
    // Help a downed squad mate before anything else that can wait.
-   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&flat(p,q)<60)
+   // "Regroup" from somebody who is down brings help from any distance.
+   const hurtMate=size>1&&players.find(q=>q.team===p.team&&q.down&&q.hp>0&&(flat(p,q)<60||bid?.kind==='regroup'&&q.id===bid.by&&safe(q)))
    if(hurtMate){
      if(flat(p,hurtMate)>1.8){if(!p.route.length||p.goal!==hurtMate)travel(p,hurtMate)}
      else p.route=[]
@@ -351,32 +484,52 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    if(p.hp<60&&p.med&&!p.heal&&!p.want){p.heal=TICK*3;if(!p.node)p.route=[];return}
    if(p.heal)return
+   if(bid&&obey(p,bid,false,safe))return
    // Stay with the squad. People lead when they are alive.
    const chief=players.find(q=>q.team===p.team&&q.hp>0&&!q.bot&&!q.air)||players.find(q=>q.team===p.team&&q.hp>0&&!q.air)
    if(chief&&chief!==p&&flat(p,chief)>16){
      if(!p.route.length||p.goal&&flat(p.goal,chief)>14)travel(p,{x:chief.x+(random()-.5)*9,z:chief.z+(random()-.5)*9})
      return
    }
+   // Spend at a buy station that is close by: armor first, then first aid,
+   // a better weapon and a helmet.
+   if(p.cash>=300&&!p.stocked&&!p.node){
+     const s=state.shops.find(s=>s!==p.avoid&&flat(p,s)<70&&inside(s,zone,2))
+     if(s){
+       if(flat(p,s)>3){
+         if(!p.route.length||p.goal!==s){travel(p,s);if(p.goal===s&&!p.route.length)p.avoid=s}
+         return
+       }
+       p.route=[]
+       if(p.armor<=50){p.armor+=100;p.cash-=300}
+       else if(p.med<2){p.med+=2;p.cash-=300}
+       else if((rank[p.gun]||1)<2&&p.cash>=450){p.gun=upgrades[Math.floor(fresh()*upgrades.length)];p.cash-=450}
+       else if(!p.helmet){p.helmet=true;p.cash-=250}
+       else p.stocked=true
+       return
+     }
+   }
    if(p.route.length)return
    let best=null,gap=chief===p||!chief?70:20
    if(p.armor<50||p.med<2)for(const c of loot){
      const d=flat(p,c)
-     if(d<gap&&!c.house&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
+     if(d<gap&&(!c.house||c.den)&&!c.perch&&(c.stock.plate||c.stock.med)&&inside(c,zone)){best=c;gap=d}
    }
    if(best)travel(p,best)
-   else if(!chief||chief===p||p.node)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
+   else if(!chief||chief===p||p.node||p.den)travel(p,to.r<4?within(zone,Math.max(6,zone.r)):within(to,to.r))
  }
  function search(p){
    for(let i=loot.length-1;i>=0;i--){
      const c=loot[i]
-     // Bots stay out of the small houses.
-     if(c.house||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
+     // A case indoors is for a bot that came in by the doorway.
+     if(c.house&&(!p.den||c.den!==p.den)||flat(p,c)>2.6||Math.abs(c.y-p.y)>1.2)continue
      const before=total(c)
      if(c.stock.plate&&p.armor<=50){c.stock.plate--;p.armor+=50}
      if(c.stock.med&&p.med<4){c.stock.med--;p.med++}
      if(c.stock.helmet&&!p.helmet){c.stock.helmet--;p.helmet=true}
      if(c.stock.frag&&p.frag<2){c.stock.frag--;p.frag++}
-     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>rank[p.gun])
+     if(c.stock.cash){p.cash=(p.cash||0)+c.stock.cash;c.stock.cash=0}
+     const better=Object.keys(c.stock).find(k=>c.stock[k]&&rank[k]>(rank[p.gun]||1))
      if(better){c.stock[better]--;c.stock[p.gun]=(c.stock[p.gun]||0)+1;p.gun=better}
      for(const k of Object.keys(c.stock))if(!c.stock[k])delete c.stock[k]
      if(!total(c))loot.splice(i,1)
@@ -395,7 +548,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      toss(p,{x:p.x,y:p.y+1.5,z:p.z},{x:(q.x-p.x)/n*k,y:.62,z:(q.z-p.z)/n*k})
      return
    }
-   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*pace[p.gun])
+   p.wait=Math.round((level.wait+Math.floor(random()*level.wait*.6))*(pace[p.gun]||1))
    const chance=level.aim*Math.max(.18,1.2-d/(85*Math.max(.6,g.far/110)))*(q.speed>5?.6:q.speed>1?.8:1)*(q.prone?.6:q.duck?.8:1)*(p.speed>1?.75:1)
    const hit=random()<chance,off=hit?0:1.1
    p.shot={x:q.x+off*(random()-.5)*2,y:q.y+(q.prone?.25:q.duck?.7:1.1)+(hit?0:.4+random()*.5),z:q.z+off*(random()-.5)*2,t:state.t,hit}
@@ -456,7 +609,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    }
    if(p.ride){steer(p);return}
    p.speed=0
-   if(!p.node)p.y=field.ground(p.x,p.z)
+   if(!p.node&&!(p.den&&p.hop>=0))p.y=field.ground(p.x,p.z)
    if(p.heal&&!--p.heal){p.med--;p.hp=Math.min(100,p.hp+45)}
    if(!p.heal){
      let left=(p.target?3.2:5.4+.4*skill)/TICK
@@ -469,9 +622,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
          p.x=q.x;p.z=q.z;left-=d;p.route.shift()
          if(q.id){p.node=q.id==='O'?null:q.id;p.y=q.y}
          else p.node=null
+         if(q.den){p.den=q.out&&q.hop<0?null:q.den;p.hop=q.out?q.hop-1:q.hop;if(q.hop>=0)p.y=q.y}
        }else{
          p.x+=(q.x-p.x)*left/d;p.z+=(q.z-p.z)*left/d
-         if(q.id)p.y+=(q.y-p.y)*left/d
+         if(q.id||q.hop>=0)p.y+=(q.y-p.y)*left/d
          left=0
        }
      }
@@ -512,7 +666,8 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      if(d.y>d.land)continue
      d.done=state.t
      const prize=extra()<.5?'sniper':'lmg'
-     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1}})
+     const second=fresh()<.5?'bolt':'battle'
+     loot.push({id:d.id,x:d.x,y:d.land,z:d.z,drop:true,stock:{[prize]:1,cash:500,heavy:30,ammo:96,plate:3,med:2,helmet:1,scope:1,frag:2,bandage:3,drink:2,clip:1,vest:3,pack:3,smoke:1,flash:1,[second]:1,magnum:16,kit:1,pills:2,silencer:1,scope6:1}})
      state.lootVersion++
    }
  }
@@ -520,10 +675,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  // A squad mate who is out comes back under a canopy beside the one who
  // paid. Only bots return this way.
  function recall(p){
+   if(sabotage)return null
    const q=players.find(q=>q!==p&&q.team===p.team&&q.hp<=0&&q.bot)
    if(!q||p.hp<=0||p.down||p.air||state.winner!==null)return null
    const spot=field.center(field.closest(p.x+3,p.z+3)),base=field.ground(spot.x,spot.z)
-   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
+   Object.assign(q,{hp:100,armor:0,med:1,down:0,rescue:0,air:true,chute:true,boarded:false,...spot,y:base+40,top:base+40,land:spot,lean:{x:0,z:0},route:[],target:null,since:state.t,wait:30,heal:0,ride:null,node:null,den:null,shot:null,gun:'carbine',helmet:false,frag:0,follow:p.bot?null:p})
    state.alive++
    return q
  }
@@ -598,17 +754,30 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(state.bombs.length&&state.winner===null)bombs()
    if(state.clouds.length&&state.clouds[0].until<=state.t)state.clouds.shift()
    if(state.drops.length)deliver()
+   refuel(vehicles,pumps)
    if(state.t%TICK===0&&state.winner===null){
      const n=stages[zone.phase].damage
      // The ring ignores armor.
      for(const p of players)if(p.hp>0&&!p.air&&!inside(p,zone))wound(p,n,null)
    }
+   if(state.winner===null)sabotage?.step()
    // Two seconds of positions, so the server can judge a shot as its shooter saw it.
    trail.push({t:state.t,at:players.map(p=>[p.x,p.y,p.z])})
    if(trail.length>40)trail.shift()
  }
  const get=id=>players.find(p=>p.id===id)
  return {state,step,random,get,leave,toss,slash,recall,
+   // A person's quick call to their squad. `point` is where they look, for
+   // "attack". Refused for bots, the dead, solo matches and a call repeated
+   // inside a second.
+   call(p,kind,point=null){
+     if(!p||p.bot||p.hp<=0||size<2||state.winner!==null||!calls.includes(kind))return false
+     const last=state.calls[p.team]
+     if(last&&last.by===p.id&&state.t-last.t<TICK)return false
+     const aimed=kind==='attack'&&point&&Number.isFinite(point.x)&&Number.isFinite(point.z)
+     state.calls[p.team]={by:p.id,kind,t:state.t,until:state.t+callTicks[kind],x:aimed?point.x:p.x,z:aimed?point.z:p.z}
+     return true
+   },
    // Living rivals, optionally moved back to where they stood at tick t.
    rivals(p,t=state.t){
      const past=t<state.t&&trail.find(f=>f.t>=t)
@@ -621,13 +790,14 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      const p=get(id)
      if(!p||p.bot)return
      leave(p)
-     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,want:null,duck:false,
-       gun:p.guns?.find(id=>guns[id])||'carbine',helmet:!!p.bag?.helmet,frag:0})
+     Object.assign(p,{bot:true,med:0,wait:20,route:[],next:state.t+5,heal:0,target:null,since:state.t,node:null,den:null,want:null,duck:false,
+       gun:p.guns?.find(id=>guns[id]&&!guns[id].side)||'carbine',helmet:!!p.bag?.helmet,frag:0})
      const spot=field.center(field.closest(p.x,p.z))
      if(p.air)Object.assign(p,{top:Math.max(p.y,field.ground(spot.x,spot.z)+3),land:spot,lean:{x:0,z:0}})
      else if(p.hp>0)Object.assign(p,spot,{y:field.ground(spot.x,spot.z)})
    },
    hit:(q,n,by)=>wound(q,n,by),
+   govern(rules){sabotage=rules;bounties=!rules},
    outside:p=>!p.air&&!inside(p,zone)
  }
 }

@@ -1,6 +1,11 @@
-export function lockMouse(canvas){
+// `raw` asks for mouse movement without the system's pointer acceleration.
+// A browser that cannot give it locks the pointer the ordinary way instead.
+export function lockMouse(canvas,raw=!!globalThis.document?.getElementById?.('rawMouse')?.checked){
   // Embedded browsers may throw synchronously or reject the permission.
-  try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
+  try{
+    if(!raw){canvas.requestPointerLock?.()?.catch(()=>{});return}
+    canvas.requestPointerLock?.({unadjustedMovement:true})?.catch(e=>{if(e?.name==='NotSupportedError')lockMouse(canvas,false)})
+  }catch{if(raw)lockMouse(canvas,false)}
 }
 export function reloadWebGL(){location.hash='webgl';location.reload()}
 export function reportFailure(problem,graphics,canFallback){

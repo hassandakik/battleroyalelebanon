@@ -74,7 +74,7 @@ export function controllerInput(zone){
   return {read,clear}
 }
 export const deadzone=v=>Math.abs(v)<.18?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*.18)/.82))
-export function controls(canvas,active,sensitivity){
+export function controls(canvas,active,sensitivity,inverted=()=>false){
   const controller=controllerInput(.18)
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false,quiet=false
@@ -84,7 +84,7 @@ export function controls(canvas,active,sensitivity){
     const k=.00055*sensitivity()
     yaw-=dx*k
     if(dy)guide=false
-    pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*k))
+    pitch=Math.max(-1.45,Math.min(1.45,pitch-(inverted()?-dy:dy)*k))
   }
   addEventListener('keydown',e=>{
     if(shortcut(e)){keys.clear();keyJump=false;return}

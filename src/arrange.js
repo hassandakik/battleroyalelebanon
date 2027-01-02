@@ -22,6 +22,11 @@ function fit(delta,min,max){
 export function keep(r,dx,dy,w,h,[left,top,right,bottom]=[0,0,0,0]){
  return [fit(dx,left-r.left,w-right-r.right),fit(dy,top-r.top,h-bottom-r.bottom)]
 }
+// The free space asked for at one edge, in pixels: never more than 7% of the
+// screen's width, 4% on a narrow one, and only the spare width of a short
+// one, so both thumbs and the notices between them keep their room. The
+// style sheet holds the same limits.
+export const edge=(px,w,h=Infinity)=>Math.max(0,Math.min(+px||0,h<=540?Math.min((w-536)/4,w*.07):w*(w>480?.07:.04)))
 export function clearOffset(r,dx,dy,w,h,insets,occupied){
  const [x,y]=keep(r,dx,dy,w,h,insets)
  const clear=(a,b)=>!occupied.some(box=>r.left+a<box.right&&r.right+a>box.left&&r.top+b<box.bottom&&r.bottom+b>box.top)
@@ -56,10 +61,18 @@ function editor(){
  // Measure opposing inset pairs separately so a cutout can switch sides
  // while the viewport and the total safe width stay the same.
  const insetProbes=[...$('touchInsets').children]
- const measure=()=>insetProbes.flatMap(el=>{
-   const {width,height}=el.getBoundingClientRect()
-   return [width,height]
- })
+ const measure=()=>{
+   const found=insetProbes.flatMap(el=>{
+     const {width,height}=el.getBoundingClientRect()
+     return [width,height]
+   })
+   // Free edge space from the settings. A display cutout counts toward it.
+   const w=root.clientWidth,h=root.clientHeight
+   const left=edge($('edgeLeft')?.value,w,h),right=edge($('edgeRight')?.value,w,h)
+   if(left)found[0]=Math.max(found[0],left)
+   if(right)found[2]=Math.max(found[2],right)
+   return found
+ }
  let insets=measure(),layout=stored(),positions={},layer=null,picked=null,drag=null
  const boxes=els=>els.map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
  function place(id,e,occupied=boxes([...fixed,...movable.filter(key=>key!==id).map(key=>elements[key])])){
@@ -244,6 +257,7 @@ function editor(){
  })
  for(const el of [...insetProbes,...fixed,...Object.values(elements)])observer.observe(el)
  apply()
- const self={start,stop,apply,active:()=>!!layer,notify:null}
+ // A setting may have changed the free edge space since the last look.
+ const self={start,stop,apply(){insets=measure();apply()},active:()=>!!layer,notify:null}
  return self
 }

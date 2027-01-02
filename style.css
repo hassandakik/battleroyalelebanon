@@ -23,6 +23,11 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #pause{top:4%;right:5%}output{position:absolute;top:5%;left:5%;background:#101824b0;padding:8px}
 #reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 #reticle path{transform-origin:center}
+/* The view through a telescopic sight: a dark surround and fine cross lines. */
+#scope{--r:min(44vmin,330px);position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0,#0000 calc(var(--r) - 3px),#04070a calc(var(--r)))}
+#scope::before,#scope::after{content:"";position:absolute;background:#04070ad9}
+#scope::before{left:calc(50% - var(--r));width:calc(var(--r)*2);top:calc(50% - .5px);height:1px}
+#scope::after{top:calc(50% - var(--r));height:calc(var(--r)*2);left:calc(50% - .5px);width:1px}
 body:has(#crossColour option:nth-child(2):checked) #reticle{color:#6dff8e}
 body:has(#crossColour option:nth-child(3):checked) #reticle{color:#ffe45c}
 body:has(#crossColour option:nth-child(4):checked) #reticle{color:#5fe9ff}
@@ -423,9 +428,12 @@ body.arranging :is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#a
 body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #dazzle{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:3}
 #shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
+#shopList .shelf{grid-column:1/-1;margin-top:4px;color:#ffbd84;font:700 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 #hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
 #opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
 #opening.on{opacity:1}
+/* Sabotage 3D shows its round banners during play, clear of the ammunition line. */
+#opening.rounds{top:26%}
 #opening::first-line{font-size:1.6em;color:#ffbd84}
 #scores{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:94vw;max-height:84vh;overflow:auto;padding:14px 18px;background:#0a1929f2;border:1px solid #d8d9d35e;border-radius:12px;color:#fff;font:700 13px/1.5 monospace;white-space:pre;z-index:4;pointer-events:none}
 #pack .packBar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"title done" "guns guns";align-items:center;gap:8px 10px}
@@ -445,3 +453,29 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #say.foe{color:#ffd2c2}
 #say:empty,#hud:not(.fight) #say{display:none}
 @media(max-height:430px){#say{bottom:auto;top:calc(max(4%,env(safe-area-inset-top)) + 84px);font-size:12px}}
+/* Comfort settings. Touch controls fade with the opacity slider and move in
+   from a screen edge the player wants kept free. The free space is measured
+   from the glass, so a display cutout already counts toward it. A button moved
+   in the layout editor keeps its own place (an inline translate) and is only
+   held clear. */
+:root{--touch-alpha:1;--free-left:0px;--free-right:0px;--free-cap:7vw;--pad-left:max(0px,min(var(--free-left),var(--free-cap)) - env(safe-area-inset-left));--pad-right:max(0px,min(var(--free-right),var(--free-cap)) - env(safe-area-inset-right))}
+@media(max-width:480px){:root{--free-cap:4vw}}
+/* A short screen has the notices between the thumbs: only its spare width is given up. */
+@media(max-height:540px){:root{--free-cap:clamp(0px,(100vw - 536px)/4,7vw)}}
+@media(min-width:560px) and (min-height:311px) and (max-height:540px){#hud #message{max-width:clamp(112px,100% - 364px - 2*max(var(--pad-left),var(--pad-right)),280px)}}
+:is(#stick,#hud #jump,#hud #trigger,#hud #zoom,#hud #quickRide,#hud #use,#actions,#combatHUD #movePad,#combatHUD #shoot,#combatHUD #arenaReload,#combatHUD #arenaUse){opacity:var(--touch-alpha)}
+#stick,#combatHUD #movePad{translate:var(--pad-left) 0}
+#hud :is(#jump,#trigger,#zoom,#quickRide,#use),#combatHUD :is(#shoot,#arenaReload,#arenaUse){translate:calc(-1*var(--pad-right)) 0}
+@media(max-width:559px) and (max-height:540px),(max-height:310px){#hud #zoom{translate:var(--pad-left) 0}}
+@media(max-width:460px) and (max-height:540px){#hud #use{translate:var(--pad-left) 0}}
+@media(max-width:460px) and (max-height:290px){#hud #zoom{translate:none}}
+@media(min-width:360px) and (max-height:290px){#hud:not(.boarding,.descending,.watching):has(#actions:not([hidden])) :is(#use,#quickRide){translate:none}}
+/* The winning moment, shown only while the slow-motion finish plays. */
+#hud.finale::after{content:'VICTORY';position:absolute;inset:0;display:grid;place-items:start center;padding-top:19vh;font:900 clamp(34px,9vmin,84px)/1 system-ui,sans-serif;letter-spacing:.14em;color:#ffd080;text-shadow:0 3px 18px #000c;background:radial-gradient(transparent 42%,#000a);pointer-events:none;z-index:2}
+/* The announcer's last line of a match, shown briefly over the result. */
+#announce{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 34px);transform:translateX(-50%);z-index:6;max-width:min(86vw,560px);padding:6px 16px;background:#08121bd9;border-block:2px solid #ff8854;color:#ffe3bb;font:800 clamp(14px,3.2vmin,22px)/1.35 system-ui,Arial,sans-serif;text-align:center;pointer-events:none}
+#announce:empty{display:none}
+#message:lang(ar){font-family:system-ui,'Noto Sans Arabic',Arial,sans-serif}
+/* Quick calls to the squad, after the other bag buttons and marked as orders. */
+#hud #pack .packUse .call{border-color:#ffbd84;color:#ffe3bb}
+@media(max-height:540px) and (min-width:510px){.packUse:has(#ride[hidden]):has(#bagLayout[hidden]):has(.call:not([hidden])){grid-template-columns:repeat(8,1fr)}}
