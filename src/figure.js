@@ -1,5 +1,5 @@
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -117,6 +117,13 @@ export function troupe(cast,images=[]){
      inverses.push(new T.Matrix4().compose(p.fromArray(a.bind,b*7),q.fromArray(a.bind,b*7+3),one).invert())
    }
    const hip=rest[B.pelvis].y,thigh=rest[B.shinR].length(),shin=rest[B.footR].length()
+   // Measure the central rear torso from the actual bind mesh once per
+   // avatar. Some outfits have a thick rucksack and others have a vest.
+   let backDepth=0
+   for(let i=0;i<a.verts;i++){
+     p.fromArray(a.position,i*3).applyMatrix4(inverses[B.ribs])
+     if(Math.abs(p.x)<.15&&Math.abs(p.y)<.16)backDepth=Math.max(backDepth,p.z)
+   }
    const variants=new Map()
    function variant(name){
      let g=variants.get(name)
@@ -139,7 +146,7 @@ export function troupe(cast,images=[]){
      variants.set(name,g)
      return g
    }
-   return {name:a.name,material,map,rest,inverses,variant,variants,base,scale:hip/reference,
+   return {name:a.name,material,map,rest,inverses,variant,variants,base,backDepth,scale:hip/reference,
      hip,thigh,shin,ankle:hip-thigh-shin,sole:hip-thigh-shin+rest[B.toeR].y,upper:rest[B.foreR].length(),fore:rest[B.handR].length()}
  })
  return {
@@ -170,9 +177,9 @@ function figure(kind,clips,solids){
  model.bind(new T.Skeleton(bones,kind.inverses),new T.Matrix4())
  model.castShadow=model.receiveShadow=true;model.frustumCulled=false
  // The game asks for these by the soldier's bone names.
- const grip=new T.Object3D(),sling=new T.Object3D(),anchors={glove1:grip,spine:sling}
+ const grip=new T.Object3D(),sling=backMount(bones[B.ribs],.035,kind.backDepth+.018),anchors={glove1:grip}
  grip.name='Weapon anchor';grip.userData.weaponAnchor=true
- rig.add(grip);bones[B.spine].add(sling)
+ rig.add(grip)
  for(const {s,foot} of limbs){
    const sole=new T.Object3D()
    sole.position.y=.093-kind.ankle;bones[foot].add(sole);anchors['boot'+s]=sole
@@ -489,5 +496,5 @@ function figure(kind,clips,solids){
    fresh=true
  }
  reset()
- return {rig,pose,model,outfit,reset,weapon:grip,hold(id){hands=weaponHands(id)},figure:true}
+ return {rig,pose,model,outfit,reset,weapon:grip,sling,hold(id){hands=weaponHands(id)},figure:true}
 }

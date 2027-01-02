@@ -2,7 +2,7 @@ import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -136,6 +136,7 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   outfit('Cedar')
   const weapon=new T.Object3D();weapon.name='Weapon anchor';weapon.userData.weaponAnchor=true;rig.add(weapon)
+  const sling=backMount(spine,.36,.334)
   let hands=weaponHands('carbine')
   const right=bones.find(b=>b.name==='glove1')
   let facing=1,lateral=0
@@ -279,7 +280,7 @@ export function actor(solids=[],overhead=false,skin=null){
     wasAir=false
     pose(0,0,false)
   }
-  return {rig,pose,model,outfit,reset,weapon,hold(id){hands=weaponHands(id)}}
+  return {rig,pose,model,outfit,reset,weapon,sling,hold(id){hands=weaponHands(id)}}
 }
 
 export function chase(solids,cast=null){

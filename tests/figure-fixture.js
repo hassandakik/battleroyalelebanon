@@ -3,7 +3,8 @@
 import * as T from 'three/webgpu'
 import {summon} from '../src/figure.js'
 import {actor,operatorSkins} from '../src/actor.js'
-import {rifle,motorModel} from '../src/models.js'
+import {rifle,rifleBatch,motorModel} from '../src/models.js'
+import * as modelTools from '../src/models.js'
 import {vehicle} from '../src/motor.js'
 import {placeWeapon,weaponHands} from '../src/weapon-pose.js'
 
@@ -40,7 +41,7 @@ export async function stage(gpu){
    }
    weapon.updateMatrixWorld(true)
  }
- let bodies=[]
+ let bodies=[],slings=new Map(),strap=null
  // cells: [{kind,outfit,args,steps,x,z,yaw,gun,plain}]; plain draws the
  // built-in soldier for comparison.
  window.shoot=async(cells,eye,look)=>{
@@ -50,6 +51,8 @@ export async function stage(gpu){
      b.heldMesh?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
    }
    bodies=[]
+   for(const batch of slings.values())batch.dispose()
+   slings.clear();strap?.dispose();strap=null
    for(const cell of cells){
      // pooled: the lighter soldier the match draws for other players.
      const body=cell.pooled?crowd.make():cell.plain||!all?actor():all.make(cell.kind||0)
@@ -72,6 +75,16 @@ export async function stage(gpu){
      }
      for(let i=0;i<(cell.steps||1);i++)body.pose(...cell.args)
      if(cell.ride)body.pose(0,0,false,1,0,null,0,true,null,true,false,0,ridePose)
+     if(cell.stowed){
+       if(body.sling&&!strap){strap=modelTools.slingBatch(cells.length);scene.add(strap.mesh);cleared.push(strap.mesh)}
+       let batch=slings.get(cell.stowed)
+       if(!batch){
+         batch=rifleBatch(cells.length,cell.stowed)
+         slings.set(cell.stowed,batch);scene.add(batch.mesh);cleared.push(batch.mesh)
+       }
+       if(body.sling)batch.stow(body.sling,strap)
+       else batch.stow(body.model.skeleton.getBoneByName('spine'),cell.yaw||0)
+     }
      if(cell.gun){
        const id=cell.gun===true?'carbine':cell.gun,parts=rifle(!cell.own,id),weapon=parts.root
        if(cell.own){parts.optic.visible=!!cell.optic;parts.grip.visible=!!cell.grip}
@@ -80,6 +93,8 @@ export async function stage(gpu){
        scene.add(weapon);cleared.push(weapon)
      }
    }
+   for(const batch of slings.values())batch.end()
+   strap?.end()
    camera.position.set(...eye);camera.lookAt(...look)
    renderer.render(scene,camera)
    // Give the compositor a fresh frame after pipeline creation on WebGPU.
@@ -109,7 +124,7 @@ export async function stage(gpu){
      })
      weaponPalms.push(gaps)
    }
-   return {palms,soles,weaponPalms,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
+   return {palms,soles,weaponPalms,stowed:[...slings.values()].reduce((n,b)=>n+b.mesh.count,0),stowBatches:slings.size,strapCount:strap?.mesh.count||0,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
  }
  // Milliseconds a frame for the cells last shot, posed afresh each frame.
  window.pace=async frames=>{

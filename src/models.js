@@ -517,21 +517,41 @@ export function rifleBatch(capacity,kind='carbine'){
   mesh.name='Match rifles';mesh.castShadow=mesh.receiveShadow=true
   mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const hand=new T.Vector3(),matrix=new T.Matrix4(),slung=new T.Matrix4().makeRotationZ(.5).multiply(new T.Matrix4().makeRotationX(1.25))
+  root.geometry.computeBoundingBox()
+  // The closest side varies with the actual receiver (e.g. the wide
+  // machine gun). Keep the same surface gap without a new mesh or draw.
+  const offset=new T.Matrix4().makeTranslation(-root.geometry.boundingBox.min.x+.018,0,0),matrix=new T.Matrix4()
   return {mesh,begin(){mesh.count=0},add(anchor){
     if(mesh.count>=capacity)return
     anchor.updateWorldMatrix(true,false)
     mesh.setMatrixAt(mesh.count++,anchor.matrixWorld)
-  },stow(bone,yaw){
-    // The gun that is not in the hands hangs across the back.
+  },stow(anchor,strap=null){
     if(mesh.count>=capacity)return
-    bone.getWorldPosition(hand)
-    hand.x+=Math.sin(yaw)*.21;hand.z+=Math.cos(yaw)*.21;hand.y+=.16
-    mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).multiply(slung).setPosition(hand))
+    anchor.updateWorldMatrix(true,false)
+    mesh.setMatrixAt(mesh.count++,matrix.multiplyMatrices(anchor.matrixWorld,offset))
+    strap?.add(matrix)
   },end(){
     mesh.visible=mesh.count>0
     if(mesh.count)mesh.instanceMatrix.needsUpdate=true
   },dispose(){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()}}
+}
+// A shared pair of woven retention loops connects the stowed receiver to
+// the back surface. Never rendered on the weapon in the hands. The inward
+// ends sit inside the pack/vest while the outside band crosses the receiver.
+export function slingBatch(capacity){
+  const {part,finish}=builder(),webbing=0x776b4d
+  for(const z of [.125,-.125]){
+    for(const y of [-.065,.069])part(-.046,y,z,.204,.014,.038,webbing)
+    part(.056,.002,z,.014,.144,.038,webbing)
+  }
+  const {geometry,material}=finish(),mesh=new T.InstancedMesh(geometry,material,capacity)
+  mesh.name='Match sling loops';mesh.castShadow=mesh.receiveShadow=true
+  mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  return {mesh,begin(){mesh.count=0},add(matrix){
+    if(mesh.count<capacity)mesh.setMatrixAt(mesh.count++,matrix)
+  },end(){mesh.visible=mesh.count>0;if(mesh.count)mesh.instanceMatrix.needsUpdate=true},
+  dispose(){mesh.dispose();geometry.dispose();material.dispose()}}
 }
 // Reuse the reserved tracer buffers and transfer only the live vertices.
 export function drawTrails(mesh,count){

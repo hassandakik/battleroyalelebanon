@@ -2,6 +2,7 @@
 // Both the detailed and instanced meshes use -Z forward. These anchors
 // are independent of projectile rays, reach, damage and authority.
 import {guns} from './arsenal.js'
+import {Object3D,Matrix4,Vector3} from 'three/webgpu'
 
 const long=[[.012,-.104,.085],[-.024,-.045,-.205]]
 const side=[[.012,-.067,-.06],[-.047,-.067,-.112]]
@@ -26,4 +27,18 @@ export function weaponOrigin(out,chest,armLength,pitch,hands,headX=chest.x){
 export function placeWeapon(root,anchor){
   anchor.getWorldPosition(root.position)
   anchor.getWorldQuaternion(root.quaternion)
+}
+
+// A sling sits on the animated torso, not on a yaw-only world offset.
+// Weapon -Z points diagonally down the back; its narrow X axis points
+// outward, keeping the grip and magazine alongside the pack, not in it.
+export function backMount(bone,y,depth){
+  const anchor=new Object3D(),angle=.42,c=Math.cos(angle),s=Math.sin(angle)
+  anchor.name='Back sling surface'
+  anchor.position.set(0,y,depth)
+  anchor.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(
+    new Vector3(0,0,1),new Vector3(c,s,0),new Vector3(-s,c,0)
+  ))
+  bone.add(anchor)
+  return anchor
 }

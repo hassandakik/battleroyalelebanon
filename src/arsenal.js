@@ -40,4 +40,4 @@ export function damage(gun,distance,head=false,helmet=false){
 }
 
 // The gun a player carries but does not hold, or null.
-export const stowed=p=>p.back!==undefined?p.back:p.guns?(p.guns[0]===p.gun?p.guns[1]:p.guns[0])||null:null
+export const stowed=p=>p.back!==undefined?p.back:p.guns?.find(id=>id&&id!==p.gun)||null

@@ -495,10 +495,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
      fight?.tick(v)
      if(lastStep)tap=keyTap=brakeTap=pointerBrakeTap=false
    },
-   draw(show,third,dt=0,avatar=null){
+   draw(show,third,dt=0,avatar=null,ownSling=null){
      // Quality can change while paused, when no tick runs.
      if(stream&&drawn!==quality()){const mate=fight?.spectate();stream(mate?mate.view||mate:sim.position())}
-     const mate=fight?.draw(dt,show,avatar)
+     const mate=fight?.draw(dt,show,avatar,ownSling)
      $('hud').classList.toggle('watching',!!mate)
      hide(next,!mate||!!fight.link||fight.mates().length<2)
      const v=driving(),s=combat.state

@@ -7,7 +7,7 @@ import {squadStatus} from './squad-status.js'
 import {operatorSkins} from './actor.js'
 import {figures,allowance,faceOf,pacing} from './figure.js'
 import {canopy} from './arena.js'
-import {drawTrails,rifleBatch,supply,kiosk,forecourt} from './models.js'
+import {drawTrails,rifleBatch,slingBatch,supply,kiosk,forecourt} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
 import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
@@ -134,7 +134,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  const most=Math.max(20,state.players.length),weapons=rifleBatch(most*2)
  root.add(weapons.mesh)
  // One batch per weapon type, built the first time somebody carries it.
- const arms={carbine:weapons}
+ const arms={carbine:weapons},straps=slingBatch(most)
+ root.add(straps.mesh)
  const armed=id=>arms[id]??=(b=>(root.add(b.mesh),b))(rifleBatch(most*2,id))
  const points=new T.BufferAttribute(new Float32Array(most*6),3).setUsage(T.StreamDrawUsage)
  const trails=new T.LineSegments(new T.BufferGeometry().setAttribute('position',points),new T.LineBasicMaterial({color:0xffd36e}))
@@ -337,7 +338,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function make(face=-1){
    const body=face<0?skins.make():figures().make(face),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,face,hand:body.weapon,sling:body.model.skeleton.getBoneByName('spine')}
+   const slot={body,chute,face,hand:body.weapon,sling:body.sling}
    pool.push(slot);return slot
  }
  const nearest=[],faces=new Map(),ranges=new Map(),nearer=(a,b)=>ranges.get(a)-ranges.get(b),afford=pacing()
@@ -358,7 +359,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    const living=state.players.filter(p=>p.team===current.team&&p.hp>0)
    watched=living[(living.indexOf(current)+1)%living.length]
  }
- function draw(dt,show,avatar){
+ function draw(dt,show,avatar,ownSling){
    greens.update(camera.position)
    root.visible=show
    if(!show||!state.players.length)return
@@ -462,6 +463,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      slot.body.rig.visible=slot.chute.visible=false
      shown.delete(slot.p);slot.p=null;spare.push(slot)
    }
+   straps.begin()
    for(const id in arms)arms[id].begin()
    for(const p of state.players)if(p.shown){
      let slot=shown.get(p)
@@ -486,8 +488,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
      if(!p.air&&!p.down&&p!==last)armed(guns[p.gun]?p.gun:'carbine').add(hand)
      const other=stowed(p)
-     if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
+     if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,straps)
    }
+   // The local third-person operator carries the same visible spare as
+   // other players. Use the local inventory while waiting for a snapshot;
+   // never place a duplicate on the spectator, seat or first-person view.
+   const other=stowed({guns:[order[glass.g0],order[glass.g1]],gun:glass.held()})
+   if(ownSling&&avatar.visible&&!boarded&&!mate&&!self.down&&!glass.eliminated&&!sim.prone()&&!cars.current&&other&&guns[other])armed(other).stow(ownSling,straps)
+   straps.end()
    for(const id in arms)arms[id].end()
    for(const [i,m] of thrown.entries()){
      const g=state.bombs?.[i]
@@ -704,7 +712,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      for(const w of wisps)w.m.material.dispose()
-     skins.dispose();for(const id in arms)arms[id].dispose()
+     skins.dispose();straps.dispose();for(const id in arms)arms[id].dispose()
      for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...courts,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }
  }
