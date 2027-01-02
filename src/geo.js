@@ -34,8 +34,8 @@ export function distance(x,z,{a,b}){
   return Math.hypot(x-a.x-t*dx,z-a.z-t*dz)
 }
 export const marks=[
- {name:'Nejmeh clock',lat:33.89668425,lon:35.5045628,r:5},
- {name:'Mohammad Al-Amin',lat:33.89525192,lon:35.50601323,r:23}
+ {name:'Nejmeh Square clock tower',ar:'ساعة ساحة النجمة',lat:33.89668425,lon:35.5045628,r:5},
+ {name:'Mohammad Al-Amin Mosque',ar:'جامع محمد الأمين',lat:33.89525192,lon:35.50601323,r:23}
 ]
 export function plan(place){
   const {graph,segments}=roads(place)

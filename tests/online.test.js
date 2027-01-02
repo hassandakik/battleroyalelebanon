@@ -226,8 +226,10 @@ test('hub runs district rooms: validation, squads, rematch, leaving and expiry',
  const again=act(0,'start');assert.equal(again.duty.t,0);assert.notEqual(again.round,round)
  act(0,'leave');act(2,'leave');assert.equal(h.rooms.size,0)
 })
+// Tripoli's match area now holds its citadel, which moves where this walker comes
+// down: seed 3 runs clear there with the citadel and without it, as seed 8 still does without.
 for(const area of [102,208,212])test('prediction matches on connected terrain '+area,()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed:8,count:40}),c=browser(area,'P1',game.report('P1')),step=wire(game,'P1',c)
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed:area===208?3:8,count:40}),c=browser(area,'P1',game.report('P1')),step=wire(game,'P1',c)
  let landed=0
  for(let i=0;i<900;i++)step((b,n)=>{
    if(b.fight.falling)return b.tick({b:-1,yaw:.7})
@@ -533,8 +535,10 @@ test('both sides agree on the body of every car, and on a drive in a van along a
    assert.ok(corrections<=3,corrections)
  }finally{c.close();game.close()}
 })
+// Seed 4 since Tyre's match area holds the Al-Bass arch: its plane stands where this flight
+// comes down on open ground, with the arch and without it, as seed 6 still does without.
 test('both sides agree on a plane: its take-off run, a climbing turn, a landing on open ground, and a jump from it',()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:6,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(101)
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:4,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(101)
  try{
    for(let i=0;i<900&&c.fight.falling;i++)step(b=>b.tick())
    // The planes come last, after the quad bikes, and the browser builds them from the row's mark.

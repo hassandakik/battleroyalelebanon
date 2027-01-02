@@ -3,7 +3,7 @@ import {districtRadar} from './district-radar.js'
 import {strip,data} from './district-data.js'
 import {places,plan,geographic} from './geo.js'
 import {connected,national,known,placeOf,towns} from './region.js'
-import {mapCanvas} from './land.js'
+import {mapCanvas,snowy} from './land.js'
 import {prompt} from './lift.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -117,7 +117,7 @@ export function navigation(site,sim,active,opened=()=>{}){
     c.setTransform(1,0,0,1,0,0)
     for(let i=0;i<64;i++)for(let j=0;j<64;j++){
       const u=left+i*32+16,v=top+j*32+16,h=r.height(u,v),s=r.height(u+32,v+32)-h
-      c.fillStyle=h<.4?'#1d4a63':r.inside(u,v)?'hsl(170 22% '+Math.min(58,Math.max(10,24+h*.02+s))+'%)':'#14181c'
+      c.fillStyle=h<.4?'#1d4a63':!r.inside(u,v)?'#14181c':snowy(u,v,h)?'hsl(205 30% '+Math.min(94,Math.max(70,84+s))+'%)':'hsl(170 22% '+Math.min(58,Math.max(10,24+h*.02+s))+'%)'
       c.fillRect(i*8,j*8,8,8)
     }
     c.setTransform(.25,0,0,.25,-left/4,-top/4);c.lineCap='round'
@@ -129,6 +129,12 @@ export function navigation(site,sim,active,opened=()=>{}){
         c.strokeStyle=s.type<3?'#f9b76b':'#cdddda';c.lineWidth=s.type<3?14:s.type<5?9:5
         c.beginPath();c.moveTo(s.a.x,s.a.z);c.lineTo(s.b.x,s.b.z);c.stroke()
       }
+    // Each monument on the chart: a gold lozenge ringed dark, 56 m across.
+    for(const m of r.sites||[]){
+      if(Math.abs(m.x-x)>1060||Math.abs(m.z-z)>1060)continue
+      c.beginPath();c.moveTo(m.x,m.z-28);c.lineTo(m.x+28,m.z);c.lineTo(m.x,m.z+28);c.lineTo(m.x-28,m.z);c.closePath()
+      c.fillStyle='#ffd24a';c.fill();c.strokeStyle='#2a1c08';c.lineWidth=7;c.stroke()
+    }
   }
   // With the map turned to the player's heading, the chart turns about them too.
   const spin=yaw=>{g.translate(128,128);g.rotate(yaw);g.translate(-128,-128)}
@@ -137,7 +143,9 @@ export function navigation(site,sim,active,opened=()=>{}){
     if(!mid||Math.hypot(x-mid.x,z-mid.z)>380)chart(x,z)
     const {mx,mz,north,west}=site.region.head,town=site.nearest(p)
     const way=['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(town.dz,town.dx)/(Math.PI/4))+8)%8]
-    const address=(town.d<300?town.place.name:town.place.name+' '+(town.d/1000).toFixed(1)+' km '+way)+' · '+(north-z/mz).toFixed(4)+' / '+(west+x/mx).toFixed(4)
+    // At a monument its own name leads, in English and Arabic.
+    const here=site.monument?.(p),named=here?here.name+' · \u2068'+here.ar+'\u2069':town.d<300?town.place.name:town.place.name+' '+(town.d/1000).toFixed(1)+' km '+way
+    const address=named+' · '+(north-z/mz).toFixed(4)+' / '+(west+x/mx).toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
     g.clearRect(0,0,256,256)
     if(turned){g.save();spin(yaw)}
@@ -174,7 +182,8 @@ export function navigation(site,sim,active,opened=()=>{}){
     const [lat,lon]=geographic(site.place,p.x+site.origin.x,p.z+site.origin.z)
     const west=route&&p.x-route.ox<-strip.width+256
     const region=route?(west?'Hamra':p.x-route.ox< -256?'Beirut': 'Downtown'):site.place.name
-    const address=region+' · '+lat.toFixed(4)+' / '+lon.toFixed(4)
+    const sight=site.landmarks.find(m=>Math.hypot(m.x-p.x-site.origin.x,m.z-p.z-site.origin.z)<m.r+30)
+    const address=(sight?.ar?sight.name+' · \u2068'+sight.ar+'\u2069':region)+' · '+lat.toFixed(4)+' / '+lon.toFixed(4)
     if($('address').textContent!==address)$('address').textContent=address
     g.save()
     g.fillStyle='#172e32';g.fillRect(0,0,256,256)

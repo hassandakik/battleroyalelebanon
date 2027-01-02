@@ -16,6 +16,7 @@ import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
 import {actor,chase} from './actor.js'
 import {summon,figures,ownFigure} from './figure.js'
+import {fetchSkins,wear} from './skin.js'
 import {environment} from './lighting.js'
 import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
 import {city} from './world.js'
@@ -159,6 +160,18 @@ function dress(){
   const next=figure||soldier
   if(next!==avatar){avatar.rig.visible=false;avatar=next;avatar.reset()}
   avatar.outfit($('outfit').value)
+  clothe()
+}
+// Photo textures on the landmarks and the snow above Low quality, once the
+// first screen is up. Without the pack everything keeps its plain paint.
+let greeted=false
+function clothe(){
+  const photos=greeted&&!test&&tier!=='Low'
+  if(wear(photos)||!photos)return
+  fetchSkins().then(ok=>{
+    if(!ok||failed||test||tier==='Low'||!wear(true)||playing||paused||battles?.active())return
+    try{render()}catch(error){fail(error)}
+  })
 }
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
@@ -531,6 +544,7 @@ async function boot(){
   // The first screen is up: now fetch the realistic characters. The
   // Rooftop never draws them, so it never asks.
   if(area>=0)summon().then(()=>{if(started&&!failed)dress()})
+  if(area>=0){greeted=true;clothe()}
   $('start').onclick=enter
   $('royale').hidden=$('royaleOptions').hidden=area<0
   $('royale').disabled=false;$('royale').onclick=royale
