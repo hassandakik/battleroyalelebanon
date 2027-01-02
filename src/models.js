@@ -308,6 +308,9 @@ export function motorModel(v,ground,cache){
   }
   const bike=v.kind==='Bike',hull=!!v.float,air=!!v.fly,track=v.w*.46,axle=v.l*(bike?.33:.324)
   // How fast the rotors turn, from rest to full, and where it last stood.
+  const seatY=hull?.14:v.kind==='Quad'?.34:.28,seatZ=hull?1.12:v.kind==='Quad'?.12:0
+  // Palm centres on the actual handlebars/helm, in the seated rig frame.
+  const riderGrip=hull?[.12,.93-seatY,.6-seatZ]:v.kind==='Quad'?[.4,1.2-seatY,-.46-seatZ]:[.31,1.11-seatY,-.5-seatZ]
   let spin=0,lastX,lastY,lastZ
   // Fit a plane through the axle samples, independent of speed and network
   // updates. Cache stationary cars. Never move the authoritative chassis.
@@ -337,8 +340,9 @@ export function motorModel(v,ground,cache){
     dx=side*c-forward*s;dz=-side*s-forward*c
   }
   return {root,rise:(u,a)=>dx*u+dz*a,rider(rig){
-    rig.position.set(0,hull?.14:v.kind==='Quad'?.34:.28,hull?1.12:v.kind==='Quad'?.12:0).applyQuaternion(root.quaternion).add(root.position)
+    rig.position.set(0,seatY,seatZ).applyQuaternion(root.quaternion).add(root.position)
     rig.quaternion.copy(root.quaternion)
+    return riderGrip
   },draw(){
     // A hull lies level on the water and only turns its outboard.
     if(ground&&!hull&&!air&&(x!==v.x||y!==v.y||z!==v.z||yaw!==v.yaw))align()

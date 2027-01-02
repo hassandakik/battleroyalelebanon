@@ -194,8 +194,8 @@ function render(dt=0,speed=0){
     if(astride(game.driving())){
       const bike=game.driving()
       avatar.rig.visible=true
-      bike.model.rider(avatar.rig)
-      avatar.pose(0,0,false,1,0,null,0,true,null,true)
+      const grip=bike.model.rider(avatar.rig)
+      avatar.pose(0,0,false,1,0,null,0,true,null,true,false,0,grip)
     }
   }else{
     if(area>=0){camera.position.set(9,5.4,16);camera.lookAt(-3,3,0)}

@@ -8,8 +8,9 @@ import {vehicle} from '../src/motor.js'
 
 export async function stage(gpu){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
- await renderer.init()
  renderer.shadowMap.enabled=true
+ await renderer.init()
+ renderer.backend.device?.lost.then(info=>console.error('Figure stage GPU device lost: '+info.message))
  renderer.setSize(innerWidth,innerHeight)
  document.body.style.margin=0;document.body.append(renderer.domElement)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.05,200)
@@ -40,16 +41,21 @@ export async function stage(gpu){
      if(cell.shadow===false)body.model.castShadow=false
      body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun==='pistol'?'pistol':'rifle');body.reset()
      body.rig.position.set(cell.x||0,cell.y||0,cell.z||0);body.rig.rotation.y=cell.yaw||0
-     for(let i=0;i<(cell.steps||1);i++)body.pose(...cell.args)
      scene.add(body.rig);cleared.push(body.rig)
+     let grip
      // ride: seated on a vehicle the way the game seats its rider.
      if(cell.ride){
        const v=vehicle(cell.ride,cell.x||0,cell.ride==='Boat'?.35:.42,cell.z||0,cell.yaw||0)
+       v.bank=cell.bank||0;v.slope=cell.slope||0
        const model=motorModel(v,null)
        model.draw();model.root.updateMatrixWorld(true)
-       model.rider(body.rig)
+       grip=model.rider(body.rig)
+       body.vehicle=model
+       body.rig.updateMatrixWorld(true)
        scene.add(model.root);cleared.push(model.root)
      }
+     for(let i=0;i<(cell.steps||1);i++)body.pose(...cell.args)
+     if(cell.ride)body.pose(0,0,false,1,0,null,0,true,null,true,false,0,grip)
      if(cell.gun){
        const weapon=rifle(true,cell.gun===true?'carbine':cell.gun).root
        const pitch=cell.own?cell.args[8]||0:0
@@ -60,9 +66,21 @@ export async function stage(gpu){
      }
    }
    camera.position.set(...eye);camera.lookAt(...look)
-   await renderer.renderAsync(scene,camera)
-   await renderer.backend.device?.queue.onSubmittedWorkDone()
-   return {figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles:renderer.info.render.triangles,calls:renderer.info.render.drawCalls}
+   renderer.render(scene,camera)
+   // Give the compositor a fresh frame after pipeline creation on WebGPU.
+   if(gpu)await new Promise(resolve=>requestAnimationFrame(()=>{renderer.render(scene,camera);resolve()}))
+   const {triangles,drawCalls:calls}=renderer.info.render
+   const palms=[]
+   for(const body of bodies)if(body.figure&&body.vehicle){
+     const target={Bike:[.31,1.11,-.5],Quad:[.4,1.2,-.46],Boat:[.12,.93,.6]}[body.cell.ride]
+     for(const [s,side] of [[-1,'L'],[1,'R']]){
+       const hand=body.model.skeleton.getBoneByName('hand'+side)
+       const palm=hand.localToWorld(new T.Vector3(-s*.028,-.08,0))
+       const p=body.vehicle.root.localToWorld(new T.Vector3(s*target[0],target[1],target[2]))
+       palms.push(palm.distanceTo(p))
+     }
+   }
+   return {palms,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
  }
  // Milliseconds a frame for the cells last shot, posed afresh each frame.
  window.pace=async frames=>{

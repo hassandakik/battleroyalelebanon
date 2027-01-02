@@ -475,8 +475,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      body.hold?.(p.gun)
      body.rig.visible=true;body.rig.position.set(q.x,q.y,q.z);body.rig.rotation.set(0,q.yaw+Math.PI,0)
      if(p===mate&&ride){
-       ride.model.rider(body.rig)
-       body.pose(0,0,false,1,0,null,0,true,null,true)
+       const grip=ride.model.rider(body.rig)
+       body.pose(0,0,false,1,0,null,0,true,null,true,false,0,grip)
        chute.visible=false
        continue
      }

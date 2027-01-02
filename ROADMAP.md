@@ -8,7 +8,14 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 527505fcf3e544cc; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+15 of 30 phases have documented verification in their stated scope. 02, 04–07, 10, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build a6684466bca29673; Phase 10 reopened following realistic character integration (the built-in rig was verified on 1142297b18e5321c); 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed the current checked-in size limits in two clean installs. The owner-approved expansion raised those limits; the prior evidence remains scoped to its builds. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+
+### Restore realistic character rendering and rider contact · 2027-01-02
+
+- Started from live `9ff315f`, preserving the merged second expansion and Windows ancestor `2b98a32`. Parent WebGPU failed to create the realistic character pipeline because the packed RGB vertex stride was three bytes. Build `a6684466bca29673` retains opaque outfit colours in four-byte normalized RGBA. Both software renderer paths draw the realistic riders.
+- Bike, quad and boat geometry supply their actual grips to the seated rig, while the bend solver preserves its elbow pole. On the 12-palm browser fixture the maximum gap dropped from 293 mm on the parent WebGL 2 to 3.02 mm on both candidate renderers. The 108-palm Node fixture checks all six rigs across three chassis and three orientations. Verified both standalone packages reproduce byte for byte. [Reproduction and results](evidence/realistic-rider-contact.md).
+- Both full realistic-character browser fixtures passed, including corrupted or missing asset fallbacks; the actual Downtown uphill/downhill ride passed with touch boarding and keyboard dismount. Two 72,000-tick physics soaks passed. The full 637-test run had 636 passes and one 30-second worker completion timeout; that exact test passed on retry in 29.745 s. Keep the timing concern open. Both offline pages opened with native and legacy decompression on both renderers across the isolated and sequential tests; two batch startup timeouts required sequential or isolated retries. Keep the 30-second startup timing concern open.
+- Phase 10 is reopened for the expanded rig and physical/complete animation review. The original character evidence is retained separately. Continue realistic pose and resource review (especially seated feet, clothing and remote poses), then return to Low-resolution dusk road stability. No new physical or public multiplayer qualification.
 
 ### Carry road paint through connected town borders · 2027-01-02
 
@@ -1204,7 +1211,7 @@ Build `d3f3a5fe6c786488` passed two independent, byte-identical Windows builds. 
 - [ ] 07 Licensed PBR materials, texture compression, mip levels and measured memory limits.
 - [x] 08 Animated sea, reflections and atmospheric sky. Verify shorelines and low graphics fallback.
 - [x] 09 Day cycle and weather including fog and rain. Verify transitions and visibility.
-- [x] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
+- [ ] 10 Original or licensed characters, clothing, skeletal animation and responsive blends.
 
 ## Lebanese world
 

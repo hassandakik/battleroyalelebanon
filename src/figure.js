@@ -122,15 +122,18 @@ export function troupe(cast,images=[]){
    function variant(name){
      let g=variants.get(name)
      if(g)return g
-     const look=looks[name]||looks.Cedar,band=new T.Color(look.band),colors=new Uint8Array(a.verts*3)
+     const look=looks[name]||looks.Cedar,band=new T.Color(look.band),colors=new Uint8Array(a.verts*4)
      for(let v=0;v<a.verts;v++){
+       // WebGPU vertex strides must be four-byte aligned. The opaque
+       // alpha also keeps normalized RGBA equivalent to RGB on WebGL.
+       colors[v*4+3]=255
        const t=a.tone[v]
-       if(t===255){colors[v*3]=band.r*255;colors[v*3+1]=band.g*255;colors[v*3+2]=band.b*255;continue}
-       for(let k=0;k<3;k++)colors[v*3+k]=255*(1+(look.cloth[k]-1)*t/200)
+       if(t===255){colors[v*4]=band.r*255;colors[v*4+1]=band.g*255;colors[v*4+2]=band.b*255;continue}
+       for(let k=0;k<3;k++)colors[v*4+k]=255*(1+(look.cloth[k]-1)*t/200)
      }
      g=new T.BufferGeometry()
      for(const key in base.attributes)g.setAttribute(key,base.attributes[key])
-     g.setAttribute('color',new T.BufferAttribute(colors,3,true))
+     g.setAttribute('color',new T.BufferAttribute(colors,4,true))
      g.setIndex(base.index)
      // Figures are placed by the match and never culled one by one.
      g.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.7)
@@ -218,11 +221,20 @@ function figure(kind,clips,solids){
  const rest=new T.Quaternion()
  // Two-bone reach: shoulder to wrist, elbow toward the pole. Needs solve().
  function reach(limb,target,pole,roll=0){
+   // The caller may use the same scratch vector as the direction below.
+   vc.copy(pole)
    const S=point[limb.arm],d=vb.copy(target).sub(S),far=(kind.upper+kind.fore)*.995
    const length=Math.min(far,Math.max(.08,d.length()))
    d.normalize()
    const a=(kind.upper*kind.upper-kind.fore*kind.fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
-   vc.copy(pole).addScaledVector(d,-pole.dot(d)).normalize()
+   vc.addScaledVector(d,-vc.dot(d))
+   if(vc.lengthSq()<1e-8){
+     // Even a target parallel to the bend pole needs a stable hinge.
+     vc.set(0,1,0)
+     if(Math.abs(d.y)>.9)vc.set(1,0,0)
+     vc.addScaledVector(d,-vc.dot(d))
+   }
+   vc.normalize()
    const E=vd.copy(S).addScaledVector(d,a).addScaledVector(vc,h)
    const W=ve.copy(S).addScaledVector(d,length)
    const u=vf.copy(E).sub(S).normalize(),f=W.sub(E).normalize()
@@ -259,7 +271,7 @@ function figure(kind,clips,solids){
  let moving=0,duck=0,flat=0,saddle=0,ready=0,hurt=0,fresh=true
  // Each figure idles out of step with its neighbours.
  const offset=Math.random()
- function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0){
+ function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,rideGrip=null){
    clock+=dt
    // The first pose after a reset, and a pose with no time step, take
    // their stance at once.
@@ -374,7 +386,14 @@ function figure(kind,clips,solids){
      solve()
      for(const limb of limbs){
        keep(limb)
-       reach(limb,va.set(limb.s*.24,.875,-.78),vb.set(limb.s*.5,-1,.2))
+       if(rideGrip){
+         palm.set(limb.s*rideGrip[0],rideGrip[1],rideGrip[2])
+         wrist.copy(palm)
+         for(let pass=0;pass<4;pass++){
+           if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
+           reach(limb,wrist,va.set(limb.s*.5,-1,.2))
+         }
+       }else reach(limb,va.set(limb.s*.24,.875,-.78),vb.set(limb.s*.5,-1,.2))
        settle(limb,saddle)
      }
    }

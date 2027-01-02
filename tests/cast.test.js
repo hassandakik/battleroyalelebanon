@@ -275,10 +275,16 @@ test('outfits tint cloth and armbands, never skin, and share everything else',()
  for(const key of ['position','normal','uv','skinIndex','skinWeight'])assert.equal(cedar.attributes[key],coast.attributes[key])
  assert.equal(cedar.index,coast.index)
  const a=cedar.attributes.color.array,b=coast.attributes.color.array,tone=pack.avatars[0].tone
+ for(const g of [cedar,coast]){
+   assert.equal(g.attributes.color.itemSize,4)
+   assert.equal(g.attributes.color.normalized,true)
+   assert.equal(g.attributes.color.array.BYTES_PER_ELEMENT,1)
+ }
  let skinSame=true,clothDiffers=false,bandDiffers=false
  for(let v=0;v<tone.length;v++){
-   const same=a[v*3]===b[v*3]&&a[v*3+1]===b[v*3+1]&&a[v*3+2]===b[v*3+2]
-   if(tone[v]===0){skinSame&&=same&&a[v*3]===255&&a[v*3+1]===255&&a[v*3+2]===255}
+   assert.equal(a[v*4+3],255);assert.equal(b[v*4+3],255)
+   const same=a[v*4]===b[v*4]&&a[v*4+1]===b[v*4+1]&&a[v*4+2]===b[v*4+2]
+   if(tone[v]===0){skinSame&&=same&&a[v*4]===255&&a[v*4+1]===255&&a[v*4+2]===255}
    else if(tone[v]===255)bandDiffers||=!same
    else clothDiffers||=!same
  }
