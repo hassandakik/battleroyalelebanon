@@ -331,13 +331,18 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "ff23ddf1b2ce494d",
-    "evidence": "evidence/slung-weapon-fit.md",
+    "build": "9b1a211b16b9fd6c",
+    "evidence": "evidence/held-weapon-geometry.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
       "Both standalone pages pass the current approved production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "priorSlungWeaponPackage": {
+      "build": "ff23ddf1b2ce494d",
+      "evidence": "evidence/slung-weapon-fit.md",
+      "scope": "Earlier independent matching offline builds and approved package integrity and budgets."
+    },
     "priorWeaponContactPackage": {
       "build": "4a0b0cdfc4b15185",
       "evidence": "evidence/weapon-contact.md",
@@ -1290,13 +1295,23 @@
   },
   "10": {
     "state": "implemented",
-    "build": "ff23ddf1b2ce494d",
-    "evidence": "evidence/slung-weapon-fit.md",
+    "build": "9b1a211b16b9fd6c",
+    "evidence": "evidence/held-weapon-geometry.md",
     "checks": [
-      "12,672 sampled motion and spare weapon poses across twelve long guns and eight operator rigs contain zero sampled skinned vertices deeper than 2 mm inside any actual weapon component",
-      "One instanced retention-loop batch follows the spare and clears on reuse; third-person local and network-disclosed remote spares share the animated torso mount",
-      "Full held equipment, clothing, animation and physical-device/human acceptance remain open"
+      "325,248 sampled held poses show zero head/neck hits and zero long-gun body/clothing/leg hits deeper than 2 mm, with residual sidearm and forearm intersections",
+      "5,760 equipped support-palm samples and 40 skinned glove proximity observations pass; both software renderers pass the 14-view fixture",
+      "Sidearm, arm, prone and dynamic clothing fit, and physical-device/human acceptance remain open"
     ],
+    "priorSlungFit": {
+      "state": "implemented",
+      "build": "ff23ddf1b2ce494d",
+      "evidence": "evidence/slung-weapon-fit.md",
+      "checks": [
+        "12,672 sampled motion and spare weapon poses across twelve long guns and eight operator rigs contain zero sampled skinned vertices deeper than 2 mm inside any actual weapon component",
+        "One instanced retention-loop batch follows the spare and clears on reuse; third-person local and network-disclosed remote spares share the animated torso mount",
+        "Full held equipment, clothing, animation and physical-device/human acceptance remain open"
+      ]
+    },
     "priorWeaponContact": {
       "state": "implemented",
       "build": "4a0b0cdfc4b15185",

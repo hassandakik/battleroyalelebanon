@@ -2,7 +2,7 @@ import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,weaponPole,backMount} from './weapon-pose.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -256,14 +256,16 @@ export function actor(solids=[],overhead=false,skin=null){
       gunSpine.copy(spine.position).applyQuaternion(hips.quaternion).add(hips.position)
       gunChest.set(0,.38,0).applyQuaternion(gunRigQ).add(gunSpine)
       gunPalm.copy(head.position).applyQuaternion(neck.quaternion).add(neck.position).applyQuaternion(gunRigQ).add(gunSpine)
-      weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x)
+      mountStart.copy(limbs[0].arm.position).applyQuaternion(gunRigQ).add(gunSpine)
+      weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x,mountStart,.617)
       weapon.quaternion.setFromEuler(gunEuler.set(pitch,0,0))
       for(const {s,arm,elbow} of limbs){
         mountStart.copy(arm.position).applyQuaternion(gunRigQ).add(gunSpine)
         gunPalm.fromArray(hands[s>0?0:1]).applyQuaternion(weapon.quaternion).add(gunCentre)
         // The glove centre is another 45 mm along the forearm. Reach
         // that point directly rather than iterating the wrist target.
-        const [upper,lower]=mountBend(mountStart,gunPalm,.302,.315,s*.55,-1,s>0?.25:-.1,true)
+        weaponPole(mountCentre,s,pitch)
+        const [upper,lower]=mountBend(mountStart,gunPalm,.302,.315,mountCentre.x,mountCentre.y,mountCentre.z,true)
         arm.quaternion.copy(gunRigQ).invert().multiply(upper)
         elbow.quaternion.copy(upper).invert().multiply(lower)
       }
@@ -280,7 +282,7 @@ export function actor(solids=[],overhead=false,skin=null){
     wasAir=false
     pose(0,0,false)
   }
-  return {rig,pose,model,outfit,reset,weapon,sling,hold(id){hands=weaponHands(id)}}
+  return {rig,pose,model,outfit,reset,weapon,sling,hold(id,grip=false){hands=weaponHands(id,grip)}}
 }
 
 export function chase(solids,cast=null){

@@ -58,7 +58,7 @@ export async function stage(gpu){
      const body=cell.pooled?crowd.make():cell.plain||!all?actor():all.make(cell.kind||0)
      bodies.push(body);body.cell=cell
      if(cell.shadow===false)body.model.castShadow=false
-     body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun===true?'carbine':cell.gun);body.reset()
+     body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun===true?'carbine':cell.gun,!!cell.own&&!!cell.grip);body.reset()
      body.rig.position.set(cell.x||0,cell.y||0,cell.z||0);body.rig.rotation.y=cell.yaw||0
      scene.add(body.rig);cleared.push(body.rig)
      let ridePose
@@ -120,7 +120,7 @@ export async function stage(gpu){
      const gaps=[1,-1].map((s,j)=>{
        const joint=body.model.skeleton.getBoneByName(body.figure?(s>0?'handR':'handL'):'glove'+s)
        const palm=joint.localToWorld(body.figure?new T.Vector3(-s*.028,-.08,0):new T.Vector3(0,-.045,0))
-       return palm.distanceTo(body.heldMesh.localToWorld(new T.Vector3(...weaponHands(id)[j])))
+       return palm.distanceTo(body.heldMesh.localToWorld(new T.Vector3(...weaponHands(id,!!body.cell.own&&!!body.cell.grip)[j])))
      })
      weaponPalms.push(gaps)
    }

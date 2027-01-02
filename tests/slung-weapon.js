@@ -10,7 +10,7 @@ import {guns} from '../src/arsenal.js'
 // The original rifle builder concatenates convex box and chamfer-box
 // parts. Recover their exact component faces from the merged indices;
 // fail explicitly if a future mesh uses a different geometry layout.
-function partsOf(g){
+export function partsOf(g){
  const index=g.index,p=g.attributes.position,parts=[]
  let base=0
  for(let i=0;i<index.count;){
