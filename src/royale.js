@@ -432,10 +432,11 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  // Move as the call asks. True when the call decided this turn; false leaves
  // the bot to its usual judgement. `safe` keeps every order inside the ring.
  function obey(p,c,fighting,safe){
-   const by=players.find(q=>q.id===c.by),dest=c.kind==='hold'||c.kind==='attack'?c:by
+   const by=players.find(q=>q.id===c.by),dest=c.kind==='hold'||c.kind==='attack'||c.kind==='go'?c:by
    if(by.air||!safe(dest))return false
    const d=flat(p,dest)
-   if(c.kind==='attack'){
+   // The squad marker is walked to like a spot to attack.
+   if(c.kind==='attack'||c.kind==='go'){
      // Go there, then fight as usual; anybody met on the way is fought first.
      if(fighting||d<=6)return false
      if(!p.route.length||p.goal!==c)travel(p,c)
@@ -937,8 +938,12 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    call(p,kind,point=null){
      if(!p||p.bot||p.hp<=0||size<2||state.winner!==null||!calls.includes(kind))return false
      const last=state.calls[p.team]
-     if(last&&last.by===p.id&&state.t-last.t<TICK)return false
-     const aimed=kind==='attack'&&point&&Number.isFinite(point.x)&&Number.isFinite(point.z)
+     const aimed=(kind==='attack'||kind==='go')&&point&&Number.isFinite(point.x)&&Number.isFinite(point.z)
+     // The squad marker: "go" with a spot sends the bots there, and without
+     // one takes a standing "go" back. Neither waits on the last call.
+     if(kind==='go'){
+       if(!aimed){if(last?.kind!=='go')return false;delete state.calls[p.team];return true}
+     }else if(last&&last.by===p.id&&state.t-last.t<TICK)return false
      state.calls[p.team]={by:p.id,kind,t:state.t,until:state.t+callTicks[kind],x:aimed?point.x:p.x,z:aimed?point.z:p.z}
      return true
    },

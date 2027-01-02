@@ -258,6 +258,9 @@ function editor(){
  for(const el of [...insetProbes,...fixed,...Object.values(elements)])observer.observe(el)
  apply()
  // A setting may have changed the free edge space since the last look.
- const self={start,stop,apply(){insets=measure();apply()},active:()=>!!layer,notify:null}
+ // For a pad that comes to the thumb: the safe edges, and the boxes of every
+ // other control on the screen.
+ const self={start,stop,apply(){insets=measure();apply()},active:()=>!!layer,notify:null,
+   insets:()=>insets,around:id=>boxes([...fixed,...movable.filter(key=>key!==id).map(key=>elements[key])])}
  return self
 }

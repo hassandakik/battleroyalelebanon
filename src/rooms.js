@@ -270,5 +270,5 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    reset()
    if(leave)post({op:'leave',key}).catch(()=>{})
  }
- return {shutdown,connected:()=>!!code,offline:()=>!!$('roomError').dataset.offline,live:()=>over===null,ping:()=>send('pings'),resume(s){key=s.key;id=s.id;send('poll')}}
+ return {shutdown,connected:()=>!!code,offline:()=>!!$('roomError').dataset.offline,live:()=>over===null,ping:data=>send('pings',data),resume(s){key=s.key;id=s.id;send('poll')}}
 }

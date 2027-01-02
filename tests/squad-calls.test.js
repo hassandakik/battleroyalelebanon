@@ -206,8 +206,8 @@ test('the call travels to the caller\'s squad only, and old snapshots still read
  run(callTicks.attack)
  assert.equal('call' in snapshot(m.state,mates[0].id,{},-1),false)
 })
-test('the four calls are whitelisted commands and nothing else is',()=>{
- assert.deepEqual(calls,['follow','hold','attack','regroup'])
+test('the four calls and the squad marker are whitelisted commands and nothing else is',()=>{
+ assert.deepEqual(calls,['follow','hold','attack','regroup','go'])
  const command=k=>({n:1,a:0,b:0,y:0,f:0,k})
  for(const kind of calls){
    assert.equal(valid(command([callKey(kind)])),true,kind)

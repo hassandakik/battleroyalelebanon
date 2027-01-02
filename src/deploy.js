@@ -6,10 +6,13 @@ import {link} from './link.js'
 import {placeOf,connected,national,known} from './region.js'
 import {address} from './atlas.js'
 import {mode as roundsMode,title as roundsTitle} from './sabotage3d.js'
+import {order,heard} from './marker.js'
 const $=id=>document.getElementById(id),saved='brl.room.1'
 export const hosted=()=>document.querySelector('meta[name=rooms]')?.content==='on'
 export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  let live=null,round=null,ping=null,schedule=null,retry=0,checking=false,closed=false
+ // The squad marker as the room last told it, and a count of its changes.
+ let squad={at:null,n:0},waiting=null,sentAt=-1e9,timer=0
  const caption=$('featuredStatus'),button=$('featuredQueue')
  $('featured').hidden=false
  async function updateFeatured(){
@@ -57,11 +60,17 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  // A room for Sabotage 3D holds ten people on two teams and fills with bots.
  const settings=()=>plant()?{mode:'District',size:1,cap:10,area,plant:true,skill:$('skill').selectedIndex}:
    {mode:'District',size:Math.min(4,+$('squad').value),cap:16,area,transport:true,skill:$('skill').selectedIndex}
- const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{ping={...m,until:performance.now()+6000};notify(m.from+' marked a spot')},{
+ const net=rooms(settings,()=>null,()=>{},()=>{live=null;round=null;stop();panel(title)},m=>{
+   // A ping may carry the squad marker: set on the map, or taken away.
+   const news=heard(m)
+   if(news.ping){ping={...m,until:performance.now()+6000};notify(m.from+' marked a spot');return}
+   squad={at:news.marker,n:squad.n+1}
+   if(m.from!==live?.id)notify(m.from+(news.marker?' set the squad marker':' removed the squad marker'))
+ },{
    outgoing:()=>live?.outgoing(),
    receive(s,id,code){
      if(code!==round){
-       round=code;ping=null;live=link(id,s)
+       round=code;ping=null;squad={at:null,n:squad.n+1};live=link(id,s)
        if(s.winner===null)$('lobby').hidden=true,$('home').hidden=false,begin(live)
      }else live?.receive(s)
      if(!playing())pausedUpdate()
@@ -87,6 +96,23 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
  return {
    panel,shutdown(){closed=true;clearInterval(featuredTimer);net.shutdown()},connected:net.connected,
    ping:()=>ping&&ping.until>performance.now()?ping:null,
+   // The squad marker in a room travels with the pings, to squad mates who
+   // have them on. False when this browser keeps them off: the marker then
+   // stays on this screen only.
+   mark(point){
+     if(!live||!$('pingOpt').checked)return false
+     // The room takes one ping a second from each person: a marker moved
+     // sooner than that is sent when it may be, and only the last one.
+     waiting=order(point)
+     const wait=sentAt+1000-performance.now()
+     if(!timer)timer=setTimeout(()=>{
+       timer=0
+       if(live&&waiting){sentAt=performance.now();net.ping(waiting)}
+       waiting=null
+     },Math.max(0,wait))
+     return true
+   },
+   squad:()=>squad,
    draw(){$('mark').hidden=!(live&&$('pingOpt').checked)},
    finished(text){panel(text);$('continue').hidden=true},
    paused(){panel('Match continues','continue')}
