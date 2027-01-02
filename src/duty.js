@@ -2,6 +2,7 @@ import {order,stowed,guns} from './arsenal.js'
 import {throws} from './loadout.js'
 import {pack} from './lift.js'
 import {calls} from './calls.js'
+import {wire,unwire} from './sabotage3d.js'
 // Snapshot format shared by the room server and the browser.
 const cm=n=>Math.round(n*100),far=240
 function tail(v){
@@ -65,7 +66,9 @@ export function snapshotBatch(state){
      ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),
      // So do petrol stations.
      ...(seenLoot!==lootVersion&&state.pumps?.length?{pumps:state.pumps.map(s=>[cm(s.x),cm(s.y),cm(s.z),Math.round(s.yaw*1e3)])}:{}),
-     ...(stats?{stats,purse:purse(me.team)}:{}),me:extra,...call}
+     ...(stats?{stats,purse:purse(me.team)}:{}),
+     // Sabotage 3D appends its sites, charge, round and score.
+     ...(state.plant?{plant:wire(state,me)}:{}),me:extra,...call}
  }
 }
 export function snapshot(state,viewer,extra,lootVersion){
@@ -100,6 +103,7 @@ export function restore(state,s,id){
  if(s.place)state.places[me.team]=s.place
  if(s.call&&calls[s.call[1]])(state.calls??={})[me.team]={by:s.call[0],kind:calls[s.call[1]],t:s.call[2],x:s.call[3]/100,z:s.call[4]/100,until:Infinity}
  else if(state.calls)delete state.calls[me.team]
+ if(s.plant)state.plant=unwire(s.plant)
  if(s.shops)state.shops=s.shops.map(([x,y,z])=>({x:x/100,y:y/100,z:z/100}))
  if(s.stats)for(const [n,[assists,dealt,downs,deaths]] of s.stats.entries())if(state.players[n])Object.assign(state.players[n],{assists,dealt,downs,deaths})
  if(s.purse)for(const [n,cash] of s.purse)if(state.players[n])state.players[n].cash=cash

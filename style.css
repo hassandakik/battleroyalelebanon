@@ -422,6 +422,8 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
 #opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
 #opening.on{opacity:1}
+/* Sabotage 3D shows its round banners during play, clear of the ammunition line. */
+#opening.rounds{top:26%}
 #opening::first-line{font-size:1.6em;color:#ffbd84}
 #scores{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-width:94vw;max-height:84vh;overflow:auto;padding:14px 18px;background:#0a1929f2;border:1px solid #d8d9d35e;border-radius:12px;color:#fff;font:700 13px/1.5 monospace;white-space:pre;z-index:4;pointer-events:none}
 #pack .packBar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"title done" "guns guns";align-items:center;gap:8px 10px}

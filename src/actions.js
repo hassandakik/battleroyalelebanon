@@ -153,6 +153,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
    // At a buy station with nothing to collect, the same key opens the shop.
    if(key==='take'){
      if(fight?.shop?.()&&!combat.nearby())return setPack(true)
+     if(fight?.busy?.()&&!combat.nearby())return
      // With nothing to collect at a door or a lift it is Use, which a controller has no other button for.
      if(!combat.nearby()&&!$('use').hidden)return $('use').click()
      combat.pickup()
@@ -459,6 +460,8 @@ export function actions(level,sim,input,camera,active,touch,quality){
      }
      const v=driving(),c=input.sample(canMove?controller:null)
      if(!canMove){c.a=c.b=0;c.run=c.jump=false}
+     // Sabotage 3D: Use held to plant or defuse goes out with the command.
+     if(fight?.hold)c.use=fight.hold(canMove&&!v)
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
@@ -558,7 +561,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(v!==gauged||gauge<warned){gauged=v;warned=0}
      if(gauge>warned){warned=gauge;notify(gauge>1?'Out of fuel':'Low fuel · stop at a petrol station')}
      const filling=v?.fuel<100&&Math.abs(v.speed)<1&&fight?.pump?.(v)
-     if(!notice)write($('message'),filling?'Refuelling · '+Math.ceil(v.fuel)+'%':v?.wing&&!v.seat&&v.aloft&&v.speed<stall?'Stall · throttle up':gauge>1?'Out of fuel':v?.wing&&!v.seat&&!v.aloft&&v.speed>=unstick?(mobile?'Up · Take off':'Space · Take off'):near?(mobile?'Loot nearby':'F · Collect supplies'):store?(mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?beside.kind+' · Fly':'T · Fly '+beside.kind.toLowerCase()):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
+     if(!notice)write($('message'),filling?'Refuelling · '+Math.ceil(v.fuel)+'%':v?.wing&&!v.seat&&v.aloft&&v.speed<stall?'Stall · throttle up':gauge>1?'Out of fuel':v?.wing&&!v.seat&&!v.aloft&&v.speed>=unstick?(mobile?'Up · Take off':'Space · Take off'):near?(mobile?'Loot nearby':'F · Collect supplies'):store?(fight?.hold?(mobile?'Buy time · Buy':'F · Buy'):mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?beside.kind+' · Fly':'T · Fly '+beside.kind.toLowerCase()):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
        slots.forEach(({b,name,item},i)=>{
          available(b,s.bag[item])

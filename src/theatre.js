@@ -23,6 +23,8 @@ import {callNames} from './calls.js'
 import {damage,order,guns,stowed} from './arsenal.js'
 import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
+import {mode as roundsMode,layout,setup,sabotage3d,refit,buying} from './sabotage3d.js'
+import {sabotageView} from './sabotage3d-view.js'
 const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
@@ -76,12 +78,15 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  const flags={chute:false},limit=grid.half-4,mine=link?link.id:'You'
  let boarded=!!link?.first.boarded,falling=link?link.falling:true,previous=null,run=0,phase=-1,lastHit=null
  const doors=level.doors
+ // Sabotage 3D plays rounds on its own ground: no drop, no ring that closes, no vehicles.
+ const rounds=!link&&cfg.mode===roundsMode?layout(grid,cfg.seed):null
+ let using=false
  function see(p){
    const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+chests[posture(sim)]-a.y,q.z-a.z),n=d.length()
    return sim.ray(a,d.normalize(),n)>=n-.5
  }
  function place(){
-   if(link)return
+   if(link||rounds)return
    if(state.plane){boarded=true;sim.teleport(flightAt(state.plane,0));return}
    // Start high over the edge of the first circle, facing its center.
    const {angle,x,z}=approach(level,match.random()*Math.PI*2)
@@ -96,9 +101,10 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    flags.chute=link.first.chute;sim.teleport(link.start);input.face(Math.atan2(link.start.x,link.start.z))
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
-   const {spots,pumps}=lineup(level,grid,cfg.seed,random)
+   // Sabotage 3D has no vehicles and no petrol stations.
+   const lined=lineup(level,grid,cfg.seed,random),{spots,pumps}=rounds?{spots:[],pumps:[]}:lined
    cars.scatter(spots)
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),...(rounds?setup:{}),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
      knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
@@ -110,11 +116,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      return s.hp
    }})
    state=match.state
+   if(rounds)sabotage3d(match,rounds,{field:grid,seed:cfg.seed,hold(p,at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
+     muster(p,at,fresh,cash){refit(combat.state,fresh,cash);falling=boarded=false;sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});input.face(at.yaw+Math.PI)}})
  }
  const me=()=>state.players.find(p=>p.id===mine)
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
+ const view=state.plant?sabotageView({root,state,me,mine,input,notify,link,place:site.place.name}):null
  const lush={ridge:.85,valley:.8,stone:.6,coast:.5,urban:.4,port:.3}[site.region?'':site.place?.style]??.65
  const greens=cover(root,{ground:grid.ground,walkable:grid.walkable,road:paved(site),origin:site.region?()=>site.where():undefined,lush})
  const aircraft=state.plane&&transport(state.plane)
@@ -239,7 +248,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    return best
  }
  // Standing at a buy station.
- const shop=()=>{const p=sim.position();return !falling&&!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach)}
+ const shop=()=>{const p=sim.position();return !falling&&(view?buying(state.plant,me(),p):!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))}
  combat.engage({
    remote:link?key=>link.act(key):null,
    mark,shop,
@@ -311,6 +320,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    previous=p
    if(me().hp>0){
      match.sync(mine,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,boarded,speed,duck:sim.crouched(),prone:sim.prone(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1],...(order[s.sg]!=='pistol'?[order[s.sg]]:[])],gun:s.held(),muzzle:s.muzzle(),yaw:input.yaw()+Math.PI})
+     if(view)match.sync(mine,{use:using})
      // A crash can also end the match for the driver.
      // Knocked down in a helicopter, the pilot stays in the seat.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v&&cars.current===v&&(s.eliminated||!v.fly))cars.release()}
@@ -338,7 +348,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function spectate(){
    const p=me()
    if(!p||p.hp>0||state.places[p.team])return watched=null
-   if(!watched||watched.hp<=0)watched=state.players.find(q=>q.team===p.team&&q.hp>0)||null
+   if(!watched||watched.hp<=0)watched=state.players.find(q=>q.team===p.team&&q.hp>0)||view&&state.players.find(q=>q.hp>0&&!q.hidden)||null
    return watched
  }
  // Online visibility is computed by the server around the first survivor.
@@ -515,6 +525,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      dazzle=Math.max(0,dazzle-dt/3)
      $('dazzle').style.opacity=String(Math.min(1,dazzle*1.6).toFixed(2)).replace(/^0\.00$/,'0')
    }
+   view?.draw(camera,self)
    hud(at,mate,self)
    return mate
  }
@@ -555,6 +566,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    if(el.hidden){scoresAt=-100;return}
    if(Math.abs(state.t-scoresAt)<10)return
    scoresAt=state.t
+   if(view){el.textContent=view.scores(self);return}
    const teams=new Map()
    for(const p of state.players){
      const t=teams.get(p.team)||{team:p.team,kills:0,list:[]}
@@ -636,6 +648,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function hud(at,mate,self){
    news(self);struck(at,self,!!mate);scores(self);bidden(self);talk(at,self)
    if(arabic)plain()
+   if(view){squadStatus(view.status(mate,self),state.players,self,mate);$('hud').classList.toggle('danger',!mate&&view.outside(at));return}
    proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
@@ -658,6 +671,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    mark,shop,
    // Standing where a pump can fill this vehicle.
    pump:v=>atPump(state.pumps,v),
+   // Sabotage 3D: whether Use is held, and what goes on the radar.
+   hold:view&&(ok=>using=view.hold(ok,sim)),marks:()=>view?view.marks():[],busy:()=>!!view?.busy(),
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
    // A quick call to the squad; "attack" points where the camera looks.
    call(kind,d){
@@ -669,6 +684,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
+     if(view)return view.result(self)
      if(!place)return null
      // The last frame is never drawn: announce the end of the match from here.
      proclaim(self)
@@ -683,6 +699,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      // The line that ended the match is left to finish over the result.
      if(!crier.recent())mouth.stop()
      if(arabic){arabic=' ';plain()}
+     view?.close()
      greens.dispose();scene.remove(root);aircraft?.dispose();cars.scatter(null);cars.identify()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()

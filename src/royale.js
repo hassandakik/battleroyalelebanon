@@ -31,6 +31,10 @@ const pace={carbine:1,smg:.8,shotgun:1.7,dmr:1.35,sniper:2.6,lmg:.85,pdw:.7,assa
 const recent=['assault','assault','pdw','pdw','auto12','battle','scout','burst','burst','hush','revolver','bolt'],issue=['assault','assault','pdw','auto12','battle','scout'],upgrades=['assault','battle','dmr','lmg']
 // A team mate who hurt the fallen within this long shares in the elimination.
 const assistTicks=TICK*15
+// The sidearm, for a mode that starts its bots without a main weapon, and
+// whether a bot knows how to use a weapon at all.
+pace.pistol=1.1;rank.pistol=0 // read in a sabotage round only
+export const fits=id=>id in pace&&id in rank
 // humans: [{id,team}] in squad order. Bots fill every other place.
 export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=[{id:'You'}],vehicles=[],pumps=[],doors=[],home=true,scale=1,plane=null,long=false,
  see=()=>false,hurt=(p,n)=>Math.max(0,p.hp-n),knock=()=>{},rise=()=>{},out=()=>{}}){
@@ -47,6 +51,10 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  let sixth=(seed^0x3c6ef372)>>>0
  const fresh=()=>((sixth=Math.imul(sixth,1664525)+1013904223>>>0)/4294967296)
  const random=()=>((serial=Math.imul(serial,1664525)+1013904223>>>0)/4294967296)
+ // A mode with rounds (sabotage3d.js) can take over what an elimination means, what bots do and when nobody can be hurt.
+ let sabotage=null
+ // Such a mode pays its own bots for an elimination.
+ let bounties=true
  const level=levels[skill],pick=list=>list[Math.floor(random()*list.length)]
  const anywhere=()=>field.center(pick(field.open))
  const loot=[],players=[],stages=(long?longRings:rings).map(s=>({...s,r:s.r*scale,wait:s.wait*Math.sqrt(scale),shrink:s.shrink*Math.sqrt(scale)}))
@@ -222,7 +230,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(by)by.kills++
    // An elimination pays whoever made it, and counts for the mates who helped.
    if(by?.bag&&by!==q)by.bag.cash=Math.min(limits.cash,(by.bag.cash||0)+bounty)
-   else if(by?.bot&&by!==q)by.cash=(by.cash||0)+bounty
+   else if(by?.bot&&by!==q&&bounties)by.cash=(by.cash||0)+bounty
    if(by&&by!==q&&q.marks)for(const m of players)if(m!==by&&m.team===by.team&&state.t-(q.marks[m.n]??-1e9)<=assistTicks)m.assists=(m.assists||0)+1
    q.marks=null;q.deaths=(q.deaths||0)+1
    state.alive--;event(by?.id||'Zone',q.id)
@@ -248,6 +256,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(q.bot)q.route=[]
    else out(q)
    q.down=0;q.rescue=0
+   if(sabotage?.fell(q,by))return
    // Nobody is left standing to help: the squad's downed members are out too.
    if(!players.some(p=>p.team===q.team&&p.hp>0&&!p.down))for(const m of players)if(m.team===q.team&&m.hp>0)return fall(m,get(m.downBy)||by)
    if(players.some(p=>p.team===q.team&&p.hp>0))return
@@ -268,6 +277,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(!q.bot)knock(q,by)
  }
  function wound(q,n,by,cause){
+   if(sabotage?.spare(q,by))return false
    if(q.hp<=0||q.air||state.winner!==null||by&&by!==q&&by.team===q.team)return false
    const before=q.hp
    // What was taken counts for the one who took it.
@@ -419,6 +429,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
    if(p.alert&&!seen&&p.alert.hp>0&&!p.ride)p.yaw=Math.atan2(p.alert.x-p.x,p.alert.z-p.z)
    p.alert=null
    if(seen!==p.target){p.target=seen;p.since=state.t}
+   if(sabotage?.think(p,travel))return
    const {to}=zone,late=zone.moving||zone.until-state.t<TICK*18
    const outside=!inside(p,zone,2)||late&&!inside(p,to,Math.min(4,to.r/2))
    if(p.ride&&p.ride.crew[0]!==p.id)return
@@ -664,6 +675,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
  // A squad mate who is out comes back under a canopy beside the one who
  // paid. Only bots return this way.
  function recall(p){
+   if(sabotage)return null
    const q=players.find(q=>q!==p&&q.team===p.team&&q.hp<=0&&q.bot)
    if(!q||p.hp<=0||p.down||p.air||state.winner!==null)return null
    const spot=field.center(field.closest(p.x+3,p.z+3)),base=field.ground(spot.x,spot.z)
@@ -748,6 +760,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      // The ring ignores armor.
      for(const p of players)if(p.hp>0&&!p.air&&!inside(p,zone))wound(p,n,null)
    }
+   if(state.winner===null)sabotage?.step()
    // Two seconds of positions, so the server can judge a shot as its shooter saw it.
    trail.push({t:state.t,at:players.map(p=>[p.x,p.y,p.z])})
    if(trail.length>40)trail.shift()
@@ -784,6 +797,7 @@ export function royale({field,count=20,size=1,skill=1,seed=961,crates=70,humans=
      else if(p.hp>0)Object.assign(p,spot,{y:field.ground(spot.x,spot.z)})
    },
    hit:(q,n,by)=>wound(q,n,by),
+   govern(rules){sabotage=rules;bounties=!rules},
    outside:p=>!p.air&&!inside(p,zone)
  }
 }
