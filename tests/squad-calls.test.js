@@ -14,8 +14,8 @@ const land=(m,p,at=home)=>m.sync(p.id,{air:false,boarded:false,chute:false,x:at.
 // One seeded match with a person who lands in the middle and then stands
 // still. Returns a digest of everything that decides the match, taken every
 // five seconds.
-function play(seed,size,ticks,each=()=>{}){
- const m=royale({field:grid,count:12,size,seed,doors:doors(),humans:[{id:'You'}]})
+function play(seed,size,ticks,each=()=>{},more={}){
+ const m=royale({field:grid,count:12,size,seed,doors:doors(),humans:[{id:'You'}],...more})
  const me=m.get('You'),hash=createHash('sha256')
  while(m.state.t<ticks&&m.state.winner===null){
    if(m.state.t===60)land(m,me)
@@ -29,7 +29,9 @@ function play(seed,size,ticks,each=()=>{}){
 // Recorded from the rules as they were before quick calls existed (with the
 // later weapons and bot buying, which came in beside them), and again on the
 // maps with the later buildings and landmarks. A match in which nobody calls
-// must still play out move for move like this.
+// must still play out move for move like this. Bots that take the later
+// fittings and fire grenades change every match, so these are played with
+// that gear switched off: the older rules still give the older numbers.
 const golden={
  '961/2':'0888bd70d44a49defeea8a8f767a7f76bb7d27eca72561d10feb76af65fedae1',
  '7/4':'104eb2538bd4cce35f7f848445d591636fd05e9e267199470717518c898b1f6f',
@@ -42,7 +44,7 @@ const golden={
 }
 test('a match in which nobody makes a call plays out exactly as before',()=>{
  for(const [seed,size] of [[961,2],[7,4],[5,1],[2024,3],[31,2],[88,4],[1234,2],[409,3]]){
-   const {digest,m}=play(seed,size,20*240)
+   const {digest,m}=play(seed,size,20*240,()=>{},{extras:false})
    assert.ok(m.state.events.length>3,'the match was fought')
    if(process.env.RECORD)console.log(` '${seed}/${size}':'${digest}',`)
    else assert.equal(digest,golden[seed+'/'+size],'seed '+seed+' squads of '+size)

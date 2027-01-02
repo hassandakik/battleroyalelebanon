@@ -2,7 +2,7 @@
 import {walk,crawl,glide,residency,reachable,posture,feet,muzzles,chests} from './drill.js'
 import {flightAt,exitAt} from './insertion.js'
 import {fleet} from './fleet.js'
-import {loadout,throws,goods,buyBack,shopReach} from './loadout.js'
+import {loadout,throws,goods,services,buyBack,shopReach} from './loadout.js'
 import {strikeZone} from './royale.js'
 import {damage,guns,order} from './arsenal.js'
 import {called} from './calls.js'
@@ -57,7 +57,15 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      state.bag.cash-=buyBack
      return note(back.id+' is coming back')
    }
-   if(!goods[what])return
+   if(services[what]){
+     // A scan for the squad's radar, or a crate brought by air. Neither is sold in a mode with rounds.
+     if(match.state.plant)return note('Not sold here')
+     if(state.bag.cash<services[what][0])return note('Not enough cash')
+     if(!(what==='scan'?match.scan(me):match.summon(me)))return note(what==='scan'?'No scan now':'The sky is busy')
+     state.bag.cash-=services[what][0]
+     return note(what==='scan'?'Scanning · rivals show on the radar':'Crate on its way · violet smoke')
+   }
+   if(!goods[what]||what==='revive'&&match.state.plant)return
    if(state.bag.cash<goods[what][2])return note('Not enough cash')
    const spill={}
    if(!state.buy(what,spill))return note('No room for that')
@@ -129,9 +137,11 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    else if(cars.current)cars.tick(-c.b,c.a,!!(c.f&8)&&!silent,state,!!(c.f&1)||silent)
    else walk(sim,state.down?crawl(move):move)
    stream(sim.position())
+   // A light stock steadies whoever is on the move.
+   state.moving=Math.hypot(c.a,c.b)>.2
    state.tick()
    if(!(c.f&4)||falling||cars.current||sim.vaulting()||state.eliminated)return
-   const gun=state.gun(),device=state.muzzle()
+   const gun=state.spec(),device=state.muzzle()
    if(!state.fire()||!c.d)return
    const o=sim.position(),d={x:c.d[0],y:c.d[1],z:c.d[2]},me=match.get(id)
    o.y+=muzzles[posture(sim)]
@@ -149,6 +159,8 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    const p=sim.position()
    match.sync(id,{chute:falling&&flags.chute,...(plane?{boarded}:{})})
    if(match.state.plant)match.sync(id,{use:using&&!falling&&!cars.current})
+   // Somebody who is down holds Use to get up with a self-revive kit.
+   else if(state.down||person.use)match.sync(id,{use:using&&!!state.down})
    match.sync(id,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,duck:sim.crouched(),prone:sim.prone(),yaw:yaw+Math.PI,ride:cars.current,armor:state.armor,bag:state.bag,guns:[order[state.g0],order[state.g1],...(order[state.sg]!=='pistol'?[order[state.sg]]:[])],gun:state.held(),muzzle:state.muzzle(),healing:!!state.heal})
    // Vehicle impacts and first aid update the loadout outside match.hit.
    // Leave the last positive HP intact until down records the elimination.
@@ -193,7 +205,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
    knock(){
      state.knock();sim.crouch(true)
      if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release()
-     note('You are down · stay near a squad mate')
+     note(state.bag.revive&&!match.state.plant?'You are down · hold Use to get up':'You are down · stay near a squad mate')
    },
    rise(){state.rise(30);note('Back on your feet')},
    // Eliminated for good: clear the private seat before the room publishes it.
@@ -211,7 +223,7 @@ export function soldier({level,sim,match,id,vehicles,start,plane,field}){
      // External damage runs between input ticks. A boat or a helicopter keeps
      // its crew until the match has told a knockdown from an elimination: see out().
      if(state.eliminated&&cars.current&&!cars.current.float&&!cars.current.fly)cars.release()
-     if(cause!=='bleed')note((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
+     if(cause!=='bleed')note((cause==='burn'?'Burning':by?by.id+' hit you':'Outside the ring')+' · −'+(hp-state.hp)+' HP')
      return state.hp
    },
    report(){

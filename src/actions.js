@@ -1,8 +1,8 @@
 import * as T from 'three/webgpu'
 import {drawSight,normalFov,lenses} from './sight.js'
 import {lockMouse} from './recovery.js'
-import {names,cures,throws,levelled,goods,buyBack} from './loadout.js'
-import {guns,order} from './arsenal.js'
+import {names,notes,cures,throws,levelled,goods,services,buyBack} from './loadout.js'
+import {guns,order,slots as places} from './arsenal.js'
 import {range} from './range.js'
 import {fleet} from './fleet.js'
 import {low} from './fuel.js'
@@ -13,11 +13,11 @@ import {walk,crawl} from './drill.js'
 import {load} from './link.js'
 import {unpack} from './lift.js'
 import {arranger} from './arrange.js'
-import {activateButton,bindJumpButton,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
+import {activateButton,bindJumpButton,gamepad,onRotate,plainEscape,releaseChordCapture,shortcut} from './input.js'
 
 const $=id=>document.getElementById(id)
 const keys={KeyV:'view',KeyC:'crouch',KeyQ:'vault',KeyR:'reload',KeyF:'take',KeyB:'pack',
-  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyK:'knife',Digit7:'call:follow',Digit8:'call:hold',Digit9:'call:attack',Digit0:'call:regroup'}
+  KeyH:'heal',KeyG:'plate',KeyZ:'aim',KeyT:'ride',KeyN:'seat',KeyX:'recover',Digit1:'slot0',Digit2:'slot1',Digit3:'frag',Digit4:'slot2',Digit5:'smoke',Digit6:'flash',KeyU:'burn',KeyK:'knife',Digit7:'call:follow',Digit8:'call:hold',Digit9:'call:attack',Digit0:'call:regroup'}
 const write=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 // Reflect visibility only when it changes. Reassigning a present hidden
 // attribute each frame still sends mutation records to the browser.
@@ -27,13 +27,15 @@ export function actions(level,sim,input,camera,active,touch,quality){
  let weaponDrag=null
  // `sinks` holds what is pressed to bring a helicopter or a plane down.
  const fire=new Set(),brakes=new Set(),sinks=new Set(),lowerPointers=new Set(),sinkKeys=['ShiftLeft','ShiftRight','KeyC']
+ // What holds Use: F, a finger on the Loot button or the controller's Take button.
+ const uses=new Set()
  function releaseBrakeKeys(){
    brakes.delete('Enter');brakes.delete('Space');brakeTap=false
  }
  function release(){
    cancelWeaponDrag()
    layout.stop()
-   fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
+   fire.clear();brakes.clear();sinks.clear();lowerPointers.clear();uses.clear();triggerId=null;tap=keyTap=brakeTap=pointerBrakeTap=false
  }
  const notify=(message,hold=54)=>{notice=hold;write($('message'),message)}
  const combat=range(level.scene,sim,!!level.site,notify)
@@ -98,7 +100,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const s=combat.state,next=s.slot===2?0:s.slot===0&&s.g1?1:2
      key='slot:'+next
    }
-   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap','frag','smoke','flash','knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key)&&!key.startsWith('call:'))return
+   if(pack.open&&!['pack','heal','plate','aim','view','ride','swap',...throws,'knife','prone','slot:0','slot:1','slot:2','reorder','scores'].includes(key)&&!key.startsWith('call:'))return
    // On a touch screen the scoreboard stays up until it is tapped.
    if(key==='scores'){
      if(!fight)return
@@ -257,11 +259,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
    return b
  })
  // What a buy station sells, shown at the top of the pack while standing at one.
- const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
+ // What a fitting, the newer gear and each service does goes on a second line.
+ const wares=[...Object.entries(goods).map(([id,[item,n,price]])=>({id,price,note:notes[item],name:(guns[item]?.name||names[item])+(levelled.includes(item)?' '+n:n>1?' ×'+n:'')})),
+   ...Object.entries(services).map(([id,[price,name,note]])=>({id,price,name,note})),{id:'mate',price:buyBack,name:'Bring back a squad mate'}]
  // Shelves, in the order they are shown. Anything unlisted goes on the last one.
  const shelves=[['Weapons',['smg','pdw','shotgun','auto12','assault','battle','lmg','dmr','scout','sniper','bolt']],['Sidearms',['burst','hush','revolver']],
    ['Ammunition',['ammo','light','shell','heavy','magnum']],['Healing',['bandage','drink','pills','med','kit']],['Protection',['plate','helmet','vest','pack']],
-   ['Grenades',['frag','smoke','flash']],['Sights and fittings',['dot','optic','scope','scope6','grip','clip','hider','silencer']],['Squad',['mate']]]
+   ['Grenades',['frag','smoke','flash','burn']],['Sights',['dot','holo','optic','scope3','scope','scope6','scope8']],['Muzzles',['hider','comp','choke','silencer']],
+   ['Grips and stocks',['grip','angled','stop','pad','lite']],['Magazines',['clip','quick','quickext']],['Support',['revive','scan','crate']],['Squad',['mate']]]
+ // What a mode with rounds does not sell.
+ const roundless=new Set(['revive','scan','crate'])
  const shelved=new Set(shelves.flatMap(s=>s[1]))
  shelves.push(['More',wares.map(w=>w.id).filter(id=>!shelved.has(id))])
  for(const [title,ids] of shelves){
@@ -269,18 +276,38 @@ export function actions(level,sim,input,camera,active,touch,quality){
    if(!list.length)continue
    const h=document.createElement('div')
    h.className='shelf';h.textContent=title;$('shopList').append(h)
+   if(list.every(w=>roundless.has(w.id)))h.dataset.roundless=''
+   if(list.every(w=>guns[goods[w.id]?.[0]]))h.dataset.arms=''
    for(const ware of list){
      const b=document.createElement('button')
      b.textContent=ware.name+'  $'+ware.price
+     if(ware.note){const line=document.createElement('small');line.textContent=ware.note;b.append(line)}
+     b.dataset.ware=ware.id
+     if(roundless.has(ware.id))b.dataset.roundless=''
      b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.buy(ware.id)}
      $('shopList').append(b);ware.b=b
    }
  }
+ // Each thing carried: its name and count, and for a fitting or the newer
+ // gear a second line saying what it does and whether the weapon in hand uses it.
+ const placeOf={}
+ for(const place in places)for(const item of places[place])placeOf[item]=place
  for(const [item,name] of Object.entries(names)){
-   const b=document.createElement('button')
+   const b=document.createElement('button'),label=document.createElement('span'),note=notes[item]?document.createElement('small'):null
+   b.append(label,...(note?[note]:[]))
+   if(note)b.className='noted'
    b.onclick=()=>{if(enabled()&&pack.open&&!driving())combat.drop(item)}
-   $('slots').append(b);slots.push({b,name,item})
+   $('slots').append(b);slots.push({b,label,note,name,item,place:placeOf[item]})
  }
+ // Use held: somebody who is down holds it to get up with a self-revive kit.
+ const loot=document.querySelector('#footActions [data-do="take"]'),lootLabel=loot.textContent,aimAt=new T.Vector3()
+ let ranged=0
+ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!shortcut(e))uses.add('key')})
+ addEventListener('keyup',e=>{if(e.code==='KeyF')uses.delete('key')})
+ addEventListener('blur',()=>uses.clear())
+ loot.addEventListener('pointerdown',e=>uses.add(e.pointerId))
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>uses.delete(e.pointerId))
+ const using=()=>uses.size>0||!!gamepad()?.buttons[5]?.pressed
  const bail=$('bail')
  bindJumpButton(bail,()=>{if(enabled()&&fight?.boarded)input.requestJump()})
  const next=$('watchNext')
@@ -462,6 +489,10 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(!canMove){c.a=c.b=0;c.run=c.jump=false}
      // Sabotage 3D: Use held to plant or defuse goes out with the command.
      if(fight?.hold)c.use=fight.hold(canMove&&!v)
+     // Down with a self-revive kit: Use held gets the player up alone.
+     else if(fight){c.use=!!combat.state.down&&!!combat.state.bag.revive&&pack.hidden&&!layout.active()&&using();fight.raise(c.use)}
+     // A light stock steadies whoever is on the move.
+     combat.state.moving=Math.hypot(c.a,c.b)>.2
      if(fight?.falling)fight.fall(c)
      else if(v){
        // Run has no meaning in a seat. In a helicopter its place in the
@@ -532,6 +563,16 @@ export function actions(level,sim,input,camera,active,touch,quality){
      if(!v)drawSight($('reticle'),combat,fov!==lens.normal)
      // Telescopic glass fills the view in first person; the weapon is not drawn behind it.
      hide($('scope'),!!v||air||third||fov===lens.normal||!s.aim||!combat.glass())
+     // An 8× scope reads the distance to what it is aimed at: the ground, a
+     // wall, or a rival in plain view under the crosshair.
+     const ranging=!v&&!air&&!third&&s.aim&&s.zoom()>=8&&$('pack').hidden
+     hide($('rangefinder'),!ranging)
+     if(ranging&&!(ranged++%6)){
+       const wall=sim.ray(camera.position,camera.getWorldDirection(aimAt),600),seen=fight?.mark?.(600),d=seen&&seen.off<.012?Math.min(wall,seen.d):wall
+       write($('rangefinder'),d<599?Math.round(d)+' m':'— m')
+     }
+     // Down with a self-revive kit, the Loot button gets the player up.
+     if(!fight?.hold)write(loot,fight&&s.down&&s.bag.revive?'Get up':lootLabel)
      const mobile=touch()
      hide($('bagLayout'),!mobile)
      // Hidden buttons were skipped when the saved layout was applied.
@@ -554,7 +595,7 @@ export function actions(level,sim,input,camera,active,touch,quality){
      write($('quickRide'),(v?'Exit':beside?.fly?'Fly':'Ride')+(mobile?'':' · T'))
      write(trigger,v?v.fly?'Up':'Brake':'Fire')
      write($('health'),v?label(v)+'   '+Math.round(Math.abs(v.speed)*3.6)+' km/h   ·   '+(v.fly?Math.max(0,Math.round(cars.height(v)))+' m   ·   ':'')+v.hp+'%   ·   '+(v.fuel===undefined?'':'Fuel '+Math.ceil(v.fuel)+'%   ·   ')+(v.seat?'Seat '+(v.seat+1):v.fly?'Pilot':'Driver'):'HP '+s.hp+'   /   ARM '+s.armor+'   ·   '+(fight?fight.me()?.kills||0:combat.score)+' down'+(sim.prone()?' · Prone':sim.sliding()?' · Sliding':sim.crouched()?' · Crouched':input.quiet?.()?' · Quiet':''))
-     write($('rounds'),v?(v.wing?mobile?'Stick: throttle and turn · Up · Down':'W  Throttle    S  Brake    Space  Up    Shift  Down':v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.bag.grip?'   GRIP':'')+(s.bag.clip?'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
+     write($('rounds'),v?(v.wing?mobile?'Stick: throttle and turn · Up · Down':'W  Throttle    S  Brake    Space  Up    Shift  Down':v.fly?mobile?'Hold Up or Down':'Space  Up    Shift  Down    N  Seat':mobile?'Hold Brake to stop':'N  Seat    X  Recover'):s.mag+' / '+s.bag[s.gun().ammo]+(s.reload?' · Reload…':s.heal?' · '+(cures[s.cure]||cures[1]).name+'…':'   '+s.gun().name.toUpperCase()+(s.zoom()>1?'   '+s.zoom()+'×':'')+(s.fitted('grip')?'   GRIP':'')+(s.fitted('mag')?s.fitted('mag')==='quick'?'   QCK':'   EXT':'')+(s.bag.frag?'   ◉'+s.bag.frag:'')+(fight&&s.bag.cash?'   $'+s.bag.cash:'')))
      const near=!v&&!air&&combat.nearby(),store=!near&&!v&&!air&&fight?.shop?.()
      // The gauge speaks once as the tank runs low and again when it is dry.
      const gauge=v?.fuel===undefined?0:v.fuel<=0?2:v.fuel<low?1:0
@@ -563,10 +604,11 @@ export function actions(level,sim,input,camera,active,touch,quality){
      const filling=v?.fuel<100&&Math.abs(v.speed)<1&&fight?.pump?.(v)
      if(!notice)write($('message'),filling?'Refuelling · '+Math.ceil(v.fuel)+'%':v?.wing&&!v.seat&&v.aloft&&v.speed<stall?'Stall · throttle up':gauge>1?'Out of fuel':v?.wing&&!v.seat&&!v.aloft&&v.speed>=unstick?(mobile?'Up · Take off':'Space · Take off'):near?(mobile?'Loot nearby':'F · Collect supplies'):store?(fight?.hold?(mobile?'Buy time · Buy':'F · Buy'):mobile?'Buy station · Take':'F · Buy station'):beside?.fly&&!air?(mobile?beside.kind+' · Fly':'T · Fly '+beside.kind.toLowerCase()):sim.prone()?'Prone':sim.sliding()?'Sliding':sim.crouched()?'Crouched':'')
      if(!$('pack').hidden){
-       slots.forEach(({b,name,item},i)=>{
+       slots.forEach(({b,label,note,name,item,place},i)=>{
          available(b,s.bag[item])
          hide(b,i>4&&!s.bag[item])
-         write(b,(i<10?(i+1)%10+'   ':'')+name+(levelled.includes(item)?' · level ':' × ')+s.bag[item])
+         write(label,(i<10?(i+1)%10+'   ':'')+name+(levelled.includes(item)?' · level ':' × ')+s.bag[item])
+         if(note&&s.bag[item])write(note,notes[item]+(place?s.fitted(place)===item?' · in use':' · not in use':''))
        })
        available(heal,!s.heal&&!s.reload&&s.remedy())
        available(plate,!s.heal&&!s.reload&&s.armor<=s.plated()-50&&s.bag.plate)

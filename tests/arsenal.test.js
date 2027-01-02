@@ -209,7 +209,7 @@ test('a knife stroke has a pause, and the match gives it to the nearest rival in
 test('smoke hides people from bots, a flash stops their fire, and both travel in the snapshot',async()=>{
  const {throws}=await import('../src/loadout.js'),{smokeRadius,smokeTicks}=await import('../src/royale.js')
  const s=loadout()
- assert.deepEqual(throws,['frag','smoke','flash'])
+ assert.deepEqual(throws,['frag','smoke','flash','burn'])
  assert.equal(s.toss('smoke'),false);s.bag.smoke=1
  assert.ok(s.toss('smoke'));assert.equal(s.bag.smoke,0);assert.equal(s.toss('nothing'),false)
  const match=royale({field:grid,seed:9,count:6,crates:4,size:1,doors:doors()})

@@ -90,9 +90,10 @@ test('one team marker batch and one ground contact batch service a full room',as
  assert.equal(markers.rings.count,0)
  assert.equal(markers.shadows.count,0)
  assert.equal(rifle(true).root.children.length,0)
- // The sight, the grip and two muzzle devices that stay hidden until fitted.
+ // The sight, the grip and two muzzle devices that stay hidden until fitted,
+ // and the ten later fittings, every one of them hidden until fitted too.
  const parts=rifle().root.children
- assert.equal(parts.length,4)
+ assert.equal(parts.length,14)
  assert.equal(parts.filter(c=>c.visible).length,2)
 })
 test('damage, zone and reload cues are edge-triggered with bounded samples',()=>{

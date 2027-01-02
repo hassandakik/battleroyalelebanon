@@ -79,7 +79,7 @@ test('a red dot lets any weapon aim a little closer, and the 6× scope fits only
 })
 
 test('a suppressor hides the shot, a flash hider steadies it, and a weapon built quiet needs neither',()=>{
- assert.deepEqual(muzzles,[null,'silencer','hider'])
+ assert.deepEqual(muzzles,[null,'silencer','hider','comp','choke'])
  const plain=loadout(),steady=loadout()
  assert.equal(plain.muzzle(),0)
  steady.bag.hider=1;assert.equal(steady.muzzle(),2)
