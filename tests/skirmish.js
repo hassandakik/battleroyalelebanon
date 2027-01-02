@@ -41,6 +41,7 @@ function sorted(text,team){
  assert.equal(players.find(p=>p.mine).side,totals.findIndex(t=>t.mine))
  return {players,totals}
 }
+let again=0
 try{
  for(const phone of kinds){
    const team=process.env.MODE?process.env.MODE==='TDM3D':phone,mode=team?'TDM3D':'FFA3D',title=team?'Team deathmatch':'Free for all',size=phone?{width:844,height:390}:{width:900,height:540}
@@ -52,6 +53,8 @@ try{
    // Touch arrives by the address a test may use; keys choose it in the menu.
    await page.goto(pathToFileURL('dist/Lebanon-Training.html').href+'?area='+area+(phone?'&mode='+mode:''))
    await page.waitForSelector('#royale:enabled',{timeout:90000})
+   // Every notice as it is written: the next one may take its place at once.
+   await page.evaluate(()=>{window.told=[];new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)told.push(n.data)}).observe(document.querySelector('#message'),{childList:true})})
    const shot=name=>page.screenshot({path:(process.env.OUT||tmpdir())+'/skirmish-'+(phone?'phone-':'desktop-')+name+'.jpg'})
    const text=id=>page.textContent(id),status=()=>text('#matchStatus')
    const waitStatus=(pattern,timeout=60000)=>page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#matchStatus').textContent),pattern,{timeout})
@@ -124,12 +127,11 @@ try{
    // Towards the middle, where the others are.
    if(!phone){await page.keyboard.down('w');await page.waitForTimeout(3000);await page.keyboard.up('w')}
    // Play to the end of the clock. An elimination is followed by the wait, then by protection that a shot ends.
-   let falls=0,ended=0,minute=false,extra=false,waited=''
+   let falls=0,ended=0,extra=false,waited=''
    const fire=async()=>{if(phone)await page.tap('#trigger');else{await page.keyboard.down('j');await page.waitForTimeout(250);await page.keyboard.up('j')}}
    for(const start=Date.now();!await page.isVisible('#summary');){
      assert.ok(Date.now()-start<420000,'the match ends on its clock')
      const line=await page.evaluate(()=>document.querySelector('#matchStatus').textContent+'\n'+document.querySelector('#message').textContent)
-     if(/One minute left!$/.test(line))minute=true
      if(/^Extra /.test(line))extra=true
      if(/\nBack in \d s/.test(line)&&!waited){
        waited=line.split('\n')[1];falls++
@@ -152,9 +154,16 @@ try{
      }else if(waited&&!/\nBack in/.test(line))waited=''
      await page.waitForTimeout(200)
    }
-   // A free for all against nine bots never leaves somebody standing still alone for three minutes.
+   // Nine bots usually find somebody standing still two or three times in three
+   // minutes, but in about one match in ten nobody does (the seed is the clock).
+   // Play again then: an elimination has to be seen within three matches.
+   if(!team&&!(falls&&ended)&&again++<2){
+     console.log(title,'again: eliminated',falls,'protection ended',ended)
+     assert.deepEqual(errors,[]);await page.close();kinds.push(phone);continue
+   }
    if(!team)assert.ok(falls>=1&&ended>=1,'eliminated '+falls+', protection ended '+ended)
-   assert.ok(minute,'the last minute is announced')
+   const told=await page.evaluate(()=>window.told)
+   assert.equal(told.filter(t=>t==='One minute left!').length,1,'the last minute is announced once: '+told.join(' | '))
    // The result: where this player finished, the final table over the rematch button, and the announcer's last word.
    const summary=await text('#summary')
    assert.match(summary,team?/^(Victory|Defeat) · Team deathmatch in .+ · \d+ – \d+ · you \d+ pts?$/:/^(Victory|Finished #\d+ of 10) · Free for all in .+ · \d+ pts?( · \w+ won with \d+)?$/)

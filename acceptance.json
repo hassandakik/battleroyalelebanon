@@ -1593,6 +1593,11 @@
       "evidence": "evidence/second-expansion.md",
       "scope": "Nine more weapons, two kinds of rounds, suppressor and flash hider, red dot and 6× scope, medkits and painkillers, a scope view, and realistic characters drawn for the nearest players with the built-in soldier as the fallback. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
+    "thirdExpansion": {
+      "build": "1fb6b72c53230338",
+      "evidence": "evidence/third-expansion.md",
+      "scope": "Eleven more fittings with a stock place, a fire grenade and an 8× view that reads the range. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
     "tracerUploadVisuals": {
       "build": "42faf45935b575cd",
       "evidence": "evidence/tracer-upload-range.md",
@@ -1625,6 +1630,11 @@
       "evidence": "evidence/second-expansion.md",
       "scope": "Later loot on its own seeded sequence, bots that pick up cash and buy, petrol stations, small buildings with a case inside and landmark cases. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
+    "thirdExpansion": {
+      "build": "1fb6b72c53230338",
+      "evidence": "evidence/third-expansion.md",
+      "scope": "Later fittings on their own seeded sequence; a self-revive kit, a scan and a called crate at buy stations. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
     "state": "verified",
     "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
@@ -1653,6 +1663,11 @@
       "build": "1964d4a91f7a99eb",
       "evidence": "evidence/second-expansion.md",
       "scope": "Fuel, a quad bike, four car bodies and a light plane shared by browser and server; plane runs checked against every solid. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
+    "thirdExpansion": {
+      "build": "1fb6b72c53230338",
+      "evidence": "evidence/third-expansion.md",
+      "scope": "No change to vehicles in this build; the big map shows them as the radar does. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "verified",
     "build": "3636a6549e6d8199",
@@ -1687,6 +1702,11 @@
       "build": "1964d4a91f7a99eb",
       "evidence": "evidence/second-expansion.md",
       "scope": "Bots go indoors by the doorway, obey quick calls, speak Arabic or English and buy in Sabotage 3D. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
+    "thirdExpansion": {
+      "build": "1fb6b72c53230338",
+      "evidence": "evidence/third-expansion.md",
+      "scope": "Bots take fittings, leave fire, buy the self-revive kit, walk to the squad marker and play deathmatch to the score. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "implemented",
     "build": "416ab087fb1383a2",
@@ -1761,6 +1781,11 @@
       "build": "1964d4a91f7a99eb",
       "evidence": "evidence/second-expansion.md",
       "scope": "150 offline players on large maps, scoreboard numbers from the room, and Sabotage 3D rounds offline and in local rooms. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
+    "thirdExpansion": {
+      "build": "1fb6b72c53230338",
+      "evidence": "evidence/third-expansion.md",
+      "scope": "Free for all and Team deathmatch with respawns on the 27 districts, offline and in local rooms, a full-screen map with a squad marker, and twelve real monuments with photo textures and a snow line. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "implemented",
     "build": "416ab087fb1383a2",
