@@ -8,7 +8,13 @@ The national map integration preserves the hourly changes through 6381bf3. Conti
 
 ## Current status
 
-16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 13e3f0fceddd9f49; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+16 of 30 phases have documented verification in their stated scope. 02, 04–07, 21–24 and 26–29 are implemented with acceptance open (21–22 reopened for aircraft insertion; 24 and 26 for revised browser flows). 30 is a prototype. Phase 01 rechecked on build 527505fcf3e544cc; Phase 10 on 1142297b18e5321c; 09 on 8e782f0234f6e9cf; 03 and 18 on cd0849195504eaf2; 17 and 20 retain their earlier scoped evidence. Both pages passed unchanged size limits in two clean installs. See [prior room results and reproduction commands](evidence/room-audio.md). The previous [profiles and recovery](evidence/profiles.md), [match](evidence/matches.md), [training](evidence/training.md), [operator](evidence/operator.md), [district](evidence/districts.md) and [gameplay](evidence/gameplay.md) reports apply to their recorded builds.
+
+### Carry road paint through connected town borders · 2027-01-02
+
+- Started from live `9e3c428` with Windows ancestor `2b98a32`. Build `527505fcf3e544cc` paints connected town and countryside roads from the same geometry and dash phases. At Sidon's northern join, software WebGL 2 town-side stripe mismatches fell from 12 to 1 on the South map and from 14 to 0 on the national map.
+- Both standalone packages meet the checked-in limits. Both road views retain the parent draw and texture counts. [Reproduction and measurements](evidence/connected-road-paint.md).
+- Phase 06 stays open for physical lighting review and frame timing. Next, check lane-marking stability at Low resolution during longer dusk drives.
 
 ### Blend district ground into the countryside · 2027-01-02
 

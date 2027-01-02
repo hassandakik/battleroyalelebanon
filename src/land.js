@@ -77,6 +77,35 @@ function blendBorder(g,tint){
   ctx.putImageData(image,0,0)
   g.drawImage(canvas,.5,.5,span,span,-256,-256,size,size)
 }
+export function paintConnectedRoads(g,data,ids){
+  const roads=Array.from(ids,data.segment)
+  g.lineCap='round'
+  g.setLineDash([])
+  // Lay every verge first so crossings stay open. Markings use the
+  // same texture and therefore add no scene meshes or draw calls.
+  for(let pass=0;pass<2;pass++)for(const {a,b,type,width} of roads){
+    g.lineWidth=pass?width:width+2
+    g.strokeStyle=pass?(type===8?'#a69780':'#353a3d'):'#d5c6af'
+    g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+  }
+  g.strokeStyle='#a39f92';g.lineWidth=.22
+  g.beginPath()
+  for(const {a,b,type,width} of roads)if(type<=2){
+    const x=b.x-a.x,z=b.z-a.z,k=(width/2-.65)/(Math.hypot(x,z)||1)
+    g.moveTo(a.x-z*k,a.z+x*k);g.lineTo(b.x-z*k,b.z+x*k)
+    g.moveTo(a.x+z*k,a.z-x*k);g.lineTo(b.x+z*k,b.z-x*k)
+  }
+  g.stroke()
+  g.lineCap='butt';g.lineWidth=.32;g.strokeStyle='#ffdd97';g.setLineDash([3,4])
+  for(let k=0;k<roads.length;k++){
+    const {a,b,type}=roads[k]
+    if(type>4)continue
+    g.lineDashOffset=data.dashOffset(ids[k])
+    g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+  }
+  g.lineDashOffset=0
+  g.setLineDash([])
+}
 export function mapCanvas(site,n=1536,atlas=false,pin=true){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
@@ -103,14 +132,21 @@ export function mapCanvas(site,n=1536,atlas=false,pin=true){
     g.fillStyle='#a79d8c'
     for(let i=-8;i<9;i++)g.fillRect(i,3,.075,10)
   }
+  if(site.paintRoads&&!atlas){
+    g.save()
+    site.paintRoads(g)
+    g.restore()
+  }
   g.translate(-origin.x,-origin.z)
   g.lineCap='round'
-  for(let pass=0;pass<3;pass++)for(const {a,b,width,type,grade} of segments){
-    if(grade<0&&!atlas||pass===2&&type>4)continue
-    g.lineWidth=[width+2,width,.21][pass]
-    g.strokeStyle=atlas?(type<3?'#f9b76b':'#cdddda'):['#d5c6af',type===8?'#a69780':'#323639','#ffdd97'][pass]
-    g.setLineDash(grade<0?[2,4]:pass===2?[3,4]:[])
-    g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+  if(!site.paintRoads||atlas){
+    for(let pass=0;pass<3;pass++)for(const {a,b,width,type,grade} of segments){
+      if(grade<0&&!atlas||pass===2&&type>4)continue
+      g.lineWidth=[width+2,width,.21][pass]
+      g.strokeStyle=atlas?(type<3?'#f9b76b':'#cdddda'):['#d5c6af',type===8?'#a69780':'#323639','#ffdd97'][pass]
+      g.setLineDash(grade<0?[2,4]:pass===2?[3,4]:[])
+      g.beginPath();g.moveTo(a.x,a.z);g.lineTo(b.x,b.z);g.stroke()
+    }
   }
   if(site.link){
     g.save();g.translate(origin.x,origin.z)

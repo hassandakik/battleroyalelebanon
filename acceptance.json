@@ -1,5 +1,10 @@
 {
   "01": {
+    "connectedRoadPackage": {
+      "build": "527505fcf3e544cc",
+      "evidence": "evidence/connected-road-paint.md",
+      "scope": "Pinned standalone builds and package integrity within the checked-in budgets."
+    },
     "terrainJoinPackage": {
       "build": "13e3f0fceddd9f49",
       "evidence": "evidence/wet-terrain-joins.md",
@@ -1049,6 +1054,11 @@
     }
   },
   "06": {
+    "connectedRoadPaint": {
+      "build": "527505fcf3e544cc",
+      "evidence": "evidence/connected-road-paint.md",
+      "scope": "Paired wet drives through the Sidon join on South and national maps in software WebGL 2 and WebGPU. Physical lighting and frame timing remain open."
+    },
     "wetTerrainJoins": {
       "build": "13e3f0fceddd9f49",
       "evidence": "evidence/wet-terrain-joins.md",

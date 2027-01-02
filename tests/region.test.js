@@ -164,3 +164,27 @@ test('major road markings retain their spacing across successive segments and sh
  }
  assert.ok(repeats>0&&checked>1000)
 })
+
+test('connected town road centres stay clear of large ground-level building footprints',()=>{
+ const national=decode(gunzipSync(readFileSync('public/lebanon.bin')),true)
+ for(const network of [data,national]){
+   let checked=0
+   for(const [id,town] of network.spots.entries()){
+     const {site,solids}=country(network,id,false)
+     const ground=site.ground
+     const walls=solids.filter(([x,y,z,w,h,d,,roof])=>!roof&&w>4&&h>4&&d>4&&y-h/2<ground(x,z)+.3)
+     for(const {a,b} of site.segments){
+       const steps=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/4)
+       for(let k=0;k<steps;k++){
+         const x=a.x+(b.x-a.x)*(k+.5)/steps,z=a.z+(b.z-a.z)*(k+.5)/steps
+         if(Math.max(Math.abs(x),Math.abs(z))>256)continue
+         assert.ok(!walls.some(([cx,,cz,w,,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2),
+           town.place.name+' has a painted road centre inside a wall at '+x+', '+z)
+         checked++
+       }
+     }
+   }
+   console.log({towns:network.spots.length,checked})
+   assert.ok(checked>1000)
+ }
+})

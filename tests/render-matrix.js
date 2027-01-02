@@ -35,6 +35,7 @@ try{
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
  const streamedExposure=process.argv.includes('--streamed-ground-ao')
+ const roadJoin=process.argv.includes('--road-join'),nationalRoad=roadJoin&&process.argv.includes('--national')
  const wetSeam=process.argv.includes('--wet-seam')
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
@@ -44,9 +45,9 @@ try{
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure||wetSeam?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=roadJoin?(nationalRoad?-12:-3):headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure||wetSeam?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
- const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
+ const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck'),nationalRoad])
  console.log(backend);assert.equal(backend.gpu,gpu)
  async function capture(label,options){
    const state=await page.evaluate(o=>window.inspectFrame(o),options)
@@ -196,6 +197,28 @@ try{
    assert.ok(outer<center*.9&&outer>center*.5&&nearEdge<outer&&nearEdge>center*.1,'outer band must fade gradually')
    assert.ok(Math.abs(boundary)<1&&Math.abs(outside)<1,'edge must blend into the unshadowed street')
    assert.deepEqual(errors,[])
+ }else if(roadJoin){
+   const draw=async (name,options)=>{
+     const state=await page.evaluate(o=>window.roadJoin(o),options)
+     assert.ok(state.calls>0&&state.hp===100&&state.speed>=18)
+     assert.equal(state.rain,options.weather==='Clear'?0:1)
+     const shot=await page.screenshot({path:out+'/road-join-'+name+'.png'})
+     assert.ok(shot.length>5000)
+     return {state,shot}
+   }
+   const entry=await draw('wet-entry',{sample:true})
+   const clear=await draw('clear',{ticks:42,weather:'Clear'})
+   const join=await draw('wet-join',{ticks:42})
+   const exit=await draw('wet-exit',{ticks:84})
+   const repeat=await draw('wet-repeat',{ticks:42})
+   assert.ok(entry.state.signed<-14&&Math.abs(join.state.signed)<3&&exit.state.signed>14)
+   assert.ok(join.shot.equals(repeat.shot),'the wet road changed between identical drives')
+   assert.ok(await difference(clear.shot,join.shot)>800)
+   assert.deepEqual(errors,[])
+   console.log({entry:entry.state,join:join.state,exit:exit.state})
+   assert.ok(entry.state.errors.checked>50)
+   const {before,after}=entry.state.errors
+   assert.ok(before<=3&&after<=3,'the lane paint should follow the same phase on both sides')
  }else if(wetSeam){
    const draw=async (label,options)=>{
      const state=await page.evaluate(o=>window.wetSeam(o),options)
