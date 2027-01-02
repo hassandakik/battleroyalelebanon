@@ -304,7 +304,7 @@ test('visible grounded arena operators share one rifle draw and preserve hand tr
  frame()
  const weapons=[],rigs=[]
  scene.traverse(o=>{
-   if(o.isMesh&&o.geometry.index?.count===324&&o.geometry.attributes.position.count===216&&o.material.metalness===.21)weapons.push(o)
+   if(o.isInstancedMesh&&o.name==='Match rifles')weapons.push(o)
    if(o.isSkinnedMesh)rigs.push(o)
  })
  assert.equal(weapons.length,1,'crowd must not submit forty separate rifle meshes')
@@ -312,10 +312,11 @@ test('visible grounded arena operators share one rifle draw and preserve hand tr
  assert.ok(batch.isInstancedMesh)
  assert.equal(batch.count,40)
  assert.equal(batch.castShadow,true);assert.equal(batch.receiveShadow,true)
- const actual=new Matrix4(),expected=new Matrix4(),hand=new Vector3()
+ const actual=new Matrix4(),expected=new Matrix4()
  for(const [i,p] of players.entries()){
-   rigs[i].skeleton.getBoneByName('glove1').getWorldPosition(hand);hand.y+=.05
-   batch.getMatrixAt(i,actual);expected.makeRotationY(p.yaw+Math.PI).setPosition(hand)
+   const anchor=rigs[i].parent.getObjectByName('Weapon anchor')
+   anchor.updateWorldMatrix(true,false)
+   batch.getMatrixAt(i,actual);expected.copy(anchor.matrixWorld)
    assert.ok(actual.elements.every((v,k)=>Math.abs(v-expected.elements[k])<1e-6))
  }
  for(const p of players)p.y=3

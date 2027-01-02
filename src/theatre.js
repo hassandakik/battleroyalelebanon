@@ -337,7 +337,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function make(face=-1){
    const body=face<0?skins.make():figures().make(face),chute=sail.clone()
    root.add(body.rig,chute)
-   const slot={body,chute,face,hand:body.model.skeleton.getBoneByName('glove1'),sling:body.model.skeleton.getBoneByName('spine')}
+   const slot={body,chute,face,hand:body.weapon,sling:body.model.skeleton.getBoneByName('spine')}
    pool.push(slot);return slot
  }
  const nearest=[],faces=new Map(),ranges=new Map(),nearer=(a,b)=>ranges.get(a)-ranges.get(b),afford=pacing()
@@ -484,7 +484,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      const lying=p.down||p.prone&&!p.air||p===last
      body.pose(dt,p.speed,p.air,1,0,null,1,!!p.heal||!!p.duck||lying,p.air||p.heal||lying?null:0,false,p.chute,p.down||p===last?2:lying?1:0)
      chute.visible=!!p.chute;chute.position.copy(body.rig.position)
-     if(!p.air&&!p.down&&p!==last)armed(guns[p.gun]?p.gun:'carbine').add(hand,q.yaw+Math.PI)
+     if(!p.air&&!p.down&&p!==last)armed(guns[p.gun]?p.gun:'carbine').add(hand)
      const other=stowed(p)
      if(other&&guns[other]&&!lying&&!p.ride)armed(other).stow(sling,q.yaw+Math.PI)
    }

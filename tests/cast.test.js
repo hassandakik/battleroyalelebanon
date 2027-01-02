@@ -9,6 +9,7 @@ import {Vector3} from 'three/webgpu'
 import {castBones,castClips,castVersion,checksum,encodeCast,decodeCast,packNormal} from '../src/cast.js'
 import {troupe,looks,ownFigure,faceOf,allowance,pacing} from '../src/figure.js'
 import {legTarget} from '../src/gait.js'
+import {weaponHands} from '../src/weapon-pose.js'
 import {avatars,motions} from '../tools/cast.js'
 
 const n=castBones.length
@@ -218,22 +219,26 @@ test('every figure stands in for the built-in soldier in every posture',()=>{
  }
 })
 
-test('hands are at the weapon, level or aimed up or down',()=>{
+test('hands are at the visible weapon contacts, level or aimed up or down',()=>{
  for(let k=0;k<all.count;k++){
    const f=all.make(k)
    for(const gun of ['carbine','pistol'])for(const state of ['aim','up','down','crouch','sprint']){
      f.hold(gun);settle(f,states[state])
-     const grip=at(f,'glove1'),right=at(f,'handR'),left=at(f,'handL'),chest=at(f,'ribs')
+     const grip=f.weapon.getWorldPosition(new Vector3()),chest=at(f,'ribs')
      const label=avatars[k]+' '+gun+' '+state
-     // The right hand is on the grip, the left ahead of it on the weapon.
-     assert.ok(right.distanceTo(grip)<(gun==='pistol'?.1:.16),label+' right '+right.distanceTo(grip))
-     assert.ok(left.distanceTo(grip)<(gun==='pistol'?.16:.26),label+' left '+left.distanceTo(grip))
+     const palms=[1,-1].map((s,j)=>{
+       const palm=f.model.skeleton.getBoneByName(s>0?'handR':'handL').localToWorld(new Vector3(-s*.028,-.08,0))
+       const contact=f.weapon.localToWorld(new Vector3(...weaponHands(gun)[j]))
+       assert.ok(palm.distanceTo(contact)<.03,label+' palm '+s+' '+palm.distanceTo(contact))
+       return palm
+     })
      assert.ok(grip.z<chest.z-(state==='down'?.03:.1),label+' held in front')
-     if(gun==='carbine')assert.ok(left.distanceTo(right)>.15,label+' hands apart')
+     if(gun==='carbine')assert.ok(palms[0].distanceTo(palms[1])>.15,label+' hands apart')
    }
-   // Not aiming, the weapon hangs in the right hand.
+   // Not aiming, the weapon still follows the actual right palm.
    f.hold('carbine');settle(f,states.run)
-   assert.ok(at(f,'glove1').distanceTo(at(f,'handR'))<.16)
+   const palm=f.model.skeleton.getBoneByName('handR').localToWorld(new Vector3(-.028,-.08,0))
+   assert.ok(palm.distanceTo(f.weapon.localToWorld(new Vector3(...weaponHands('carbine')[0])))<1e-6)
    f.model.skeleton.dispose()
  }
 })

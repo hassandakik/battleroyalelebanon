@@ -2,10 +2,12 @@ import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {mountBend} from './mount.js'
+import {weaponHands,weaponOrigin} from './weapon-pose.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
+const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunWrist=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
 const mountStart=new T.Vector3(),mountTarget=new T.Vector3(),mountCentre=new T.Vector3(),gloveOffset=new T.Vector3(),shoulderFrame=new T.Quaternion()
 
 // A match owns its immutable overhead skins; poses and skeletons remain
@@ -133,6 +135,9 @@ export function actor(solids=[],overhead=false,skin=null){
     selected=name
   }
   outfit('Cedar')
+  const weapon=new T.Object3D();weapon.name='Weapon anchor';weapon.userData.weaponAnchor=true;rig.add(weapon)
+  let hands=weaponHands('carbine')
+  const right=bones.find(b=>b.name==='glove1')
   let facing=1,lateral=0
   let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
   function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,ride=null){
@@ -188,12 +193,7 @@ export function actor(solids=[],overhead=false,skin=null){
       foot.rotation.z=-leg.rotation.z
       elbow.rotation.set(.29+.78*pace+.4*air,0,0)
       arm.rotation.y=0
-      if(pitch!==null){
-        arm.rotation.x=(s>0?.53:1.14)-spine.rotation.x+pitch
-        arm.rotation.y=s>0?.25:-.65
-        arm.rotation.z=0
-        elbow.rotation.x=s>0?1.72:.73
-      }
+
       if(harness){
         // Suspend from the canopy risers instead of holding a weapon
         // or using the free-fall tuck. Ease into the braced harness pose.
@@ -244,6 +244,35 @@ export function actor(solids=[],overhead=false,skin=null){
       hips.position.set(0,.21,0);hips.rotation.set(-1.48,0,0)
       spine.rotation.set(lying>1?.02:.22,0,0);head.rotation.set(lying>1?-.1:.6,0,0)
     }
+    // Solve both arms against the same contact coordinates used by the
+    // detailed and batched guns. All calculations are in the rig frame,
+    // without updating the entire skeleton once per arm.
+    const ready=pitch!==null&&!riding&&!lying&&!chute
+    if(ready){
+      spine.rotation.y-=.32;head.rotation.y+=.32
+      head.rotation.x=T.MathUtils.clamp(pitch*.6-spine.rotation.x,-.85,.85)
+      gunRigQ.multiplyQuaternions(hips.quaternion,spine.quaternion)
+      gunSpine.copy(spine.position).applyQuaternion(hips.quaternion).add(hips.position)
+      gunChest.set(0,.38,0).applyQuaternion(gunRigQ).add(gunSpine)
+      weaponOrigin(gunCentre,gunChest,.572,pitch,hands)
+      weapon.quaternion.setFromEuler(gunEuler.set(pitch,0,0))
+      for(const {s,arm,elbow} of limbs){
+        mountStart.copy(arm.position).applyQuaternion(gunRigQ).add(gunSpine)
+        gunPalm.fromArray(hands[s>0?0:1]).applyQuaternion(weapon.quaternion).add(gunCentre)
+        gunWrist.copy(gunPalm)
+        for(let pass=0;pass<4;pass++){
+          const [upper,lower]=mountBend(mountStart,gunWrist,.302,.27,s*.55,-1,s>0?.25:-.1,true)
+          arm.quaternion.copy(gunRigQ).invert().multiply(upper)
+          elbow.quaternion.copy(upper).invert().multiply(lower)
+          gunWrist.copy(gunPalm).sub(gloveOffset.set(0,-.045,0).applyQuaternion(lower))
+        }
+      }
+    }else weapon.quaternion.setFromEuler(gunEuler.set(lying?0:-.38,0,0))
+    // Mount from the actual right palm, including the non-aiming poses.
+    // The skeleton's glove1 is still the glove bone for other consumers.
+    gunPalm.set(0,-.045,0)
+    for(let b=right;b!==rig&&b!==model;b=b.parent)gunPalm.applyQuaternion(b.quaternion).add(b.position)
+    weapon.position.copy(gunPalm).sub(gloveOffset.fromArray(hands[0]).applyQuaternion(weapon.quaternion))
   }
   function reset(){
     facing=1;lateral=0
@@ -251,7 +280,7 @@ export function actor(solids=[],overhead=false,skin=null){
     wasAir=false
     pose(0,0,false)
   }
-  return {rig,pose,model,outfit,reset}
+  return {rig,pose,model,outfit,reset,weapon,hold(id){hands=weaponHands(id)}}
 }
 
 export function chase(solids,cast=null){

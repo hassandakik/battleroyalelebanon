@@ -21,7 +21,10 @@ try{
      return attribute.call(this,name,value)
    }
    const frame=window.requestAnimationFrame.bind(window)
-   window.requestAnimationFrame=fn=>frame(now=>fn(window.holdFrameTime??now))
+   window.requestAnimationFrame=fn=>frame(now=>{
+     window.lastFrameTime=window.holdFrameTime??now
+     fn(window.lastFrameTime)
+   })
    const source=AudioBufferSourceNode.prototype,start=source.start,stop=source.stop
    source.start=function(...args){
      window.sounds.push(Math.round(this.buffer.duration*1000))
@@ -84,7 +87,12 @@ try{
  await page.evaluate(()=>{
    const r=document.querySelector('#rounds')
    new MutationObserver(()=>{
-     if(r.textContent.startsWith('23 /'))window.sawFirstShot=true
+     if(!window.sawFirstShot&&r.textContent.startsWith('23 /')){
+       // A software renderer can delay the trusted keyup past many
+       // simulation ticks. Hold the tested frame after the first shot.
+       window.sawFirstShot=true
+       window.holdFrameTime=window.lastFrameTime
+     }
      console.log('Magazine',r.textContent)
    }).observe(r,{childList:true})
  })
@@ -92,6 +100,22 @@ try{
  if(gpu)await page.keyboard.press('j')
  else await page.tap('#trigger')
  await page.waitForFunction(()=>window.sawFirstShot===true)
+ assert.match(await page.innerText('#rounds'),/^23 \/ 96/)
+ // Arm the observer before initiating reload, not after the slow input
+ // round trip. Freeze exactly the same visible intermediate ring phase.
+ await page.evaluate(()=>{
+   const reticle=document.querySelector('#reticle')
+   const observer=new MutationObserver(()=>{
+     const ring=document.querySelector('#reticle[data-task=reload] .elapsed')
+     const left=Number(ring?.getAttribute('stroke-dashoffset'))
+     if(left>0&&left<.8&&ring.getBoundingClientRect().width>0){
+       window.holdFrameTime=window.lastFrameTime
+       observer.disconnect()
+     }
+   })
+   observer.observe(reticle,{attributes:true,subtree:true,attributeFilter:['data-task','stroke-dashoffset']})
+   delete window.holdFrameTime
+ })
  await action('r','reload')
  await page.waitForFunction(()=>{
    const ring=document.querySelector('#reticle[data-task=reload] .elapsed')
@@ -101,19 +125,18 @@ try{
  const repeated=await page.evaluate(async()=>{
    const ring=document.querySelector('#reticle .elapsed'),attribute='stroke-dashoffset'
    await new Promise(requestAnimationFrame)
-   window.holdFrameTime=performance.now()
-   try{
-     await new Promise(requestAnimationFrame)
-     const offset=ring.getAttribute(attribute)
-     window.sameStrokeWrites=0
-     for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)
-     return {offset,after:ring.getAttribute(attribute),writes:window.sameStrokeWrites}
-   }finally{delete window.holdFrameTime}
+   window.holdFrameTime=window.lastFrameTime
+   await new Promise(requestAnimationFrame)
+   const offset=ring.getAttribute(attribute)
+   window.sameStrokeWrites=0
+   for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)
+   return {offset,after:ring.getAttribute(attribute),writes:window.sameStrokeWrites}
  })
  assert.equal(repeated.offset,repeated.after,'the reticle must remain steady between simulation ticks')
  assert.ok(Number(repeated.offset)>0,'reload must still be in progress')
  assert.equal(repeated.writes,0,'the renderer rewrote the same reload stroke')
  await shot('reload')
+ await page.evaluate(()=>delete window.holdFrameTime)
  await page.waitForFunction(()=>document.querySelector('#rounds').textContent.startsWith('24'))
  assert.equal(await page.isVisible('#reticle .elapsed'),false)
  await action('c','crouch')

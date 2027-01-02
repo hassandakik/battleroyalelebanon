@@ -5,6 +5,7 @@ import {summon} from '../src/figure.js'
 import {actor,operatorSkins} from '../src/actor.js'
 import {rifle,motorModel} from '../src/models.js'
 import {vehicle} from '../src/motor.js'
+import {placeWeapon,weaponHands} from '../src/weapon-pose.js'
 
 export async function stage(gpu){
  const renderer=new T.WebGPURenderer({forceWebGL:!gpu,antialias:true})
@@ -27,19 +28,34 @@ export async function stage(gpu){
  // then every cell is the built-in soldier, as in the game.
  const all=await summon()
  const cleared=[],crowd=operatorSkins()
+ function setWeapon(body){
+   const {cell,heldMesh:weapon}=body
+   if(!weapon)return
+   if(body.weapon)placeWeapon(weapon,body.weapon)
+   else{
+     const pitch=cell.own?cell.args[8]||0:0
+     body.model.skeleton.getBoneByName('glove1').getWorldPosition(weapon.position)
+     weapon.rotation.set(pitch,cell.yaw||0,0,'YXZ')
+     if(cell.own){weapon.translateY(.056);weapon.translateZ(-.055)}else weapon.position.y+=.05
+   }
+   weapon.updateMatrixWorld(true)
+ }
  let bodies=[]
  // cells: [{kind,outfit,args,steps,x,z,yaw,gun,plain}]; plain draws the
  // built-in soldier for comparison.
  window.shoot=async(cells,eye,look)=>{
    for(const o of cleared.splice(0))scene.remove(o)
-   for(const b of bodies)b.model.skeleton.dispose()
+   for(const b of bodies){
+     b.model.skeleton.dispose()
+     b.heldMesh?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+   }
    bodies=[]
    for(const cell of cells){
      // pooled: the lighter soldier the match draws for other players.
      const body=cell.pooled?crowd.make():cell.plain||!all?actor():all.make(cell.kind||0)
      bodies.push(body);body.cell=cell
      if(cell.shadow===false)body.model.castShadow=false
-     body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun==='pistol'?'pistol':'rifle');body.reset()
+     body.outfit(cell.outfit||'Cedar');body.hold?.(cell.gun===true?'carbine':cell.gun);body.reset()
      body.rig.position.set(cell.x||0,cell.y||0,cell.z||0);body.rig.rotation.y=cell.yaw||0
      scene.add(body.rig);cleared.push(body.rig)
      let ridePose
@@ -57,11 +73,10 @@ export async function stage(gpu){
      for(let i=0;i<(cell.steps||1);i++)body.pose(...cell.args)
      if(cell.ride)body.pose(0,0,false,1,0,null,0,true,null,true,false,0,ridePose)
      if(cell.gun){
-       const weapon=rifle(true,cell.gun===true?'carbine':cell.gun).root
-       const pitch=cell.own?cell.args[8]||0:0
-       body.model.skeleton.getBoneByName('glove1').getWorldPosition(weapon.position)
-       weapon.rotation.set(pitch,cell.yaw||0,0,'YXZ')
-       if(cell.own){weapon.translateY(.056);weapon.translateZ(-.055)}else weapon.position.y+=.05
+       const id=cell.gun===true?'carbine':cell.gun,parts=rifle(!cell.own,id),weapon=parts.root
+       if(cell.own){parts.optic.visible=!!cell.optic;parts.grip.visible=!!cell.grip}
+       body.heldMesh=weapon
+       setWeapon(body)
        scene.add(weapon);cleared.push(weapon)
      }
    }
@@ -84,14 +99,24 @@ export async function stage(gpu){
        soles.push(sole.distanceTo(body.vehicle.root.localToWorld(new T.Vector3(s*support[0],support[1],support[2]))))
      }
    }
-   return {palms,soles,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
+   const weaponPalms=[]
+   for(const body of bodies)if(body.heldMesh){
+     const id=body.cell.gun===true?'carbine':body.cell.gun
+     const gaps=[1,-1].map((s,j)=>{
+       const joint=body.model.skeleton.getBoneByName(body.figure?(s>0?'handR':'handL'):'glove'+s)
+       const palm=joint.localToWorld(body.figure?new T.Vector3(-s*.028,-.08,0):new T.Vector3(0,-.045,0))
+       return palm.distanceTo(body.heldMesh.localToWorld(new T.Vector3(...weaponHands(id)[j])))
+     })
+     weaponPalms.push(gaps)
+   }
+   return {palms,soles,weaponPalms,figures:all?.count||0,realistic:bodies.filter(b=>b.figure).length,triangles,calls}
  }
  // Milliseconds a frame for the cells last shot, posed afresh each frame.
  window.pace=async frames=>{
    // Reading a pixel back makes the browser finish drawing the frame.
    const gl=renderer.backend.gl,pixel=new Uint8Array(4),start=performance.now()
    for(let i=0;i<frames;i++){
-     for(const b of bodies)b.pose(...b.cell.args)
+     for(const b of bodies){b.pose(...b.cell.args);setWeapon(b)}
      await renderer.renderAsync(scene,camera)
      if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
      else await renderer.backend.device.queue.onSubmittedWorkDone()

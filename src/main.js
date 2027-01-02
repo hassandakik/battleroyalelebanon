@@ -202,7 +202,7 @@ function render(dt=0,speed=0){
     else {camera.position.set(-3,5,13);camera.rotation.set(-.13,.045,0,'YXZ')}
   }
   online?.draw()
-  const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.model.skeleton.getBoneByName("glove1"):null,dt,avatar.rig)
+  const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.weapon:null,dt,avatar.rig)
   game?.cars?.view(camera.position,camera)
   const match=game?.fight()?.state
   if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate,match?.t<match?.plane?.until?match.plane:null,match?.t)

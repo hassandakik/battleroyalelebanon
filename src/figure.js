@@ -1,4 +1,5 @@
 import {mountBend} from './mount.js'
+import {weaponHands,weaponOrigin} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -29,9 +30,6 @@ export const looks={
 // Which figure the player's own Outfit setting picks.
 const chosen={Cedar:0,Coast:1,Dune:3,Orchard:2}
 export const ownFigure=(name,count)=>(chosen[name]??0)%count
-// Where the hands sit on a weapon, measured from the point the game draws
-// the weapon at: [right palm, left palm] as right, up and back in metres.
-const holds={rifle:[[0,-.078,.085],[0,-.046,-.215]],pistol:[[0,-.07,-.05],[-.02,-.085,-.045]]}
 
 // The pack arrives after the first screen: a separate file on the hosted
 // site, a block of text inside the single-file pages. Until it is here, and
@@ -173,6 +171,7 @@ function figure(kind,clips,solids){
  model.castShadow=model.receiveShadow=true;model.frustumCulled=false
  // The game asks for these by the soldier's bone names.
  const grip=new T.Object3D(),sling=new T.Object3D(),anchors={glove1:grip,spine:sling}
+ grip.name='Weapon anchor';grip.userData.weaponAnchor=true
  rig.add(grip);bones[B.spine].add(sling)
  for(const {s,foot} of limbs){
    const sole=new T.Object3D()
@@ -272,7 +271,7 @@ function figure(kind,clips,solids){
    model.geometry=kind.variant(name);selected=name
  }
  outfit('Cedar')
- let piece='rifle'
+ let hands=weaponHands('carbine')
  const walk=clips.walk,run=clips.run,sprint=clips.sprint,idle=clips.idle
  const speedOf=c=>c.stride*c.fps/c.frames
  const walkSpeed=speedOf(walk),runSpeed=speedOf(run),sprintSpeed=speedOf(sprint)
@@ -444,20 +443,19 @@ function figure(kind,clips,solids){
      // Shoulder the weapon: the chest turns to it and both hands go to it.
      local[B.chest].multiply(turn(-p*.18,-.2*ready,0))
      local[B.ribs].multiply(turn(-p*.22,-.24*ready,0))
-     local[B.neck].multiply(turn(p*.18,.2*ready,0))
-     local[B.head].multiply(turn(p*.24,.22*ready,0))
+     local[B.neck].multiply(turn(p*.34,.2*ready,0))
+     local[B.head].multiply(turn(p*.62,.22*ready,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     const chest=point[B.ribs],far=.27*(kind.upper+kind.fore)/.557
-     held.set(.095,chest.y+.105-.05*c+far*sn,chest.z-.02-.05*sn-far*c)
-     const [right,left]=holds[piece]
+     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands)
+     const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
-       // Wrist from palm: twice, since the hand turns with the forearm.
+       // Wrist from palm: refine as the hand turns with the forearm.
        wrist.copy(palm)
-       for(let pass=0;pass<2;pass++){
+       for(let pass=0;pass<4;pass++){
          if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
          reach(limb,wrist,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),own?0:-.5)
        }
@@ -470,9 +468,10 @@ function figure(kind,clips,solids){
    solve()
    const hand=limbs[1].hand
    vb.set(-.028,-.08,0).applyQuaternion(world[hand]).add(point[hand])
-   vb.y-=.05
-   if(ready>0)grip.position.lerpVectors(vb,vc.set(held.x,held.y-.053*c-.03*sn,held.z-.053*sn+.03*c),ready)
-   else grip.position.copy(vb)
+   // Relative to the actual right palm even during stance changes: a
+   // weapon never detaches just because the body is blending into a pose.
+   grip.quaternion.copy(turn(p*ready+(lying?0:-.38)*(1-ready),0,0))
+   grip.position.copy(vb).sub(vc.fromArray(hands[0]).applyQuaternion(grip.quaternion))
  }
  function reset(){
    facing=1;lateral=0
@@ -482,5 +481,5 @@ function figure(kind,clips,solids){
    fresh=true
  }
  reset()
- return {rig,pose,model,outfit,reset,hold(kind){piece=kind==='pistol'?'pistol':'rifle'},figure:true}
+ return {rig,pose,model,outfit,reset,weapon:grip,hold(id){hands=weaponHands(id)},figure:true}
 }

@@ -331,11 +331,11 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "57bc7ef6bd4e1c42",
-    "evidence": "evidence/national-rematch-57bc7ef6.md",
+    "build": "4a0b0cdfc4b15185",
+    "evidence": "evidence/weapon-contact.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
-      "Both standalone pages pass original production budgets",
+      "Both standalone pages pass the current approved production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
     "grazingPavementBuild": {
@@ -469,6 +469,16 @@
     "priorShortcutIsolation": {
       "build": "7d3b9f33d8b67b2a",
       "evidence": "evidence/shortcut-isolation-7d3b9f33.md"
+    },
+    "priorOriginalBudget": {
+      "state": "verified",
+      "build": "57bc7ef6bd4e1c42",
+      "evidence": "evidence/national-rematch-57bc7ef6.md",
+      "checks": [
+        "Two independent clean offline builds match byte for byte",
+        "Both standalone pages pass original production budgets",
+        "Pinned dependency metadata and exact payload reconstruction checks passed"
+      ]
     }
   },
   "02": {
@@ -1260,13 +1270,12 @@
   },
   "10": {
     "state": "implemented",
-    "build": "1fd659733177739d",
-    "evidence": "evidence/realistic-rider-footrests.md",
+    "build": "4a0b0cdfc4b15185",
+    "evidence": "evidence/weapon-contact.md",
     "checks": [
-      "108 realistic sole and 108 palm samples across six figures",
-      "36 fallback contacts with built-in full and pooled models",
-      "Both software renderer paths and the Downtown first-frame ride checks passed",
-      "Physical-device and complete clothing and animation review remain open"
+      "10,240 ready-pose samples across all 16 weapons and eight rig paths",
+      "Software WebGL 2 and WebGPU close contact and arena resource checks passed",
+      "Full dynamic body/garment/weapon intersection review and physical-device qualification remain open"
     ],
     "priorRealisticPalms": {
       "build": "a6684466bca29673",
@@ -1291,6 +1300,17 @@
       "build": "33d1e104e4ccaacf",
       "evidence": "evidence/town-field-pose.md",
       "scope": "Supplemental exact foot clearance and sampled full bone transforms with measured Node pose CPU time; no new animation visual review, FPS, GPU or physical device qualification."
+    },
+    "priorSeatedContact": {
+      "state": "implemented",
+      "build": "1fd659733177739d",
+      "evidence": "evidence/realistic-rider-footrests.md",
+      "checks": [
+        "108 realistic sole and 108 palm samples across six figures",
+        "36 fallback contacts with built-in full and pooled models",
+        "Both software renderer paths and the Downtown first-frame ride checks passed",
+        "Physical-device and complete clothing and animation review remain open"
+      ]
     }
   },
   "11": {

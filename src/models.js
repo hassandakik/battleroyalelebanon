@@ -1,11 +1,33 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {guns as arsenal} from './arsenal.js'
+// An inexpensive octagonal edge profile for the original prop meshes.
+// Faces have their own normals: bevels catch the sun without adding draws.
+function chamferBox(w,h,d,e){
+  const a=w/2,b=h/2,c=d/2
+  const rim=[[-a+e,-b],[a-e,-b],[a,-b+e],[a,b-e],[a-e,b],[-a+e,b],[-a,b-e],[-a,-b+e]]
+  const points=[],uv=[],indices=[]
+  function face(corners){
+    const start=points.length/3
+    for(const [i,p] of corners.entries()){points.push(...p);uv.push(i===0||i===3?0:1,i<2?0:1)}
+    for(let i=1;i<corners.length-1;i++)indices.push(start,start+i,start+i+1)
+  }
+  const ends=(i,z)=>[...rim[i],z]
+  face(rim.map((_,i)=>ends(i,c)));face(rim.map((_,i)=>ends(7-i,-c)))
+  for(let i=0;i<8;i++){
+    const j=(i+1)%8
+    face([ends(i,-c),ends(j,-c),ends(j,c),ends(i,c)])
+  }
+  const mesh=new T.BufferGeometry()
+  mesh.setIndex(indices);mesh.setAttribute('position',new T.Float32BufferAttribute(points,3));mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  mesh.computeVertexNormals()
+  return mesh
+}
 function builder(){
   const parts=[]
   // prow narrows the front face of a box to that share of its width.
-  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false,prow=0){
-    const g=cylinder?new T.CylinderGeometry(h/2,h/2,w,16).rotateZ(Math.PI/2):new T.BoxGeometry(w,h,d)
+  function part(x,y,z,w,h,d,color,tilt=0,cylinder=false,prow=0,bevel=0){
+    const g=cylinder?new T.CylinderGeometry(h/2,h/2,w,16).rotateZ(Math.PI/2):bevel?chamferBox(w,h,d,bevel):new T.BoxGeometry(w,h,d)
     if(prow){
       const p=g.attributes.position
       for(let i=0;i<p.count;i++)if(p.getZ(i)<0)p.setX(i,p.getX(i)*prow)
@@ -404,12 +426,14 @@ function muzzleParts(root,reach){
 }
 export function rifle(overhead=false,id='carbine'){
   const {part,finish}=builder(),spec=arsenal[id],kind=spec?.look||id,frame=spec?.tint??frames[kind]
+  const bevel=(x,y,z,w,h,d,color,tilt=0)=>part(x,y,z,w,h,d,color,tilt,false,0,Math.min(w,h)*.18)
+  const fitting=overhead?part:bevel
   if(kind==='pistol'){
     // A short slide over a raked grip, held where the rifle's receiver sits.
     const long=id==='revolver'?.05:id==='burst'?.03:0
-    part(0,.03,-.16-long/2,.038,.05,.21+long,frame??steel)
+    bevel(0,.03,-.16-long/2,.038,.05,.21+long,frame??steel)
     part(0,.004,-.13,.036,.03,.13,rubber)
-    part(0,-.06,-.06,.036,.12,.055,rubber,-.22)
+    bevel(0,-.06,-.06,.036,.12,.055,rubber,-.22)
     part(0,.06,-.255-long,.012,.014,.012,ivory)
     // A cylinder, a long magazine or a built-in suppressor tells the sidearms apart.
     if(id==='revolver')part(0,.012,-.1,.056,.056,.07,steel)
@@ -421,36 +445,48 @@ export function rifle(overhead=false,id='carbine'){
     root.add(optic,grip)
     return {root,optic,grip,...muzzleParts(root,.265+long)}
   }
-  part(0,0,0,.089,.115,.39,frame)
-  part(0,.056,-.07,.095,.026,.53,rubber)
+  bevel(0,0,0,.089,.115,.39,frame)
+  // Original stylised handle and rounded-looking guard; shared by both
+  // display meshes, so the operator has a visible place to hold it.
+  fitting(0,-.104,.085,.049,.12,.065,rubber,.16)
+  part(0,-.069,.018,.024,.022,.092,steel)
+  part(0,-.103,-.021,.024,.055,.019,steel)
+  part(0,-.132,.018,.024,.018,.088,steel)
+  part(0,.056,-.07,.074,.019,.49,rubber)
   if(kind==='lmg')part(0,-.115,-.1,.14,.13,.16,0x39452f)
   else if(kind==='smg')part(0,-.12,-.12,.05,.23,.06,rubber,-.08)
   else if(kind!=='shotgun')part(0,-.085,-.12,.064,kind==='sniper'?.09:.16,.11,rubber,-.19)
-  part(0,.005,-.31,.076,.082,.25,kind==='shotgun'?frames.shotgun:steel)
+  bevel(0,.005,-.31,.076,.082,.25,kind==='shotgun'?frames.shotgun:steel)
   if(kind==='smg')part(0,.024,-.47,.05,.05,.1,rubber)
   else{
-    part(0,.024,-.52,.04,.04,.28,rubber)
-    part(0,.015,-.67,.062,.06,.08,id==='carbine'?0xdc7333:steel)
+    fitting(0,.024,-.52,.04,.04,.28,rubber)
+    bevel(0,.015,-.67,.052,.052,.08,steel)
+    if(id==='carbine')part(0,.015,-.695,.054,.054,.025,0xc16b38)
   }
-  part(0,0,.27,.08,.1,.18,kind==='shotgun'||kind==='sniper'?frames.shotgun:rubber)
+  bevel(0,0,.27,.065,.085,.18,kind==='shotgun'||kind==='sniper'?frames.shotgun:rubber,-.08)
   // Longer barrels, a pump, glass and legs tell the weapons apart at a glance.
   const reach={shotgun:.12,dmr:.16,sniper:.34,lmg:.14}[kind]+(id==='bolt'?.08:0)
-  if(reach)part(0,.024,-.7-reach/2,kind==='shotgun'?.05:.034,kind==='shotgun'?.05:.034,reach,steel)
+  if(reach)fitting(0,.024,-.7-reach/2,kind==='shotgun'?.05:.034,kind==='shotgun'?.05:.034,reach,steel)
   if(kind==='shotgun')part(0,-.03,-.5,.07,.055,.17,frames.shotgun)
   if(id==='auto12')part(0,-.13,-.12,.07,.09,.13,rubber)
   if(id==='battle')part(0,-.13,-.1,.06,.2,.09,rubber,-.12)
   if(kind==='dmr'||kind==='sniper'){
     const long=kind==='sniper'?.36:.26
-    part(0,.125,-.03,.046,.046,long,rubber)
+    bevel(0,.125,-.03,.046,.046,long,rubber)
     for(const end of [-1,1])part(0,.125,-.03+end*long/2,.058,.058,.03,steel)
     part(0,.09,-.03,.03,.04,.08,rubber)
   }
   if(kind==='lmg'||kind==='sniper')for(const side of [-1,1])part(.05*side,-.1,-.6,.012,.2,.012,steel,.3*side)
   if(overhead){
-    part(0,.092,.024,.062,.054,.14,rubber)
-    part(0,-.1,-.29,.05,.135,.068,rubber)
+    if(kind!=='dmr'&&kind!=='sniper'){
+      for(const s of [-1,1])part(s*.025,.09,.024,.01,.052,.034,steel)
+      part(0,.119,.024,.06,.009,.034,rubber)
+    }
+    part(0,-.039,-.225,.079,.03,.18,rubber)
+    for(const s of [-1,1])part(s*.045,.013,.01,.005,.014,.27,steel)
     return {root:finish()}
   }
+  part(0,-.039,-.225,.079,.03,.18,rubber)
   for(let i=0;i<6;i++)part(0,0,-.205-.032*i,.082,.092,.014,rubber)
   // Bevel strips, rail lugs and an open reflex housing. Keep all fixed
   // details in the receiver batch and the optional sight in one draw.
@@ -482,10 +518,10 @@ export function rifleBatch(capacity,kind='carbine'){
   mesh.frustumCulled=false;mesh.count=0;mesh.visible=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const hand=new T.Vector3(),matrix=new T.Matrix4(),slung=new T.Matrix4().makeRotationZ(.5).multiply(new T.Matrix4().makeRotationX(1.25))
-  return {mesh,begin(){mesh.count=0},add(bone,yaw){
+  return {mesh,begin(){mesh.count=0},add(anchor){
     if(mesh.count>=capacity)return
-    bone.getWorldPosition(hand);hand.y+=.05
-    mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(yaw).setPosition(hand))
+    anchor.updateWorldMatrix(true,false)
+    mesh.setMatrixAt(mesh.count++,anchor.matrixWorld)
   },stow(bone,yaw){
     // The gun that is not in the hands hangs across the back.
     if(mesh.count>=capacity)return
@@ -516,6 +552,7 @@ export function kiosk(){
   part(0,.5,0,2.2,1,1,0x6a4a33)
   part(0,1.03,0,2.36,.07,1.14,ivory)
   for(const s of [-1,1])for(const t of [-1,1])part(s*1.05,1.25,t*.46,.08,2.5,.08,steel)
+  part(0,-.039,-.225,.079,.03,.18,rubber)
   for(let i=0;i<6;i++)part(-1+i*.4,2.55,0,.4,.08,1.5,i%2?0x2f8f55:ivory)
   part(0,2.25,.72,1.5,.36,.05,0x2f8f55)
   part(0,.5,-.58,1.6,.8,.1,0x39452f)

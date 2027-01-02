@@ -4,6 +4,7 @@ import {guns,damage} from './arsenal.js'
 import {reachable,posture,muzzles} from './drill.js'
 import {sentries} from './sentries.js'
 import {drawTrails,rifle,supply} from './models.js'
+import {placeWeapon} from './weapon-pose.js'
 export function nearest(origin,dir,targets,wall){
   const ray=new T.Ray(origin,dir)
   let result=null
@@ -20,7 +21,7 @@ export function range(scene,sim,district,notify){
   // One model per weapon, built the first time it is drawn.
   const models={},targets=[],crates=[]
   const armed=id=>{
-    if(!models[id]){models[id]=rifle(false,id);scene.add(models[id].root)}
+    if(!models[id]){models[id]=rifle(false,id);models[id].root.name='Held weapon '+id;scene.add(models[id].root)}
     for(const k in models)if(k!==id)models[k].root.visible=false
     return models[id]
   }
@@ -236,8 +237,7 @@ export function range(scene,sim,district,notify){
     gun.can.visible=device===1&&!state.gun().quiet;gun.hider.visible=device===2
     gun.root.quaternion.copy(camera.quaternion)
     if(third){
-      third.getWorldPosition(gun.root.position)
-      gun.root.translateY(.056);gun.root.translateZ(-.055+state.kick)
+      placeWeapon(gun.root,third)
     }else{
       // Keep the aperture centered along the camera ray through recoil.
       const offset=gun.root.position
