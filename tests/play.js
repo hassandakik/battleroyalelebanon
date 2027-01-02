@@ -1,6 +1,10 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const gpu=process.env.GPU==='1'
+// Permit a fresh browser for either full gameplay section when a software
+// renderer struggles with consecutive world startup. Default is unchanged.
+const section=process.env.PLAY_SECTION
+assert.ok(!section||['training','vehicle'].includes(section),'PLAY_SECTION')
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
   '--no-sandbox','--enable-unsafe-swiftshader',...(gpu?['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-features=Vulkan','--disable-vulkan-surface']:['--disable-webgpu'])
 ]})
@@ -52,6 +56,7 @@ try{
  }
  const shot=name=>page.screenshot({path:(process.env.OUT||'/tmp')+'/'+name+gpu+'.jpg'})
  const action=(key,name)=>gpu?page.keyboard.press(key):page.tap('[data-do="'+name+'"]')
+ if(section!=='vehicle'){
  await open(base)
  await page.waitForFunction(text=>document.querySelector('#message').textContent===text,gpu?'F · Collect supplies':'Loot nearby')
  await shot('armed')
@@ -148,6 +153,8 @@ try{
  const clips=await page.evaluate(()=>window.sounds)
  assert.ok(clips.includes(290)&&clips.includes(350)&&clips.filter(d=>d===2000).length>=2,JSON.stringify(clips))
  console.log('Training rain, fire, reload and pause audio passed')
+ }
+ if(section!=='training'){
  await open(base+'?area=0')
  await page.keyboard.down('s')
  await page.waitForSelector('#quickRide')
@@ -183,5 +190,6 @@ try{
  await page.keyboard.press('Escape')
  assert.equal(await page.evaluate(()=>window.loops),0)
  console.log('Entry, seat, exit and engine start/stop passed')
+ }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

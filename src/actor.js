@@ -7,7 +7,7 @@ import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunWrist=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
+const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
 const mountStart=new T.Vector3(),mountTarget=new T.Vector3(),mountCentre=new T.Vector3(),gloveOffset=new T.Vector3(),shoulderFrame=new T.Quaternion()
 
 // A match owns its immutable overhead skins; poses and skeletons remain
@@ -254,18 +254,17 @@ export function actor(solids=[],overhead=false,skin=null){
       gunRigQ.multiplyQuaternions(hips.quaternion,spine.quaternion)
       gunSpine.copy(spine.position).applyQuaternion(hips.quaternion).add(hips.position)
       gunChest.set(0,.38,0).applyQuaternion(gunRigQ).add(gunSpine)
-      weaponOrigin(gunCentre,gunChest,.572,pitch,hands)
+      gunPalm.copy(head.position).applyQuaternion(neck.quaternion).add(neck.position).applyQuaternion(gunRigQ).add(gunSpine)
+      weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x)
       weapon.quaternion.setFromEuler(gunEuler.set(pitch,0,0))
       for(const {s,arm,elbow} of limbs){
         mountStart.copy(arm.position).applyQuaternion(gunRigQ).add(gunSpine)
         gunPalm.fromArray(hands[s>0?0:1]).applyQuaternion(weapon.quaternion).add(gunCentre)
-        gunWrist.copy(gunPalm)
-        for(let pass=0;pass<4;pass++){
-          const [upper,lower]=mountBend(mountStart,gunWrist,.302,.27,s*.55,-1,s>0?.25:-.1,true)
-          arm.quaternion.copy(gunRigQ).invert().multiply(upper)
-          elbow.quaternion.copy(upper).invert().multiply(lower)
-          gunWrist.copy(gunPalm).sub(gloveOffset.set(0,-.045,0).applyQuaternion(lower))
-        }
+        // The glove centre is another 45 mm along the forearm. Reach
+        // that point directly rather than iterating the wrist target.
+        const [upper,lower]=mountBend(mountStart,gunPalm,.302,.315,s*.55,-1,s>0?.25:-.1,true)
+        arm.quaternion.copy(gunRigQ).invert().multiply(upper)
+        elbow.quaternion.copy(upper).invert().multiply(lower)
       }
     }else weapon.quaternion.setFromEuler(gunEuler.set(lying?0:-.38,0,0))
     // Mount from the actual right palm, including the non-aiming poses.

@@ -25,18 +25,21 @@ try{
  const ready=await page.evaluate(async gpu=>(await import('/tests/figure-fixture.js')).stage(gpu),gpu)
  assert.equal(ready.figures,6);assert.equal(ready.gpu,gpu)
  const results=[]
- for(const [name,id,pitch,speed,crouch,yaw,eye,lying=0] of [
+ for(const [name,id,pitch,speed,crouch,yaw,eye,lying=0,forward=1,side=0] of [
    ['remote-side','carbine',0,0,false,-Math.PI/2,[0,1.55,4.4]],
    ['remote-front','sniper',0,2,false,Math.PI,[0,1.5,4.9]],
    ['own-up','carbine',.8,0,false,-Math.PI/2,[0,1.55,4.7]],
    ['own-down','battle',-.8,2,true,-Math.PI/2,[0,1.45,4.7]],
    ['own-steep','carbine',-1.45,0,false,-Math.PI/2,[0,1.45,4.6]],
+   ['sprint-up','carbine',1.45,6,false,-Math.PI/2,[0,1.55,4.7]],
+   ['strafe-down','carbine',-.8,3,false,Math.PI,[0,1.55,4.7],0,0,1],
+   ['crouch-steep-up','carbine',1.45,2,true,-Math.PI/2,[0,1.45,4.7]],
    ['sidearm-front','hush',0,0,false,Math.PI,[0,1.5,4.4]],
    ['sidearm-crouch','revolver',.8,0,true,-Math.PI/2,[0,1.45,4.4]],
    ['prone','carbine',null,.6,true,-Math.PI/2,[0,1.5,7.1],1]
  ]){
    const cells=[0,3,4,1].map((kind,i)=>({kind,plain:i===2,pooled:i===3,
-     outfit:['Coast','Dune','Cedar','Orchard'][i],args:[1/60,speed,false,1,0,null,1,crouch,pitch,false,false,lying],
+     outfit:['Coast','Dune','Cedar','Orchard'][i],args:[1/60,speed,false,forward,side,null,1,crouch,pitch,false,false,lying],
      steps:36+i,gun:id,own:!name.startsWith('remote'),x:(i-1.5)*(lying?2.35:1.28),yaw}))
    const info=await page.evaluate(([c,e,l])=>window.shoot(c,e,l),[cells,eye,[0,lying?.42:1,0]])
    assert.equal(info.realistic,2,name);assert.equal(info.weaponPalms.length,4)

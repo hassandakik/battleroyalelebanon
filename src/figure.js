@@ -219,14 +219,24 @@ function figure(kind,clips,solids){
  // The same for a turn given in the figure's frame.
  const aim=(i,q,w)=>bend(i,qb.copy(world[up[i]]).invert().multiply(q),w)
  const rest=new T.Quaternion()
+ // Treat a held palm as the end of the forearm plus the actual offset
+ // in the glove. Solve this combined segment directly: iterating a
+ // wrist target can oscillate when the grip is close to the shoulder.
+ const heldFore=limbs.map(({s})=>{
+   const roll=s>0?0:-.5
+   const fromElbow=new T.Vector3(-s*.028,-.08,0).applyQuaternion(turn(0,roll,0))
+   fromElbow.y-=kind.fore
+   const length=fromElbow.length()
+   return {roll,length,correction:new T.Quaternion().setFromUnitVectors(fromElbow.normalize(),new T.Vector3(0,-1,0))}
+ })
  // Two-bone reach: shoulder to wrist, elbow toward the pole. Needs solve().
- function reach(limb,target,pole,roll=0){
+ function reach(limb,target,pole,roll=0,palmSegment=null){
    // The caller may use the same scratch vector as the direction below.
    vc.copy(pole)
-   const S=point[limb.arm],d=vb.copy(target).sub(S),far=(kind.upper+kind.fore)*.995
-   const length=Math.min(far,Math.max(.08,d.length()))
+   const S=point[limb.arm],d=vb.copy(target).sub(S),fore=palmSegment?.length??kind.fore,far=(kind.upper+fore)*.995
+   const length=Math.min(far,Math.max(.08,palmSegment?Math.abs(kind.upper-fore)+.001:0,d.length()))
    d.normalize()
-   const a=(kind.upper*kind.upper-kind.fore*kind.fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
+   const a=(kind.upper*kind.upper-fore*fore+length*length)/(2*length),h=Math.sqrt(Math.max(1e-6,kind.upper*kind.upper-a*a))
    vc.addScaledVector(d,-vc.dot(d))
    if(vc.lengthSq()<1e-8){
      // Even a target parallel to the bend pole needs a stable hinge.
@@ -242,7 +252,9 @@ function figure(kind,clips,solids){
    Y.copy(u).negate();Z.crossVectors(X,Y)
    aim(limb.arm,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
    Y.copy(f).negate();Z.crossVectors(X,Y)
-   aim(limb.fore,qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z)),1)
+   qc.setFromRotationMatrix(basis.makeBasis(X,Y,Z))
+   if(palmSegment)qc.multiply(palmSegment.correction)
+   aim(limb.fore,qc,1)
    bend(limb.hand,turn(0,roll,0),1)
  }
  // Place the ankle above the contact surface, with its boot flat in
@@ -447,18 +459,14 @@ function figure(kind,clips,solids){
      local[B.head].multiply(turn(p*.62,.22*ready,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands)
+     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x)
      const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
-       // Wrist from palm: refine as the hand turns with the forearm.
-       wrist.copy(palm)
-       for(let pass=0;pass<4;pass++){
-         if(pass)wrist.copy(palm).sub(vc.set(-limb.s*.028,-.08,0).applyQuaternion(world[limb.hand]))
-         reach(limb,wrist,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),own?0:-.5)
-       }
+       const segment=heldFore[own?1:0]
+       reach(limb,palm,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),segment.roll,segment)
        settle(limb,ready)
      }
    }
