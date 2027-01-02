@@ -58,6 +58,7 @@
 <details id="accounts"><summary id="accountName">Guest · unranked</summary>
 <p id="accountStats"></p>
 <p>Anyone using this browser can access its profile. Link another device in the web lobby before clearing site data. Ranked results need profiles on opposing teams.</p>
+<p id="rankLine" hidden></p>
 <button id="signIn">Use device profile</button>
 <button id="signOut" hidden>Switch to guest</button>
 <details id="pass" hidden><summary>Daily missions &amp; free battle pass</summary>
@@ -65,7 +66,7 @@
 <label>Arena outfit<select id="passOutfit"></select></label><p id="outfitUnlocks"></p>
 </details>
 <p id="friends"></p><ol id="standings" aria-label="Local top ten"></ol></details>
-<button id="private">Create private room</button><button id="queue">Find match</button><button id="joinLive" class="arena" hidden>Join live match</button>
+<button id="private">Create private room</button><button id="queue">Find match</button><button id="rankedQueue" hidden>Find ranked match</button><button id="joinLive" class="arena" hidden>Join live match</button>
 <div id="featured" hidden><p id="featuredStatus">Checking featured deployment…</p><button id="featuredQueue" disabled>Find featured national match</button></div>
 <input id="invite" maxlength="10" aria-label="Room code" placeholder="Room code"><button id="join">Join by code</button>
 </div>
@@ -75,7 +76,9 @@
 <strong id="roomCode"></strong>
 <p id="who"></p>
 <p id="queueWait" hidden></p>
+<p id="rankNote" hidden></p>
 <button id="party" hidden>Queue together as a party</button>
+<label id="listRow" hidden>Show this room in the server list<input id="listRoom" type="checkbox"></label>
 <button class="primary" id="launch">Start round</button>
 <button id="continue" hidden>Return to battle</button>
 <label>Room chat<input id="chatOpt" type="checkbox"></label>

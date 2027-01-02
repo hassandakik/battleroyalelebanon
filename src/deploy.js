@@ -44,6 +44,8 @@ export function deploy(area,{begin,playing,stop,notify,pausedUpdate,release}){
    $('panel').hidden=false;$('home').hidden=true;$('lobby').hidden=false
    $('headline').textContent=plant()&&title.startsWith('District rooms')?roundsTitle+' rooms · '+placeOf(area).name:title;$('panel').scrollTop=0
    $('squad').disabled=plant()
+   // Ranked play is battle royale only.
+   $('rankedQueue').hidden=plant()
    const on=net.connected()
    $('createOptions').hidden=on;$('members').hidden=!on;$('backBattle').hidden=on
    $('continue').hidden=!on||!net.live()

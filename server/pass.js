@@ -1,13 +1,13 @@
 // Free profile progression. Settlement calls award inside the rank transaction.
-const dayMs = 86_400_000
-const seasonDays = 28
+export const dayMs = 86_400_000
+export const seasonDays = 28
 const outfits = [['Coast', 120, 0], ['Dune', 280, 0], ['Orchard', 500, 5]]
 const missions = [
   ['played', 'Finish 2 ranked matches', 2],
   ['kills', 'Earn 5 ranked eliminations', 5],
   ['wins', 'Win a ranked match', 1]
 ]
-const epoch = Date.UTC(2026, 11, 28) / dayMs
+export const epoch = Date.UTC(2026, 11, 28) / dayMs
 
 export function battlePass(db, clock) {
   db.exec(`

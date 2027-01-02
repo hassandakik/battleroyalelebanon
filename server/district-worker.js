@@ -23,11 +23,15 @@ function shutdown(){
  if(observer)observer.disconnect()
  try{game.close()}finally{parentPort.close()}
 }
+// Squad places go to the host only when one more squad has been placed.
+let placed=-1
 const publish=(start,profile)=>{
  const packing=profile&&performance.now(),packCpu=profile&&threadTime()
- const frame={winner:game.state.winner,t:game.state.t,
+ const frame={winner:game.state.winner,t:game.state.t,teams:game.state.teams,
    players:workerData.ids.map(id=>{const p=game.state.players.find(q=>q.id===id);return {id,team:p.team,x:p.x,z:p.z,hp:p.hp,kills:p.kills,bot:p.bot}}),
    reports:game.reports(id=>loot[id])}
+ const places=game.state.places,count=places?Object.keys(places).length:placed
+ if(count!==placed){placed=count;frame.places={...places}}
  if(profile){
    collect(observer.takeRecords())
    const at=performance.now(),cpu=cpuSince(packCpu)

@@ -1,23 +1,56 @@
 import {randomBytes,createHash} from 'node:crypto'
 import {match,objectiveMode} from '../src/round.js'
+import {RATED_MIN_SQUADS,LADDER_SKILL} from './rating.js'
 const code=()=>randomBytes(5).toString('hex')
 function check(ok,error='Invalid action'){if(!ok)throw Error(error)}
 const say=s=>String(s||'').replace(/[\p{C}]/gu,'').trim().slice(0,140)
+// The server list never holds more rows than this, whatever the room count.
+export const LIST_MAX=30
 // district supplies the online district matches: {known,start}.
-export function hub(accounts,district=null,now=Date.now){
+// google checks Google ID tokens (server/google.js); null leaves that sign-in off.
+export function hub(accounts,district=null,now=Date.now,google=null){
  const rooms=new Map(),sessions=new Map(),reports=[],links=new Map(),invites=new Map()
- let tick=0,serial=0,arrivals=0
+ let tick=0,serial=0,arrivals=0,board={until:0,rows:[]},leaders={until:0,top:[]}
  const featured=()=>district?.featured?.(now())
+ // A ranked queue waits for every squad a rated match needs.
+ const quorum=r=>r.size*(r.ladder?RATED_MIN_SQUADS:2)
+ // Ranked results. They are read from the match this server is running and
+ // from nowhere else: a squad still standing takes the place it has been
+ // given, or counts as the next one out.
+ function grade(r,id){
+   const e=r.rated.people.get(id),s=r.game.state
+   if(!e||e.done)return
+   e.done=true
+   const out=accounts.rated(r.rated,e,{place:s.places?.[e.team]??s.teams??r.rated.squads,kills:e.kills??s.players.find(q=>q.id===id)?.kills??0})
+   if(out)r.results.set(e.account,out)
+ }
+ function conclude(r){
+   try{for(const id of r.rated.people.keys())grade(r,id)}catch{r.creditError=true}
+   r.rated=null
+ }
+ // Someone leaves a rated match that is still running. Their squad plays on
+ // for them while a squad mate stays; otherwise everyone in it is settled now.
+ function depart(r,p){
+   const s=r.game.state,e=r.rated.people.get(p.id)
+   if(s.failed)return
+   if(s.winner!==null)return conclude(r)
+   if(!e||e.done)return
+   e.left=true;e.kills=s.players.find(q=>q.id===p.id)?.kills??0
+   const squad=[...r.rated.people].filter(([,x])=>x.team===e.team)
+   if(squad.some(([,x])=>!x.left))return
+   try{for(const [id] of squad)grade(r,id)}catch{r.creditError=true}
+ }
  function leave(p){
    const r=p.room
    if(!r)return
+   if(r.rated&&r.game)depart(r,p)
    if(r.game){
      const q=r.game.state.players.find(x=>x.id===p.id)
      if(r.game.release)r.game.release(p.id)
      else if(q)q.bot=true
    }
    r.members.delete(p.id)
-   if(r.members.size<r.size*2)r.ready=null
+   if(r.members.size<quorum(r))r.ready=null
    p.room=null;p.voice=p.pings=p.text=false;p.messages=[];p.input={}
    if(!r.members.size){r.game?.close?.();rooms.delete(r.code)}
    else if(r.host===p.id)r.host=r.members.keys().next().value
@@ -39,17 +72,38 @@ export function hub(accounts,district=null,now=Date.now){
  }
  function social(p){
    const data=accounts.profile(p.account)
-   return {...data,social:{visible:!!p.visible,canInvite:!!privateRoom(p.account),devices:accounts.linkStatus(p.account,p.pub),contacts:data.friends.filter(f=>f.accepted).map(f=>({id:f.id,online:visible(f.id)})),
+   return {...data,social:{...(google?{google:accounts.googleLinked(p.account)}:{}),visible:!!p.visible,canInvite:!!privateRoom(p.account),devices:accounts.linkStatus(p.account,p.pub),contacts:data.friends.filter(f=>f.accepted).map(f=>({id:f.id,online:visible(f.id)})),
      invitations:[...invites.values()].filter(i=>i.to===p.account&&invitationValid(i)).map(({id,from})=>({id,from}))}}
  }
  const hash=token=>createHash('sha256').update(token).digest('hex')
  function cancelLink(p){for(const [digest,row] of links)if(row.issuer===p)links.delete(digest)}
+ // What a stranger may see: open queues and rooms whose host asked to be
+ // listed. Invite rooms never appear, and no row names a person or a session.
+ function list(p){
+   check(tick>=(p.listAt??0),'Slow down');p.listAt=tick+20
+   if(tick>=board.until){
+     const rows=[]
+     for(const r of rooms.values()){
+       if(!r.public&&!r.listed)continue
+       const running=!!r.game&&r.game.state.winner===null
+       const kind=r.public?r.game&&r.mode!=='District'?'live':'queue':'room'
+       rows.push({r,open:r.game?r.public&&!r.ranked&&!!r.game.seat?.()&&r.members.size<r.cap:r.members.size<r.cap,row:{kind,...(r.public?{}:{code:r.code}),mode:r.mode,size:r.size,cap:r.cap,
+         ...(r.mode==='District'?{area:r.area,skill:r.skill,transport:!!r.transport,...(r.plant?{plant:true}:{}),...(r.ladder?{ladder:true}:{})}:{}),
+         people:r.members.size,state:running?'running':r.game?'over':'lobby',age:Math.floor((tick-r.created)/20)}})
+     }
+     rows.sort((a,b)=>b.open-a.open||b.row.people-a.row.people||a.row.age-b.row.age)
+     board={until:tick+10,rows}
+   }
+   const seen=board.rows.filter(({r})=>rooms.get(r.code)===r&&eligible(p,r))
+   return {rooms:seen.slice(0,LIST_MAX).map(({row,open})=>({...row,open})),more:seen.length>LIST_MAX}
+ }
  function join(p,r){
    check(r&&!r.game&&r.members.size<r.cap,'Room unavailable')
    check(eligible(p,r),'Room restricted')
    leave(p);r.members.set(p.id,p);p.room=r;p.team=null
  }
  function start(r){
+   if(r.rated&&r.game)conclude(r)
    const people=[...r.members.values()]
    const ids=people.map(p=>p.id)
    const count=r.plant?10:r.mode==='District'?district.count(r.area):Math.max(ids.length,r.mode==='FFA'?2:r.size*2)
@@ -73,6 +127,9 @@ export function hub(accounts,district=null,now=Date.now){
      if(p.account)game.state.players[i].outfit=accounts.outfit(p.account)
    }
    r.ranked=accounts?.start(r)
+   r.results=new Map()
+   // A ledger that cannot be read leaves the match unrated rather than unstarted.
+   try{r.rated=r.ladder&&accounts?accounts.rate(r,count):null}catch{r.rated=null;r.creditError=true}
  }
  // source identifies the visitor's network when a trusted proxy reports it.
  // Without a bound one visitor could hold every session on a public host.
@@ -101,9 +158,55 @@ export function hub(accounts,district=null,now=Date.now){
    check(++p.actions<=40,'Slow down')
    if(op==='voice')check(++p.signals<=12,'Slow down')
    p.seen=tick
-   if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite'].includes(op)){
+   if(op==='list')return list(p)
+   if(op==='leaderboard'){
+     check(accounts,'Ranked play is unavailable')
+     check(tick>=(p.leadersAt??0),'Slow down');p.leadersAt=tick+40
+     // The top rows are read at most once in five seconds for everyone.
+     if(tick>=leaders.until)leaders={until:tick+100,top:null}
+     const reply=accounts.leaderboard(p.account,leaders.top)
+     leaders.top=reply.top
+     return reply
+   }
+   if(['challenge','identify','profile','guest','equip','linkStart','linkCancel','linkClaim','revokeLinks','social','friendInvite','acceptInvite','declineInvite','googleChallenge','googleLink','googleRestore','googleUnlink'].includes(op)){
      check(accounts&&!r,'Leave the room first')
-     if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;return {id:p.id}}
+     if(op.startsWith('google')){
+       // Off unless the operator configured it; this refusal contacts nobody.
+       check(google,'Google sign-in is not configured')
+       if(op==='googleChallenge'){
+         check(tick>=(p.googleAt??0),'Slow down')
+         p.googleAt=tick+20
+         // One value for Google to sign into its token, and a sentence around
+         // it for this device's key to sign. Single use, five minutes.
+         const value=randomBytes(32).toString('hex')
+         p.google={value,nonce:'BRL google login v1 '+value,until:tick+6000}
+         return {nonce:p.google.nonce,google:value,clientId:google.clientId}
+       }
+       if(op==='googleUnlink'){
+         check(p.account,'Sign in first')
+         check(tick>=(p.linkAt??0),'Slow down');p.linkAt=tick+100
+         accounts.googleUnlink(p.account)
+         return social(p)
+       }
+       const pending=p.google
+       p.google=null
+       check(pending&&tick<pending.until,'Challenge expired')
+       const {sub}=google.verify(data.credential,pending.value)
+       if(op==='googleLink'){
+         check(p.account,'Sign in first')
+         accounts.googleLink(p.account,sub)
+         return social(p)
+       }
+       // A new device: the Google identity names the profile, and this
+       // device's own key is linked to it like any other trusted device.
+       check(!p.account,'Switch to guest before restoring a profile')
+       const owner=accounts.googleOwner(sub)
+       check(owner,'No profile is linked to this Google account')
+       p.account=accounts.attach(owner,data.pub,data.proof,pending.nonce)
+       p.pub=data.pub;p.checkedAt=tick+20
+       return social(p)
+     }
+     if(op==='guest'){cancelLink(p);p.visible=false;p.account=null;p.pub=null;p.nonce=null;p.google=null;return {id:p.id}}
      if(op==='challenge'){
        check(tick>=(p.loginAt??0),'Slow down')
        p.loginAt=tick+20
@@ -198,18 +301,22 @@ export function hub(accounts,district=null,now=Date.now){
        check(!room.plant||data.plant===true,'Update the game to join this room')
        join(p,room);p.party=!!data.party
      }else{
-       const {mode,size,cap}=data,live=mode==='District'
+       const {mode,size,cap}=data,live=mode==='District',ladder=data.ladder===true
        check(data.featured===undefined||data.featured===true&&live&&op==='queue'&&district?.featured,'Invalid featured queue')
-       const area=live?(data.featured?featured().area:data.area):undefined,skill=live?data.skill??1:undefined
+       // Ranked: a public battle royale queue for signed-in profiles, nothing else.
+       check(data.ladder===undefined||ladder&&live&&op==='queue'&&accounts&&data.plant===undefined&&data.featured===undefined,'Invalid ranked queue')
+       check(!ladder||p.account,'Sign in with your device profile to play ranked')
+       check(!ladder||cap>=size*RATED_MIN_SQUADS,'Invalid ranked queue')
+       const area=live?(data.featured?featured().area:data.area):undefined,skill=live?ladder?LADDER_SKILL:data.skill??1:undefined
        check(['Royale','FFA','TDM','Sabotage'].includes(mode)||objectiveMode(mode)||live&&district&&size<=4&&cap<=16&&district.known(area)&&[0,1,2].includes(skill))
        check(Number.isInteger(size)&&size>=1&&size<=5)
        check([8,10,16,32,50,100].includes(cap)&&cap>=size*2)
        const open=op==='queue',transport=live&&data.transport===true,plant=live&&data.plant===true
        // A Sabotage 3D room: one of the 27 districts, ten places, no aircraft.
        check(data.plant===undefined||plant&&size===1&&cap===10&&area<100&&!transport&&!data.featured,'Invalid Sabotage 3D room')
-       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.transport===transport&&!!x.plant===plant&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
+       let room=open&&[...rooms.values()].find(x=>x.public&&!x.game&&x.mode===mode&&x.area===area&&x.skill===skill&&!!x.ladder===ladder&&!!x.transport===transport&&!!x.plant===plant&&x.size===size&&x.cap===cap&&x.members.size<cap&&!x.bans.has(p.id)&&!x.excluded.has(p.account)&&[...x.members.values()].every(m=>allowed(p,m)))
        if(!room){
-         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),host:p.id,public:open,members:new Map(),bans:new Set(),excluded:new Set()}
+         room={code:code(),mode,size,cap,area,skill,transport,...(plant?{plant}:{}),...(ladder?{ladder}:{}),host:p.id,public:open,created:tick,members:new Map(),bans:new Set(),excluded:new Set()}
          rooms.set(room.code,room)
        }
        join(p,room);p.party=!open
@@ -218,9 +325,15 @@ export function hub(accounts,district=null,now=Date.now){
      check(r&&r.host===p.id&&!r.game&&!r.public&&r.members.size<=r.size&&r.mode!=='FFA','Party must fit a single squad')
      r.public=true
      for(const m of r.members.values())m.party=true
+   }else if(op==='listing'){
+     // Only the host of an invite room decides whether strangers may find it.
+     check(r&&r.host===p.id&&!r.public&&typeof data.listed==='boolean','Only the host of a private room can list it')
+     check(tick>=(p.listingAt??0),'Slow down');p.listingAt=tick+20
+     r.listed=data.listed
    }else if(op==='leave')leave(p)
    else if(op==='start'){
      check(r&&p.id===r.host&&(!r.game||r.game.state.winner!==null),'Only the host can start a new match')
+     check(!r.ladder||r.members.size>=quorum(r),'A ranked match needs '+RATED_MIN_SQUADS+' squads')
      start(r)
    }else if(op==='poll'){
      const c=data.input
@@ -276,7 +389,9 @@ export function hub(accounts,district=null,now=Date.now){
        reports.push({room:r.code,from:p.id,id,reason})
        if(reports.length>200)reports.shift()
      }else if(op==='remove'){
-       check(r.host===p.id);r.bans.add(id);if(q.account)r.excluded.add(q.account);leave(q)
+       // Removing someone from a rated match would hand them a loss.
+       check(r.host===p.id&&!(r.rated&&r.game?.state.winner===null),'Nobody can be removed from a running ranked match')
+       r.bans.add(id);if(q.account)r.excluded.add(q.account);leave(q)
      }else check(false)
    }
    const room=p.room
@@ -286,14 +401,15 @@ export function hub(accounts,district=null,now=Date.now){
    const compact=op==='poll'&&room.game&&tick<p.refresh&&!data.roster&&!p.voice
    if(!compact)p.refresh=tick+20-(tick+Number(p.id.slice(1)))%20
    const duty=room.game?.report?.(p.id,data.round===room.round?data.duty?.loot:undefined)
-   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),
+   return {id:p.id,signed:!!p.account,round:room.round,code:room.code,host:room.host,public:room.public,mode:room.mode,size:room.size,area:room.area,...(room.plant?{plant:true}:{}),...(room.listed&&!room.public?{listed:true}:{}),
+     ...(room.ladder?{ladder:true,rated:!!room.rated,rank:room.results?.get(p.account)}:{}),
      roster:compact?undefined:[...room.members.values()].map(m=>({id:m.id,
        ...(p.account&&m.account&&p!==m?accounts.friendship(p.account,m.account):{friend:p.friends.has(m.id),ask:p.asks.has(m.id)}),
        muted:p.mute.has(m.id),blocked:p.block.has(m.id),voice:m.voice&&allowed(p,m)&&!p.mute.has(m.id)&&!m.mute.has(p.id)})),
      waiting:room.public&&!room.game?{
-       need:Math.max(0,room.size*2-room.members.size),
-       ...(room.mode==='District'&&room.members.size>=room.size*2&&district.available?.()===false?{busy:true}:{}),
-       seconds:room.members.size<room.size*2?0:Math.max(0,Math.ceil(((room.ready??tick+80)-tick)/20))
+       need:Math.max(0,quorum(room)-room.members.size),
+       ...(room.mode==='District'&&room.members.size>=quorum(room)&&district.available?.()===false?{busy:true}:{}),
+       seconds:room.members.size<quorum(room)?0:Math.max(0,Math.ceil(((room.ready??tick+80)-tick)/20))
      }:undefined,
      loading:room.game?.report&&!duty&&room.game.state.winner===null||undefined,
      reports:compact?undefined:room.host===p.id?reports.filter(m=>m.room===room.code):[],
@@ -323,7 +439,7 @@ export function hub(accounts,district=null,now=Date.now){
    }
    for(const r of rooms.values()){
      if(!r.game){
-       if(r.public&&r.members.size>=r.size*2){
+       if(r.public&&r.members.size>=quorum(r)){
          r.ready??=tick+80
          if(tick>=r.ready){
            if(r.mode==='District'){
@@ -342,7 +458,8 @@ export function hub(accounts,district=null,now=Date.now){
      // A dead worker cannot advance its last snapshot. Close only the
      // affected room and preserve authenticated sessions for a new match.
      if(r.game.state.failed){
-       r.ranked=null
+       // A crashed match changes no rating.
+       r.ranked=null;r.rated=null
        for(const member of r.members.values())leave(member)
        continue
      }
@@ -352,6 +469,7 @@ export function hub(accounts,district=null,now=Date.now){
      if(r.ranked&&r.game.state.winner!==null){
        try{accounts.finish(r)}catch{r.creditError=true;r.ranked=null}
      }
+     if(r.rated&&r.game.state.winner!==null)conclude(r)
    }
  }
  function presence(){

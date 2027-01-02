@@ -17,7 +17,7 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
  let running=0
  return {known,featured,available:()=>running<limit,count:area=>area>=100?40:20,start(cfg){
    if(running>=limit)throw Error('All district servers are busy')
-   const state={mode:'District',t:0,winner:null,failed:false,players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
+   const state={mode:'District',t:0,winner:null,failed:false,places:{},players:cfg.ids.map((id,i)=>({id,team:cfg.teams[i],hp:0,kills:0,bot:false}))}
    const worker=new WorkerImpl(new URL('./district-worker.js',import.meta.url),{workerData:{...cfg,...(measure?{profile:true}:{}),...(measureReplay?{captureReplay:true}:{})}})
    running++
    const forwarded=new Map(),knownLoot=new WeakMap()
@@ -37,7 +37,9 @@ export function districts(limit=6,WorkerImpl=Worker,measure=null,measureReplay=n
      if(measure&&m.profile)measure(cfg.seed,m.profile,performance.now())
      if(measureReplay&&m.capture)measureReplay(m.capture)
      ready=true;reports=m.reports
-     Object.assign(state,{t:m.t,winner:m.winner,players:m.players})
+     Object.assign(state,{t:m.t,winner:m.winner,players:m.players,teams:m.teams})
+     // The order squads went out in, for ranked results. Sent when it changes.
+     if(m.places)state.places=m.places
      // Keep the final report while the worker closes its physics worlds.
      if(m.winner!==null)open=false
    })

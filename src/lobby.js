@@ -6,6 +6,7 @@ import {lobbyStatus,launchAddress,roomCode,areaScope,deployment} from './lobby-r
 import {preset} from './quality.js'
 
 const $=id=>document.getElementById(id),paintProfile=profileUI()
+let extras
 function meter(parent,label,value,max){
  const bar=document.createElement('progress')
  bar.max=max;bar.value=Math.min(value,max);bar.setAttribute('aria-label',label)
@@ -13,6 +14,7 @@ function meter(parent,label,value,max){
 }
 function profile(data){
  paintProfile(data)
+ extras?.then(paint=>paint?.(data))
  $('linkSource').hidden=!data?.self;$('linkTarget').hidden=!!data?.self
  if(!data?.pass){clearLink();$('friendContacts').replaceChildren();$('friendInvites').replaceChildren();$('friendPresence').checked=false;return}
  const pass=data.pass
@@ -158,8 +160,11 @@ async function post(data){
  if(!r.ok||result.error)throw Error(result.error||'Room server unavailable')
  return result
 }
+// One greeting at a time: two requests that both found no session used to
+// open two, and a sign-in begun on the first was finished on the second.
+let hello
 async function request(data){
- if(!key)key=(await post({op:'hello'})).key
+ if(!key)await(hello||=post({op:'hello'}).then(r=>key=r.key).finally(()=>hello=0))
  return post({...data,key})
 }
 async function account(op){
@@ -250,6 +255,9 @@ async function refresh(){
    const status=lobbyStatus(await res.json())
    if(!status)throw Error()
    live=true;$('presence').dataset.live='yes'
+   // The server list, ranked standing and other online extras: a separate
+   // file that only a page sent by a room server ever asks for.
+   if(!extras&&document.querySelector('[name=rooms]').content==='on')extras=import(new URL('lobby-online.js',location.href).href).then(m=>m.default(request,()=>key=null),()=>{})
    $('presence').textContent=status.players+' players in rooms · '+status.waiting+' waiting · '+status.active+' live matches'
    $('availability').textContent='Choose Online rooms to find a match or create a private room.'
    if(first&&wantsProfile())await account('identify')
