@@ -60,3 +60,15 @@ The owner approved raising the page limits for the realistic characters on 2027-
 - Other players are drawn as realistic characters only while the frame rate holds; hands rest near the weapons rather than around them.
 - In Sabotage 3D bots win more rounds attacking (about 64% in bot-only play); sides swap after three rounds.
 - The radar turns only in district battles. Announcer and music are for district battles.
+
+## Room server additions: server list, ranked play and Google sign-in
+
+Build `d6652117335ba626` adds these on top of the build above. They exist on the local room server only; the hosted static site shows none of them and no public server has been opened. The plan, the threat notes and what only the owner can do are in [public-multiplayer-plan.md](public-multiplayer-plan.md).
+
+- Server list: open queues and rooms whose host listed them, at most 30 rows, no ids or names.
+- Ranked play: a rating per signed-in profile in the ledger (new tables only), changed by the server from its own match result when three squads each hold a signed-in profile; tiers, a 28-day season and a leaderboard.
+- Google sign-in: ID tokens checked with `node:crypto` against a server nonce; only a keyed hash of the subject is stored. Inert unless the operator sets `GOOGLE_CLIENT_ID`; with it unset no request leaves the machine, and the lobby loads Google's script only when a configured server's button is pressed.
+
+Checks on this build: 633 Node tests pass; `tests/production-package.js` and `tests/release.js` pass (Training 3,619,601 raw / 2,086,748 gzip, South 3,327,849 / 2,458,376; lobby first screen 12,083 of 12,288 gzip bytes); Chromium suites `lobby-http`, `lobby-browser`, `lobby-social-browser`, `server-list-browser`, `ranked-browser`, `google-browser`, `district-online`, `sabotage3d-rooms`, `paused-squad`, `play`, `district-battle`, `packed-browser`, `touch-layout`, `field-layout`, `bag` and `spectator` pass. The other suites listed above were last run on build `1964d4a91f7a99eb`.
+
+Not verified: anything with real Google (tests use locally made keys and a stand-in script), any public host or real network, a ranked match played to its end in a browser, more than four signed-in people, and behaviour under attack. The review in the plan is the implementer's own, not the independent review that phase 28 requires.

@@ -1255,6 +1255,7 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - Started from `4d0aca9`. Build `1964d4a91f7a99eb` adds nine weapons with suppressor, flash hider, red dot and 6× scope, medkits and painkillers, a scope view and scoreboard numbers; 150 offline players; fuel, petrol stations, a quad bike, four car bodies and a light plane; realistic characters from the Rocketbox library; comfort settings, music, an announcer, Arabic bot lines and quick calls; small buildings, a three-stop lift and landmarks; and Sabotage 3D over rounds. [Reproduction and results](evidence/second-expansion.md).
 - The owner raised the offline page limits to 4 MiB raw and 2.75 MiB gzip on 2027-01-01 for the realistic characters. South is 2,457,415 gzip bytes.
 - 611 Node tests, the physics soak and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run.
+- Build `d6652117335ba626` adds a server list, ranked play and Google sign-in to the local room server only; 633 Node tests and the lobby and room suites pass. Nothing public is enabled. [Plan and security notes](evidence/public-multiplayer-plan.md).
 
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
