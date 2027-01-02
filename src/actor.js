@@ -2,12 +2,14 @@ import {cameraDistance} from './camera.js'
 import {padded,visor} from './kit.js'
 import {garment,tailoring} from './tailoring.js'
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin,weaponPole,backMount} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,weaponPole,proneBlendPitch,transitioningWeapon,proneWeaponPole,backMount} from './weapon-pose.js'
 import {alignSupport,legTarget,bootClearance} from './gait.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const gunEuler=new T.Euler(),gunCentre=new T.Vector3(),gunChest=new T.Vector3(),gunSpine=new T.Vector3(),gunPalm=new T.Vector3(),gunRigQ=new T.Quaternion()
+const proneQ=new T.Quaternion(),proneEuler=new T.Euler(),proneRight=new T.Vector3(),bootPoint=new T.Vector3(),bootAxis=new T.Vector3(),bootQ=new T.Quaternion()
+function leanBone(bone,weight,x,y,z,order='XYZ'){bone.quaternion.slerp(proneQ.setFromEuler(proneEuler.set(x,y,z,order)),weight)}
 const mountStart=new T.Vector3(),mountTarget=new T.Vector3(),mountCentre=new T.Vector3(),gloveOffset=new T.Vector3(),shoulderFrame=new T.Quaternion()
 
 // A match owns its immutable overhead skins; poses and skeletons remain
@@ -140,10 +142,21 @@ export function actor(solids=[],overhead=false,skin=null){
   let hands=weaponHands('carbine')
   const right=bones.find(b=>b.name==='glove1')
   let facing=1,lateral=0
-  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,wasAir=false
+  let stride=0,pace=0,air=0,clock=0,lean=0,landing=0,harness=0,flat=0,hurt=0,duck=0,wasAir=false,fresh=true
   function pose(dt,speed,jumping,forward=1,side=0,normal=null,clearance=1,crouch=false,pitch=null,riding=false,chute=false,lying=0,ride=null){
     clock+=dt
     const blend=1-Math.exp(-dt*14)
+    const groundBlend=fresh||!dt?1:1-Math.exp(-dt*8)
+    fresh=false
+    flat+=(Number(!!lying&&!riding&&!chute)-flat)*groundBlend
+    hurt+=(Number(lying>1)-hurt)*groundBlend
+    if(riding||chute||jumping&&!lying)flat=hurt=0
+    // Retain the upright stance while lowering; blend any new crouch on exit.
+    if(!lying||groundBlend===1)duck+=(Number(crouch)-duck)*(flat&&dt?groundBlend:1)
+    if(flat<.001)flat=0
+    else if(flat>.999)flat=1
+    if(hurt<.001)hurt=0
+    else if(hurt>.999)hurt=1
     // Ease a reversal through neutral instead of teleporting a planted foot.
     const turn=pace<.01?1:1-Math.exp(-dt*20)
     facing+=(forward-facing)*turn
@@ -161,8 +174,8 @@ export function actor(solids=[],overhead=false,skin=null){
     stride+=speed*dt/metresPerRad
     const walk=pace*(1-air)
     const floating=jumping?air*T.MathUtils.smoothstep(clearance,0,.6):0
-    hips.position.y=.897-(crouch?.29:0)-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
-    spine.rotation.x=-.045-(crouch?.58:0)-.19*pace+.016*Math.sin(clock*3)
+    hips.position.y=.897-.29*duck-(.06+.013*Math.sin(stride)**2)*walk-.06*air-landing
+    spine.rotation.x=-.045-.58*duck-.19*pace+.016*Math.sin(clock*3)
     spine.rotation.y=.11*Math.sin(stride)*walk
     head.rotation.set(0,-spine.rotation.y,0)
     const hipHeight=hips.position.y
@@ -231,40 +244,63 @@ export function actor(solids=[],overhead=false,skin=null){
           mountTarget.copy(mountCentre).sub(gloveOffset.set(0,-.045,0).applyQuaternion(lower))
         }
       }
-      if(lying){
-        // Face down on the elbows (1), or slumped (2). Opposite arm and leg
-        // reach together as the body crawls.
-        const reach=s*Math.sin(stride)*Math.min(1,speed/1.1),hurt=lying>1
-        arm.rotation.set(hurt?(s>0?2.7:1.3):1.9+.32*reach,0,s*(hurt?.35:.42))
-        elbow.rotation.x=hurt?(s>0?.3:1.5):1.25-.3*reach
-        leg.rotation.set(.06-.22*reach,0,s*.16);knee.rotation.x=-.12-.55*Math.max(0,-reach)
-        foot.rotation.set(.95,0,0)
+      if(flat){
+        // Ease to a crawl or a slumped pose, including the return to
+        // standing. Only the non-armed/slumped pose uses the free arms.
+        const reach=s*Math.sin(stride)*Math.min(1,speed/1.1)
+        leanBone(arm,flat,(s>0?2.7:1.3)*hurt+(1.9+.32*reach)*(1-hurt),0,s*(.35*hurt+.42*(1-hurt)))
+        leanBone(elbow,flat,(s>0?.3:1.5)*hurt+(1.25-.3*reach)*(1-hurt),0,0)
+        leanBone(leg,flat,(.06-.22*reach)*hurt+(-.025-.16*reach)*(1-hurt),0,s*.16,'ZXY')
+        leanBone(knee,flat,-.12*hurt-.33*(1-hurt)-.55*Math.max(0,-reach),0,0)
+        leanBone(foot,flat,.95,0,0)
       }
     }
-    if(lying){
-      hips.position.set(0,.21,0);hips.rotation.set(-1.48,0,0)
-      spine.rotation.set(lying>1?.02:.22,0,0);head.rotation.set(lying>1?-.1:.6,0,0)
+    if(flat){
+      hips.position.multiplyScalar(1-flat);hips.position.y+=.21*flat+.46*flat*(1-flat)*(1-hurt)
+      leanBone(hips,flat,-1.48,-.35*(1-hurt),0,'YXZ')
+      leanBone(spine,flat,.02*hurt+.22*(1-hurt),0,0)
+      leanBone(head,flat,-.1*hurt+.6*(1-hurt),0,0)
+      if(flat<1&&hurt<.1){
+        // A rotated boot is longer than its upright ankle clearance.
+        // Keep its conservative local box above the support plane during
+        // the stance transition, without updating the skinned mesh.
+        let low=0
+        for(const {leg,knee,foot} of limbs){
+          bootPoint.copy(foot.position).applyQuaternion(knee.quaternion).add(knee.position)
+            .applyQuaternion(leg.quaternion).add(leg.position).applyQuaternion(hips.quaternion).add(hips.position)
+          bootQ.copy(hips.quaternion).multiply(leg.quaternion).multiply(knee.quaternion).multiply(foot.quaternion)
+          bootAxis.set(0,1,0).applyQuaternion(bootQ.invert())
+          low=Math.min(low,bootPoint.y+.020*bootAxis.y-.0595*bootAxis.z
+            -.084*Math.abs(bootAxis.x)-.113*Math.abs(bootAxis.y)-.1455*Math.abs(bootAxis.z))
+        }
+        hips.position.y-=low
+      }
     }
     // Solve both arms against the same contact coordinates used by the
     // detailed and batched guns. All calculations are in the rig frame,
     // without updating the entire skeleton once per arm.
-    const ready=pitch!==null&&!riding&&!lying&&!chute
-    if(ready){
-      spine.rotation.y-=.32;head.rotation.y+=.32
-      head.rotation.x=T.MathUtils.clamp(pitch*.6-spine.rotation.x,-.85,.85)
+    const prone=(lying===1||flat>0&&pitch!==null&&!lying&&hurt<.1)&&!riding&&!chute,ready=pitch!==null&&!riding&&!lying&&!chute
+    if(prone||ready){
+      pitch=prone?proneBlendPitch(pitch,flat):pitch
+      const stand=prone?1-flat:1
+      spine.rotation.y-=.32*stand;head.rotation.y+=.32*stand
+      head.rotation.x=T.MathUtils.lerp(head.rotation.x,T.MathUtils.clamp(pitch*.6-spine.rotation.x,-.85,.85),stand)
       gunRigQ.multiplyQuaternions(hips.quaternion,spine.quaternion)
       gunSpine.copy(spine.position).applyQuaternion(hips.quaternion).add(hips.position)
       gunChest.set(0,.38,0).applyQuaternion(gunRigQ).add(gunSpine)
       gunPalm.copy(head.position).applyQuaternion(neck.quaternion).add(neck.position).applyQuaternion(gunRigQ).add(gunSpine)
       mountStart.copy(limbs[0].arm.position).applyQuaternion(gunRigQ).add(gunSpine)
-      weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x,mountStart,.617)
+      if(prone){
+        proneRight.copy(limbs[1].arm.position).applyQuaternion(gunRigQ).add(gunSpine)
+        transitioningWeapon(gunCentre,gunChest,.572,pitch,hands,gunPalm.x,mountStart,proneRight,.617,flat)
+      }else weaponOrigin(gunCentre,gunChest,.572,pitch,hands,gunPalm.x,mountStart,.617)
       weapon.quaternion.setFromEuler(gunEuler.set(pitch,0,0))
       for(const {s,arm,elbow} of limbs){
         mountStart.copy(arm.position).applyQuaternion(gunRigQ).add(gunSpine)
         gunPalm.fromArray(hands[s>0?0:1]).applyQuaternion(weapon.quaternion).add(gunCentre)
         // The glove centre is another 45 mm along the forearm. Reach
         // that point directly rather than iterating the wrist target.
-        weaponPole(mountCentre,s,pitch)
+        if(prone)proneWeaponPole(mountCentre,s,pitch,flat);else weaponPole(mountCentre,s,pitch)
         const [upper,lower]=mountBend(mountStart,gunPalm,.302,.315,mountCentre.x,mountCentre.y,mountCentre.z,true)
         arm.quaternion.copy(gunRigQ).invert().multiply(upper)
         elbow.quaternion.copy(upper).invert().multiply(lower)
@@ -278,9 +314,10 @@ export function actor(solids=[],overhead=false,skin=null){
   }
   function reset(){
     facing=1;lateral=0
-    stride=pace=air=clock=lean=landing=harness=0
+    stride=pace=air=clock=lean=landing=harness=flat=hurt=duck=0
     wasAir=false
     pose(0,0,false)
+    fresh=true
   }
   return {rig,pose,model,outfit,reset,weapon,sling,hold(id,grip=false){hands=weaponHands(id,grip)}}
 }

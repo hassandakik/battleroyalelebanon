@@ -5,6 +5,7 @@ import {Vector3} from 'three/webgpu'
 import {decodeCast} from '../src/cast.js'
 import {troupe} from '../src/figure.js'
 import {operatorSkins,actor} from '../src/actor.js'
+const prone=process.env.PRONE==='1'
 const cast=troupe(await decodeCast(readFileSync('public/cast.bin'))),pool=operatorSkins()
 const own=actor(),realistic=Array.from({length:cast.count},(_,i)=>cast.make(i))
 const pooled=Array.from({length:40},()=>pool.make()),out=[],scratch=new Vector3()
@@ -12,10 +13,11 @@ for(const [kind,bodies] of [['own',[own]],['remote',pooled],['realistic',realist
  const times=[]
  for(let i=0;i<480;i++){
    const pitch=Math.sin(i*.035)*1.25,run=i%180<90,duck=i%120>=90,start=performance.now()
+   const lying=prone&&i%180<140
    for(const [n,body] of bodies.entries()){
      body.hold?.(i%240<120?'carbine':'hush')
      body.rig.rotation.y=i*.023+n*.13
-     body.pose(1/60,run?4.5:0,false,1,0,null,1,duck,pitch)
+     body.pose(1/60,lying?(run?1.1:0):run?4.5:0,false,1,0,null,1,duck||lying,pitch,false,false,lying?1:0)
      if(body.weapon)body.weapon.updateWorldMatrix(true,false)
      else body.model.skeleton.getBoneByName('glove1').getWorldPosition(scratch)
    }

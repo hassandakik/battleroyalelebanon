@@ -38,6 +38,48 @@ export function weaponOrigin(out,chest,armLength,pitch,hands,headX=chest.x,suppo
   return out
 }
 
+// Prone operators rest on the elbows but keep both palms on the weapon.
+// A downward camera angle cannot push the displayed muzzle through the
+// support plane; this clamp affects the mesh, never the shot direction.
+export const pronePitch=pitch=>Math.max(-.12,Math.min(.42,pitch??0))
+export const proneBlendPitch=(pitch,weight)=>(pitch??0)+(pronePitch(pitch)-(pitch??0))*weight
+
+export function proneWeaponOrigin(out,left,right,reach,pitch,hands){
+  const sidearm=hands===side,c=Math.cos(pitch),sn=Math.sin(pitch)
+  const x=(left.x+right.x)*.5+(sidearm?.15:.30)
+  const y=Math.max(.26,(left.y+right.y)*.5-.035)
+  const z=(left.z+right.z)*.5-(sidearm?.36:.34)
+  out.set(x,y,z)
+  // Fit the support palm inside the actual left-arm sphere. Where the
+  // hand extends down the rifle, draw the receiver back rather than
+  // disconnecting the supporting glove.
+  const [hx,hy,hz]=hands[1],py=hy*c-hz*sn,pz=hz*c+hy*sn
+  const limit=reach*.975,dx=out.x+hx-left.x,dy=out.y+py-left.y
+  const across=Math.hypot(dx,dy)
+  const fit=Math.min(across,limit-.035)
+  if(across>fit){out.x=left.x-hx+dx*fit/across;out.y=left.y-py+dy*fit/across}
+  const maxZ=Math.sqrt(limit*limit-fit*fit)
+  out.z=Math.max(out.z,left.z-pz-maxZ)
+  return out
+}
+
+// Blend both feasible origins in the same pitch frame during the stance
+// transition. The support-palm reach sphere is convex.
+const proneTarget=new Vector3()
+export function transitioningWeapon(out,chest,armLength,pitch,hands,headX,left,right,reach,weight){
+  proneWeaponOrigin(proneTarget,left,right,reach,pitch,hands)
+  if(weight>=1)return out.copy(proneTarget)
+  weaponOrigin(out,chest,armLength,pitch,hands,headX,left,reach)
+  return out.lerp(proneTarget,weight)
+}
+export function proneWeaponPole(out,s,pitch,weight){
+  weaponPole(out,s,pitch)
+  out.x+=(s*(s>0?.9:1.5)-out.x)*weight
+  out.y+=(-1.6-out.y)*weight
+  out.z+=(.28-out.z)*weight
+  return out
+}
+
 // Favor an elbow bend away from the weapon in its own pitch frame,
 // with a small downward bias so the elbows do not flare at raised aim.
 export function weaponPole(out,s,pitch){

@@ -331,13 +331,18 @@
       "scope": "Independent Windows builds before the later hourly changes"
     },
     "state": "verified",
-    "build": "9b1a211b16b9fd6c",
-    "evidence": "evidence/held-weapon-geometry.md",
+    "build": "b7295838b2aeb62d",
+    "evidence": "evidence/prone-weapon-fit.md",
     "checks": [
       "Two independent clean offline builds match byte for byte",
       "Both standalone pages pass the current approved production budgets",
       "Pinned dependency metadata and exact payload reconstruction checks passed"
     ],
+    "priorHeldGeometryPackage": {
+      "build": "9b1a211b16b9fd6c",
+      "evidence": "evidence/held-weapon-geometry.md",
+      "scope": "Matching independent offline builds, package integrity and approved package limits on the previous held geometry build."
+    },
     "priorSlungWeaponPackage": {
       "build": "ff23ddf1b2ce494d",
       "evidence": "evidence/slung-weapon-fit.md",
@@ -1295,13 +1300,23 @@
   },
   "10": {
     "state": "implemented",
-    "build": "9b1a211b16b9fd6c",
-    "evidence": "evidence/held-weapon-geometry.md",
+    "build": "b7295838b2aeb62d",
+    "evidence": "evidence/prone-weapon-fit.md",
     "checks": [
-      "325,248 sampled held poses show zero head/neck hits and zero long-gun body/clothing/leg hits deeper than 2 mm, with residual sidearm and forearm intersections",
-      "5,760 equipped support-palm samples and 40 skinned glove proximity observations pass; both software renderers pass the 14-view fixture",
-      "Sidearm, arm, prone and dynamic clothing fit, and physical-device/human acceptance remain open"
+      "On the integrated build, 28,160 sampled prone weapon poses have sub-micrometre palm gaps, zero sampled head/body weapon intersections and zero steady level-floor penetration; 49,280 standing geometry samples also pass unchanged limits",
+      "21,600 prone entry/crawl/swap/exit samples exercise transitions across all eight rigs; the 185,856 pre-integration pose comparison remains separately scoped",
+      "Residual arm/stock intersections, transient toe and slope clearance, sidearm fit and physical-device/human acceptance remain open"
     ],
+    "priorHeldGeometry": {
+      "state": "implemented",
+      "build": "9b1a211b16b9fd6c",
+      "evidence": "evidence/held-weapon-geometry.md",
+      "checks": [
+        "325,248 sampled held poses show zero head/neck hits and zero long-gun body/clothing/leg hits deeper than 2 mm, with residual sidearm and forearm intersections",
+        "5,760 equipped support-palm samples and 40 skinned glove proximity observations pass; both software renderers pass the 14-view fixture",
+        "Sidearm, arm, prone and dynamic clothing fit, and physical-device/human acceptance remain open"
+      ]
+    },
     "priorSlungFit": {
       "state": "implemented",
       "build": "ff23ddf1b2ce494d",

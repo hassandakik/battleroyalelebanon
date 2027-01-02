@@ -6,6 +6,7 @@ import {actor,operatorSkins} from '../src/actor.js'
 import {Vector3,Matrix4,Box3} from 'three/webgpu'
 import {rifle} from '../src/models.js'
 import {guns} from '../src/arsenal.js'
+import {weaponHands} from '../src/weapon-pose.js'
 import {partsOf} from './slung-weapon.js'
 
 // Probe actual component interiors, not a proxy encompassing open space.
@@ -24,7 +25,7 @@ function components(gun,equipped){
  })
  return result
 }
-export async function inspectHeld({quick=false,verbose=false}={}){
+export async function inspectHeld({quick=false,verbose=false,prone=false}={}){
  const cast=troupe(await decodeCast(readFileSync('public/cast.bin'))),pool=operatorSkins(),bodies=[]
  const random=Math.random
  try{
@@ -41,10 +42,11 @@ export async function inspectHeld({quick=false,verbose=false}={}){
  const bounds=groups.map(group=>group.reduce((b,item)=>b.union(item.box),new Box3()))
  const point=new Vector3(),q=new Vector3(),inv=new Matrix4()
  const pitches=quick?[-1.59,-.8,0,.8,1.59]:[-1.59,-1.45,-1.2,-.8,-.4,0,.4,.8,1.2,1.45,1.59]
- const states=[[0,false,1,0,false],[6,false,1,0,false],[2,true,1,0,false],[3,false,0,1,false],[3,false,0,-1,false],[3,false,-1,0,false],[2,false,1,0,true]]
+ const states=prone?[[0,true,1,0,false],[1.1,true,1,0,false],[1.1,true,-1,0,false],[1.1,true,0,1,false]]:[[0,false,1,0,false],[6,false,1,0,false],[2,true,1,0,false],[3,false,0,1,false],[3,false,0,-1,false],[3,false,-1,0,false],[2,false,1,0,true]]
  const sections=['body','head','upper','fore','hand'],totals=Object.fromEntries(sections.map(s=>[s,{poses:0,hits:0,worst:0,attachmentHits:0}]))
  const cases={},byWeapon={}
  let samples=0
+ const floor={body:0,head:0,upper:0,fore:0,hand:0,weapon:0},floorWorst={},palms={right:0,left:0}
  try{
    for(const [n,b] of bodies.entries()){
      const g=b.model.geometry,{position,skinIndex,skinWeight}=g.attributes,skel=b.model.skeleton
@@ -60,16 +62,42 @@ export async function inspectHeld({quick=false,verbose=false}={}){
      for(const group of groups)for(const pitch of pitches)for(const [speed,crouch,forward,side,jump] of states){
        b.hold(group[0].id,group[0].equipped);b.reset()
        for(let t=0;t<60;t++){
-         b.pose(1/60,speed,jump,forward,side,null,jump?1.5:1,crouch,pitch)
+         b.pose(1/60,speed,jump,forward,side,null,jump?1.5:1,crouch,pitch,false,false,prone?1:0)
          if(t%(quick?15:5)!==(quick?14:4))continue
          b.rig.updateMatrixWorld(true);skel.update();inv.copy(b.weapon.matrixWorld).invert()
+         if(prone){
+           const hands=weaponHands(group[0].id,group[0].equipped)
+           for(const [j,s] of [1,-1].entries()){
+             const palm=skel.getBoneByName(b.figure?(s>0?'handR':'handL'):'glove'+s).localToWorld(b.figure?point.set(-s*.028,-.08,0):point.set(0,-.045,0))
+             const gap=palm.distanceTo(b.weapon.localToWorld(q.fromArray(hands[j])))
+             const key=j?'left':'right';palms[key]=Math.max(palms[key],gap)
+           }
+         }
          const positions=Array.from({length:5},()=>[])
          for(let i=0;i<position.count;i++){
-           b.model.applyBoneTransform(i,point.fromBufferAttribute(position,i)).applyMatrix4(b.model.matrixWorld).applyMatrix4(inv)
+           b.model.applyBoneTransform(i,point.fromBufferAttribute(position,i)).applyMatrix4(b.model.matrixWorld)
+           if(prone&&point.y<0){
+             const section=sections[indices[i]],depth=-point.y
+             if(depth>floor[section]){
+               floor[section]=depth
+               floorWorst[section]=[n,pitch,speed,forward,side,t,skel.bones[skinIndex.getX(i)].name]
+             }
+           }
+           point.applyMatrix4(inv)
            if(bounds[groups.indexOf(group)].containsPoint(point))positions[indices[i]].push(point.x,point.y,point.z)
          }
          for(const {id,remote,equipped,parts,box} of group){
            samples++
+           if(prone){
+             // Exact minimum projection of all component AABB corners is
+             // conservative for bevels and boxes. The root has no scale.
+             for(const part of parts){
+               for(const x of [part.box.min.x,part.box.max.x])for(const y of [part.box.min.y,part.box.max.y])for(const z of [part.box.min.z,part.box.max.z]){
+                 const depth=-q.set(x,y,z).applyMatrix4(b.weapon.matrixWorld).y
+                 if(depth>floor.weapon){floor.weapon=depth;floorWorst.weapon=[n,id,remote,equipped,pitch,speed,forward,side,t]}
+               }
+             }
+           }
            for(let s=0;s<sections.length;s++){
              const vertices=positions[s];let hits=0,worst=0,attachmentHits=0
              for(let i=0;i<vertices.length;i+=3){
@@ -105,7 +133,7 @@ export async function inspectHeld({quick=false,verbose=false}={}){
    bodies[cast.count].model.geometry.dispose();bodies[cast.count].model.material.dispose()
    cast.dispose();pool.dispose()
  }
- return {samples,totals,byWeapon,worstCases:Object.fromEntries(sections.slice(0,3).map(section=>[section,Object.entries(cases).filter(([key])=>key.split("/")[1]===section).sort((a,b)=>b[1][1]-a[1][1]).slice(0,10)]))}
+ return {samples,totals,byWeapon,...prone?{floor,floorWorst,palms}:{},worstCases:Object.fromEntries(sections.slice(0,3).map(section=>[section,Object.entries(cases).filter(([key])=>key.split("/")[1]===section).sort((a,b)=>b[1][1]-a[1][1]).slice(0,10)]))}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
- console.log(JSON.stringify(await inspectHeld({quick:process.env.QUICK==='1',verbose:process.env.VERBOSE==='1'}),null,2))
+ console.log(JSON.stringify(await inspectHeld({quick:process.env.QUICK==='1',verbose:process.env.VERBOSE==='1',prone:process.env.PRONE==='1'}),null,2))

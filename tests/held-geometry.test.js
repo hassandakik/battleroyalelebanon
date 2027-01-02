@@ -20,3 +20,15 @@ test('held arsenal and equipped foregrip clear sampled head, clothing and torso 
  assert.ok(totals.upper.worst<.04,'upper-arm penetration '+totals.upper.worst)
  assert.ok(totals.fore.worst<.045,'forearm penetration '+totals.fore.worst)
 })
+
+test('prone arsenal keeps both palms connected and clears sampled body, head and level ground',async()=>{
+ const {samples,totals,floor,palms}=await inspectHeld({quick:true,prone:true})
+ console.log('Prone geometry (sampled poses)',{samples,totals,floor,palms})
+ assert.equal(samples,28160)
+ for(const section of ['body','head'])assert.equal(totals[section].hits,0,section+' weapon intersection')
+ for(const [section,depth] of Object.entries(floor))assert.equal(depth,0,section+' below support plane')
+ assert.ok(palms.right<1e-6,'right palm '+palms.right)
+ assert.ok(palms.left<.045,'support palm '+palms.left)
+ // Arm intersections are explicitly open for art refinement, not a pass
+ // against a weakened production threshold.
+})

@@ -1,5 +1,5 @@
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin,weaponPole,backMount} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,weaponPole,proneBlendPitch,transitioningWeapon,proneWeaponPole,backMount} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -314,8 +314,13 @@ function figure(kind,clips,solids){
    harness=jumping?harness+(Number(chute)-harness)*blend:0
    moving+=(smooth(speed,.15,.9)-moving)*blend
    duck+=(Number(crouch&&!riding&&!lying)-duck)*ease(12)
-   flat+=(Number(!!lying)-flat)*ease(9)
-   hurt+=(Number(lying>1)-hurt)*ease(9)
+   flat+=(Number(!!lying)-flat)*ease(8)
+   hurt+=(Number(lying>1)-hurt)*ease(8)
+   if(riding||chute||jumping&&!lying)flat=hurt=0
+   if(flat<.001)flat=0
+   else if(flat>.999)flat=1
+   if(hurt<.001)hurt=0
+   else if(hurt>.999)hurt=1
    saddle+=(Number(riding)-saddle)*ease(12)
    ready+=(Number(pitch!==null&&!lying&&!riding)-ready)*ease(16)
    fresh=false
@@ -342,7 +347,7 @@ function figure(kind,clips,solids){
    // by foot; the recorded gaits only know how to go forward.
    const straight=Math.max(0,Math.abs(facing)-.8*Math.abs(lateral))
    const placed=Math.max(duck,moving*(1-straight))
-   const ground=!jumping&&!lying&&!riding
+   const ground=!jumping&&!riding&&(!lying||flat<1)
    const floating=jumping?air*smooth(clearance,0,.6):0
    const angle=2*Math.PI*(phase+.5),metresPerRad=step/(2*Math.PI)
    for(const limb of limbs){
@@ -440,7 +445,9 @@ function figure(kind,clips,solids){
      // Face down on the elbows, or slumped when knocked down. Opposite arm
      // and leg reach together as the body crawls.
      root.lerp(va.set(0,.2,0),flat)
-     bend(B.pelvis,turn(-1.48,0,0),flat)
+     // The knees need extra clearance while the pelvis rotates to horizontal.
+     root.y+=.46*flat*(1-flat)*(1-hurt)
+     bend(B.pelvis,turn(-1.48,-.35*(1-hurt),0,'YXZ'),flat)
      const low=.02*hurt+.2*(1-hurt),look=-.1*hurt+.62*(1-hurt)
      bend(B.spine,turn(low*.3,0,0),flat);bend(B.chest,turn(low*.35,0,0),flat);bend(B.ribs,turn(low*.35,0,0),flat)
      bend(B.neck,turn(look*.45,0,0),flat);bend(B.head,turn(look*.55,0,0),flat)
@@ -452,29 +459,38 @@ function figure(kind,clips,solids){
        bend(limb.arm,qc,flat)
        bend(limb.fore,turn((s>0?.3:1.5)*hurt+(1.25-.3*r)*(1-hurt),0,0),flat)
        bend(limb.hand,rest,flat)
-       bend(limb.thigh,turn(.06-.22*r,0,s*.16,'ZXY'),flat)
-       bend(limb.shin,turn(-.12-.55*Math.max(0,-r),0,0),flat)
+       bend(limb.thigh,turn(hurt*(.06-.22*r)+(1-hurt)*(-.025-.16*r),0,s*.16,'ZXY'),flat)
+       bend(limb.shin,turn(-.12*hurt-.33*(1-hurt)-.55*Math.max(0,-r),0,0),flat)
        bend(limb.foot,turn(.95,0,0),flat);bend(limb.toe,rest,flat)
      }
+     if(flat<1&&hurt<.1){
+       solve()
+       let low=0
+       for(const {foot,toe} of limbs)low=Math.min(low,point[foot].y-kind.ankle,point[toe].y-kind.sole)
+       root.y-=low
+     }
    }
-   const p=pitch??0,c=Math.cos(p),sn=Math.sin(p)
-   if(ready>0){
+   const prone=(lying===1||flat>0&&pitch!==null&&!lying&&hurt<.1)&&!riding&&!chute
+   const p=prone?proneBlendPitch(pitch,flat):pitch??0,c=Math.cos(p),sn=Math.sin(p)
+   if(prone||ready>0){
      // Shoulder the weapon: the chest turns to it and both hands go to it.
-     local[B.chest].multiply(turn(-p*.18,-.2*ready,0))
-     local[B.ribs].multiply(turn(-p*.22,-.24*ready,0))
-     local[B.neck].multiply(turn(p*.34,.2*ready,0))
-     local[B.head].multiply(turn(p*.62,.22*ready,0))
+     const stand=prone?1-flat:ready
+     local[B.chest].multiply(turn(-p*.18*(prone?stand:1),-.2*stand,0))
+     local[B.ribs].multiply(turn(-p*.22*(prone?stand:1),-.24*stand,0))
+     local[B.neck].multiply(turn(p*.34*(prone?stand:1),.2*stand,0))
+     local[B.head].multiply(turn(p*.62*(prone?stand:1),.22*stand,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x,point[limbs[0].arm],kind.upper+heldFore[0].length)
+     if(prone)transitioningWeapon(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x,point[limbs[0].arm],point[limbs[1].arm],kind.upper+heldFore[0].length,flat)
+     else weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x,point[limbs[0].arm],kind.upper+heldFore[0].length)
      const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
        const segment=heldFore[own?1:0]
-       reach(limb,palm,weaponPole(va,limb.s,p),segment.roll,segment)
-       settle(limb,ready)
+       reach(limb,palm,prone?proneWeaponPole(va,limb.s,p,flat):weaponPole(va,limb.s,p),segment.roll,segment)
+       settle(limb,prone?1:ready)
      }
    }
    bones[0].position.copy(root)
@@ -485,7 +501,7 @@ function figure(kind,clips,solids){
    vb.set(-.028,-.08,0).applyQuaternion(world[hand]).add(point[hand])
    // Relative to the actual right palm even during stance changes: a
    // weapon never detaches just because the body is blending into a pose.
-   grip.quaternion.copy(turn(p*ready+(lying?0:-.38)*(1-ready),0,0))
+   grip.quaternion.copy(turn(prone?p:p*ready+(lying?0:-.38)*(1-ready),0,0))
    grip.position.copy(vb).sub(vc.fromArray(hands[0]).applyQuaternion(grip.quaternion))
  }
  function reset(){
