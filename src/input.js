@@ -23,6 +23,10 @@ export function bindJumpButton(button,activate){
     else if(e.button===0)activate()
   }
   button.oncontextmenu=e=>e.preventDefault()
+  // The press has already acted. Without this the finger's click goes to
+  // whatever takes the button's place: leaving the transport on a phone held
+  // sideways opened the bag, whose button appears where Jump was.
+  button.ontouchend=e=>{if(e.cancelable)e.preventDefault()}
   activateButton(button,activate)
 }
 export function bindMovementStick(pad,active,move,center){

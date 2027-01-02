@@ -11,6 +11,7 @@ import {deviceTest,route} from './device-test.js'
 import {display,observeDisplay} from './display.js'
 import {budget,frameWindow,samples} from './performance.js'
 import {preferences} from './preferences.js'
+import {sideways} from './turn.js'
 import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
 import {actor,chase} from './actor.js'
@@ -50,6 +51,8 @@ let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=fa
 // Menu and match music, silent until its slider is raised.
 const tunes=music($('musicVolume'),$('musicReadout'),()=>failed||test?null:playing||battles?.active()?'match':'menu')
 preferences(configure)
+// Phones are turned sideways on the first tap, or asked to be in the menu.
+const turning=sideways(window,{wanted:()=>$('turnScreen').value==='Landscape',note:$('turn'),text:$('turnText'),go:$('turnGo')})
 function showSettings(visible){
   $('home').hidden=visible;$('settings').hidden=!visible
   $('panel').scrollTop=0
@@ -127,6 +130,7 @@ function comfort(){
   tunes.refresh()
   $('radar').setAttribute('aria-label',$('radar').getAttribute('aria-label').replace(/^District map, [^.]+\./,'District map, '+($('radarTurn').checked?'your heading up':'north up')+'.'))
   touchLayout.apply()
+  turning.refresh()
 }
 function configure(){
   $('fieldReadout').textContent=+$('fieldVolume').value?$('fieldVolume').value+'%':'Off'

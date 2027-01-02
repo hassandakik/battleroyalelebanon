@@ -800,6 +800,11 @@
       "evidence": "evidence/touch-safe-area.md",
       "scope": "Emulated CSS safe-area insets, legacy placement, drag and keyboard edge clamping, reflow and restored scale. Custom overlap and physical input and assistive-technology acceptance remain open."
     },
+    "phoneLandscape": {
+      "build": "e99f2fc2a0195cf6",
+      "evidence": "evidence/phone-landscape.md",
+      "scope": "Emulated phone in Chromium: the landscape request on the first tap with stand-in full screen and orientation calls, the upright note, Follow phone, and menu and battle layouts at three landscape sizes. No physical phone, Safari or installed app was run."
+    },
     "keyboardPlacement": {
       "build": "0f05ac26a5599694",
       "evidence": "evidence/touch-layout-keyboard.md",
