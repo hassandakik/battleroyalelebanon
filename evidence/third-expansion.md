@@ -63,3 +63,9 @@ Limits are 4 MiB raw and 2.75 MiB gzip. `node tests/production-package.js` and `
 - The touch check moves only positions the game works out itself, not the browser's own buttons.
 - The large castles share one builder and look related. Beaufort's rock skirt is drawn only. The snow line is a hard edge.
 - In deathmatch on open districts a return point out of every rival's sight often does not exist; the farthest point is used.
+
+## Follow-up: the South map on the hosted site
+
+Opening the South map on the hosted site reloaded without end. The fault dates from 2026-12-28 and was found while checking this release live: Cloudflare Pages serves `game.html` as `/game`, which the page did not take for its own address, so it kept redirecting to `Lebanon-South.html`, a file only the offline package has. Build `3b3193c8aa044411` accepts both addresses.
+
+`tests/clean-address-browser.js` serves `dist` as Pages does and opens a district, the South and the national map, one page load each. It times out on build `1fb6b72c53230338` and passes on the new one. 736 Node tests, the package and release checks and ten Chromium suites pass; `district-online` timed out once while three jobs shared the machine and passed twice alone.

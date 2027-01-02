@@ -12,10 +12,12 @@ const south=!!document.getElementById('region')
 const asked=params.has('area')?Number(params.get('area')):NaN
 export const area=south?known(asked)&&asked>=connected?asked:connected:known(asked)?asked:-1
 export const label=area<0?'Enter training  →':'Explore '+(area<connected?placeOf(area).name:area>=national?'Lebanon':'South Lebanon')+'  →'
+// The hosted page carries every map. Cloudflare Pages serves game.html as /game.
+const carries=path=>/\/game(\.html)?$/.test(path)
 // Address of another area. The connected map has its own page.
 export function address(i){
   const url=new URL(location.href)
-  const bundled=url.pathname.endsWith('/game.html')||import.meta.env?.DEV===true
+  const bundled=carries(url.pathname)||import.meta.env?.DEV===true
   if(!bundled&&i>=national&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
   if(!bundled&&i>=connected&&i<national&&!south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-South.html')
   if(!bundled&&i<connected&&south)url.pathname=url.pathname.replace(/[^/]*$/,'Lebanon-Training.html')
@@ -65,7 +67,7 @@ export function atlas(){
   $('course').onclick=()=>move(-1)
   $('south').hidden=area>=connected;$('south').onclick=()=>move(connected)
   // The built game keeps this map in its own file.
-  if(!south&&area>=connected&&area<national&&import.meta.env?.PROD&&!location.pathname.endsWith('/game.html'))location.replace(address(area))
+  if(!south&&area>=connected&&area<national&&import.meta.env?.PROD&&!carries(location.pathname))location.replace(address(area))
   $('source').onclick=()=>{
     const a=document.createElement('a')
     if(source){
