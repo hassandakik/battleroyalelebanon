@@ -52,6 +52,7 @@ main{padding:max(4vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right
 #settings select{min-height:44px}
 #back{position:sticky;bottom:0;box-shadow:0 -6px 14px #091520bd}
 #summary{font:13px monospace;color:#ffd6ba;margin:10px 0}
+#turn{margin:0 0 10px;padding:8px 12px;border-left:3px solid #ff743d;background:#0b1622d9;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#turn[hidden]{display:none}#turn button{width:auto;min-height:44px;margin:0;padding:0 16px}
 #pause{min-width:46px;text-align:center;min-height:46px;right:max(5%,env(safe-area-inset-right));top:max(4%,env(safe-area-inset-top))}
 :focus-visible{outline:3px solid white;outline-offset:2px}
 @media(max-height:540px){#settings{width:100%;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#settings h2{grid-column:1/-1}#settings label{margin:3px 0}#settings button{min-height:44px}}

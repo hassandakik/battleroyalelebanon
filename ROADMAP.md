@@ -1296,6 +1296,12 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - 611 Node tests, the physics soak and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run.
 - Build `d6652117335ba626` adds a server list, ranked play and Google sign-in to the local room server only; 633 Node tests and the lobby and room suites pass. Nothing public is enabled. [Plan and security notes](evidence/public-multiplayer-plan.md).
 
+### Landscape on phones · 2027-01-02
+
+- Started from `9ff315f`. Build `e99f2fc2a0195cf6` asks a phone for full screen and landscape on the first tap, tells the player to turn the phone where the browser cannot, adds a Phone screen setting, and stops the Jump tap from opening the bag on a small sideways screen. [Reproduction and results](evidence/phone-landscape.md).
+- Training is 2,088,245 and South 2,459,650 gzip bytes, inside the 2.75 MiB limit.
+- 647 Node tests and the touch, input, battle and lobby Chromium suites passed on an emulated phone. No physical phone was run; the full screen and orientation calls are stand-ins in the test.
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.
