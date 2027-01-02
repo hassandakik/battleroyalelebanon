@@ -87,11 +87,28 @@ try{
  // The other two are still in their match and have no result yet.
  assert.equal((await c('poll')).rank,undefined)
  // Back in the lobby: the standing, the last change and the leaderboard.
+ // The lobby signs in again by itself while, with people on the server, its
+ // server list asks for rows. Holding the greeting back makes both requests
+ // wait on it: they must share one session, or the sign-in would be finished
+ // on a session that never saw its challenge.
+ let greetings=0
+ await page.route('**/match',async route=>{
+   if(JSON.parse(route.request().postData()||'{}').op!=='hello')return route.continue()
+   greetings++
+   await new Promise(done=>setTimeout(done,1500))
+   await route.continue()
+ })
  await page.goto(root)
- // The lobby signs in again by itself. On a busy machine that request can
- // time out, which leaves the lobby signed out as it always did: sign in again.
  await page.waitForFunction(()=>!document.querySelector('#signOut').hidden||!document.querySelector('#signIn').disabled,null,{timeout:30000})
- if(await page.isVisible('#signIn')){console.log('Lobby sign-in repeated after',await page.textContent('#profileMessage'));await page.click('#signIn')}
+ assert.equal(greetings,1,'one session for the lobby and its extras')
+ await page.unroute('**/match')
+ // On a busy machine the sign-in request itself can time out, which leaves
+ // the lobby signed out as it always did. Anything else is a fault.
+ if(await page.isVisible('#signIn')){
+   const why=await page.textContent('#profileMessage')
+   assert.notEqual(why,'Challenge expired')
+   console.log('Lobby sign-in repeated after',why);await page.click('#signIn')
+ }
  await page.waitForFunction(()=>/ · \d+$/.test(document.querySelector('#rankName').textContent),null,{timeout:30000}).catch(async e=>{
    console.log(await page.evaluate(()=>['rankName','rankDetail','accountName','profileMessage','presence'].map(id=>document.getElementById(id)?.textContent)));throw e})
  assert.equal(await page.textContent('#rankName'),tier(now)+' · '+now)

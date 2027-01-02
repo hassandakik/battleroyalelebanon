@@ -160,8 +160,11 @@ async function post(data){
  if(!r.ok||result.error)throw Error(result.error||'Room server unavailable')
  return result
 }
+// One greeting at a time: two requests that both found no session used to
+// open two, and a sign-in begun on the first was finished on the second.
+let hello
 async function request(data){
- if(!key)key=(await post({op:'hello'})).key
+ if(!key)await(hello||=post({op:'hello'}).then(r=>key=r.key).finally(()=>hello=0))
  return post({...data,key})
 }
 async function account(op){
