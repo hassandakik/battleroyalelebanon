@@ -29,8 +29,9 @@ function world(file=':memory:',clock={now:opening}){
    games.push(game);return game
  }}
  const h=hub(db,district)
- function person(key=identity()){
-   const s=h.request({op:'hello'}),act=(op,data={})=>h.request({key:s.key,op,...data})
+ // network is what a trusted proxy would report for this visitor.
+ function person(key=identity(),network=null){
+   const s=h.request({op:'hello'},network),act=(op,data={})=>h.request({key:s.key,op,...data},network)
    act.id=s.id;act.key=key
    act.signIn=()=>{h.advance();act.account=act('identify',key(act('challenge').nonce)).self.id;return act}
    return act
@@ -68,6 +69,8 @@ test('the rating rule: placement against the field, a shrinking K and a bounded 
    const s=score(place,squads,kills);assert.ok(s>=0&&s<=1,String(s))
  }
  const base={games:0,own:1000,field:1000,squads:20}
+ // A result that rounds to nothing is a plain zero, never a negative one.
+ assert.ok(Object.is(change({games:0,own:1300,field:900,squads:20,place:1,kills:0}),0))
  assert.equal(change({...base,place:1,kills:0}),Math.round(K_START*(.9-.5)))
  assert.equal(change({...base,place:20,kills:0}),-K_START/2)
  // Eliminations can add at most a tenth of K, and never beat a better place by much.
@@ -124,6 +127,39 @@ test('only a public ranked battle royale queue of signed-in squads is rated',()=
    assert.equal(room.rated.people.get(a.id).field,(2*RATING_START+17*BOT_RATING)/19)
  }finally{w.db.close()}
 })
+test('behind a proxy that names networks, squads sharing one count as a single squad',()=>{
+ // Three profiles from one address: the match runs, and is not rated.
+ let w=world()
+ let people=['10.0.0.1','10.0.0.1','10.0.0.1'].map(net=>w.person(undefined,net).signIn())
+ let m=ranked(w,people)
+ assert.ok(m.game,'the match still starts');assert.equal(m.room.rated,null)
+ assert.equal(people[0]('poll').rated,false)
+ w.win(m.game,m.room.members.get(people[0].id).team);w.wait(2)
+ for(const p of people)assert.equal(w.rating(p).games,0)
+ // Two addresses are still two squads.
+ w=world()
+ people=['10.0.0.1','10.0.0.1','10.0.0.2'].map(net=>w.person(undefined,net).signIn())
+ assert.equal(ranked(w,people).room.rated,null)
+ // Three addresses are three squads, and a fourth squad sharing one changes nothing.
+ w=world()
+ people=['10.0.0.1','10.0.0.2','10.0.0.3','10.0.0.3'].map(net=>w.person(undefined,net).signIn())
+ m=ranked(w,people)
+ assert.ok(m.room.rated);assert.equal(m.room.rated.people.size,4)
+ assert.equal(people[0]('poll').rated,true)
+ // Duos, asked of the ledger directly: a squad spread over two addresses
+ // joins every squad it shares one with.
+ w=world()
+ const ids=Array.from({length:6},()=>w.person().signIn().account)
+ const room=seats=>({ladder:true,public:true,mode:'District',size:2,members:new Map(seats.map(([team,source],i)=>['P'+i,{id:'P'+i,account:ids[i],team,source}]))})
+ assert.equal(w.db.rate(room([[0,'a'],[0,'b'],[1,'b'],[1,'c'],[2,'c'],[2,'d']]),20),null,'a chain of shared addresses is one group')
+ assert.equal(w.db.rate(room([[0,'a'],[0,'b'],[1,'c'],[1,'c'],[2,'d'],[2,'a']]),20),null,'two groups')
+ assert.ok(w.db.rate(room([[0,'a'],[0,'a'],[1,'b'],[1,'c'],[2,'d'],[2,'e']]),20),'three squads apart')
+ assert.ok(w.db.rate(room([[0,null],[0,null],[1,null],[1,null],[2,null],[2,null]]),20),'no proxy, nothing known')
+ // With no proxy header nothing is known and the earlier rule stands.
+ w=world()
+ assert.ok(ranked(w).room.rated)
+})
+
 test('ordinary queues, invite rooms, Sabotage 3D and arena matches never change a rating',()=>{
  const w=world()
  try{

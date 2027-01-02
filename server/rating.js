@@ -29,7 +29,7 @@ export function score(place,squads,kills=0){
  const last=Math.max(2,squads),at=Math.min(last,Math.max(1,place))
  return (1-KILL_SHARE)*(last-at)/(last-1)+KILL_SHARE*Math.min(KILL_CAP,Math.max(0,kills))/KILL_CAP
 }
-export const change=({games,own,field,place,squads,kills})=>Math.round(factor(games)*(score(place,squads,kills)-expected(own,field)))
+export const change=({games,own,field,place,squads,kills})=>Math.round(factor(games)*(score(place,squads,kills)-expected(own,field)))||0
 // averages: the mean rating of each squad that holds a person. Every other
 // squad is made of bots.
 export function fieldOf(team,averages,squads){
@@ -88,7 +88,17 @@ export function ratings(db,clock){
        people.set(p.id,{account:p.account,team:p.team,rating:s.rating,games:s.games})
        squads.set(p.team,[...(squads.get(p.team)||[]),s.rating])
      }
-     if(squads.size<RATED_MIN_SQUADS)return null
+     // Where a trusted proxy names each visitor's network, squads that share
+     // one count once: three profiles on one connection are not three rivals.
+     // Without such a proxy (a loopback or home server) nothing is known.
+     const root=new Map([...squads.keys()].map(team=>[team,team])),seen=new Map()
+     const find=team=>{while(root.get(team)!==team)team=root.get(team);return team}
+     for(const p of room.members.values()){
+       if(p.source==null)continue
+       if(seen.has(p.source))root.set(find(seen.get(p.source)),find(p.team))
+       else seen.set(p.source,p.team)
+     }
+     if(new Set([...squads.keys()].map(find)).size<RATED_MIN_SQUADS)return null
      const total=Math.ceil(count/room.size),averages=new Map()
      // Bots fill the seats a squad has left.
      for(const [team,list] of squads)averages.set(team,(list.reduce((a,b)=>a+b,0)+Math.max(0,room.size-list.length)*BOT_RATING)/Math.max(room.size,list.length))
