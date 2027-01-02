@@ -424,6 +424,48 @@ function muzzleParts(root,reach){
   can.visible=hider.visible=false;root.add(can,hider)
   return {can,hider}
 }
+// The later fittings of the first-person weapon, each its own small mesh that
+// is shown while it is the one in use: a holographic sight, a scope tube for a
+// weapon without glass, a shade on the glass of a long rifle, two more grips,
+// a quick magazine's band, two stocks, a compensator and a choke. `mag` is
+// where the magazine ends and `butt` where the stock does; a sidearm has
+// neither grip, stock nor tube.
+function fittings(root,{reach,mag,butt,long=0,side=false}){
+  const piece=build=>{const b=builder();build(b.part);const m=b.finish();m.visible=false;root.add(m);return m}
+  const none=()=>{const o=new T.Object3D();o.visible=false;root.add(o);return o}
+  const brass=0x8a6a3a,pale=0xb4b8aa,band=0xd9822b,bright=0x9aa3ab
+  const eye=side?.1:.13
+  // Four thin walls round the line of sight, `r` from it and `d` long.
+  const hollow=(part,y,z,r,d,color)=>{for(const s of [-1,1]){part(s*r,y,z,.006,2*r+.006,d,color);part(0,y+s*r,z,2*r+.006,.006,d,color)}}
+  return {
+    // An open window: the crosshair is seen through it, so nothing crosses
+    // its middle. `eye` is the height of that middle over the weapon.
+    eye,
+    holo:piece(part=>{
+      const z=side?-.1:.024
+      part(0,eye-.042,z,.074,.016,.1,rubber)
+      for(const s of [-1,1])part(.034*s,eye,z+.006,.008,.07,.06,rubber)
+      part(0,eye+.039,z+.006,.076,.008,.06,rubber);part(0,eye-.055,z-.034,.05,.014,.04,steel)
+    }),
+    // A scope is a hollow tube between two rings, for the same reason.
+    tube:side?none():piece(part=>{
+      hollow(part,.125,-.03,.023,.3,rubber)
+      for(const end of [-1,1])hollow(part,.125,-.03+end*.15,.029,.03,steel)
+      part(0,.09,-.03,.03,.024,.08,rubber);part(.036,.135,-.03,.014,.02,.03,steel)
+    }),
+    shade:long?piece(part=>{hollow(part,.125,-.03-long/2-.07,.03,.11,rubber);part(0,.168,-.03,.03,.02,.05,steel)}):none(),
+    angled:side?none():piece(part=>part(0,-.082,-.3,.05,.05,.15,rubber,.5)),
+    stop:side?none():piece(part=>{part(0,-.066,-.34,.044,.05,.03,rubber);part(0,-.05,-.31,.04,.016,.05,steel)}),
+    quick:mag?piece(part=>{part(0,mag[0],mag[1],mag[2]+.008,.026,mag[3]+.008,band);part(0,mag[0]-.02,mag[1]-.004,mag[2]*.5,.02,mag[3]*.6,rubber)}):none(),
+    pad:butt?piece(part=>{part(0,-.004,butt+.018,.074,.104,.036,0x5a2f24,-.08);part(0,.05,butt-.06,.05,.018,.1,0x5a2f24)}):none(),
+    lite:butt?piece(part=>{part(0,.056,butt-.07,.03,.016,.2,pale);part(0,-.05,butt-.07,.03,.016,.2,pale);part(0,.003,butt+.02,.036,.12,.016,pale)}):none(),
+    comp:piece(part=>{
+      part(0,.024,-reach-.04,.052,.046,.08,bright)
+      for(const z of [-.018,.012])part(0,.05,-reach-.04+z,.03,.008,.012,rubber)
+    }),
+    choke:piece(part=>{part(0,.024,-reach-.03,.064,.064,.06,brass);part(0,.024,-reach-.064,.07,.07,.012,brass)})
+  }
+}
 export function rifle(overhead=false,id='carbine'){
   const {part,finish}=builder(),spec=arsenal[id],kind=spec?.look||id,frame=spec?.tint??frames[kind]
   const bevel=(x,y,z,w,h,d,color,tilt=0)=>part(x,y,z,w,h,d,color,tilt,false,0,Math.min(w,h)*.18)
@@ -443,7 +485,7 @@ export function rifle(overhead=false,id='carbine'){
     if(overhead)return {root}
     const optic=new T.Object3D(),grip=new T.Object3D()
     root.add(optic,grip)
-    return {root,optic,grip,...muzzleParts(root,.265+long)}
+    return {root,optic,grip,...muzzleParts(root,.265+long),...fittings(root,{reach:.265+long,mag:id==='revolver'?null:[-.128,-.047,.036,.055],side:true})}
   }
   bevel(0,0,0,.089,.115,.39,frame)
   // Original stylised handle and rounded-looking guard; shared by both
@@ -508,7 +550,10 @@ export function rifle(overhead=false,id='carbine'){
   optic.position.set(0,.13,.024);root.add(optic)
   const grip=new T.Mesh(new T.BoxGeometry(.05,.135,.068),new T.MeshStandardMaterial({color:0x111c26}))
   grip.position.set(0,-.1,-.29);root.add(grip)
-  return {root,optic,grip,...muzzleParts(root,kind==='smg'?.52:.71+(reach||0))}
+  const muzzle=kind==='smg'?.52:.71+(reach||0),glassy=kind==='dmr'||kind==='sniper'
+  // Where each weapon's magazine ends: height, depth, width and length.
+  const mag=kind==='shotgun'?null:kind==='lmg'?[-.185,-.1,.14,.16]:kind==='smg'?[-.235,-.11,.05,.06]:id==='battle'?[-.23,-.085,.06,.09]:[kind==='sniper'?-.135:-.165,-.1,.064,.11]
+  return {root,optic,grip,...muzzleParts(root,muzzle),...fittings(root,{reach:muzzle,mag,butt:.36,long:glassy?(kind==='sniper'?.36:.26):0})}
 }
 // One opaque instance draw for the overhead match rifles. The operator
 // pool already selects visible grounded bodies; keep the same hand pose.

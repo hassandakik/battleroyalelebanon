@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {loadout,names,goods,buyBack} from './loadout.js'
+import {loadout,names,goods,services,buyBack} from './loadout.js'
 import {guns,damage} from './arsenal.js'
 import {reachable,posture,muzzles} from './drill.js'
 import {sentries} from './sentries.js'
@@ -69,8 +69,8 @@ export function range(scene,sim,district,notify){
     scene.remove(c.object)
   }
   // A match replaces the practice drones and starter cases.
-  // Looking through telescopic glass: its own on a long rifle, or a 4× or 6× scope.
-  const glass=()=>state.zoom()>=4||!!state.gun()?.zoom
+  // Looking through telescopic glass: its own on a long rifle, or a scope of 3× and up.
+  const glass=()=>state.zoom()>=3||!!state.gun()?.zoom
   function engage(target){
     foe=target
     for(const c of crates.slice(0,2))remove(c)
@@ -116,6 +116,13 @@ export function range(scene,sim,district,notify){
       state.bag.cash-=buyBack
       return notify(back.id+' is coming back')
     }
+    if(services[what]){
+      // A scan for the squad's radar, or a crate brought by air.
+      if(state.bag.cash<services[what][0])return notify('Not enough cash')
+      if(!foe.service?.(what))return notify(what==='scan'?'No scan now':'The sky is busy')
+      state.bag.cash-=services[what][0]
+      return notify(what==='scan'?'Scanning · rivals show on the radar':'Crate on its way · violet smoke')
+    }
     if(!goods[what])return
     if(state.bag.cash<goods[what][2])return notify('Not enough cash')
     const spill={}
@@ -127,7 +134,7 @@ export function range(scene,sim,district,notify){
     crateRevision++
   }
   function shot(camera){
-    const gun=state.gun()
+    const gun=state.spec()
     if(!state.fire())return
     const dir=camera.getWorldDirection(new T.Vector3())
     const origin=camera.position.clone(),muzzle=new T.Vector3().copy(sim.position())
@@ -232,16 +239,23 @@ export function range(scene,sim,district,notify){
     }
     const gun=armed(state.held())
     gun.root.visible=enabled&&!unarmed&&!state.eliminated&&!sim.vaulting()&&!(state.aim&&!third&&glass())
-    gun.optic.visible=state.zoom()>1&&!state.gun().zoom;gun.grip.visible=!!state.bag.grip
+    // What is fitted shows on the weapon: the sight, the grip, the magazine, the stock and the muzzle.
+    const glassed=state.fitted('sight'),hold=state.fitted('grip'),feed=state.fitted('mag'),butt=state.fitted('stock'),own=!!state.gun().zoom
+    const tube=!own&&state.zoom()>=3
+    gun.optic.visible=state.zoom()>1&&!own&&!tube&&glassed!=='holo';gun.holo.visible=!own&&glassed==='holo'
+    gun.tube.visible=tube;gun.shade.visible=own&&glassed==='scope8'
+    if(tube)gun.tube.scale.z=glassed==='scope3'?.8:1
+    gun.grip.visible=hold==='grip';gun.angled.visible=hold==='angled';gun.stop.visible=hold==='stop'
+    gun.quick.visible=feed==='quick'||feed==='quickext';gun.pad.visible=butt==='pad';gun.lite.visible=butt==='lite'
     const device=state.muzzle()
-    gun.can.visible=device===1&&!state.gun().quiet;gun.hider.visible=device===2
+    gun.can.visible=device===1&&!state.gun().quiet;gun.hider.visible=device===2;gun.comp.visible=device===3;gun.choke.visible=device===4
     gun.root.quaternion.copy(camera.quaternion)
     if(third){
       placeWeapon(gun.root,third)
     }else{
       // Keep the aperture centered along the camera ray through recoil.
       const offset=gun.root.position
-      if(state.aim)offset.set(0,-gun.optic.position.y,-.52+state.kick*.32)
+      if(state.aim)offset.set(0,-(gun.holo.visible?gun.eye:gun.optic.position.y),-.52+state.kick*.32)
       else offset.set(.2,-.205,-.47+state.kick*.32)
       offset.applyQuaternion(camera.quaternion).add(camera.position)
       if(!state.aim)gun.root.rotateY(.1)

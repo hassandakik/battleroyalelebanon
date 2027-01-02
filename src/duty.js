@@ -1,5 +1,6 @@
 import {order,stowed,guns} from './arsenal.js'
 import {throws} from './loadout.js'
+import {scanned} from './royale.js'
 import {pack} from './lift.js'
 import {calls} from './calls.js'
 import {wire,unwire} from './sabotage3d.js'
@@ -25,7 +26,17 @@ export function snapshotBatch(state){
  const code=b=>Math.max(0,throws.indexOf(b.kind))
  const bombs=(state.bombs||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),...(b.kind?[code(b)]:[])]),blasts=(state.blasts||[]).map(b=>[cm(b.x),cm(b.y),cm(b.z),b.t,...(b.kind?[code(b)]:[])])
  const clouds=(state.clouds||[]).map(c=>[cm(c.x),cm(c.y),cm(c.z),c.t,c.until])
- const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done])
+ // A fifth element marks a crate somebody called.
+ const drops=(state.drops||[]).map(d=>[cm(d.x),cm(d.y),cm(d.z),d.done,...(d.called?[1]:[])])
+ // Patches of fire: where, since when and until when.
+ const burns=(state.burns||[]).map(f=>[cm(f.x),cm(f.y),cm(f.z),f.t,f.until])
+ // A squad's scan goes to its own members only: the centre, when it ends and
+ // each rival it shows, to the metre.
+ const scans=new Map()
+ const scan=team=>{
+   if(!scans.has(team)){const s=scanned(state,team);scans.set(team,s&&[Math.round(s.x),Math.round(s.z),s.until,s.seen.map(q=>[Math.round(q.x),Math.round(q.z)])])}
+   return scans.get(team)
+ }
  let loot
  // Once a second: assists, damage dealt, knockdowns and times out for the
  // scoreboard, and each squad's cash for its own members.
@@ -60,7 +71,7 @@ export function snapshotBatch(state){
    const me=state.players.find(p=>p.id===viewer),eyes=me.hp>0?me:state.players.find(p=>p.team===me.team&&p.hp>0)||me
    // The squad's standing quick call goes to its own members only.
    const bid=state.calls?.[me.team],call=bid&&t<bid.until?{call:[bid.by,calls.indexOf(bid.kind),bid.t,cm(bid.x),cm(bid.z)]}:{}
-   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),lootVersion,
+   return {t,alive,teams,winner,...(state.plane?{plane:state.plane}:{}),place:state.places[me.team]??null,events,zone,players:rows.map(row=>row(me,eyes)),vehicles,doors,...(bombs.length?{bombs}:{}),...(blasts.length?{blasts}:{}),...(clouds.length?{clouds}:{}),...(drops.length?{drops}:{}),...(burns.length?{burns}:{}),...(state.scans?.length&&scan(me.team)?{scan:scan(me.team)}:{}),lootVersion,
      loot:seenLoot===lootVersion?undefined:loot??=state.loot.map(c=>[c.id,cm(c.x),cm(c.y),cm(c.z)]),
      // Buy stations never move; they go out with the loot list.
      ...(seenLoot!==lootVersion&&state.shops?.length?{shops:state.shops.map(s=>[cm(s.x),cm(s.y),cm(s.z)])}:{}),
@@ -75,7 +86,7 @@ export function snapshot(state,viewer,extra,lootVersion){
  return snapshotBatch(state)(viewer,extra,lootVersion)
 }
 export function blankState(){
- return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],clouds:[],drops:[],shops:[],pumps:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
+ return {mode:'District',t:0,players:[],loot:[],lootVersion:-1,vehicles:[],doors:[],bombs:[],blasts:[],clouds:[],drops:[],burns:[],scan:null,shops:[],pumps:[],zone:{x:0,z:0,r:310,phase:0,moving:false,until:1000,to:null},alive:0,teams:0,places:{},winner:null,events:[]}
 }
 // Merge into one long-lived state so view objects survive between snapshots.
 export function restore(state,s,id){
@@ -97,7 +108,9 @@ export function restore(state,s,id){
  state.bombs=(s.bombs||[]).map(([x,y,z,k])=>({x:x/100,y:y/100,z:z/100,...(k?{kind:throws[k]}:{})}))
  state.blasts=(s.blasts||[]).map(([x,y,z,t,k])=>({x:x/100,y:y/100,z:z/100,t,...(k?{kind:throws[k]}:{})}))
  state.clouds=(s.clouds||[]).map(([x,y,z,t,until])=>({x:x/100,y:y/100,z:z/100,t,until}))
- state.drops=(s.drops||[]).map(([x,y,z,done])=>({x:x/100,y:y/100,z:z/100,done}))
+ state.drops=(s.drops||[]).map(([x,y,z,done,called])=>({x:x/100,y:y/100,z:z/100,done,...(called?{called}:{})}))
+ state.burns=(s.burns||[]).map(([x,y,z,t,until])=>({x:x/100,y:y/100,z:z/100,t,until}))
+ state.scan=s.scan?{x:s.scan[0],z:s.scan[1],until:s.scan[2],seen:s.scan[3].map(([x,z])=>({x,z}))}:null
  state.vehicles=s.vehicles.map(([x,y,z,yaw,speed,hp,crew,mark,fuel,body])=>({x:x/100,y:y/100,z:z/100,yaw:yaw/1e3,speed:speed/100,hp,crew,...(craft[mark]?{kind:craft[mark]}:{}),...(fuel==null?{}:{fuel}),...(body?{body}:{})}))
  const me=state.players.find(p=>p.id===id)
  if(s.place)state.places[me.team]=s.place

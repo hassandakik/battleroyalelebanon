@@ -28,6 +28,8 @@ footer{letter-spacing:.5px;color:#ffcfab;line-height:1.6}
 #scope::before,#scope::after{content:"";position:absolute;background:#04070ad9}
 #scope::before{left:calc(50% - var(--r));width:calc(var(--r)*2);top:calc(50% - .5px);height:1px}
 #scope::after{top:calc(50% - var(--r));height:calc(var(--r)*2);left:calc(50% - .5px);width:1px}
+/* The 8× scope's range readout sits under the crosshair, inside the glass. */
+#rangefinder{position:absolute;left:50%;top:calc(50% + min(16vmin,110px));translate:-50% 0;pointer-events:none;color:#ffd9a0;font:700 15px monospace;text-shadow:0 0 3px #000,0 0 6px #000}
 body:has(#crossColour option:nth-child(2):checked) #reticle{color:#6dff8e}
 body:has(#crossColour option:nth-child(3):checked) #reticle{color:#ffe45c}
 body:has(#crossColour option:nth-child(4):checked) #reticle{color:#5fe9ff}
@@ -431,6 +433,12 @@ body.arranging #hud :is(#zoom,#quickRide)[hidden]{display:block!important}
 #shopList{display:grid;gap:4px;grid-template-columns:repeat(2,1fr);margin-bottom:8px}
 #shopList .shelf{grid-column:1/-1;margin-top:4px;color:#ffbd84;font:700 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 #hud #shopList button{text-align:left;font:700 12px monospace;white-space:normal}
+/* What a fitting, the newer gear or a service does, under its name. */
+#hud #shopList button small,#hud #slots button small{display:block;font:400 11px system-ui,sans-serif;white-space:normal;color:#d6e0e4}
+#hud #slots button span{margin:0;color:inherit}
+/* With a line under its name, a slot keeps the drop mark at its right edge. */
+#hud #slots button.noted{position:relative;padding-right:24px}
+#hud #slots button.noted:enabled:after{float:none;position:absolute;right:10px;top:50%;translate:0 -50%}
 #opening{position:absolute;left:0;right:0;top:18%;text-align:center;white-space:pre-line;color:#fff;font:800 clamp(20px,5vmin,44px)/1.25 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 14px #000c;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
 #opening.on{opacity:1}
 /* Sabotage 3D shows its round banners during play, clear of the ammunition line. */

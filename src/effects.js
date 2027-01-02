@@ -3,7 +3,7 @@ import {guns} from './arsenal.js'
 
 // All samples are short synthesized effects. No microphone or remote assets.
 export function sample(kind,rate){
- const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42,blast:1.1}[kind]
+ const duration={charge:.38,step:.12,splash:.2,fire:.29,land:.34,hit:.075,wind:2,reload:.35,hurt:.24,ring:.45,engine:1,rain:2,prop:2,chute:.42,blast:1.1,flame:1.6}[kind]
  const out=new Float32Array(Math.floor(rate*duration))
  let seed=961,low=0
  for(let i=0;i<out.length;i++){
@@ -25,6 +25,8 @@ export function sample(kind,rate){
      kind==='fire'?noise*.52*Math.exp(-u*39)+(.72*low+.32*thud)*Math.exp(-u*6):
      kind==='hit'?(noise-low)*.56*Math.exp(-u*9):
      kind==='blast'?(1.5*low+.8*Math.sin(2*Math.PI*t*(74-40*u)))*Math.exp(-u*5)+noise*.7*Math.exp(-u*22):
+     // A fire: a low roar under sharp crackles that come and go. It loops.
+     kind==='flame'?low*.9*(.7+.3*Math.sin(t*2*Math.PI*2.5))+(noise-low)*.5*Math.max(0,Math.sin(t*2*Math.PI*11.25)*Math.sin(t*2*Math.PI*3.125))**6:
      (.42*thud+.56*low+.09*noise)*Math.exp(-u*6)
    out[i]=Math.tanh(x)*Math.min(1,i/12,(out.length-i-1)/30)
  }
@@ -55,6 +57,12 @@ export function footsteps(strides,players,self,camera,dt){
    strides.set(q.id,walked%1.5)
  }
  return heard.sort((a,b)=>b.level-a.level).slice(0,3)
+}
+// How loud the nearest fire is at `at`: full beside it, nothing past forty metres.
+export function burning(burns,at){
+ let near=40
+ for(const f of burns||[])near=Math.min(near,Math.hypot(f.x-at.x,f.z-at.z,(f.y??0)-(at.y??0)))
+ return near<40?.5*(1-near/40)**1.5:0
 }
 export function direction(me,q){
  const dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz)
@@ -101,7 +109,7 @@ export function cues(last=-1){
 }
 export function effects(slider,notice){
  let context,bus,wind,windGain,active=false,events=cues()
- let driving,shower,propeller,field,volley=0,stage
+ let driving,shower,propeller,blaze,field,volley=0,stage
  const buffers={},sources=new Set()
  function loop(name,prior,volume,rate=1){
    if(!volume){
@@ -120,7 +128,7 @@ export function effects(slider,notice){
  }
  function stop(){
    stage=null
-   driving=loop('engine',driving,0);shower=loop('rain',shower,0);propeller=loop('prop',propeller,0)
+   driving=loop('engine',driving,0);shower=loop('rain',shower,0);propeller=loop('prop',propeller,0);blaze=loop('flame',blaze,0)
    for(const voice of sources)voice.stop()
    sources.clear()
    if(wind){wind.stop();wind.disconnect();windGain.disconnect();wind=null}
@@ -133,7 +141,7 @@ export function effects(slider,notice){
        context=new AudioContext()
        bus=context.createGain()
        bus.connect(context.destination)
-       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute','blast']){
+       for(const name of ['land','fire','hit','step','splash','wind','engine','rain','ring','reload','hurt','charge','prop','chute','blast','flame']){
          const data=sample(name,context.sampleRate)
          const buffer=context.createBuffer(1,data.length,context.sampleRate)
          buffer.copyToChannel(data,0);buffers[name]=buffer
@@ -175,11 +183,14 @@ export function effects(slider,notice){
      for(const shot of gunfire(fight.players,Math.max(volley,fight.t-3),camera))play(shot)
      for(const b of fight.blasts||[])if(b.t>Math.max(volley,fight.t-3)&&camera){
        const dx=b.x-camera.position.x,dz=b.z-camera.position.z,h=Math.hypot(dx,dz),yaw=camera.rotation.y
-       play({kind:'blast',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:1.6/(1+h*.03)})
+       // A fire grenade breaks with a duller, higher thump than a blast.
+       play({kind:'blast',pan:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(3,h),level:(b.kind==='burn'?.7:1.6)/(1+h*.03),rate:b.kind==='burn'?1.7:1})
      }
+     // The nearest fire is heard while it burns, out to forty metres.
+     blaze=loop('flame',blaze,camera?burning(fight.burns,camera.position):0)
      volley=fight.t
      if(camera)for(const step of footsteps(strides,fight.players,self,camera,dt))play(step,rain)
-   }
+   }else blaze=loop('flame',blaze,0)
    // A helicopter is heard by its rotor, while it has a pilot or is in the air.
    const rotor=vehicle?.fly&&(vehicle.crew?.[0]||vehicle.aloft)
    driving=loop('engine',driving,vehicle&&!vehicle.fly?(vehicle.saddle?.22:.28):0,

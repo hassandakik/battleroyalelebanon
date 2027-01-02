@@ -169,7 +169,7 @@ export function sabotage3d(match,plan,{field,seed=961,muster=()=>{},hold=()=>{}}
    const swap=P.round===rules.swap,fresh=!P.round||swap
    if(swap){P.attackers=1-P.attackers;P.streak=[0,0]}
    Object.assign(P,{round:P.round+1,phase:'buy',clock:rules.buy,progress:0,by:null,want:random()<.5?0:1,guess:random()<.5?0:1,seen:-1,smoked:[false,false]})
-   state.loot.length=0;state.lootVersion++;state.bombs.length=0;state.clouds.length=0;state.blasts.length=0
+   state.loot.length=0;state.lootVersion++;state.bombs.length=0;state.clouds.length=0;state.blasts.length=0;state.burns.length=0
    state.alive=players.length
    const slot=[0,0],squad=[]
    for(const p of players){
