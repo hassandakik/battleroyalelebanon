@@ -6,7 +6,7 @@ import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/cast.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/cast.bin','public/skins.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 const build=hash.digest('hex').slice(0,16)

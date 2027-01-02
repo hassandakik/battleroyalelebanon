@@ -117,7 +117,7 @@ test('the game page turns a stored choice into one request for its own map only'
  assert.equal(entry(note(queue),8),null)
  assert.equal(entry(note(queue),-1),null)
  assert.deepEqual(entry(note({...queue,transport:false,plant:true,size:1,cap:10}),7),{op:'queue',data:{mode:'District',size:1,cap:10,area:7,skill:2,plant:true}})
- assert.deepEqual(entry(note({...queue,kind:'room',code:'abcdef0123'}),7),{op:'join',data:{code:'abcdef0123',party:false,transport:true,plant:true}})
+ assert.deepEqual(entry(note({...queue,kind:'room',code:'abcdef0123'}),7),{op:'join',data:{code:'abcdef0123',party:false,transport:true,plant:true,bout:true}})
  assert.deepEqual(entry(note({kind:'queue',mode:'Circuit',size:5,cap:10}),-1),{op:'queue',data:{mode:'Circuit',size:5,cap:10}})
  assert.deepEqual(entry(note({kind:'live',mode:'FFA',size:1,cap:8}),-1),{op:'live',data:{mode:'FFA',size:1,cap:8}})
  assert.equal(entry(note({kind:'queue',mode:'Circuit',size:5,cap:10}),3),null)

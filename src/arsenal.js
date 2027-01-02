@@ -29,9 +29,32 @@ export const knife={reach:2.3,dmg:55,cool:34}
 export const fill={ammo:48,shell:12,heavy:15,light:40,magnum:8}
 // What a muzzle device does: a suppressor hides the shot from rivals and a
 // flash hider hides its flash and steadies the weapon a little.
-export const muzzles=[null,'silencer','hider']
+// A compensator only takes kick away and a choke narrows a shotgun's pattern:
+// neither hides anything. Append only: the index goes out with every shot.
+export const muzzles=[null,'silencer','hider','comp','choke']
 // Beyond this many metres a bot that is hit cannot tell where from.
-export const unheard=[0,40,110]
+export const unheard=[0,40,110,Infinity,Infinity]
+// Fittings by the place they take on a weapon. Several of one place may be
+// carried; the first listed that suits the weapon in hand is the one in use.
+export const slots={sight:['scope8','scope6','scope','scope3','optic','holo','dot'],muzzle:['silencer','choke','hider','comp'],grip:['grip','angled','stop'],mag:['quickext','clip','quick'],stock:['pad','lite']}
+// The power of each sight.
+export const powers={scope8:8,scope6:6,scope:4,scope3:3,optic:2,holo:1.75,dot:1.5}
+// Which weapons a fitting suits. The oldest fittings go on anything.
+const boxFed=(g,id)=>!g.pellets&&id!=='revolver',shouldered=g=>!g.side
+const suits={scope8:g=>!!g.zoom,scope6:g=>!!g.zoom,scope3:g=>!g.side&&!g.pellets,choke:g=>!!g.pellets,comp:g=>!g.pellets&&!g.quiet,
+ angled:shouldered,stop:shouldered,pad:shouldered,lite:shouldered,quick:boxFed,quickext:boxFed}
+export const mounts=(item,id)=>suits[item]?!!guns[id]&&suits[item](guns[id],id):true
+// A choked shotgun: a narrower pattern that holds together farther out.
+const narrow=new Map()
+export function choked(g){
+ if(!narrow.has(g))narrow.set(g,{...g,cone:g.cone*.7,near:g.near*1.4,far:g.far*1.2})
+ return narrow.get(g)
+}
+// What a fitting is worth to a bot: how much surer its aim and how much
+// shorter the wait between its shots.
+export const trim={dot:[1.03,1],holo:[1.04,1],optic:[1.05,1],scope3:[1.07,1],scope:[1.08,1],scope6:[1.1,1],scope8:[1.12,1],
+ silencer:[1,1],hider:[1.03,1],comp:[1.05,1],choke:[1.08,1],grip:[1.06,1],angled:[1.04,.97],stop:[1.02,.95],
+ clip:[1,.96],quick:[1,.93],quickext:[1,.9],pad:[1.05,1],lite:[1.03,1]}
 // A helmet takes a little over half of the extra a head shot would add.
 export function damage(gun,distance,head=false,helmet=false){
  const {near,far,least}=gun,fade=distance<=near?1:Math.max(least,1-(1-least)*(distance-near)/(far-near))

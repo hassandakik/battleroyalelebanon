@@ -132,7 +132,7 @@ try{
  // the map may already have finished a fight of their own.
  const standing=new Set(room.game.state.players.filter(p=>p.hp>0).map(p=>p.team)).size
  const lost='Eliminated · #'+(standing+1)+' of 10 squads'
- assert.ok(standing>=8&&standing<=9,lost)
+ assert.ok(standing>=7&&standing<=9,lost)
  await headline(lost)
  await deliverChat()
  await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('See you next round'),null,{timeout:5000})

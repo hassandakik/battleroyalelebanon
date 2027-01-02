@@ -10,10 +10,10 @@ import {canopy} from './arena.js'
 import {drawTrails,rifleBatch,slingBatch,supply,kiosk,forecourt} from './models.js'
 import {cover,paved} from './cover.js'
 import {field,withinField} from './field.js'
-import {approach,drop,glide,landingHeight,posture,feet,chests} from './drill.js'
+import {approach,drop,glide,canCut,landingHeight,posture,feet,chests} from './drill.js'
 import {lineup} from './lineup.js'
 import {atPump} from './fuel.js'
-import {royale,strikeZone,flashRadius} from './royale.js'
+import {royale,strikeZone,flashRadius,burnRadius,scanned,callHeight} from './royale.js'
 import {astride} from './motor.js'
 import {shopReach} from './loadout.js'
 import {chatter,speaker,wording} from './chatter.js'
@@ -25,6 +25,8 @@ import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 import {mode as roundsMode,layout,setup,sabotage3d,refit,buying} from './sabotage3d.js'
 import {sabotageView} from './sabotage3d-view.js'
+import {known as timed,layout as arena,setup as seats,skirmish,kit} from './skirmish.js'
+import {skirmishView} from './skirmish-view.js'
 const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
@@ -80,13 +82,15 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  const doors=level.doors
  // Sabotage 3D plays rounds on its own ground: no drop, no ring that closes, no vehicles.
  const rounds=!link&&cfg.mode===roundsMode?layout(grid,cfg.seed):null
- let using=false
+ // Free for all and Team deathmatch play on the clock inside one circle: no drop, no vehicles either.
+ const bout=!link&&timed(cfg.mode)?arena(grid,cfg.seed):null
+ let using=false,referee=null
  function see(p){
    const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+chests[posture(sim)]-a.y,q.z-a.z),n=d.length()
    return sim.ray(a,d.normalize(),n)>=n-.5
  }
  function place(){
-   if(link||rounds)return
+   if(link||rounds||bout)return
    if(state.plane){boarded=true;sim.teleport(flightAt(state.plane,0));return}
    // Start high over the edge of the first circle, facing its center.
    const {angle,x,z}=approach(level,match.random()*Math.PI*2)
@@ -102,28 +106,30 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    // Sabotage 3D has no vehicles and no petrol stations.
-   const lined=lineup(level,grid,cfg.seed,random),{spots,pumps}=rounds?{spots:[],pumps:[]}:lined
+   const lined=lineup(level,grid,cfg.seed,random),{spots,pumps}=rounds||bout?{spots:[],pumps:[]}:lined
    cars.scatter(spots)
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),...(rounds?setup:{}),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
-     knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),...(rounds?setup:{}),...(bout?seats():{}),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
+     knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify(combat.state.bag.revive&&!rounds?'You are down · hold Use to get up':'You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
      const s=combat.state,hp=s.hp
      if(by)s.hurt(n)
      else{s.hp=Math.max(0,s.hp-n);if(!s.hp)s.eliminated=true}
      if(by)lastHit=by
-     if(cause!=='bleed')notify((by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
+     if(cause!=='bleed')notify((cause==='burn'?'Burning':by?by.id+' hit you':'Outside the ring')+' · −'+(hp-s.hp)+' HP')
      return s.hp
    }})
    state=match.state
    if(rounds)sabotage3d(match,rounds,{field:grid,seed:cfg.seed,hold(p,at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
      muster(p,at,fresh,cash){refit(combat.state,fresh,cash);falling=boarded=false;sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});input.face(at.yaw+Math.PI)}})
+   if(bout)referee=skirmish(match,bout,{field:grid,seed:cfg.seed,mode:cfg.mode,minutes:cfg.minutes,
+     muster(p,at){kit(combat.state);falling=boarded=false;sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});input.face(at.yaw+Math.PI)}})
  }
  const me=()=>state.players.find(p=>p.id===mine)
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
- const view=state.plant?sabotageView({root,state,me,mine,input,notify,link,place:site.place.name}):null
+ const view=state.plant?sabotageView({root,state,me,mine,input,notify,link,place:site.place.name}):state.bout?skirmishView({root,state,me,mine,input,link,place:site.place.name}):null
  const lush={ridge:.85,valley:.8,stone:.6,coast:.5,urban:.4,port:.3}[site.region?'':site.place?.style]??.65
  const greens=cover(root,{ground:grid.ground,walkable:grid.walkable,road:paved(site),origin:site.region?()=>site.where():undefined,lush})
  const aircraft=state.plane&&transport(state.plane)
@@ -155,9 +161,52 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    const silk=sail.clone();silk.scale.setScalar(1.6)
    const beam=new T.Mesh(new T.CylinderGeometry(.5,.5,90,10,1,true),new T.MeshBasicMaterial({color:0xff4b2e,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}))
    beam.position.y=45;box.add(beam)
-   box.visible=silk.visible=false;root.add(box,silk)
-   return {box,silk,beam}
+   // A called crate: a column of violet smoke, and the aircraft that brings it.
+   const plume=new T.Group()
+   for(let j=0;j<5;j++){const m=new T.Mesh(round,new T.MeshBasicMaterial({color:0xa45cff,transparent:true,opacity:.6,depthWrite:false}));m.renderOrder=3;plume.add(m)}
+   const courier=new T.Group()
+   box.visible=silk.visible=plume.visible=courier.visible=false;root.add(box,silk,plume,courier)
+   return {box,silk,beam,plume,courier}
  })
+ // One small aircraft model, copied for each called crate.
+ const hauler=transport({start:{x:0,z:0},end:{x:0,z:1},until:0})
+ for(const {courier} of parcels){
+   const rig=hauler.rig.clone();rig.rotation.y=0;rig.visible=true;rig.scale.setScalar(.8)
+   courier.add(rig);courier.userData.rotors=rig.children.filter(c=>c.geometry.parameters?.width===3.5)
+ }
+ // Fire: tongues of flame over a scorched disc for each burning patch, the
+ // flames of them all in one instanced draw.
+ const tongue=new T.ConeGeometry(.42,1.5,6).translate(0,.75,0),flameMaterial=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false})
+ const tongues=[[0,0,1.25],[1.5,.7,1],[-1.4,.9,1],[.6,-1.7,.95],[-.9,-1.5,.9],[2.3,-.8,.75],[-2.4,-.3,.8],[.2,2.3,.8],[1.6,2,.65],[-1.7,2.1,.7],[.9,.9,1.1],[-.5,-.3,1.15]]
+ const flames=new T.InstancedMesh(tongue,flameMaterial,12*tongues.length),hot=new T.Color(),flameAt=new T.Matrix4(),lick=new T.Vector3(),sway=new T.Quaternion(),lean=new T.Euler(),girth=new T.Vector3()
+ // The colours exist before the first draw, so the material is built to read them.
+ flames.setColorAt(0,hot.set(0xff7a1a));flames.instanceMatrix.setUsage(T.DynamicDrawUsage);flames.instanceColor.setUsage(T.DynamicDrawUsage)
+ flames.frustumCulled=false;flames.count=0;flames.renderOrder=4;root.add(flames)
+ const charred=new T.CircleGeometry(burnRadius,20).rotateX(-Math.PI/2),scorch=Array.from({length:6},()=>{const m=new T.Mesh(charred,new T.MeshBasicMaterial({color:0x1a0d06,transparent:true,opacity:.6,depthWrite:false}));m.visible=false;m.renderOrder=2;root.add(m);return m})
+ function drawFire(){
+   let n=0
+   for(const [i,m] of scorch.entries()){
+     const f=state.burns?.[i]
+     m.visible=!!f
+     if(!f)continue
+     // The fire grows in half a second and dies down over its last second.
+     const k=Math.min(1,(flightClock-f.t)/10)*Math.min(1,Math.max(0,(f.until-flightClock)/20))
+     m.position.set(f.x,f.y+.06,f.z);m.material.opacity=.6*Math.min(1,k*2)
+     for(const [j,[u,w,h]] of tongues.entries()){
+       // Each tongue sways and flickers on its own: a red-orange flame
+       // round a shorter yellow core.
+       const flick=.72+.28*Math.sin(clock*(9+j%5)+j*1.7+i),tall=Math.max(.01,h*k*flick)
+       sway.setFromEuler(lean.set(Math.sin(clock*(4+j%3)+j)*.16,0,Math.cos(clock*(3+j%4)+j*2.3)*.16))
+       lick.set(f.x+u,f.y,f.z+w)
+       flames.setMatrixAt(n,flameAt.compose(lick,sway,girth.set(.85+.3*flick,tall,.85+.3*flick)))
+       flames.setColorAt(n++,hot.setHSL(.015+.045*flick,1,.46+.06*flick))
+       flames.setMatrixAt(n,flameAt.compose(lick,sway,girth.set(.45+.15*flick,tall*.62,.45+.15*flick)))
+       flames.setColorAt(n++,hot.setHSL(.12+.03*flick,1,.58+.1*flick))
+     }
+   }
+   flames.count=n
+   if(n){flames.instanceMatrix.needsUpdate=true;flames.instanceColor.needsUpdate=true}
+ }
  // Buy stations: a stall under a green beacon.
  const stalls=[]
  function openShops(){
@@ -249,12 +298,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    return best
  }
  // Standing at a buy station.
- const shop=()=>{const p=sim.position();return !falling&&(view?buying(state.plant,me(),p):!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))}
+ const shop=()=>{const p=sim.position();return !falling&&(state.plant?buying(state.plant,me(),p):!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))}
  combat.engage({
    remote:link?key=>link.act(key):null,
    mark,shop,
    recall:()=>match?.recall(me())||null,
-   fired:(d)=>link?.fire(d),
+   // A scan or a called crate, bought offline. Neither is sold in a mode with rounds.
+   service:what=>!!match&&!view&&(what==='scan'?match.scan(me()):match.summon(me())),
+   fired:(d)=>{link?.fire(d);referee?.fired(me())},
    cast(o,d,far,gun){
      const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{}),q:p}))
      const hit=strikeZone(list,o,d,far,gun.cone)
@@ -290,7 +341,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    const {zone}=state,now=zone.moving?zone.phase+.5:zone.phase
    if(now!==phase){if(phase>=0)notify(zone.moving?'The ring is closing':'Next ring marked in white');phase=now}
    const falling=(state.drops||[]).filter(d=>!d.done).length
-   if(falling>announced)notify('Supply drop incoming · red marker on the map')
+   if(falling>announced)notify(state.drops.at(-1).called?'A crate was called in · red marker on the map':'Supply drop incoming · red marker on the map')
    announced=falling
  }
  function tick(vehicle){
@@ -321,7 +372,8 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    previous=p
    if(me().hp>0){
      match.sync(mine,{x:p.x,y:p.y-feet[posture(sim)],z:p.z,air:falling,boarded,speed,duck:sim.crouched(),prone:sim.prone(),ride:vehicle||null,armor:s.armor,bag:s.bag,guns:[order[s.g0],order[s.g1],...(order[s.sg]!=='pistol'?[order[s.sg]]:[])],gun:s.held(),muzzle:s.muzzle(),yaw:input.yaw()+Math.PI})
-     if(view)match.sync(mine,{use:using})
+     // Use held: to plant or defuse in Sabotage 3D, and to get up with a self-revive kit.
+     if(view||s.down||me().use)match.sync(mine,{use:using&&(!!view||!!s.down)})
      // A crash can also end the match for the driver.
      // Knocked down in a helicopter, the pilot stays in the seat.
      if(s.eliminated){const v=cars.current;match.down(mine);if(v&&cars.current===v&&(s.eliminated||!v.fly))cars.release()}
@@ -349,7 +401,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function spectate(){
    const p=me()
    if(!p||p.hp>0||state.places[p.team])return watched=null
-   if(!watched||watched.hp<=0)watched=state.players.find(q=>q.team===p.team&&q.hp>0)||view&&state.players.find(q=>q.hp>0&&!q.hidden)||null
+   if(!watched||watched.hp<=0)watched=view?.watch?.(p)||state.players.find(q=>q.team===p.team&&q.hp>0)||view&&state.players.find(q=>q.hp>0&&!q.hidden)||null
    return watched
  }
  // Online visibility is computed by the server around the first survivor.
@@ -429,12 +481,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    // Through glass, people show as far as the weapon in hand reaches.
    const spare=[],glass=combat.state,sightRange=glass.aim&&glass.zoom()>=4?Math.max(220,(glass.gun()?.far||0)+20):220
    // Offline, whoever fell last stays in view for the slow-motion finish.
-   const last=match&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
+   const last=match&&!bout&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
    for(const p of state.players){
      const q=p.view
      if(p===self||p.boarded||p.hidden||!q||p===mate&&close){p.shown=false;continue}
      // A rival's muzzle device leaves no line to follow back.
-     if(p.shot&&state.t-p.shot.t<=3&&!(p.shot.m&&p.team!==self.team)){
+     if(p.shot&&state.t-p.shot.t<=3&&!(p.shot.m<3&&p.shot.m&&p.team!==self.team)){
        points.setXYZ(n++,q.x+Math.sin(q.yaw)*.6,q.y+1.35,q.z+Math.cos(q.yaw)*.6);points.setXYZ(n++,p.shot.x,p.shot.y,p.shot.z)
      }
      sphere.center.set(q.x,q.y+1.6,q.z)
@@ -502,18 +554,34 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      m.visible=!!g
      if(g)m.position.set(g.x,g.y,g.z)
    }
-   for(const [i,{box,silk,beam}] of parcels.entries()){
+   for(const [i,{box,silk,beam,plume,courier}] of parcels.entries()){
      const d=state.drops?.[i]
      box.visible=!!d;silk.visible=!!d&&!d.done;beam.visible=!!d?.done
+     plume.visible=!!d?.called;courier.visible=false
      if(!d)continue
      box.position.set(d.x,d.y,d.z);silk.position.set(d.x,d.y-1.2,d.z)
+     if(!d.called)continue
+     // Violet smoke stands where a called crate lands, and the aircraft that
+     // let it go crosses overhead while the crate is still high.
+     const land=grid.ground(d.x,d.z),fallen=land+callHeight-d.y,a=(Math.abs(d.x*7+d.z*13)%628)/100
+     plume.position.set(d.x,land,d.z)
+     for(const [j,puff] of plume.children.entries()){
+       const k=(clock*.35+j/plume.children.length)%1
+       puff.position.set(Math.sin(j*2.4+clock*.6)*.5*k,.4+k*7.5,Math.cos(j*2.4+clock*.6)*.5*k);puff.scale.setScalar(.55+k*1.5);puff.material.opacity=.7*(1-k)
+     }
+     if(!d.done&&fallen<54){
+       const run=(fallen/6-2)*46
+       courier.visible=true;courier.position.set(d.x+Math.sin(a)*run,land+callHeight+9,d.z+Math.cos(a)*run);courier.rotation.y=a
+       for(const r of courier.userData.rotors)r.rotation.z+=dt*42
+     }
    }
+   drawFire()
    for(const [i,m] of bursts.entries()){
      const g=state.blasts?.[i],age=g?(flightClock-g.t)/20:1
      m.visible=!!g&&age>=0&&age<.55
      if(!m.visible)continue
-     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(g.kind?.6+age*5:1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
-     m.material.color.setHex(g.kind?0xffffff:0xffb45e)
+     m.position.set(g.x,g.y+.6,g.z);m.scale.setScalar(g.kind==='burn'?.8+age*7:g.kind?.6+age*5:1.2+age*13);m.material.opacity=.85*(1-age/.55)**2
+     m.material.color.setHex(g.kind==='burn'?0xff8a2e:g.kind?0xffffff:0xffb45e)
    }
    if(stalls.length<(state.shops?.length||0))openShops()
    if(courts.length<(state.pumps?.length||0))openPumps()
@@ -560,7 +628,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function struck(at,self,watching){
    const el=$('hurtFrom')
    if(!watching&&self.hp<lastHp&&self.hp>0){
-     const from=bearing(at,camera.rotation.y,state.players.filter(p=>p.team!==self.team&&p.hp>0&&!p.hidden&&p.shot&&!p.shot.m&&state.t-p.shot.t<=6))
+     const from=bearing(at,camera.rotation.y,state.players.filter(p=>p.team!==self.team&&p.hp>0&&!p.hidden&&p.shot&&!(p.shot.m<3&&p.shot.m)&&state.t-p.shot.t<=6))
      if(from!==null){el.style.transform='rotate('+from.toFixed(3)+'rad)';el.classList.add('on');arcAt=state.t}
    }
    if(arcAt&&(state.t-arcAt>10||state.t<arcAt)){el.classList.remove('on');arcAt=0}
@@ -656,11 +724,11 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function hud(at,mate,self){
    news(self);struck(at,self,!!mate);scores(self);bidden(self);talk(at,self)
    if(arabic)plain()
-   if(view){squadStatus(view.status(mate,self),state.players,self,mate);$('hud').classList.toggle('danger',!mate&&view.outside(at));return}
+   if(view){if(view.timed)proclaim(self);squadStatus(view.status(mate,self),state.players,self,mate);$('hud').classList.toggle('danger',!mate&&view.outside(at));return}
    proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
-   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
+   const line=mate?'Watching '+mate.id+' · '+Math.ceil(mate.hp)+' HP':self.down&&self.hp>0?'Down · '+(self.rescue?'reviving '+Math.min(99,Math.round(self.rescue/1.2))+'%':combat.state.bag.revive?'hold Use to get up':'stay near a squad mate'):helped?'Reviving '+helped.id+' · '+Math.min(99,Math.round(helped.rescue/1.2))+'%':boarded?'Transport · '+Math.max(0,Math.ceil((state.plane.until-state.t)/20))+'s · Jump to deploy':falling?(flags.chute?!mate&&canCut(sim,grid.ground,flags)?'Parachute · Space / Jump lets go':'Parachute':'Free fall · Space / Jump opens')+' · '+Math.max(0,Math.round(at.y-grid.ground(at.x,at.z)))+' m':
      d>0?'Outside · '+Math.ceil(d)+' m to the ring':zone.moving?'Ring closing · '+left+'s':!zone.r||!Number.isFinite(left)?'Final ring':'Ring closes in '+left+'s'
    const offline=link&&$('roomError').dataset.offline
    const summary=offline?'Reconnecting…':state.alive+' alive · '+self.kills+(self.kills===1?' kill':' kills')
@@ -680,7 +748,17 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    // Standing where a pump can fill this vehicle.
    pump:v=>atPump(state.pumps,v),
    // Sabotage 3D: whether Use is held, and what goes on the radar.
-   hold:view&&(ok=>using=view.hold(ok,sim)),marks:()=>view?view.marks():[],busy:()=>!!view?.busy(),
+   hold:view?.hold&&(ok=>using=view.hold(ok,sim)),busy:()=>!!view?.busy?.(),
+   // Outside Sabotage 3D, Use is held by somebody who is down to get up with a kit.
+   raise(on){if(!view)using=on},
+   // What goes on the radar besides the squad: the sites of Sabotage 3D, and
+   // the rivals a scan shows. Offline the match says who they are; a room
+   // sends them to the squad that bought the scan.
+   marks(){
+     if(view)return view.marks()
+     const self=me(),scan=match?self&&scanned(state,self.team):state.scan&&state.t<state.scan.until?state.scan:null
+     return scan?scan.seen.map(q=>({x:q.x,z:q.z,color:'#ff4d4d',r:5})):[]
+   },
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
    // A quick call to the squad; "attack" points where the camera looks.
    call(kind,d){
@@ -689,10 +767,13 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      const reach=kind==='attack'&&!falling?Math.min(120,sim.ray(o,d,120)):0
      return match.call(self,kind,{x:o.x+d.x*reach,z:o.z+d.z*reach})
    },
+   // The squad marker, offline: bot squad mates walk to it, or stop when it is
+   // taken away. In a room it travels with the pings instead.
+   spot(point){const self=me();return !!match&&!!self&&match.call(self,'go',point)},
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
-     if(view)return view.result(self)
+     if(view){if(view.timed&&state.winner!==null)proclaim(self);return view.result(self)}
      if(!place)return null
      // The last frame is never drawn: announce the end of the match from here.
      proclaim(self)
@@ -712,6 +793,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
      // Skeletons are individual; the match owns the shared palette geometry.
      for(const s of pool)s.body.model.skeleton.dispose()
      for(const w of wisps)w.m.material.dispose()
+     hauler.dispose();flames.dispose();tongue.dispose();flameMaterial.dispose()
+     for(const o of [...scorch,...parcels.flatMap(p=>p.plume.children)])o.material.dispose()
+     charred.dispose()
      skins.dispose();straps.dispose();for(const id in arms)arms[id].dispose()
      for(const o of [edge,trails,badge,...thrown.slice(0,1),haze,...stalls,...courts,...bursts,...parcels.flatMap(p=>[p.box,p.silk]),...sail.children])o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
    }

@@ -16,12 +16,13 @@ import {lockMouse,reportFailure,reloadWebGL} from './recovery.js'
 import {compressHeight} from "./compress.js"
 import {actor,chase} from './actor.js'
 import {summon,figures,ownFigure} from './figure.js'
+import {fetchSkins,wear} from './skin.js'
 import {environment} from './lighting.js'
-import {WebGPURenderer,PerspectiveCamera} from 'three/webgpu'
+import {WebGPURenderer,PerspectiveCamera,Vector3,Mesh,CylinderGeometry,MeshBasicMaterial,DoubleSide} from 'three/webgpu'
 import {city} from './world.js'
 import {ready,step,advance} from './physics.js'
 import {clientSimulation} from './client-physics.js'
-import {lookScale,normalFov,lenses} from './sight.js'
+import {lookSpeed,normalFov,lenses} from './sight.js'
 import {finale} from './finale.js'
 import {music} from './music.js'
 import {controls,plainEscape} from './input.js'
@@ -31,6 +32,11 @@ import {dropView,dropMist,posture,feet,eyes} from './drill.js'
 import {astride} from './motor.js'
 import {arranger} from './arrange.js'
 import {mode as roundsMode,title as roundsTitle} from './sabotage3d.js'
+import {bigMap} from './bigmap.js'
+import {extent,toggle,lookReach,sight,markerColor} from './marker.js'
+import {touchCheck} from './touchfix.js'
+import {follows} from './stick.js'
+import {modes as bouts} from './skirmish.js'
 // Put moved touch buttons in their saved places before anything is shown.
 const touchLayout=arranger()
 
@@ -51,6 +57,9 @@ let test,runTick=0,scripted,fit,compression,report,adapt,failed=false,started=fa
 // Menu and match music, silent until its slider is raised.
 const tunes=music($('musicVolume'),$('musicReadout'),()=>failed||test?null:playing||battles?.active()?'match':'menu')
 preferences(configure)
+// A constant offset in what the screen reports for a touch, found by the
+// touch check in the settings. Zero on a normal screen.
+const touchFix=touchCheck({open:$('touchCheck'),reset:$('touchFixReset'),note:$('touchFixNote'),fields:[$('touchFixX'),$('touchFixY')]})
 // Phones are turned sideways on the first tap, or asked to be in the menu.
 const turning=sideways(window,{wanted:()=>$('turnScreen').value==='Landscape',note:$('turn'),text:$('turnText'),go:$('turnGo')})
 function showSettings(visible){
@@ -127,6 +136,8 @@ function comfort(){
   root.setProperty('--touch-alpha',String(+$('touchOpacity').value/100))
   root.setProperty('--free-left',+$('edgeLeft').value+'px');root.setProperty('--free-right',+$('edgeRight').value+'px')
   $('fovReadout').textContent=$('fov').value+'°'
+  $('aimSpeedReadout').textContent=$('aimSpeed').value+'%'
+  touchFix.paint()
   tunes.refresh()
   $('radar').setAttribute('aria-label',$('radar').getAttribute('aria-label').replace(/^District map, [^.]+\./,'District map, '+($('radarTurn').checked?'your heading up':'north up')+'.'))
   touchLayout.apply()
@@ -159,6 +170,18 @@ function dress(){
   const next=figure||soldier
   if(next!==avatar){avatar.rig.visible=false;avatar=next;avatar.reset()}
   avatar.outfit($('outfit').value)
+  clothe()
+}
+// Photo textures on the landmarks and the snow above Low quality, once the
+// first screen is up. Without the pack everything keeps its plain paint.
+let greeted=false
+function clothe(){
+  const photos=greeted&&!test&&tier!=='Low'
+  if(wear(photos)||!photos)return
+  fetchSkins().then(ok=>{
+    if(!ok||failed||test||tier==='Low'||!wear(true)||playing||paused||battles?.active())return
+    try{render()}catch(error){fail(error)}
+  })
 }
 function marks(mate){
   const fight=game.fight(),list=fight?fight.mates().filter(m=>m!==mate).map(m=>({x:m.x,z:m.z,color:'#41ffe2'})):[],ping=online?.ping()
@@ -168,6 +191,78 @@ function marks(mate){
   for(const m of fight?.marks()||[])list.push(m)
   if(ping)list.push({x:ping.x,z:ping.z,color:'#ffe14d',r:10})
   return list
+}
+// The big map and the squad marker, on every map that has a radar. One spot
+// for the whole squad: bots walk to it offline, a room passes it on with
+// its pings.
+let chart=null
+function squadMap(level,fieldInput){
+  const site=level.site,half=extent(!!site.region),origin=()=>site.region?site.where():site.origin
+  // Kept in map coordinates, so it stays put when the ground of a connected
+  // map is moved under the player.
+  let pin=null,scope=null,told=0,prime=false,shown=''
+  const beam=new Mesh(new CylinderGeometry(.18,.18,700,8,1,true),new MeshBasicMaterial({color:markerColor,transparent:true,opacity:.42,depthWrite:false,side:DoubleSide,fog:false}))
+  beam.visible=false;beam.frustumCulled=false;level.scene.add(beam)
+  const tag=$('markerTag'),point=new Vector3()
+  const local=()=>{if(!pin)return null;const o=origin();return {x:pin.x-o.x,z:pin.z-o.z}}
+  const allowed=()=>playing&&!test&&!failed&&$('pack').hidden&&!touchLayout.active()
+  // A battle is fought around its start; free travel is charted around the player.
+  const middle=()=>{if(level.fixed||!site.region)return {x:0,z:0};const p=sim.position();return {x:Math.round(p.x),z:Math.round(p.z)}}
+  // Place it at a spot of the map, or take it away with null. False when
+  // refused: the fallen do not mark for the squad.
+  function set(spot){
+    const fight=game.fight(),o=origin(),p=sim.position()
+    if(fight&&!(fight.me()?.hp>0))return false
+    pin=spot&&{x:spot.x+o.x,z:spot.z+o.z}
+    const far=spot&&Math.round(Math.hypot(spot.x-p.x,spot.z-p.z))+' m',squad=!!fight?.mates().length
+    const shared=fight?.link?!!online?.mark(spot):(fight?.spot(spot),true)
+    game.notify(!squad?(spot?'Marker set · '+far:'Marker removed'):spot&&!shared?'Marker set for you only · switch on Squad pings in the room to share it':spot?'Squad marker set · '+far:'Squad marker removed')
+    return true
+  }
+  // The middle mouse button, or a long press on the radar: mark what is in
+  // view. Looking at the marker again takes it away.
+  function look(){
+    if(!allowed()||!fieldInput())return
+    const at=sight(camera.position,camera.getWorldDirection(point),600,sim.ray,site.ground)
+    if(!at)return game.notify('Look at the ground or a wall to mark it')
+    if(set(toggle(local(),at,lookReach(at.d),half,middle()))===false)game.notify('Only the living can mark for the squad')
+  }
+  const map=bigMap({site,input,view:renderer.domElement,allowed,middle,origin,pin:local,set,fix:touchFix.read,spot:look,seated:()=>!!game.driving(),
+    relock(){if(playing&&!test&&!touch()&&$('pack').hidden&&!document.pointerLockElement){input.prepareLock();lockMouse(renderer.domElement)}}})
+  game.charting(map.toggle,look)
+  return {
+    map,prime(on){prime=on},
+    // Once a frame: the marker where the radar and the map draw it.
+    update(){
+      const fight=game.fight(),news=online?.squad()
+      // It belongs to one match, or to one spell of free travel.
+      if(fight!==scope){scope=fight;pin=null}
+      if(news&&news.n!==told){
+        told=news.n
+        if(fight?.link){const o=origin();pin=news.at&&{x:news.at.x+o.x,z:news.at.z+o.z}}
+      }
+      return local()
+    },
+    // In the world: a thin beacon, and how far it is.
+    show(at,spot){
+      // It keeps its width on the screen far away, and steps aside when reached.
+      const d=spot?Math.hypot(spot.x-at.x,spot.z-at.z):20,wide=Math.max(1,d*.02)
+      beam.visible=!!spot&&d>6||prime
+      beam.position.set(spot?spot.x:at.x,at.y,spot?spot.z:at.z-20);beam.scale.set(wide,1,wide)
+      let text=''
+      if(spot&&playing&&!map.opened()){
+        camera.updateMatrixWorld()
+        point.set(spot.x,at.y+1.2,spot.z).project(camera)
+        if(point.z<1&&Math.abs(point.x)<.96&&Math.abs(point.y)<.9)text='translate('+Math.round((point.x+1)*innerWidth/2)+'px,'+Math.round((1-point.y)*innerHeight/2)+'px) translate(-50%,-130%)'
+      }
+      if(tag.hidden!==!text)tag.hidden=!text
+      if(text){
+        const label='◆ '+Math.round(d)+' m'
+        if(tag.textContent!==label)tag.textContent=label
+        if(shown!==text)tag.style.transform=shown=text
+      }
+    }
+  }
 }
 function render(dt=0,speed=0){
   let position,descent=0,stormLift=0
@@ -192,7 +287,7 @@ function render(dt=0,speed=0){
     avatar.rig.position.set(p.x,support?.height??p.y-feet[posture(sim)],p.z)
     avatar.rig.rotation.set(0,camera.rotation.y,0)
     const lying=!game.driving()&&(sim.prone()||game.combat.state.down&&!game.combat.state.eliminated)
-    avatar.hold?.(game.combat.state.held(),!!game.combat.state.bag.grip)
+    avatar.hold?.(game.combat.state.held(),['grip','angled'].includes(game.combat.state.fitted('grip')))
     avatar.pose(dt,speed,!sim.grounded(),forward,side,lying?null:support?.normal,sim.clearance(),sim.crouched(),test||lying||sim.vaulting()||game.fight()?.falling?null:camera.rotation.x,false,!!game.fight()?.flags.chute,!lying?0:game.combat.state.down?2:1)
     avatar.rig.visible=!game.driving()&&(!!test||$('viewMode').value==='Third person'&&!game.combat.state.aim)&&follow(camera,dt,chuteView)
     if(astride(game.driving())){
@@ -209,7 +304,13 @@ function render(dt=0,speed=0){
   const mate=game?.draw((playing||paused)&&!test,avatar.rig.visible?avatar.weapon:null,dt,avatar.rig,avatar.sling)
   game?.cars?.view(camera.position,camera)
   const match=game?.fight()?.state
-  if(navigate&&position)navigate(mate?.view||position,camera,game.fight()?.state.zone,marks(mate),!!mate,match?.t<match?.plane?.until?match.plane:null,match?.t)
+  if(navigate&&position){
+    const at=mate?.view||position,list=marks(mate),spot=chart?.update(),plane=match?.t<match?.plane?.until?match.plane:null
+    if(spot)list.push({x:spot.x,z:spot.z,color:markerColor,r:9,marker:true})
+    navigate(at,camera,match?.zone,list,!!mate,plane,match?.t)
+    chart?.map.draw(at,camera.rotation.y,match?.zone,list,plane,Math.atan(1/camera.projectionMatrix.elements[0]),touchLayout.insets())
+    chart?.show({x:at.x,y:position.y,z:at.z},spot)
+  }
   const climate=light(dt,camera,tier,test?(test.weather==='Changing'?'Cycle':'Noon'):$('period').value,test?.weather||$('weather').value,$('ao').value==='On',$('shadows').value==='On',descent,avatar,stormLift)
   if(playing&&!test){
     const fight=game.fight()
@@ -270,9 +371,11 @@ function draw(now){
       return
     }
     menu(false)
-    if(linked){online.finished(result.title+' · '+result.text);return}
+    if(linked){online.finished(result.title+' · '+result.text);finalTable(result.table,true);return}
     $('summary').textContent=result.title+' · '+result.text;$('summary').hidden=false
-    $('royale').textContent='Play again →';$('royale').focus()
+    finalTable(result.table)
+    $('royale').textContent=result.table?'Rematch →':'Play again →';$('royale').focus()
+    if(result.table)$('finalTable').scrollIntoView({block:'start'})
     return
   }
   if(!test&&game.combat.state.eliminated&&!game.fighting()){menu();return}
@@ -295,11 +398,20 @@ function draw(now){
 }
 let loop,seed=Date.now()>>>0,recorded=null
 const ending=finale(),calm=matchMedia('(prefers-reduced-motion: reduce)')
-// Sabotage 3D is chosen beside the squad size, on the 27 districts.
-const rounds=()=>area<connected&&$('royaleMode').value===roundsMode?roundsMode:''
+// Sabotage 3D, Free for all and Team deathmatch are chosen beside the squad size, on the 27 districts.
+const rounds=()=>area<connected&&($('royaleMode').value===roundsMode||bouts[$('royaleMode').value])?$('royaleMode').value:''
+// The final table of a match on points: under the result offline, under the headline of a room.
+function finalTable(text,room){
+  const el=$('finalTable')
+  el.hidden=!text
+  if(!text)return
+  el.textContent=text
+  // A room shows it under its headline. Offline it stands over the button that starts the rematch.
+  if(room)$('headline').after(el);else $('royale').before(el)
+}
 function royale(){
   input.clear(true);sim.reset();avatar.reset();previousSpeed=0;capture.clear()
-  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,mode:rounds(),...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
+  game.begin({skill:$('royaleSkill').selectedIndex,size:+$('royaleSquad').value,seed:seed++,mode:rounds(),minutes:+$('royaleClock').value,...(level.count>=100?{count:+$('royaleCrowd').value}:{})})
   enter()
 }
 // The first match would freeze for about a second while its shaders compile.
@@ -311,7 +423,8 @@ function rehearse(){
     paused=true;render()
     const fight=game.fight(),p=sim.position()
     for(const [i,q] of fight.state.players.entries())if(i<9)Object.assign(q,{boarded:false,air:i%2>0,chute:i%2>0,x:p.x+6*Math.sin(i),y:p.y-1,z:p.z+6*Math.cos(i),shot:{x:p.x,y:p.y,z:p.z,t:0}})
-    fight.boarded=false;fight.flags.chute=true;render()
+    // The marker's beacon is drawn once too, so that the first one costs nothing.
+    fight.boarded=false;fight.flags.chute=true;chart?.prime(true);render();chart?.prime(false)
     paused=false;input.clear(true);sim.reset();avatar.reset();game.reset();render()
   }catch(error){fail(error)}
 }
@@ -342,7 +455,7 @@ function pausedUpdate(){
   const result=game.result()
   if(result){
     menu(false)
-    online.finished(result.title+' · '+result.text)
+    online.finished(result.title+' · '+result.text);finalTable(result.table,true)
     return
   }
   const mate=game.fight().spectate(),label=mate?'Watch '+mate.id:'Return to battle'
@@ -350,11 +463,13 @@ function pausedUpdate(){
 }
 function menu(pause=true,complete=false){
   const session=test
+  chart?.map.close()
   if(session){
     test=null;pause=false;light.reset();dress()
     $('testStatus').hidden=true
     $('mobile').hidden=!touch()
   }
+  finalTable()
   $('online').hidden=pause||!online
   $('battle').hidden=pause||area>=0
   $('royale').hidden=$('royaleOptions').hidden=pause||area<0
@@ -408,6 +523,7 @@ function fail(error,deviceLost=false){
   $('mainLobby').onclick=()=>location.assign('./')
   // The optional web module inserts the tactical map after startup.
   document.querySelector('#tacticalPlanner[open]')?.close()
+  chart?.map.close()
   const graphics=loader==='graphics'
   const canFallback=graphics&&!!navigator.gpu&&backend!=='WebGL 2'&&location.hash!=='#webgl'
   reportFailure(error,graphics,canFallback)
@@ -488,8 +604,12 @@ async function boot(){
   renderer.domElement.tabIndex=-1
   renderer.domElement.setAttribute('aria-label','Game view')
   $('view').appendChild(renderer.domElement)
-  input=controls(renderer.domElement,fieldInput,()=>+$('speed').value*lookScale(camera.fov,lenses($('fov').value).normal),()=>$('invertLook').checked)
+  input=controls(renderer.domElement,fieldInput,()=>lookSpeed(+$('speed').value,+$('aimSpeed').value,camera.fov,lenses($('fov').value).normal),()=>$('invertLook').checked,{
+    keyLook:()=>$('keyLook').checked,follow:()=>follows($('stickMode').value),fix:touchFix.read,edges:touchLayout.insets,
+    // The pad that comes to the thumb keeps clear of every button and of the radar.
+    boxes:()=>[...touchLayout.around('stick'),...($('radar').hidden?[]:[$('radar').getBoundingClientRect()])]})
   game=actions(level,sim,input,camera,()=>canControl()&&!test,touch,()=>tier)
+  if(level.site)chart=squadMap(level,fieldInput)
   $('battle').hidden=area>=0
   if(area<0){
     battles=battle(scene,camera,(dt,rate)=>{
@@ -531,20 +651,25 @@ async function boot(){
   // The first screen is up: now fetch the realistic characters. The
   // Rooftop never draws them, so it never asks.
   if(area>=0)summon().then(()=>{if(started&&!failed)dress()})
+  if(area>=0){greeted=true;clothe()}
   $('start').onclick=enter
   $('royale').hidden=$('royaleOptions').hidden=area<0
   $('royale').disabled=false;$('royale').onclick=royale
-  const battleLabel=$('royale').textContent
+  const battleLabel=$('royale').textContent,battleHint=$('hint').textContent
   $('royaleMode').parentElement.hidden=area>=connected
-  if(new URLSearchParams(location.search).get('mode')===roundsMode)$('royaleMode').value=roundsMode
-  ;($('royaleMode').onchange=()=>{
-    $('royale').textContent=rounds()?roundsTitle+' · 5 v 5 →':battleLabel
+  const asked=new URLSearchParams(location.search).get('mode')
+  if(asked===roundsMode||bouts[asked])$('royaleMode').value=asked
+  ;($('royaleMode').onchange=$('royaleClock').onchange=()=>{
+    const timed=bouts[rounds()]
+    $('royale').textContent=timed?timed.title+' · '+$('royaleClock').value+' min →':rounds()?roundsTitle+' · 5 v 5 →':battleLabel
     $('royaleSquad').disabled=!!rounds()
+    $('royaleClockLabel').hidden=!timed
+    $('hint').textContent=timed?'Most points when the clock ends · You come back after every fall · F takes supplies from the cases · O shows the table':battleHint
   })()
   $('reset').onclick=()=>{if(game.fighting()){$('start').disabled=false;return royale()}
     input.clear(true);sim.reset();game.reset();$('start').disabled=false;previousSpeed=0;capture.clear();avatar.reset();enter()}
   $('exit').onclick=()=>menu(false)
-  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){if(game.fight()?.link||playing)menu(false)},release(){input.clear();game.clear()},notify:text=>game.notify(text)})
+  if(area>=0&&hosted())online=deploy(area,{begin:join,pausedUpdate,playing:()=>playing,stop(){finalTable();if(game.fight()?.link||playing)menu(false)},release(){input.clear();game.clear()},notify:text=>game.notify(text)})
   $('mainLobby').hidden=location.protocol==='file:'
   $('mainLobby').onclick=()=>location.assign('./')
   const intent=launchIntent(location.search,area)
@@ -574,7 +699,7 @@ async function boot(){
     escape=false
     if(!releaseOnly||e.defaultPrevented||!plainEscape(e))return
     if(!playing)battles?.pause()
-    else if(!game.closeInventory())menu()
+    else if(!chart?.map.close(true)&&!game.closeInventory())menu()
   })
   addEventListener('keydown',e=>{
     if(e.defaultPrevented||e.repeat||!plainEscape(e))return
@@ -583,7 +708,8 @@ async function boot(){
     else if(!$('checks').hidden)$('cancel').click()
   })
   document.addEventListener('pointerlockchange',()=>{
-    const inventory=game.inventoryUnlock()
+    // Escape on the big map frees the mouse too: that closes the map and is no pause.
+    const inventory=game.inventoryUnlock()||!!chart?.map.released()
     if(document.pointerLockElement===renderer.domElement){
       // A delayed grant can arrive after the state that requested it ended.
       if(!playing||test||touch()||$('pack').open)document.exitPointerLock()

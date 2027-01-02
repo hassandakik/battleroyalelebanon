@@ -47,9 +47,12 @@ export function sabotageView({root,state,me,mine,input,notify,link,place}){
  const button=document.querySelector('#footActions [data-do="take"]'),label=button.textContent
  const wares=$('shopList').lastElementChild,shopLabel=$('shop').querySelector('.packLabel'),shopText=shopLabel.textContent
  wares.hidden=true;shopLabel.textContent='Buy time · your end only'
+ // Nor are the self-revive kit, the scan and the called crate sold here.
+ const barred=[...$('shopList').querySelectorAll('[data-roundless]')]
+ for(const b of barred)b.hidden=true
  $('opening').classList.add('rounds')
  // Weapons come first in the list while the clock runs.
- const shelf=Object.keys(goods).map((id,i)=>guns[goods[id][0]]?$('shopList').children[i]:null).filter(Boolean)
+ const shelf=[...$('shopList').children].filter(el=>el.dataset.arms!==undefined||guns[goods[el.dataset.ware]?.[0]])
  for(const b of shelf)b.style.order=-1
  const fingers=new Set()
  let key=false
@@ -169,7 +172,7 @@ export function sabotageView({root,state,me,mine,input,notify,link,place}){
      removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',idle)
      removeEventListener('pointerup',lift);removeEventListener('pointercancel',lift)
      button.removeEventListener('pointerdown',press)
-     button.textContent=label;wares.hidden=false;shopLabel.textContent=shopText;banner('');$('opening').classList.remove('rounds')
+     button.textContent=label;wares.hidden=false;for(const b of barred)b.hidden=false;shopLabel.textContent=shopText;banner('');$('opening').classList.remove('rounds')
      for(const b of shelf)b.style.order=''
      root.remove(own)
      own.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})

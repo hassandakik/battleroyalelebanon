@@ -69,3 +69,4 @@ See [evidence/macbook-m2.md](evidence/macbook-m2.md). Run `npm run build`, close
 7. The owner raised the offline page limits to 4 MiB raw and 2.75 MiB gzip on 2027-01-01 for the realistic characters.
 8. Second expansion on real hardware ([evidence](evidence/second-expansion.md)): frame rate with realistic characters and 150 players, the plane and quad on touch and a controller, music and device speech by ear, and a native reading of the Arabic lines.
 9. Landscape on a real phone ([evidence](evidence/phone-landscape.md)): that an Android phone goes full screen and turns on the first tap, what an iPhone shows, and an installed app on both.
+10. Third expansion on real hardware ([evidence](evidence/third-expansion.md)): frame rate with photo textures on a phone, the big map and touch check on a real screen, the 8× view, and deathmatch between two real devices.

@@ -119,6 +119,34 @@ try{
  await b.waitForFunction(()=>!!window.receivedCall,null,{timeout:10000,polling:50})
  assert.equal(await b.evaluate(()=>window.receivedCall),'P1 · Follow me')
  console.log('Guest saw',await b.evaluate(()=>window.receivedCall))
+ // The squad marker set on the big map reaches the squad mate: a message, and
+ // pink on their radar until it is taken away again.
+ await b.evaluate(()=>{
+   const message=document.querySelector('#message')
+   window.markerNews=[]
+   new MutationObserver(()=>{
+     if(/squad marker/.test(message.textContent)&&window.markerNews.at(-1)!==message.textContent)window.markerNews.push(message.textContent)
+   }).observe(message,{childList:true,subtree:true,characterData:true})
+   const proto=CanvasRenderingContext2D.prototype,fill=proto.fill
+   proto.fill=function(...args){
+     if(this.canvas.id==='radar')window.pinned=this.fillStyle==='#ff62d2'||window.pinned
+     return fill.apply(this,args)
+   }
+ })
+ // The room takes one ping a second from each person.
+ await a.waitForTimeout(1100)
+ await a.keyboard.press('m')
+ await a.waitForSelector('#bigMap:not([hidden])')
+ await a.keyboard.press('Enter')
+ assert.match(await a.textContent('#bigMapNote'),/^Marker set/)
+ await b.waitForFunction(()=>window.markerNews[0]==='P1 set the squad marker'&&window.pinned===true,null,{timeout:10000,polling:50})
+ await b.screenshot({path:out+'/online-marker.jpg'})
+ await a.keyboard.press('Enter')
+ assert.equal(await a.textContent('#bigMapNote'),'Marker removed')
+ await b.waitForFunction(()=>window.markerNews[1]==='P1 removed the squad marker',null,{timeout:10000,polling:50})
+ await a.keyboard.press('m')
+ assert.equal(await a.isHidden('#bigMap'),true)
+ console.log('Guest saw',await b.evaluate(()=>window.markerNews.join(', then ')))
  // Pausing leaves the match running and lets the player return.
  await b.keyboard.press('Escape')
  await b.waitForSelector('#continue:visible');assert.equal(await b.textContent('#headline'),'Match continues')
@@ -135,7 +163,7 @@ try{
    await a.waitForSelector('#launch:visible',{timeout:400000});await a.click('#launch');await status(a,new RegExp(total+' alive'))
  }
  assert.deepEqual(errors,[])
- console.log('Online district match passed: invite to another town, squad drop, shot, ping, quick call, pause, leave')
+ console.log('Online district match passed: invite to another town, squad drop, shot, ping, quick call, squad marker, pause, leave')
 }catch(e){console.log(errors);for(const [i,c] of browser.contexts().entries()){
  const p=c.pages()[0]
  console.log(await p.evaluate(()=>['roomError','matchStatus','headline'].map(id=>document.getElementById(id)?.textContent)))

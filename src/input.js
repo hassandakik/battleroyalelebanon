@@ -1,5 +1,5 @@
 import {walk} from './drill.js'
-import {stickVector,stickSprint} from './stick.js'
+import {stickVector,stickSprint,thumbPad} from './stick.js'
 // Let browser and OS chords take precedence over in-game bindings.
 export const shortcut=e=>e.altKey||e.ctrlKey||e.metaKey
 export const plainEscape=e=>e.code==='Escape'&&!e.shiftKey&&!shortcut(e)
@@ -52,8 +52,20 @@ export function bindMovementStick(pad,active,move,center){
   pad.onpointercancel=pad.onlostpointercapture=release
   pad.oncontextmenu=e=>{if(active())e.preventDefault()}
   addEventListener('pointerup',release)
+  // A thumb that landed beside the pad can be handed to it.
+  release.press=press;release.held=()=>pointer!=null
   return release
 }
+// Looking with the arrow keys, for laptops without a mouse: the turn for one
+// 60 Hz tick, as a mouse movement in pixels. It starts slowly, for a fine
+// aim, and is at full speed after four tenths of a second.
+export function arrowLook(keys,held){
+  const x=keys.has('ArrowRight')-keys.has('ArrowLeft'),y=keys.has('ArrowDown')-keys.has('ArrowUp')
+  if(!x&&!y)return null
+  const rate=10+30*Math.min(1,held/24)
+  return [x*rate,y*rate*.65]
+}
+const arrows=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 // The first connected controller with the standard layout, or null.
 export function gamepad(){
   // Embedded pages can deny gamepad access through Permissions Policy.
@@ -78,13 +90,20 @@ export function controllerInput(zone){
   return {read,clear}
 }
 export const deadzone=v=>Math.abs(v)<.18?0:Math.max(-1,Math.min(1,(v-Math.sign(v)*.18)/.82))
-export function controls(canvas,active,sensitivity,inverted=()=>false){
+// `extra` holds the later options: keyLook (arrow keys look), follow (the
+// movement pad comes to the thumb), fix (a touch offset to take off) and
+// boxes (the other controls the pad must keep clear of).
+export function controls(canvas,active,sensitivity,inverted=()=>false,extra={}){
+  const {keyLook=()=>false,follow=()=>false,fix=()=>[0,0],boxes=()=>[],edges=()=>[0,0,0,0]}=extra
   const controller=controllerInput(.18)
   const keys=new Set(),stick=document.querySelector('#stick'),knob=stick.firstElementChild
   let x=0,z=0,yaw=0,pitch=0,lookId,lastX,lastY,jump=false,keyJump=false,quiet=false
   let guide=false,sprint=false,mouseDrag=false,padJump=false
+  // While the big map is up, what would turn the view moves its cursor.
+  let diverted=null,arrowHeld=0
   const heading=()=>Math.round(yaw*1e4)/1e4
-  function look(dx,dy){
+  function look(dx,dy,source){
+    if(diverted){diverted(dx,dy,source);return}
     const k=.00055*sensitivity()
     yaw-=dx*k
     if(dy)guide=false
@@ -97,6 +116,8 @@ export function controls(canvas,active,sensitivity,inverted=()=>false){
       if(e.target?.closest?.('button:focus-visible'))return
       e.preventDefault()
     }
+    // The arrows would scroll the page; on the map they move its cursor.
+    if(arrows.includes(e.code)&&keyLook()&&!diverted&&!e.target?.closest?.('input,select,textarea'))e.preventDefault()
     if(e.repeat)return
     keys.add(e.code)
     if(e.code==='Space')keyJump=true
@@ -128,7 +149,27 @@ export function controls(canvas,active,sensitivity,inverted=()=>false){
     lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY
     e.currentTarget.setPointerCapture(lookId)
   }
-  canvas.onpointerdown=beginLook
+  // "Follows the thumb": a touch on the left half of the view, with the pad
+  // free, brings the pad under the thumb for as long as it stays down.
+  let brought=false,rest=[0,0]
+  const home=()=>{if(brought){brought=false;rest=[0,0];stick.style.transform=''}}
+  function summon(e){
+    if(e.button||e.pointerType==='mouse'||!follow()||!active()||releaseStick.held()||document.pointerLockElement||!stick.offsetWidth)return false
+    const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,[fx,fy]=e.pointerType==='touch'?fix():[0,0]
+    if(e.clientX-fx>=w/2)return false
+    const r=stick.getBoundingClientRect(),tx=e.clientX-fx,ty=e.clientY-fy,offset=thumbPad(r,tx,ty,w,h,edges(),boxes())
+    if(!offset)return false
+    // Beside an edge or a button the pad cannot sit under the thumb: where
+    // the thumb landed is still the middle, so nothing moves until it does.
+    rest=[tx-(r.left+r.right)/2-offset[0],ty-(r.top+r.bottom)/2-offset[1]]
+    // The editor's own size sits outside this shift, so undo it here.
+    const size=r.width/stick.offsetWidth||1
+    stick.style.transform='translate('+offset[0]/size+'px,'+offset[1]/size+'px)'
+    brought=true
+    releaseStick.press(e)
+    return true
+  }
+  canvas.onpointerdown=e=>{if(!summon(e))beginLook(e)}
   const trigger=document.querySelector('#trigger')
   trigger.onpointermove=canvas.onpointermove=e=>{
     const pen=e.pointerType==='pen'
@@ -149,12 +190,12 @@ export function controls(canvas,active,sensitivity,inverted=()=>false){
   addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')mouseDrag=false})
   trigger.addEventListener('lostpointercapture',endLook)
   const releaseStick=bindMovementStick(stick,active,e=>{
-    const b=stick.getBoundingClientRect()
+    const b=stick.getBoundingClientRect(),[fx,fy]=e.pointerType==='touch'?fix():[0,0]
     const travel=b.width/3
-    ;[x,z]=stickVector(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2,travel)
+    ;[x,z]=stickVector(e.clientX-fx-b.x-b.width/2-rest[0],e.clientY-fy-b.y-b.height/2-rest[1],travel)
     sprint=stickSprint(x,z,sprint)
     knob.style.transform='translate('+x*(travel-2)+'px,'+z*(travel-2)+'px)'
-  },()=>{x=z=0;sprint=false;knob.style.transform=''})
+  },()=>{x=z=0;sprint=false;knob.style.transform='';home()})
   const jumpButton=document.querySelector('#jump')
   const requestJump=()=>{if(active())jump=true}
   bindJumpButton(jumpButton,requestJump)
@@ -164,6 +205,8 @@ export function controls(canvas,active,sensitivity,inverted=()=>false){
   onRotate(clearPointers)
   return {
     beginLook,yaw:heading,requestJump,readController:controller.read,
+    // Hand what would turn the view to `to(dx,dy)`; null gives it back.
+    divert(to){diverted=to},
     face(angle){yaw=angle;pitch=-.19;guide=true},
     follow(angle){jump=keyJump=false;yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*.12},
     prepareLock(){freshLock=true},
@@ -185,12 +228,16 @@ export function controls(canvas,active,sensitivity,inverted=()=>false){
       if(pad){
         px=deadzone(pad.axes[0]||0);pz=deadzone(pad.axes[1]||0)
         const rx=deadzone(pad.axes[2]||0),ry=deadzone(pad.axes[3]||0)
-        if(rx||ry)look(rx*Math.abs(rx)*46,ry*Math.abs(ry)*30)
+        if(rx||ry)look(rx*Math.abs(rx)*46,ry*Math.abs(ry)*30,'pad')
         padRun=!!pad.buttons[10]?.pressed||Math.hypot(px,pz)>.95
         const held=!!pad.buttons[0]?.pressed
-        if(held&&!padJump)jump=true
+        // On the map the same button marks.
+        if(held&&!padJump&&!diverted)jump=true
         padJump=held
       }else padJump=false
+      const turn=keyLook()&&!diverted?arrowLook(keys,arrowHeld):null
+      arrowHeld=turn?arrowHeld+1:0
+      if(turn)look(turn[0],turn[1])
       const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||sprint||padRun,soft=quiet&&!run?.5:1
       const a=round(x+px+(keys.has('KeyD')-keys.has('KeyA'))*soft),b=round(z+pz+(keys.has('KeyS')-keys.has('KeyW'))*soft)
       const command={a,b,run,yaw:heading(),jump:jump||keyJump}

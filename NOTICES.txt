@@ -317,3 +317,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Surface photographs (public/skins.bin)
+
+The photo textures on the landmarks and on the snow are reduced from
+photographs published by Poly Haven (https://polyhaven.com) under CC0 1.0
+Universal, a public-domain dedication. No permission or credit is required;
+the makers are named here with thanks. tools/textures.js rebuilds the pack
+from these asset ids: each photograph is scaled down, divided by its own
+average colour and re-encoded as WebP.
+
+  sandstone_blocks_05    Rob Tuytel                     CC0
+  sandstone_blocks_08    Rob Tuytel                     CC0
+  worn_rock_natural_01   Rob Tuytel, Dimitrios Savva    CC0
+  marble_cliff_03        Amal Kumar                     CC0
+  snow_02                Rob Tuytel                     CC0
+  white_stucco           Amal Kumar                     CC0
+  concrete_wall_009      Charlotte Baglioni             CC0
+  metal_plate_02         Rob Tuytel                     CC0
+  bark_brown_02          Rob Tuytel                     CC0
+  medieval_blocks_05     Rob Tuytel                     CC0

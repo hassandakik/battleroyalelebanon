@@ -45,6 +45,8 @@ try{
  if(planner){
    await page.click('#royale')
    await page.waitForSelector('#bail:visible')
+   // During play M is the game's own big map; the planner answers it from the pause menu.
+   await page.click('#pause')
    await page.keyboard.press('m')
    await page.waitForSelector('#tacticalPlanner[open]')
  }else{
@@ -69,6 +71,7 @@ try{
    if(planner){
      await page.keyboard.press('m')
      assert.equal(await page.isVisible('#tacticalPlanner'),false)
+     assert.equal(await page.isVisible('#bigMap'),false)
    }
    if(!planner)assert.equal(await page.evaluate(()=>window.track.readyState),'ended')
    assert.equal(await page.locator('#start:focus').count(),1)

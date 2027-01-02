@@ -1324,6 +1324,12 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - Training is 2,088,245 and South 2,459,650 gzip bytes, inside the 2.75 MiB limit.
 - 647 Node tests and the touch, input, battle and lobby Chromium suites passed on an emulated phone. No physical phone was run; the full screen and orientation calls are stand-ins in the test.
 
+### Third expansion: fittings, fire, buy extras, big map, deathmatch and monuments · 2027-01-02
+
+- Started from `874a32b`. Build `1fb6b72c53230338` adds eleven fittings with a stock place, a fire grenade, a self-revive kit, a scan and a called crate, a full-screen map with a squad marker, four small settings, Free for all and Team deathmatch on the districts, twelve real monuments with CC0 photo textures, and snow. [Reproduction and results](evidence/third-expansion.md).
+- Training is 2,341,405 and South 2,705,217 gzip bytes, inside the 2.75 MiB limit.
+- 736 Node tests and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run.
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.

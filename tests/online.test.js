@@ -90,6 +90,36 @@ test('prediction matches the server through the drop, walking, jumping and firin
  assert.ok(c.combat.state.mag<24||c.combat.state.reload||at.hp<=0)
  c.close();game.close()
 })
+test('letting go of the canopy and opening a new one is played by the room exactly as the browser predicts it',()=>{
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:9,seed:4}),c=browser(9,'P1',game.report('P1')),step=wire(game,'P1',c)
+ // Jump opens at tick 40, lets go at 100, opens again at 160 and lets go at
+ // 220; low down the canopy then opens by itself.
+ const presses=[40,100,160,220],mine=[],rooms=[]
+ let n=0,landed=0,worst=0
+ for(let i=0;i<700&&!landed;i++){
+   step(b=>{
+     if(!b.fight.falling){landed||=n;return b.tick()}
+     n++
+     b.tick({b:-1,yaw:.4,jump:presses.includes(n)})
+     if(mine.at(-1)!==b.fight.flags.chute)mine.push(b.fight.flags.chute)
+   })
+   const me=game.report('P1').me
+   if(me.falling&&rooms.at(-1)!==me.chute)rooms.push(me.chute)
+   // Never far from where the room has the person, at 200 ms each way.
+   if(i>8&&me.falling){const p=c.sim.position();worst=Math.max(worst,Math.hypot(p.x-me.at[0],p.z-me.at[2]))}
+ }
+ assert.ok(landed>240,'landed after the last press: '+landed)
+ assert.deepEqual(mine,[false,true,false,true,false,true],'open, let go, open, let go, opened low down')
+ assert.deepEqual(rooms,mine,'the room saw the same canopy at every turn')
+ for(let i=0;i<20;i++)step(b=>b.tick())
+ const at=game.report('P1').me,p=c.sim.position()
+ assert.ok(!at.falling&&at.chute&&c.fight.flags.chute,'both have the person down under the last canopy')
+ assert.ok(Math.hypot(p.x-at.at[0],p.y-at.at[1],p.z-at.at[2])<.05,'in the same place')
+ assert.ok(worst<4,'and the glide agreed all the way down: '+worst)
+ const jumps=c.errors.filter(e=>e>.05).length
+ assert.ok(jumps<=2,'visible corrections '+jumps)
+ c.close();game.close()
+})
 test('packet loss and a long stall recover to the server position',()=>{
  let n=0,down=false
  const game=districtGame({ids:['P1'],teams:[0],size:1,area:4,seed:9}),c=browser(4,'P1',game.report('P1'))
@@ -226,8 +256,10 @@ test('hub runs district rooms: validation, squads, rematch, leaving and expiry',
  const again=act(0,'start');assert.equal(again.duty.t,0);assert.notEqual(again.round,round)
  act(0,'leave');act(2,'leave');assert.equal(h.rooms.size,0)
 })
+// Tripoli's match area now holds its citadel, which moves where this walker comes
+// down: seed 3 runs clear there with the citadel and without it, as seed 8 still does without.
 for(const area of [102,208,212])test('prediction matches on connected terrain '+area,()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed:8,count:40}),c=browser(area,'P1',game.report('P1')),step=wire(game,'P1',c)
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area,seed:area===208?3:8,count:40}),c=browser(area,'P1',game.report('P1')),step=wire(game,'P1',c)
  let landed=0
  for(let i=0;i<900;i++)step((b,n)=>{
    if(b.fight.falling)return b.tick({b:-1,yaw:.7})
@@ -533,8 +565,10 @@ test('both sides agree on the body of every car, and on a drive in a van along a
    assert.ok(corrections<=3,corrections)
  }finally{c.close();game.close()}
 })
+// Seed 4 since Tyre's match area holds the Al-Bass arch: its plane stands where this flight
+// comes down on open ground, with the arch and without it, as seed 6 still does without.
 test('both sides agree on a plane: its take-off run, a climbing turn, a landing on open ground, and a jump from it',()=>{
- const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:6,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(101)
+ const game=districtGame({ids:['P1'],teams:[0],size:1,area:101,seed:4,count:40}),c=browser(101,'P1',game.report('P1')),step=wire(game,'P1',c),{grid}=terrain(101)
  try{
    for(let i=0;i<900&&c.fight.falling;i++)step(b=>b.tick())
    // The planes come last, after the quad bikes, and the browser builds them from the row's mark.

@@ -78,7 +78,8 @@ export function installPlanner(doc=document){
  $('closePlan').onclick=()=>dialog.close()
  button.onclick=roomButton.onclick=show
  doc.addEventListener('keydown',e=>{
-  if(e.code!=='KeyM'||e.repeat||shortcut(e)||e.target?.matches('input,select,textarea')||$('pack')?.open||!view?.zone||!panel.hidden&&reset.hidden&&resume.hidden)return
+  // During play M belongs to the game's own big map; this one is for the pause menu.
+  if(e.code!=='KeyM'||e.repeat||shortcut(e)||e.target?.matches('input,select,textarea')||$('pack')?.open||!view?.zone||panel.hidden&&$('bigMap')||!panel.hidden&&reset.hidden&&resume.hidden)return
   e.preventDefault();e.stopImmediatePropagation()
   if(dialog.open)dialog.close();else show()
  },true)

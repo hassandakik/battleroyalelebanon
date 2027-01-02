@@ -155,7 +155,10 @@ export function district(index,dusk=uniform(0),draw=true,planned=null){
      if(!rank)break
    }
    if(!best)continue
+   // All its textured pieces are drawn together.
+   kit.batch='set'+stood.length
    make(kit,palette,best.x,best.y,best.z,best.side)
+   kit.batch=''
    stood.push([best.x,best.z])
  }
  kit.finish?.()

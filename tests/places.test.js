@@ -220,10 +220,12 @@ test('matches on a map without small buildings run exactly as they did before bo
  // that list no buildings. Recorded again the same way when landmarks changed
  // the open ground of every map, and once more when the later weapons and
  // bots that buy changed every match: the rules with the way in taken out
- // gave these same numbers.
+ // gave these same numbers. The later fittings, the fire grenade and the
+ // self-revive kit change every match again, so these are played with that
+ // gear switched off: the older rules still give the older numbers.
  const pinned=[[673850379,3954,15],[4265275117,3664,7],[3321258504,4327,16]]
  for(const [n,[area,seed,size]] of matches.entries())
-   assert.deepEqual(digest(royale({field:{...grids[area],houses:[],perches:[]},seed,size,count:20,doors:shut(area),humans:[]})),pinned[n],places[area].name)
+   assert.deepEqual(digest(royale({field:{...grids[area],houses:[],perches:[]},seed,size,count:20,extras:false,doors:shut(area),humans:[]})),pinned[n],places[area].name)
 })
 
 test('seeded matches run to the end with bots going in and out of small buildings and nobody stuck in a wall',()=>{

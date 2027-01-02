@@ -32,6 +32,7 @@ export const lines={
  hold:[['Holding here.','ثابت هون.'],['Staying put.','مش متحرّك من هون.'],['This spot is mine.','هالنقطة عليّي.']],
  attack:[['Moving in!','فايتين!'],['On it, pushing!','ماشي، هاجمين!'],['Going for it.','رايحين عليها.']],
  regroup:[['Coming to you!','جايي لعندك!'],['On my way.','أنا عالطريق.'],['Hang on, almost there.','طوّل بالك، قرّبت.']],
+ go:[['Heading to the marker.','رايح عالعلامة.'],['Marker seen, moving.','شفت العلامة، ماشي.'],['See you at the marker.','منتلاقى عند العلامة.']],
  win:[['We won! Yalla!','ربحنا! يلا!'],['That is how it is done.','هيك بيكون الشغل.'],['Last ones standing!','آخر ناس واقفين!']],
 }
 // Rough talk, mixed in only when the player leaves "Bots swear" on: plain
@@ -49,7 +50,7 @@ const points=[['north','الشمال'],['north-east','الشمال الشرقي'
 // North is −z and east is +x, as on the radar.
 export const compass=(dx,dz)=>(Math.round(Math.atan2(dx,-dz)/(Math.PI/4))+8)%8
 // Most urgent first.
-const rank=['win','follow','hold','attack','regroup','down','lost','up','back','foeDown','kill','hit','foeFire','spot','foeHit','foeKill','frag','flash','smoke','ring','heal','foeHeal','ride','drive','landed']
+const rank=['win','follow','hold','attack','regroup','go','down','lost','up','back','foeDown','kill','hit','foeFire','spot','foeHit','foeKill','frag','flash','smoke','ring','heal','foeHeal','ride','drive','landed']
 export function chatter(){
  let before=new Map(),quiet=0,thrown=0,closing=false,won=false,bid=''
  // Each kind of line takes its wordings in turn.
