@@ -1,5 +1,5 @@
 import {mountBend} from './mount.js'
-import {weaponHands,weaponOrigin,backMount} from './weapon-pose.js'
+import {weaponHands,weaponOrigin,weaponPole,backMount} from './weapon-pose.js'
 // Realistic rigged figures from the character pack (src/cast.js). A figure
 // answers the same calls as the built-in soldier in src/actor.js (rig, pose,
 // outfit, reset and the hand, back and boot anchors), so the two can stand in
@@ -466,14 +466,14 @@ function figure(kind,clips,solids){
      local[B.head].multiply(turn(p*.62,.22*ready,0))
      solve()
      // The point the weapon is drawn at swings about the shoulder line.
-     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x)
+     weaponOrigin(held,point[B.ribs],kind.upper+kind.fore,p,hands,point[B.head].x,point[limbs[0].arm],kind.upper+heldFore[0].length)
      const [right,left]=hands
      for(const limb of limbs){
        const own=limb.s>0,[x,y,z]=own?right:left
        palm.set(held.x+x,held.y+y*c-z*sn,held.z+z*c+y*sn)
        keep(limb)
        const segment=heldFore[own?1:0]
-       reach(limb,palm,va.set(limb.s*(own?.55:.75),-1,own?.25:-.1),segment.roll,segment)
+       reach(limb,palm,weaponPole(va,limb.s,p),segment.roll,segment)
        settle(limb,ready)
      }
    }
@@ -496,5 +496,5 @@ function figure(kind,clips,solids){
    fresh=true
  }
  reset()
- return {rig,pose,model,outfit,reset,weapon:grip,sling,hold(id){hands=weaponHands(id)},figure:true}
+ return {rig,pose,model,outfit,reset,weapon:grip,sling,hold(id,grip=false){hands=weaponHands(id,grip)},figure:true}
 }

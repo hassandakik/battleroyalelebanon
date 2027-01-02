@@ -36,11 +36,14 @@ try{
    ['crouch-steep-up','carbine',1.45,2,true,-Math.PI/2,[0,1.45,4.7]],
    ['sidearm-front','hush',0,0,false,Math.PI,[0,1.5,4.4]],
    ['sidearm-crouch','revolver',.8,0,true,-Math.PI/2,[0,1.45,4.4]],
+   ['grip-ready','carbine',0,0,false,-Math.PI/2,[0,1.55,4.4]],
+   ['grip-crouch','lmg',-.8,2,true,Math.PI,[0,1.45,4.7]],
+   ['grip-raise','bolt',1.45,6,false,-Math.PI/2,[0,1.55,4.7]],
    ['prone','carbine',null,.6,true,-Math.PI/2,[0,1.5,7.1],1]
  ]){
    const cells=[0,3,4,1].map((kind,i)=>({kind,plain:i===2,pooled:i===3,
      outfit:['Coast','Dune','Cedar','Orchard'][i],args:[1/60,speed,false,forward,side,null,1,crouch,pitch,false,false,lying],
-     steps:36+i,gun:id,own:!name.startsWith('remote'),x:(i-1.5)*(lying?2.35:1.28),yaw}))
+     steps:36+i,gun:id,own:!name.startsWith('remote'),grip:name.startsWith('grip'),optic:name==='grip-ready',x:(i-1.5)*(lying?2.35:1.28),yaw}))
    const info=await page.evaluate(([c,e,l])=>window.shoot(c,e,l),[cells,eye,[0,lying?.42:1,0]])
    assert.equal(info.realistic,2,name);assert.equal(info.weaponPalms.length,4)
    const right=Math.max(...info.weaponPalms.map(g=>g[0])),left=Math.max(...info.weaponPalms.map(g=>g[1]))
