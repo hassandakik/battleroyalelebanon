@@ -9,6 +9,7 @@ import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
+import {bakeGroundExposure,groundExposureTexture} from './land.js'
 import {scenery,collisionScenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
@@ -369,7 +370,8 @@ export function country(data,start,draw=true){
      const slot=pool.pop()||(()=>{
        const canvas=document.createElement('canvas');canvas.width=canvas.height=512
        const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-       const mat=new T.MeshStandardNodeMaterial({map,roughness:.96});addGround(mat);return {canvas,map,mat}
+       const aoMap=groundExposureTexture(size/2)
+       const mat=new T.MeshStandardNodeMaterial({map,aoMap,roughness:.96});addGround(mat);return {canvas,map,mat}
      })()
      const g=slot.canvas.getContext('2d')
      g.setTransform(1,0,0,1,0,0);g.setLineDash([])
@@ -442,6 +444,8 @@ export function country(data,start,draw=true){
      furnish(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
+     // Bake in tile coordinates so shading follows the ground when the origin moves.
+     bakeGroundExposure(slot.mat.aoMap,solids,(x,z)=>lift(i*size+x,j*size+z),0,size,size)
      kit.finish()
      const shading=normals(tile,bed)
      const mesh=new T.Mesh(new T.BufferGeometry(),slot.mat);mesh.receiveShadow=true;root.add(mesh)

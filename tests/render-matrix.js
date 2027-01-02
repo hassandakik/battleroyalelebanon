@@ -34,6 +34,7 @@ try{
  const headland=process.argv.includes('--headland')
  const rebase=process.argv.includes('--shadow-recenter')
  const lightingCycle=process.argv.includes('--streamed-light-cycle')
+ const streamedExposure=process.argv.includes('--streamed-ground-ao')
  const shadowEdge=process.argv.includes('--shadow-edge')
  const stairContact=process.argv.includes('--stair-contact')
  const dryShop=process.argv.includes('--shop-floor')
@@ -42,7 +43,7 @@ try{
  const plaster=process.argv.includes('--plaster-weather')
  const chute=process.argv.includes('--chute-approach')
  const storm=process.argv.includes('--storm-descent')
- const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
+ const area=headland?-3-Number(process.env.TOWN):south||rebase||lightingCycle||streamedExposure?-3:road||process.argv.includes('--stream')||process.argv.includes('--streets')?-2:Number(process.env.AREA??(plaster||pavement||shadowEdge||stairContact||dryShop||grazing?0:storm||chute?12:process.argv.includes('--incline')?14:-1))
  const drones=process.argv.includes('--drones')
  const backend=await page.evaluate(async ([mode,...opts])=>(await import('/tests/studio.js'))[mode](...opts),[drones?'sentries':'inspect',gpu,area,!process.argv.includes('--deck')])
  console.log(backend);assert.equal(backend.gpu,gpu)
@@ -193,6 +194,31 @@ try{
    assert.ok(center>4&&Math.abs(center-inner)<1,'interior shadow lost contrast')
    assert.ok(outer<center*.9&&outer>center*.5&&nearEdge<outer&&nearEdge>center*.1,'outer band must fade gradually')
    assert.ok(Math.abs(boundary)<1&&Math.abs(outside)<1,'edge must blend into the unshadowed street')
+   assert.deepEqual(errors,[])
+ }else if(streamedExposure){
+   const draw=async (name,options)=>{
+     const state=await page.evaluate(o=>window.streamedExposure(o),options)
+     const shot=await page.screenshot({path:out+'/streamed-ground-'+name+'.png'})
+     return {state,shot}
+   }
+   for(const period of ['Dawn','Night']){
+     const off=await draw(period+'-off',{period,ao:false})
+     const on=await draw(period+'-on',{period})
+     const pixels=await difference(on.shot,off.shot)
+     console.log(period,{pixels,maskBytes:on.state.maskBytes,farmhouse:on.state.farmhouse,
+       calls:on.state.calls,triangles:on.state.triangles,textures:on.state.textures})
+     assert.equal(on.state.maskBytes,16384)
+     assert.ok(pixels>150,period+' streamed ground should show anchored contact shading')
+     assert.ok(on.state.calls>0&&on.state.triangles>0)
+     assert.deepEqual([on.state.calls,on.state.triangles],[off.state.calls,off.state.triangles])
+     const repeat=await draw(period+'-returned',{period,reload:true})
+     assert.equal(repeat.state.reloaded,true)
+     assert.equal(repeat.state.maskBytes,on.state.maskBytes)
+     assert.equal(repeat.state.sameExposure,true)
+     const drift=await difference(repeat.shot,on.shot)
+     console.log(period+' return',{drift,textures:repeat.state.textures})
+     assert.ok(drift<=12,period+' contact shading moved after streaming back')
+   }
    assert.deepEqual(errors,[])
  }else if(lightingCycle){
    const draw=(period,dt=0,opts={})=>page.evaluate(o=>window.shadowRecenter(o),{

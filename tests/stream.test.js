@@ -6,7 +6,7 @@ import {district} from '../src/district.js'
 import {routeData,prepare,streamer,windowAt} from '../src/stream.js'
 import {ready,simulation} from '../src/physics.js'
 import {vehicle,seat,drive} from '../src/motor.js'
-import {tiles,districtExposure} from '../src/land.js'
+import {tiles,districtExposure,bakeGroundExposure,groundExposureTexture} from '../src/land.js'
 import {places,plan} from '../src/geo.js'
 await ready
 test('adjoining east and west edges share heights and stable local origins',()=>{
@@ -239,6 +239,25 @@ test('district AO follows terrain, north-facing UVs and grounded footprints only
  const read=(x,z)=>data[(255-z)*512+x+256]
  assert.ok(read(0,10)<read(2,10)&&read(2,10)<read(3,10)&&read(3,10)<255)
  for(const [x,z] of [[0,-10],[0,0],[12,10],[7,10]])assert.equal(read(x,z),255)
+})
+
+test('pooled terrain exposure clears old footprints at two metres per texel',()=>{
+ const mask=groundExposureTexture(128)
+ const {data}=mask.image
+ const bake=solids=>bakeGroundExposure(mask,solids,()=>2,0,256,256)
+ const read=(x,z)=>data[Math.floor((256-z)/2)*128+Math.floor(x/2)]
+ const house=(x,z)=>[x,6,z,10,8,10]
+ bake([house(21,41),[81,12,41,10,8,10]])
+ assert.equal(data.byteLength,16384)
+ assert.ok(read(21,41)<read(27,41)&&read(27,41)<255)
+ assert.equal(read(21,215),255)
+ assert.equal(read(81,41),255)
+ const previous=mask.version
+ assert.equal(bake([house(141,181)]),mask)
+ assert.equal(mask.image.data,data)
+ assert.equal(mask.version,previous+1)
+ assert.equal(read(21,41),255)
+ assert.ok(read(141,181)<255)
 })
 
 test('ridge cedars retain every tier on Low with the original trunk and face budget',()=>{

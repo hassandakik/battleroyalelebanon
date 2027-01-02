@@ -121,32 +121,40 @@ export function land(scene,site,geometry,dusk){
   return mat
 }
 
-// A single R8 texel per square metre. Bake before town translation so
-// the mask shares the map UVs through travel and origin shifts.
-export function districtExposure(solids,ground){
-  const values=new Uint8Array(size*size).fill(255)
-  const columns=new Float64Array(size)
-  const footprint=new Uint8Array(size)
+// Single-channel ground masks use the same UVs as the terrain colour maps.
+export function groundExposureTexture(width){
+  const map=new T.DataTexture(new Uint8Array(width*width),width,width,T.RedFormat)
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=true
+  return map
+}
+
+export function bakeGroundExposure(map,solids,ground,west,south,metres){
+  const {data:values,width,height}=map.image
+  const step=metres/width
+  values.fill(255)
+  const columns=new Float64Array(width)
+  const footprint=new Uint8Array(width)
   for(const [x,y,z,w,h,d,,roof] of solids){
     if(roof)continue
     const floor=ground(x,z),rise=y+h/2-floor
     if(y-h/2>floor+.12||rise<=.08)continue
     const reach=Math.min(4.5,.8+Math.sqrt(rise))
     const strength=Math.min(.85,rise*.38)*Math.min(1,Math.max(w,d)/1.5)
-    const cx=x+256,cy=256-z
-    const rx=w/2+reach,ry=d/2+reach
-    const left=Math.max(0,Math.floor(cx-rx)),right=Math.min(size,cx+rx)
-    const top=Math.max(0,Math.floor(cy-ry)),bottom=Math.min(size,cy+ry)
+    const cx=(x-west)/step,cy=(south-z)/step
+    const rx=(w/2+reach)/step,ry=(d/2+reach)/step
+    const left=Math.max(0,Math.floor(cx-rx)),right=Math.min(width,cx+rx)
+    const top=Math.max(0,Math.floor(cy-ry)),bottom=Math.min(height,cy+ry)
     if(left>=right||top>=bottom)continue
     for(let i=left;i<right;i++){
-      const dx=Math.max(0,Math.abs(i+.5-cx)-w/2)
+      const dx=Math.max(0,Math.abs(i+.5-cx)*step-w/2)
       columns[i]=dx*dx
       const fall=Math.max(0,1-Math.sqrt(columns[i])/reach)
       footprint[i]=Math.round(255*(1-strength*fall*fall))
     }
     for(let j=top;j<bottom;j++){
-      const dz=Math.max(0,Math.abs(j+.5-cy)-d/2)
-      const row=j*size,depth=dz*dz
+      const dz=Math.max(0,Math.abs(j+.5-cy)*step-d/2)
+      const row=j*width,depth=dz*dz
       // Rows through the footprint differ only along the two x edges.
       if(!dz){
         for(let i=left;i<right;i++)values[row+i]=Math.min(values[row+i],footprint[i])
@@ -159,8 +167,10 @@ export function districtExposure(solids,ground){
       }
     }
   }
-  const map=new T.DataTexture(values,size,size,T.RedFormat)
-  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
-  map.generateMipmaps=true;map.needsUpdate=true
+  map.needsUpdate=true
   return map
+}
+
+export function districtExposure(solids,ground){
+  return bakeGroundExposure(groundExposureTexture(size),solids,ground,-size/2,size/2,size)
 }

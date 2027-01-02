@@ -1,5 +1,10 @@
 {
   "01": {
+    "streamedGroundPackage": {
+      "build": "c62c42ab95c67ca5",
+      "evidence": "evidence/streamed-ground-exposure.md",
+      "scope": "Independent pinned builds, standalone integrity and checked-in package budgets."
+    },
     "touchOverlapPackage": {
       "build": "38c1d0ba21e43973",
       "evidence": "evidence/touch-overlap.md",
@@ -1039,6 +1044,11 @@
     }
   },
   "06": {
+    "streamedGroundExposure": {
+      "build": "c62c42ab95c67ca5",
+      "evidence": "evidence/streamed-ground-exposure.md",
+      "scope": "Paired Dawn and Night contact shading and origin shifts on both software renderers. Physical visual and frame timing checks remain open."
+    },
     "fixedSolarLight": {
       "build": "f460b0186c334077",
       "evidence": "evidence/fixed-solar-light.md",

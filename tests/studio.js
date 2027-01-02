@@ -69,6 +69,46 @@ export async function inspect(gpu,area=-1,antialias=true,all=false){
      return {...frame,origin:[site.where().x,site.where().z],
        sunZ:(sun.position.z-sun.target.position.z)/70}
    }
+   let farmhouse,exposure,previousTerrain
+   window.streamedExposure=async ({period,ao=true,reload=false})=>{
+     const travel=(wx,wz)=>{
+       const o=site.where(),x=wx-o.x,z=wz-o.z
+       sim.teleport({x,y:level.ground(x,z)+1,z})
+       for(let n=0;n<60;n++)stream(sim.position(),'High')
+     }
+     if(!farmhouse){
+       const home=site.where(),wx=home.x+700,wz=home.z+220
+       travel(wx,wz)
+       const o=site.where()
+       const house=level.solids.filter(([x,y,z,w,h,d,,roof])=>!roof&&w>=10&&w<=13&&h>=11.25&&d===10&&
+         site.region.spots.every(t=>Math.max(Math.abs(x+o.x-t.x),Math.abs(z+o.z-t.z))>268))
+         .sort((a,b)=>Math.hypot(a[0]+o.x-wx,a[2]+o.z-wz)-Math.hypot(b[0]+o.x-wx,b[2]+o.z-wz))[0]
+       if(!house)throw Error('Streamed farmhouse unavailable')
+       farmhouse=[house[0]+o.x,house[2]+o.z]
+     }
+     const [wx,wz]=farmhouse
+     let reloaded=false
+     if(reload){
+       const away=site.region.spots[8]
+       travel(away.x,away.z+12)
+       reloaded=previousTerrain?.parent===null&&Math.hypot(wx-site.where().x,wz-site.where().z)>6000
+     }
+     travel(wx,wz)
+     const o=site.where(),x=wx-o.x,z=wz-o.z
+     const terrain=scene.children.find(c=>c.isGroup&&x>=c.position.x&&x<c.position.x+256&&z>=c.position.z&&z<c.position.z+256&&
+       c.children.some(m=>m.isMesh&&roof.grounds.has(m.material)))
+     previousTerrain=terrain
+     const map=terrain?.children.find(m=>roof.grounds.has(m.material))?.material.aoMap
+     const mask=map?.image.data
+     if(mask)exposure??=mask.slice()
+     const sameExposure=mask?.every((value,i)=>value===exposure[i])??false
+     renderer.info.reset()
+     const frame=window.inspectFrame({eye:[x+4,level.ground(x+4,z+11)+2.3,z+11],
+       target:[x,level.ground(x,z+5)+.6,z+5],tier:'High',period,ao,shadow:false,contact:false})
+     const {drawCalls:calls,triangles}=renderer.info.render
+     if(gpu)await renderer.backend.device.queue.onSubmittedWorkDone()
+     return {...frame,farmhouse,reloaded,sameExposure,maskBytes:mask?.byteLength??0,calls,triangles}
+   }
    window.townView=async ({town,interact=false,reset=false})=>{
      if(reset)sim.reset()
      const t=site.region.spots[town],o=site.where()
