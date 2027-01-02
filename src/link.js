@@ -53,8 +53,8 @@ export function link(id,first){
      if(m.hits>hits){hits=m.hits;combat.mark()}
      const s=combat.state
      if(m.hp<=0){fight.boarded=false;s.hp=0;s.eliminated=true;s.aim=false;fight.falling=false;if(cars.current)cars.release();return}
-     // In Sabotage 3D a new round puts whoever fell back on their feet.
-     if(s.eliminated&&state.plant)resync=true
+     // In Sabotage 3D a new round puts whoever fell back on their feet, and so does the wait in a match with respawns.
+     if(s.eliminated&&(state.plant||state.bout))resync=true
      if(fight.boarded){
        if(m.boarded)return
        // The room owns the exit moment, even during pause or packet delay.

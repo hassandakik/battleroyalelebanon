@@ -4,7 +4,7 @@ import {voice} from './voice.js'
 import {unpack} from './wire.js'
 import {placeOf} from './region.js'
 import {address} from './atlas.js'
-import {entry,enterKey} from './server-list.js'
+import {entry,enterKey,modeName} from './server-list.js'
 const $=id=>document.getElementById(id)
 const show=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text}
 function redirect(area,session){
@@ -144,7 +144,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
    if(r.creditError)show('roomError','Result could not be saved')
    if(r.roster)roster=r.roster
    $('members').hidden=false;$('createOptions').hidden=true;$('backBattle').hidden=true
-   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':''):r.mode)+' · '+(r.ladder?'Ranked queue':r.public?'Public queue':'Invite '+code))
+   show('roomCode',(r.mode==='District'?placeOf(r.area).name+(r.plant?' · Sabotage 3D':r.bout?' · '+modeName(r)+' · '+r.minutes+' min':''):r.mode)+' · '+(r.ladder?'Ranked queue':r.public?'Public queue':'Invite '+code))
    // The room server decides whether a match counts and what it changed.
    $('rankNote').hidden=!r.ladder||!(r.rank||r.duty||r.loading)
    if(r.ladder)show('rankNote',r.rank?'Ranked result · squad placed '+r.rank.place+' of '+r.rank.squads+' · '+(r.rank.change<0?'−'+-r.rank.change:'+'+r.rank.change)+' · now '+r.rank.rating+' '+r.rank.tier:
@@ -237,7 +237,7 @@ export function rooms(settings,command,receive,disconnected,signal,mission=null,
  if(!mission)$('joinLive').onclick=()=>send('live',settings())
  if(mission)$('featuredQueue').onclick=()=>send('queue',{...settings(),featured:true})
  if(mission)$('rankedQueue').onclick=()=>send('queue',{...settings(),ladder:true})
- $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true,plant:true})
+ $('join').onclick=()=>send('join',{code:$('invite').value.trim(),party:true,transport:true,plant:true,bout:true})
  $('leaveRoom').onclick=()=>{mic.stop();send('leave')}
  $('party').onclick=()=>send('party')
  $('listRoom').onchange=()=>send('listing',{listed:$('listRoom').checked})

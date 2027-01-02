@@ -25,6 +25,8 @@ import {flight,flightAt,exitAt} from './insertion.js'
 import {transport} from './transport.js'
 import {mode as roundsMode,layout,setup,sabotage3d,refit,buying} from './sabotage3d.js'
 import {sabotageView} from './sabotage3d-view.js'
+import {known as timed,layout as arena,setup as seats,skirmish,kit} from './skirmish.js'
+import {skirmishView} from './skirmish-view.js'
 const $=id=>document.getElementById(id)
 let grid
 export function terrainGrid(level){
@@ -80,13 +82,15 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  const doors=level.doors
  // Sabotage 3D plays rounds on its own ground: no drop, no ring that closes, no vehicles.
  const rounds=!link&&cfg.mode===roundsMode?layout(grid,cfg.seed):null
- let using=false
+ // Free for all and Team deathmatch play on the clock inside one circle: no drop, no vehicles either.
+ const bout=!link&&timed(cfg.mode)?arena(grid,cfg.seed):null
+ let using=false,referee=null
  function see(p){
    const a={x:p.x,y:p.y+1.5,z:p.z},q=sim.position(),d=new T.Vector3(q.x-a.x,q.y+chests[posture(sim)]-a.y,q.z-a.z),n=d.length()
    return sim.ray(a,d.normalize(),n)>=n-.5
  }
  function place(){
-   if(link||rounds)return
+   if(link||rounds||bout)return
    if(state.plane){boarded=true;sim.teleport(flightAt(state.plane,0));return}
    // Start high over the edge of the first circle, facing its center.
    const {angle,x,z}=approach(level,match.random()*Math.PI*2)
@@ -102,9 +106,9 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  }else{
    let s=cfg.seed^0x5bd1e995;const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
    // Sabotage 3D has no vehicles and no petrol stations.
-   const lined=lineup(level,grid,cfg.seed,random),{spots,pumps}=rounds?{spots:[],pumps:[]}:lined
+   const lined=lineup(level,grid,cfg.seed,random),{spots,pumps}=rounds||bout?{spots:[],pumps:[]}:lined
    cars.scatter(spots)
-   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),...(rounds?setup:{}),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
+   match=royale({field:grid,count:level.count||20,crates:level.crates||70,scale:level.scale||1,long:!!level.long,...cfg,plane:flight(level,grid,cfg.seed),...(rounds?setup:{}),...(bout?seats():{}),vehicles:cars.cars,pumps,doors,see:(p)=>see(p),
      knock(){combat.state.knock();sim.crouch(true);if(cars.current&&!cars.current.float&&!cars.current.fly)cars.release();notify('You are down · stay near a squad mate')},
      rise(){combat.state.rise(30);notify('Back on your feet')},
      hurt(p,n,by,cause){
@@ -118,12 +122,14 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    state=match.state
    if(rounds)sabotage3d(match,rounds,{field:grid,seed:cfg.seed,hold(p,at){sim.teleport({x:at.x,y:sim.position().y,z:at.z})},
      muster(p,at,fresh,cash){refit(combat.state,fresh,cash);falling=boarded=false;sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});input.face(at.yaw+Math.PI)}})
+   if(bout)referee=skirmish(match,bout,{field:grid,seed:cfg.seed,mode:cfg.mode,minutes:cfg.minutes,
+     muster(p,at){kit(combat.state);falling=boarded=false;sim.stance(0);sim.teleport({x:at.x,y:at.y+feet[0]+.05,z:at.z});input.face(at.yaw+Math.PI)}})
  }
  const me=()=>state.players.find(p=>p.id===mine)
  cars.identify(mine,id=>state.players.some(p=>p.id===id&&p.team===me().team))
  place()
  const root=new T.Group();scene.add(root)
- const view=state.plant?sabotageView({root,state,me,mine,input,notify,link,place:site.place.name}):null
+ const view=state.plant?sabotageView({root,state,me,mine,input,notify,link,place:site.place.name}):state.bout?skirmishView({root,state,me,mine,input,link,place:site.place.name}):null
  const lush={ridge:.85,valley:.8,stone:.6,coast:.5,urban:.4,port:.3}[site.region?'':site.place?.style]??.65
  const greens=cover(root,{ground:grid.ground,walkable:grid.walkable,road:paved(site),origin:site.region?()=>site.where():undefined,lush})
  const aircraft=state.plane&&transport(state.plane)
@@ -248,12 +254,12 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    return best
  }
  // Standing at a buy station.
- const shop=()=>{const p=sim.position();return !falling&&(view?buying(state.plant,me(),p):!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))}
+ const shop=()=>{const p=sim.position();return !falling&&(state.plant?buying(state.plant,me(),p):!!(state.shops||[]).some(s=>Math.hypot(s.x-p.x,s.z-p.z)<shopReach))}
  combat.engage({
    remote:link?key=>link.act(key):null,
    mark,shop,
    recall:()=>match?.recall(me())||null,
-   fired:(d)=>link?.fire(d),
+   fired:(d)=>{link?.fire(d);referee?.fired(me())},
    cast(o,d,far,gun){
      const list=match?match.rivals(me()):state.players.filter(p=>p.team!==me().team&&p.hp>0&&!p.air&&!p.hidden).map(p=>({...p,...(p.view||{}),q:p}))
      const hit=strikeZone(list,o,d,far,gun.cone)
@@ -348,7 +354,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function spectate(){
    const p=me()
    if(!p||p.hp>0||state.places[p.team])return watched=null
-   if(!watched||watched.hp<=0)watched=state.players.find(q=>q.team===p.team&&q.hp>0)||view&&state.players.find(q=>q.hp>0&&!q.hidden)||null
+   if(!watched||watched.hp<=0)watched=view?.watch?.(p)||state.players.find(q=>q.team===p.team&&q.hp>0)||view&&state.players.find(q=>q.hp>0&&!q.hidden)||null
    return watched
  }
  // Online visibility is computed by the server around the first survivor.
@@ -428,7 +434,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    // Through glass, people show as far as the weapon in hand reaches.
    const spare=[],glass=combat.state,sightRange=glass.aim&&glass.zoom()>=4?Math.max(220,(glass.gun()?.far||0)+20):220
    // Offline, whoever fell last stays in view for the slow-motion finish.
-   const last=match&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
+   const last=match&&!bout&&state.winner===self.team?state.players.find(p=>p.id===state.events[0]?.id):null
    for(const p of state.players){
      const q=p.view
      if(p===self||p.boarded||p.hidden||!q||p===mate&&close){p.shown=false;continue}
@@ -648,7 +654,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
  function hud(at,mate,self){
    news(self);struck(at,self,!!mate);scores(self);bidden(self);talk(at,self)
    if(arabic)plain()
-   if(view){squadStatus(view.status(mate,self),state.players,self,mate);$('hud').classList.toggle('danger',!mate&&view.outside(at));return}
+   if(view){if(view.timed)proclaim(self);squadStatus(view.status(mate,self),state.players,self,mate);$('hud').classList.toggle('danger',!mate&&view.outside(at));return}
    proclaim(self)
    const {zone}=state,left=Math.max(0,Math.ceil((zone.until-state.t)/20)),d=Math.hypot(at.x-zone.x,at.z-zone.z)-zone.r
    const helped=!mate&&!self.down&&state.players.find(p=>p.team===self.team&&p.down&&p.hp>0&&p.rescue>0&&Math.hypot(p.x-at.x,p.z-at.z)<3)
@@ -672,7 +678,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    // Standing where a pump can fill this vehicle.
    pump:v=>atPump(state.pumps,v),
    // Sabotage 3D: whether Use is held, and what goes on the radar.
-   hold:view&&(ok=>using=view.hold(ok,sim)),marks:()=>view?view.marks():[],busy:()=>!!view?.busy(),
+   hold:view?.hold&&(ok=>using=view.hold(ok,sim)),marks:()=>view?view.marks():[],busy:()=>!!view?.busy?.(),
    toss(d,kind){const p=sim.position();match?.toss(me(),{x:p.x,y:p.y+.5,z:p.z},d,kind)},
    // A quick call to the squad; "attack" points where the camera looks.
    call(kind,d){
@@ -684,7 +690,7 @@ export function theatre(level,sim,combat,cars,input,camera,notify,cfg,quality=()
    slash(d){if(match?.slash(me(),d))combat.mark()},
    result(){
      const self=me(),place=self&&state.places[self.team]
-     if(view)return view.result(self)
+     if(view){if(view.timed&&state.winner!==null)proclaim(self);return view.result(self)}
      if(!place)return null
      // The last frame is never drawn: announce the end of the match from here.
      proclaim(self)
