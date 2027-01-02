@@ -6,6 +6,7 @@ import {data as districts,strip} from '../src/district-data.js'
 import {encodeDistricts,decodeDistricts} from '../src/district-pack.js'
 import {encodeMap,decodeMap} from '../src/map-codec.js'
 import {decodeCast} from '../src/cast.js'
+import {decodeSkins} from '../src/skin-pack.js'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -52,8 +53,18 @@ assert.ok(castIn(html).equals(cast),'Training page carries another character pac
 assert.ok(html.indexOf('id="cast"')>html.indexOf('</pre>')&&!read('dist/game.html').includes('id="cast"'))
 assert.equal((await decodeCast(cast)).avatars.length,6)
 assert.ok(html.includes('Microsoft Rocketbox Avatar Library')&&html.includes('Copyright (c) 2020 Microsoft'))
+// The surface photographs: one file beside the hosted page, and the same
+// bytes inside each offline page just before the characters.
+const skins=readFileSync('public/skins.bin')
+const skinsIn=page=>Buffer.from(page.match(/<script type="text\/plain" id="skins">([^<]+)<\/script><script type="text\/plain" id="cast">/)?.[1].replace(/\s+/g,'')||'','base64')
+assert.ok(skins.equals(readFileSync('dist/skins.bin')),'Stale texture pack')
+assert.ok(skins.length<=300*1024,'Texture pack over its budget: '+skins.length)
+assert.ok(skinsIn(html).equals(skins),'Training page carries another texture pack')
+assert.ok(!read('dist/game.html').includes('id="skins"')&&!read('dist/index.html').includes('id="skins"'))
+for(const {id} of decodeSkins(new Uint8Array(skins)))assert.ok(html.includes(id),'No notice for '+id)
+assert.ok(html.includes('Poly Haven')&&html.includes('CC0 1.0'))
 const hash=createHash('sha256')
-for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/cast.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
+for(const file of ['NOTICES.txt','index.html','lobby.html','tools/lobby-build.js','style.css','package-lock.json','preview.js','vite.config.js','tools/physics-build.js','tools/south-boot.js','tools/south-pack.js','tools/south-stream.js','tools/south-tokens.js','public/south.bin','public/lebanon.bin','public/cast.bin','public/skins.bin','public/drop-planner.js',...readdirSync('src').sort().map(f=>'src/'+f)]){
   hash.update(file).update(readFileSync(file))
 }
 assert.equal(hash.digest('hex').slice(0,16),build,'Stale build')
@@ -74,6 +85,7 @@ const uncompressed=html.replace('<title>LAST 961 | Battle Royale Lebanon</title>
  .replace(moduleTag,()=>'<script type="text/plain" id="region">'+data+'</script>'+moduleTag)
 assert.ok(south===await packSouth(uncompressed),'Standalone page differs from clean repack')
 assert.ok(castIn(south).equals(cast),'South page carries another character pack')
+assert.ok(skinsIn(south).equals(skins),'South page carries another texture pack')
 checkPhysics(uncompressed)
 assert.ok(south.includes(build)&&!/<(?:script|link) [^>]*(?:src|href)="(?!data:)/.test(south))
 const original=gunzipSync(readFileSync('public/south.bin')),packed=Buffer.from(data,'base64')

@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {attribute,float,Fn,fwidth,If,mx_noise_float,positionLocal,uniform,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {districtContact} from './surfaces.js'
+import {skinwork,spans,layerOf} from './skin.js'
 
 // Every town and streamed chunk in a level shares its dusk uniform.
 const rainUniforms=new WeakMap()
@@ -38,7 +39,33 @@ export function paintwork(dusk){
 // them. The shadow pass need not descend into rigs, vehicles or other props.
 export const sceneryRoots=new WeakSet()
 export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
- const chunks=new Map(),solids=[],doors=[]
+ const chunks=new Map(),solids=[],doors=[],skins=new Map()
+ // A piece that carries a photo texture: painted one colour, with the layer
+ // of the pack on every vertex. Flat faces are mapped by the metre along
+ // whichever two axes they lie in, so neighbouring pieces share their
+ // courses; a round side, which arrives with its own turn in `uv`, repeats
+ // `turns` times about its axis. All the pieces of one landmark, which
+ // names itself in `batch`, are drawn together.
+ const kit={batch:''}
+ function skin(g,x,y,z,color,layer,turns=0){
+   g.translate(x,y,z)
+   const p=g.attributes.position,normal=g.attributes.normal,round=g.attributes.uv,n=p.count,m=spans[layer]
+   const c=new T.Color(color),colors=new Float32Array(n*3),at=new Float32Array(n*2)
+   for(let i=0;i<n;i++){
+     c.toArray(colors,i*3)
+     const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i)),nz=Math.abs(normal.getZ(i))
+     if(turns&&ny<.7){at[2*i]=round.getX(i)*turns;at[2*i+1]=p.getY(i)/m}
+     else if(ny>=.7){at[2*i]=p.getX(i)/m;at[2*i+1]=p.getZ(i)/m}
+     else{at[2*i]=(nx>nz?p.getZ(i):p.getX(i))/m;at[2*i+1]=p.getY(i)/m}
+   }
+   if(!g.hasAttribute('color'))g.setAttribute('color',new T.BufferAttribute(colors,3))
+   g.setAttribute('uv',new T.BufferAttribute(at,2))
+   g.setAttribute('skin',new T.BufferAttribute(new Float32Array(n).fill(layer),1))
+   if(!g.index)g.setIndex(Array.from({length:n},(_,i)=>i))
+   const key=kit.batch||Math.floor(x/192)+','+Math.floor(z/192)
+   if(!skins.has(key))skins.set(key,[])
+   skins.get(key).push(g)
+ }
  function add(g,x,y,z,color,glow=0){
    const n=g.attributes.position.count
    if(!g.hasAttribute('color')){
@@ -150,8 +177,17 @@ export function scenery(scene,dusk=uniform(0),grain=48,shared=null){
      scene.add(mesh)
      for(const part of parts)part.dispose()
    }
+   for(const parts of skins.values()){
+     for(const g of parts)for(const name of Object.keys(g.attributes))if(!['position','normal','uv','color','skin'].includes(name))g.deleteAttribute(name)
+     const mesh=new T.Mesh(mergeGeometries(parts),skinwork(dusk))
+     mesh.userData.chunk={vertices:mesh.geometry.attributes.position.count,indices:mesh.geometry.index.count}
+     mesh.userData.skinned=true
+     mesh.castShadow=mesh.receiveShadow=true
+     scene.add(mesh)
+     for(const part of parts)part.dispose()
+   }
  }
- return {box,windows,cone,sign,finish,add,solids,doors}
+ return Object.assign(kit,{box,windows,cone,sign,finish,add,skin,solids,doors})
 }
 
 // Same ordered physical descriptors, without allocating paint, meshes or
@@ -188,15 +224,22 @@ export function roofBox(kit,x,y,z,w,h,d,color,facade=false){
 // A box that is only collided with: small buildings and landmarks draw
 // their own pieces and add them to the same shared mesh collider.
 export function solidPart(kit,x,y,z,w,h,d,facade=true){roofPart(kit,x,y,z,w,h,d,1,facade)}
+// The same for an upright ten-sided drum, w across.
+export function solidRound(kit,x,y,z,w,h){roofPart(kit,x,y,z,w,h,w,2,true)}
 export function roofTank(kit,x,y,z,color){
  kit.cone(x,y,z,1.12,1.12,1.62,color)
  roofPart(kit,x,y,z,2.24,1.62,2.24,2)
 }
 
-export function monument({box,cone,add,solids},m,x,y,z){
- const sand=0xead6ab,bronze=0x3c4a42,blue=0x265697
+export function monument(kit,m,x,y,z){
+ const {box,cone,add,solids}=kit,sand=0xead6ab,bronze=0x3c4a42,blue=0x265697
+ // The main mass in dressed stone where the kit can wear a photo. The solid is the same either way.
+ const mass=(px,py,pz,w,h,d)=>{
+   if(!kit.skin)return box(px,py,pz,w,h,d,sand,true)
+   kit.skin(new T.BoxGeometry(w,h,d),px,py,pz,sand,layerOf.blocks);solids.push([px,py,pz,w,h,d])
+ }
  if(m.r===5){
-   box(x,y+4,z,3.8,14,3.8,sand,true)
+   mass(x,y+4,z,3.8,14,3.8)
    for(const h of [1,8,11,14])box(x,y+h,z,4.7,.42,4.7,bronze)
    box(x,y+12.5,z,4.2,3,4.2,sand,true)
    cone(x,y+15,z,2.9,.28,2,bronze)
@@ -217,7 +260,7 @@ export function monument({box,cone,add,solids},m,x,y,z){
      box(x+.28,y+12.5,z+s*2.28,.65,.09,.05,bronze)
    }
  }else{
-   box(x,y+6,z,27,22,27,sand,true)
+   mass(x,y+6,z,27,22,27)
    add?.(new T.SphereGeometry(9.6,24,14),x,y+16,z,blue)
    cone(x,y+27,z,.24,0,4,0xffc163)
    for(const s of [-1,1])for(const t of [-1,1]){
@@ -254,9 +297,9 @@ function frond(k){
 }
 // A stepped cedar silhouette. Each tier keeps ten uneven tips, a
 // shallow top and a shaded underside inside the former 40-face budget.
-function cedar(phase){
+function cedar(phase,snow){
  const vertices=[],indices=[],colors=[]
- const tip=new T.Color(0x50774b),shade=new T.Color(0x193c34)
+ const tip=new T.Color(snow?0xf0f4f7:0x50774b),shade=new T.Color(0x193c34)
  for(let k=0;k<4;k++){
    const start=vertices.length/3,y=2.44+k,spread=2.65-.44*k
    const vertex=(x,h,z,c)=>{vertices.push(x,h,z);colors.push(c.r,c.g,c.b)}
@@ -281,11 +324,12 @@ function cedar(phase){
  g.userData.crown=true
  return g
 }
-export function tree({box,add,finish},x,y,z,ridge){
+// `snow` whitens the upper side of a cedar that stands above the snow line.
+export function tree({box,add,finish},x,y,z,ridge,snow=false){
  box(x,y+1.65,z,.38,4.3,.38,0x704931,true)
  if(!finish)return // The server only requests collision boxes.
  if(ridge){
-   add(cedar(x*.63+z*.37),x,y,z)
+   add(cedar(x*.63+z*.37,snow),x,y,z)
  }else{
    for(let k=0;k<7;k++){
      add(frond(k),x,y+3.62,z,k%2?0x658337:0x426437)

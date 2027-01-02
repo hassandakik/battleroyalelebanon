@@ -4,18 +4,38 @@
 // with the ground it covers, which the bot grid leaves alone, and, where it
 // can be climbed, with the spot at the top where a supply case stands and
 // the way a walker takes to it from the ground.
+import * as T from 'three/webgpu'
 import {solidPart} from './scenery.js'
+import {layerOf,spans} from './skin-pack.js'
 const footing=0x8f8474,iron=0x26363b,cream=0xfce3b5,white=0xf4efe4,red=0xb5392c,water=0x3f86a8,concrete=0xa9a49a
-function maker(kit,x,y,z,side){
+// The photo each paint wears where the texture pack is in: dressed stone for
+// the colour of the place, concrete, plate and plaster.
+const wears=new Map([[footing,layerOf.concrete],[concrete,layerOf.concrete],[iron,layerOf.metal],[white,layerOf.plaster],[red,layerOf.plaster]])
+function maker(kit,x,y,z,side,stone,accent){
  const {box,solids}=kit
+ const layer=color=>color===stone?layerOf.blocks:color===accent?layerOf.metal:wears.get(color)
+ // A drawn box, in its photo where it has one. Lit panes and lamps stay paint.
+ const draw=(px,py,pz,w,h,d,color,glow)=>{
+   const l=kit.skin&&!glow?layer(color):undefined
+   if(l===undefined)box(px,py,pz,w,h,d,color,false,glow)
+   else kit.skin(new T.BoxGeometry(w,h,d),px,py,pz,color,l)
+ }
  // A drawn box that joins the mesh collider nearby roofs share.
  const piece=(u,v,w,d,h,at,color,solid=true,glow=0)=>{
-   box(x+u,y+at+h/2,z+side*v,w,h,d,color,false,glow)
+   draw(x+u,y+at+h/2,z+side*v,w,h,d,color,glow)
    if(solid)solidPart(kit,x+u,y+at+h/2,z+side*v,w,h,d)
  }
  // A drawn box that is a solid of its own, for the main mass.
- const mass=(u,v,w,d,h,at,color)=>{box(x+u,y+at+h/2,z+side*v,w,h,d,color,true);return solids.at(-1)}
- const round=(u,v,r,top,h,at,color)=>kit.cone(x+u,y+at+h/2,z+side*v,r,top,h,color)
+ const mass=(u,v,w,d,h,at,color)=>{
+   draw(x+u,y+at+h/2,z+side*v,w,h,d,color,0)
+   solids.push([x+u,y+at+h/2,z+side*v,w,h,d])
+   return solids.at(-1)
+ }
+ const round=(u,v,r,top,h,at,color)=>{
+   const l=kit.skin?layer(color):undefined
+   if(l===undefined)kit.cone(x+u,y+at+h/2,z+side*v,r,top,h,color)
+   else kit.skin(new T.CylinderGeometry(top,r,h,16),x+u,y+at+h/2,z+side*v,color,l,Math.max(1,Math.round(2*Math.PI*Math.max(r,top)/spans[l])))
+ }
  // What the first solid records, all of it measured from its own centre:
  // the ground covered as [west, east, north, south], the case and the way up.
  const mark=(solid,kind,[u0,u1,v0,v1],perch,way)=>{
@@ -38,7 +58,7 @@ function flight({piece},u,from,width,steps,color,open=false){
 
 // A squat stone lookout with a terrace, a stair up one side and a clock turret.
 export function lookout(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{piece,mass,round}=m,top=4.2
+ const m=maker(kit,x,y,z,side,stone,accent),{piece,mass,round}=m,top=4.2
  m.mark(mass(-.7,-.5,5,7,top+2,-2,stone),'lookout',[-3.3,3.3,-4.1,6.9],[.7,1.7,top],[[2.5,7.6],[2.5,-3.3],[1,-3.3],[.7,1.7]])
  // The stair ends on a landing beside the terrace.
  flight(m,2.5,5.6,1.4,21,footing)
@@ -64,7 +84,7 @@ export function lookout(kit,[stone,accent],x,y,z,side){
 
 // A steel tank on four legs over a deck, with an open stair to the deck.
 export function watertower(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{piece,mass,round}=m,top=3.6
+ const m=maker(kit,x,y,z,side,stone,accent),{piece,mass,round}=m,top=3.6
  m.mark(mass(0,0,6,6,2,-2,concrete),'watertower',[-3.1,4.2,-3.1,6.9],[-2.1,2.1,top],[[3.45,7.6],[3.45,-2.2],[2.1,-2.2],[2.1,2.1],[-2.1,2.1]])
  for(const a of [-1,1])for(const b of [-1,1])piece(a*2.3,b*2.3,.45,.45,top-.3,0,iron)
  for(const a of [-1,1]){
@@ -88,7 +108,7 @@ export function watertower(kit,[stone,accent],x,y,z,side){
 
 // A white tower with two red bands and a lamp room. It is not climbed.
 export function lighthouse(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{piece,round}=m,tall=11.2,r=h=>2.3-.8*h/tall
+ const m=maker(kit,x,y,z,side,stone,accent),{piece,round}=m,tall=11.2,r=h=>2.3-.8*h/tall
  kit.solids.push([x,y+tall/2-1,z,3.4,tall+2,3.4])
  m.mark(kit.solids.at(-1),'lighthouse',[-2.8,2.8,-2.8,2.8])
  piece(0,0,5.4,5.4,2.24,-2,footing)
@@ -109,7 +129,7 @@ export function lighthouse(kit,[stone,accent],x,y,z,side){
 
 // Two stone piers and a stepped arch over a way wide enough to drive through.
 export function gateway(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{piece,mass}=m
+ const m=maker(kit,x,y,z,side,stone,accent),{piece,mass}=m
  m.mark(mass(-2.9,0,1.8,2.4,7,-2,stone),'gateway',[-4.1,4.1,-1.5,1.5])
  mass(2.9,0,1.8,2.4,7,-2,stone)
  piece(0,0,7.6,2.4,1.2,4.2,stone)
@@ -125,7 +145,7 @@ export function gateway(kit,[stone,accent],x,y,z,side){
 
 // A lattice mast on a concrete base with a red lamp, and a hut beside it.
 export function mast(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{piece,mass}=m
+ const m=maker(kit,x,y,z,side,stone,accent),{piece,mass}=m
  m.mark(mass(0,0,2.4,2.4,3,-2,concrete),'mast',[-1.6,3.9,-1.6,1.6])
  m.hidden(0,0,1.5,1.5,21,1)
  for(const [half,from,to] of [[.7,1,9],[.5,9,16],[.3,16,22]]){
@@ -142,7 +162,7 @@ export function mast(kit,[stone,accent],x,y,z,side){
 
 // A round stone basin with a pillar, an upper bowl and water in both.
 export function fountain(kit,[stone,accent],x,y,z,side){
- const m=maker(kit,x,y,z,side),{mass,round}=m
+ const m=maker(kit,x,y,z,side,stone,accent),{mass,round}=m
  m.mark(mass(0,0,.8,.8,4.4,-2,stone),'fountain',[-2.8,2.8,-2.8,2.8])
  round(0,0,2.7,2.7,1.6,-1,stone);round(0,0,2.35,2.35,.04,.6,water)
  m.hidden(0,0,5.3,2.2,1.6,-1);m.hidden(0,0,2.2,5.3,1.6,-1);m.hidden(0,0,3.8,3.8,1.6,-1)

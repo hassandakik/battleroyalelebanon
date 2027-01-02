@@ -53,7 +53,13 @@ export function tiles(ground,shading){
   }
   return parts
 }
+// Snow lies on the connected maps above about 1,800 m, its edge wandering
+// sixty metres up and down the slopes. No town square reaches that high.
+export const snowLine=1800
+export const snowy=(x,z,h)=>h>snowLine+60*Math.sin(x*.011+Math.cos(z*.013))
 export function terrainTint(x,z,h){
+  // Shaded hollows keep the snow a little blue.
+  if(snowy(x,z,h))return Math.sin(x*.09-z*.07)+Math.sin(h*.21)>1.1?0xd3dbe6:0xe4e9ef
   const t=Math.max(0,Math.min(1,h/900))
   const patch=Math.sin(x*.042+Math.cos(z*.055))+Math.cos(z*.031+x*.019)+Math.sin(h*.32)
   const green=Math.max(0,Math.min(1,(patch+.6)*.48))

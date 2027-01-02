@@ -4,15 +4,17 @@ import {distantRelief,farRelief} from './terrain-lod.js'
 // districts sit at their real positions with countryside streamed in between.
 import {fromBase64,unpack} from './unpack.js'
 import * as T from 'three/webgpu'
-import {uniform} from 'three/tsl'
+import {uniform,texture,smoothstep,mix,vec3} from 'three/tsl'
 import {restoreRoads} from './road-pack.js'
 import {roadIndex} from './road-index.js'
 import {places,plan,distance} from './geo.js'
 import {district} from './district.js'
-import {bakeGroundExposure,groundExposureTexture,terrainNormal,terrainTint,paintConnectedRoads} from './land.js'
+import {bakeGroundExposure,groundExposureTexture,terrainNormal,terrainTint,paintConnectedRoads,snowy,snowLine} from './land.js'
 import {scenery,collisionScenery,paintwork,tree,hipRoof,roofBox,roofTank} from './scenery.js'
 import {prepare,showcase} from './stream.js'
 import {crewed} from './fleet.js'
+import {survey,raise} from './heritage.js'
+import {snowGrain} from './skin.js'
 export const towns=[9,10,17,18,19,20,21,22,23,24,25,26]
 export const connected=100,national=200
 export const placeOf=area=>area>=national?places[area-national]:area>=connected?places[towns[area-connected]]:places[area]
@@ -130,7 +132,12 @@ export function decode(raw,all=false){
    const width=11+5*Math.sin(z*.047+x*.025)+3*Math.sin(z*.13-x*.09)
    return Math.min(1.8,d/width)
  }
- return Object.assign(network,{head,heights,spots,nearby,height,inside,depth,offshore,coastEnd})
+ // The real monuments of this map, placed on first use.
+ let sites,snow
+ return Object.defineProperties(Object.assign(network,{head,heights,spots,nearby,height,inside,depth,offshore,coastEnd}),{
+   sites:{get:()=>sites??=survey(network)},
+   // Whether any ground of the map reaches the snow.
+   snow:{get:()=>snow??=heights.some(h=>h>snowLine-60)}})
 }
 export async function fetchRegion(progress,all=false){
  if(all){
@@ -160,9 +167,21 @@ for(let n=0;n<4096;n++){
  whole[a]=k;whole[a+1]=whole[a+3]=k+65
  whole[a+2]=whole[a+5]=k+1;whole[a+4]=k+66
 }
-export function country(data,start,draw=true){
+// `bare` leaves the monuments out: the map as it was before them.
+export function country(data,start,draw=true,bare=false){
  const home=data.spots[start],base=home.site.base,origin={x:home.x,z:home.z},dusk=uniform(0)
  const {spots,nearby}=data
+ // Each monument is built with the square its centre lies in. Every square
+ // its ground reaches keeps its houses and trees off it.
+ const sites=bare?[]:data.sites,stands=new Map(),claims=new Map()
+ for(const s of sites){
+   const own=Math.floor(s.x/size)*4096+Math.floor(s.z/size)
+   stands.set(own,[...stands.get(own)||[],s])
+   for(let i=Math.floor((s.rect.x0-14)/size);i<=Math.floor((s.rect.x1+14)/size);i++)
+     for(let j=Math.floor((s.rect.z0-14)/size);j<=Math.floor((s.rect.z1+14)/size);j++)claims.set(i*4096+j,[...claims.get(i*4096+j)||[],s.rect])
+ }
+ const claimed=(i,j,x,z)=>!!claims.get(i*4096+j)?.some(r=>x>r.x0-14&&x<r.x1+14&&z>r.z0-14&&z<r.z1+14)
+ const decks=sites.flatMap(s=>s.deck||[])
  const lift=(x,z)=>data.height(x,z)-base
  const within=(x,z,m)=>nearby(x,z).some(t=>Math.abs(x-t.x)<edge+m&&Math.abs(z-t.z)<edge+m)
  // Houses and trees for one 256 m square, in that square's own coordinates.
@@ -186,14 +205,14 @@ export function country(data,start,draw=true){
    const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
    for(let u=0;u<11;u++)for(let v=0;v<11;v++){
      const x=12+u*23+rnd()*3,z=12+v*23+rnd()*3,a=rnd(),b=rnd(),c=rnd(),wx=i*size+x,wz=j*size+z
-     if(!data.inside(wx,wz)||within(wx,wz,12))continue
+     if(!data.inside(wx,wz)||within(wx,wz,12)||claimed(i,j,wx,wz))continue
      const abs=data.height(wx,wz)
      if(abs<1.2)continue
      let near=Infinity,type=9
      for(const s of bins[u*11+v]){const d=distance(wx,wz,s)-s.width/2;if(d<near){near=d;type=s.type}}
      const y=abs-base,high=abs>620
      if(near<10.5||near>34||type<3||a>[0,0,0,.45,.6,.72,.4,.7,.5][type]){
-       if(near>3&&a<(near>34?.13:.3))tree(kit,x,y,z,high||b<.25)
+       if(near>3&&a<(near>34?.13:.3))tree(kit,x,y,z,high||b<.25,snowy(wx,wz,abs))
        continue
      }
      const floors=1+Math.floor(b*(high?2.4:4.4)),h=floors*3.25,w=10+Math.floor(c*4)
@@ -207,6 +226,12 @@ export function country(data,start,draw=true){
        roofBox(kit,x,y+.6+f*3.25,z+s*5.6,w*.86,.9,1.1,accent,true)
      }
    }
+ }
+ // The monuments whose centre lies in one square, in that square's own
+ // coordinates, fitted to the ground as it is drawn there.
+ function monuments(kit,i,j){
+   for(const s of stands.get(i*4096+j)||[])
+     raise(kit,s,-i*size,-j*size,(x,z)=>sample(i*size+x,j*size+z),waterline,snowy(s.x,s.z,data.height(s.x,s.z)))
  }
  // The height map includes raised ground offshore. Taper it under the
  // sea for drawing and collision alike, so boats, wading and shots meet
@@ -254,7 +279,11 @@ export function country(data,start,draw=true){
  // A square wholly under one district has no ground of its own.
  const covered=(i,j)=>nearby((i+.5)*size,(j+.5)*size).some(t=>Math.abs((i+.5)*size-t.x)<=edge-size/2&&Math.abs((j+.5)*size-t.z)<=edge-size/2)
  const ground=(x,z)=>lift(x+origin.x,z+origin.z)
- const inside=(x,z)=>data.inside(x+origin.x,z+origin.z)
+ // The islet of a sea castle and its causeway count as land: they are walked on, and a case waits there.
+ const inside=(x,z)=>{
+   const u=x+origin.x,v=z+origin.z
+   return data.inside(u,v)||decks.some(r=>u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1)
+ }
  const half=1000,reach=half+40
  // Still water lies .65 m under the datum. Depth in metres over the
  // tapered seabed; zero on land, dry sand and beyond a match's square.
@@ -304,7 +333,7 @@ export function country(data,start,draw=true){
      for(let j=Math.floor((p.z+origin.z-r)/size);j<=Math.floor((p.z+origin.z+r)/size);j++)yield [i,j]
  }
  function lots(i,j){
-   const kit=collisionScenery();furnish(kit,i,j)
+   const kit=collisionScenery();furnish(kit,i,j);monuments(kit,i,j)
    for(const b of kit.solids){b[0]+=i*size-origin.x;b[2]+=j*size-origin.z}
    return kit.solids
  }
@@ -339,6 +368,13 @@ export function country(data,start,draw=true){
  level.roof={dusk,solids:level.solids,wet:{value:0},district:true,base,travels:true,coverRevision:0,origin}
  // Two vehicles wait in every town, three at the start.
  level.garage=()=>[...[0,-3.5,3.65].map(x=>({x,y:0,z:14.2,yaw:Math.PI})),...spots.filter(t=>t!==home).flatMap(t=>[0,-3.6].map(x=>({x:x+t.x-origin.x,y:t.site.base-base,z:14.2+t.z-origin.z,yaw:Math.PI})))]
+ // The monuments near a point of the current frame, for the radar, and the
+ // one whose ground the point is on or beside, for the address.
+ site.monuments=(p,r)=>sites.filter(s=>Math.abs(s.x-origin.x-p.x)<r&&Math.abs(s.z-origin.z-p.z)<r).map(s=>({x:s.x-origin.x,z:s.z-origin.z,name:s.name,ar:s.ar}))
+ site.monument=p=>{
+   const x=p.x+origin.x,z=p.z+origin.z
+   return sites.find(s=>x>s.rect.x0-30&&x<s.rect.x1+30&&z>s.rect.z0-30&&z<s.rect.z1+30)||null
+ }
  site.nearest=p=>{
    let best=null
    for(const t of spots){const dx=t.x-origin.x-p.x,dz=t.z-origin.z-p.z,d=Math.hypot(dx,dz);if(!best||d<best.d)best={place:t.place,d,dx,dz}}
@@ -353,7 +389,7 @@ export function country(data,start,draw=true){
    return level
  }
  level.viewer=(sim,moved=()=>{})=>{
-   const chunks=new Map(),pool=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
+   const chunks=new Map(),pool=[],drifts=[],mats=new Set(),built=new Map([[home,{level:first,show:showcase(level.scene,first)}]]),shared=paintwork(dusk)
    const savedDoors=new Map()
    level.resetDoors=()=>{for(const doors of savedDoors.values())for(const d of doors){d.open=false;if(d.lift?.mid)d.lift.half=false}}
    let turn=0,last,x=Infinity,z=Infinity,wanted=new Set(),queue=[]
@@ -379,21 +415,32 @@ export function country(data,start,draw=true){
    }
    const flecks=dust.createPattern(grain,'repeat')
    function paint(i,j,vertices){
-     const slot=pool.pop()||(()=>{
-       const canvas=document.createElement('canvas');canvas.width=canvas.height=512
-       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-       const aoMap=groundExposureTexture(size/2)
-       const mat=new T.MeshStandardNodeMaterial({map,aoMap,roughness:.96});addGround(mat);return {canvas,map,mat}
-     })()
-     const g=slot.canvas.getContext('2d')
-     g.setTransform(1,0,0,1,0,0);g.setLineDash([])
      // Ochre soil, olive scrub along the contours and pale shoreline.
-     let pixel=0
+     let pixel=0,white=false
      for(let v=0;v<=32;v++)for(let u=0;u<=32;u++){
        const h=vertices[(v*65+u)*6+1]+base,x=i*size+u*8,z=j*size+v*8
        const color=terrainTint(x,z,h)
+       white||=snowy(x,z,h)
        rgba[pixel++]=color>>16;rgba[pixel++]=color>>8&255;rgba[pixel++]=color&255;rgba[pixel++]=255
      }
+     // Tiles that hold snow have a pool and a material of their own, so
+     // only they pay for the second picture.
+     const from=white?drifts:pool
+     const slot=from.pop()||(()=>{
+       const canvas=document.createElement('canvas');canvas.width=canvas.height=512
+       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+       const aoMap=groundExposureTexture(size/2)
+       const mat=new T.MeshStandardNodeMaterial({map,aoMap,roughness:.96})
+       if(white){
+         // Where the paint is snow white, the snow photo gives it grain.
+         // Nothing else on a tile is that pale, and on Low the photo is plain.
+         const paint=texture(map).rgb,pale=smoothstep(.62,.74,paint.r.min(paint.g).min(paint.b))
+         mat.colorNode=paint.mul(mix(vec3(1),snowGrain(),pale))
+       }
+       addGround(mat);return {canvas,map,mat,from}
+     })()
+     const g=slot.canvas.getContext('2d')
+     g.setTransform(1,0,0,1,0,0);g.setLineDash([])
      tones.putImageData(palette,0,0)
      g.drawImage(tint,.5,.5,32,32,0,0,512,512)
      g.fillStyle=flecks
@@ -421,7 +468,7 @@ export function country(data,start,draw=true){
    }
    function open(i,j){
      const tile=plate(i,j),bed=tile.vertices,slot=paint(i,j,bed),root=new T.Group(),kit=scenery(root,dusk,128,shared)
-     furnish(kit,i,j)
+     furnish(kit,i,j);monuments(kit,i,j)
      // Merged batches drop their source shapes, so take the walls first.
      const solids=kit.solids
      // Bake in tile coordinates so shading follows the ground when the origin moves.
@@ -453,7 +500,7 @@ export function country(data,start,draw=true){
      c.coarse=use
    }
    function drop(key,c){
-     level.scene.remove(c.root);c.root.traverse(o=>o.geometry?.dispose());pool.push(c.slot)
+     level.scene.remove(c.root);c.root.traverse(o=>o.geometry?.dispose());c.slot.from.push(c.slot)
      for(const b of c.solids)b.gone=true
      chunks.delete(key)
    }
