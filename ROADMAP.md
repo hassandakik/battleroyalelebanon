@@ -1250,6 +1250,12 @@ The main game is a full battle royale on the Lebanese map, starting with the ori
 - Both offline packages meet the limits (3.5 MiB raw, 1.5 MiB gzip): South is 1,273,795 gzip bytes.
 - 465 Node tests, both physics soaks and the listed Chromium suites passed on software WebGL 2 (most browser suites and the soak one `main` merge earlier, as the evidence file lists). Phase records keep their scope: WebGPU, Safari, physical devices, real controllers, real installs and every online load tier are not run. Hosted public multiplayer with a server list, ranked play with sign-in and realistic character models are not built; the first two need an owner decision on a public backend. [Changes, results and reproduction](evidence/combat-expansion.md).
 
+### Second expansion: weapons, vehicles, characters, sound, buildings and Sabotage 3D · 2027-01-02
+
+- Started from `4d0aca9`. Build `1964d4a91f7a99eb` adds nine weapons with suppressor, flash hider, red dot and 6× scope, medkits and painkillers, a scope view and scoreboard numbers; 150 offline players; fuel, petrol stations, a quad bike, four car bodies and a light plane; realistic characters from the Rocketbox library; comfort settings, music, an announcer, Arabic bot lines and quick calls; small buildings, a three-stop lift and landmarks; and Sabotage 3D over rounds. [Reproduction and results](evidence/second-expansion.md).
+- The owner raised the offline page limits to 4 MiB raw and 2.75 MiB gzip on 2027-01-01 for the realistic characters. South is 2,457,415 gzip bytes.
+- 611 Node tests, the physics soak and the listed Chromium suites passed on software WebGL 2. Phase records keep their scope: WebGPU, Safari, physical devices, real controllers and every online load tier are not run.
+
 The L1–L5 match portions are reopened for the new aircraft; geographic coverage, streamed travel, and historical results below remain scoped to the original builds. All 66 starts passed deterministic route qualification.
 
 L1 was checked on 2026-12-26 with Node tests and Chromium software rendering on WebGL 2. WebGPU lost its device at startup in that environment, before and after this change, and recovered to WebGL. No physical device was tested.

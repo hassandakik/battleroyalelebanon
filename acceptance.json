@@ -1456,6 +1456,11 @@
       "evidence": "evidence/combat-expansion.md",
       "scope": "Six weapons, two slots, helmet, 4× scope, extended magazine and grenades shared by the range, bots and the room server; prone, crawl, sprint slide, free-fall dive and parachute cut owned by the shared controller; a pistol slot, knife, smoke and flash grenades, vest and backpack levels, quiet walking and a weapon row in the bag. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
+    "secondExpansion": {
+      "build": "1964d4a91f7a99eb",
+      "evidence": "evidence/second-expansion.md",
+      "scope": "Nine more weapons, two kinds of rounds, suppressor and flash hider, red dot and 6× scope, medkits and painkillers, a scope view, and realistic characters drawn for the nearest players with the built-in soldier as the fallback. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
     "tracerUploadVisuals": {
       "build": "42faf45935b575cd",
       "evidence": "evidence/tracer-upload-range.md",
@@ -1483,6 +1488,11 @@
       "evidence": "evidence/combat-expansion.md",
       "scope": "Weapon and gear loot, bandages, energy drinks and supply drops; cash, buy stations and small houses with a case inside. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
     },
+    "secondExpansion": {
+      "build": "1964d4a91f7a99eb",
+      "evidence": "evidence/second-expansion.md",
+      "scope": "Later loot on its own seeded sequence, bots that pick up cash and buy, petrol stations, small buildings with a case inside and landmark cases. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
+    },
     "state": "verified",
     "build": "ae75096b0d50ea95",
     "evidence": "evidence/gameplay.md",
@@ -1506,6 +1516,11 @@
       "build": "b86c2dee13ed9488",
       "evidence": "evidence/combat-expansion.md",
       "scope": "Fourth vehicle type, a four-seat pickup, with kinds in one order shared by browser and server; boats on coastal maps, a helicopter and a goods lift on the furnished building. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
+    "secondExpansion": {
+      "build": "1964d4a91f7a99eb",
+      "evidence": "evidence/second-expansion.md",
+      "scope": "Fuel, a quad bike, four car bodies and a light plane shared by browser and server; plane runs checked against every solid. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "verified",
     "build": "3636a6549e6d8199",
@@ -1535,6 +1550,11 @@
       "build": "b86c2dee13ed9488",
       "evidence": "evidence/combat-expansion.md",
       "scope": "Bots carry and upgrade weapons, throw grenades and revive downed squad mates. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
+    "secondExpansion": {
+      "build": "1964d4a91f7a99eb",
+      "evidence": "evidence/second-expansion.md",
+      "scope": "Bots go indoors by the doorway, obey quick calls, speak Arabic or English and buy in Sabotage 3D. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "implemented",
     "build": "416ab087fb1383a2",
@@ -1604,6 +1624,11 @@
       "build": "b86c2dee13ed9488",
       "evidence": "evidence/combat-expansion.md",
       "scope": "Squad knockdown and revive decided by the match, eight ring stages and 100 offline players on large maps; offline squads of five, bot buy-back and the Sabotage plant-and-defuse format. Online rooms keep 40 and no load tier was rerun. Node tests and Chromium software WebGL 2 only. WebGPU, Safari and physical devices not run."
+    },
+    "secondExpansion": {
+      "build": "1964d4a91f7a99eb",
+      "evidence": "evidence/second-expansion.md",
+      "scope": "150 offline players on large maps, scoreboard numbers from the room, and Sabotage 3D rounds offline and in local rooms. Node tests and Chromium software WebGL 2 only. WebGPU, Safari, physical devices and online load tiers not run."
     },
     "state": "implemented",
     "build": "416ab087fb1383a2",
